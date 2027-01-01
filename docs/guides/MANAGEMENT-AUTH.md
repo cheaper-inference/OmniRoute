@@ -49,6 +49,16 @@ either function in the tables below. Side-by-side:
 A token with `read` cannot call a `write` route. Runtime message shape:
 `Access token scope '<have>' is insufficient; '<need>' required.`
 
+These changes need `admin` (`src/server/authz/accessScopes.ts` has the full list):
+
+- provider connections (`/api/providers`) and custom provider nodes (`/api/provider-nodes`);
+- API keys (`/api/keys`);
+- CLI configuration written on the server host (`/api/cli-tools/apply`, `guide-settings`,
+  `hermes-agent-settings` and `backups`);
+- a new address for a proxy or a log export destination that keeps its saved credential. With
+  `write`, send the credential again in the same request. A relay always keeps its token, so a
+  new address for it needs `admin`.
+
 ### API-key management scopes
 
 | Scope    | Meaning                                                              |
@@ -115,12 +125,12 @@ curl -sS "$OMNIROUTE_URL/api/providers" \
   -H "Authorization: Bearer oma_live_<read-token>"
 ```
 
-Modifying (create a provider connection). Use `write`/`admin` Access Token or a
+Modifying (create a provider connection). Use an `admin` Access Token or a
 manage-scoped API key:
 
 ```bash
 curl -sS -X POST "$OMNIROUTE_URL/api/providers" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -H "Content-Type: application/json" \
   -d '{"provider":"openai","apiKey":"<upstream-key>"}'
 ```

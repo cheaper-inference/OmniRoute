@@ -5,6 +5,8 @@
     "authRequired": "認証が必要です。OMNIROUTE_API_KEYを設定するか実行してください: omniroute setup",
     "rateLimited": "リクエスト制限を超えました。{seconds}秒後に再試行してください。",
     "timeout": "{ms}ms後にリクエストがタイムアウトしました。",
+    "timeoutWrite": "{ms} ms 後にリクエストがタイムアウトしました。アクションはすでに実行されている可能性があります。コマンドを再度実行する前に確認してください。",
+    "timeoutInvalid": "{name} {value}は無視します。ミリ秒の整数でなければなりません。",
     "success": "完了。",
     "yes": "はい",
     "no": "いいえ",
@@ -13,12 +15,31 @@
     "cancelled": "キャンセルしました。",
     "jsonOpt": "JSON形式で出力",
     "yesOpt": "確認をスキップ",
-    "positiveIntegerRequired": "制限は正の整数である必要があります。",
+    "positiveIntegerRequired": "正の整数でなければなりません。",
     "starHint": "★ OmniRouteは無料です。役に立った場合は、スターを付けると他の人が見つけやすくなります: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}`このマシン上でのみ動作しますが、ターゲットは{server}です。何も変わりませんでした。",
+    "useThere": "  そのサーバーに対して、 `omniroute {alternative}`を実行します。",
+    "runOnThatMachine": "  そのサーバーの場合は、そのマシン上で実行します。",
+    "runHere": "  このマシンの場合は、 --base-url {url}を使用します。",
+    "actsHere": "`omniroute {command}` 、 {server}ではなく、このマシン上で動作します。",
+    "needsValue": "--base-urlと--contextには値が必要です。何も変わりませんでした。"
   },
   "setup": {
     "title": "OmniRoute セットアップ",
+    "database": "データベース: {path}",
+    "askPassword": "今すぐ管理者パスワードを設定しますか?",
     "passwordPrompt": "管理者パスワード",
+    "confirmPassword": "パスワードの確認",
+    "passwordMismatch": "パスワードが一致しません。",
+    "passwordTooShort": "パスワードは 8 文字以上である必要があります。",
+    "passwordSkipped": "パスワードの設定はスキップされました。ダッシュボードへのログインは無効のままです。",
+    "askProvider": "最初のプロバイダーを今すぐ追加しますか?",
+    "chooseProvider": "プロバイダーを選択してください:",
+    "provider": "プロバイダー",
+    "providerApiKey": "{name}のAPIアクセスキー",
+    "providerApiKeyRequired": "プロバイダーのAPIキーが必要です。 --api-key使用するか、 OMNIROUTE_API_KEYを設定します。",
     "providerPrompt": "デフォルトプロバイダー（スキップする場合は空欄）",
     "done": "セットアップが完了しました",
     "passwordSet": "管理者パスワードを設定しました",
@@ -27,8 +48,10 @@
     "testPassed": "プロバイダーテストに合格しました",
     "testFailed": "プロバイダーテストに失敗しました: {error}",
     "loginEnabled": "ログイン: 有効（パスワード更新済み）",
+    "loginUnchanged": "ログイン: 有効",
     "loginDisabled": "ログイン: 無効",
     "providerInfo": "プロバイダー: {info}",
+    "providerSkipped": "プロバイダー: スキップされました",
     "opencode": "OpenCode 用の同梱 @omniroute/opencode-plugin をインストールして設定"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "コスト予算を管理",
+      "unknownKey": "名前またはID \"{scope}\" を持つAPIキーはありません。各バジェットは 1 つのAPIキーに属します。",
+      "ambiguousKey": "いくつかのAPIキーには「{scope}」という名前が付けられています。次のいずれかを使用しますIDs: {ids}",
       "set": {
-        "scope": "予算の適用範囲（デフォルト: global）",
-        "period": "予算期間: daily|weekly|monthly（デフォルト: monthly）"
+        "key": "制限するAPIキーの名前またはID",
+        "period": "予算期間: daily|weekly|monthly（デフォルト: monthly）",
+        "invalidAmount": "無効な金額: {amount}。 0 より大きい数値を使用するか、 `omniroute usage budget reset <key>`を実行して制限を削除します。",
+        "limitEnded": "警告: \"{name}\" の ${limit}の{period}制限は適用されなくなりました。それは1日の制限から来ました。再度設定するには、 `omniroute usage budget set {limit} --scope {id} --period {period}`を実行します。"
+      },
+      "reset": {
+        "confirm": "「{name}」のすべての予算制限を削除しますか?警告しきい値とリセット時間も失われます。"
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "APIキーでログを絞り込み"
     },
     "utilization": {
-      "description": "APIキーの使用率メトリクスを表示",
-      "api_key": "APIキーで絞り込み"
+      "description": "APIキーの使用率メトリクスを表示"
     },
     "history": {
       "description": "リクエスト履歴を表示",
@@ -225,7 +254,7 @@
     "description": "プロバイダー、モデル、コンボ、またはAPIキー別の内訳を含むコストレポートを表示",
     "period": "期間: 1d|7d|30d|90d|ytd|all（デフォルト: 30d）",
     "since": "開始日（ISO形式、例: 2026-01-01）— --periodより優先",
-    "until": "終了日（ISO形式）",
+    "until": "終了日 (ISO形式);日付だけ (例: 2026-01-31) には、その日全体がUTCに含まれます",
     "group_by": "結果のグループ化基準: provider|model|api-key|combo|day（デフォルト: provider）",
     "api_key_filter": "特定のAPIキーで絞り込み",
     "limit": "表示する最大行数（デフォルト: 100）"
@@ -295,7 +324,6 @@
     "confirmRestore": "現在のデータを {ts} のバックアップで上書きしますか？",
     "createDescription": "OmniRoute データのバックアップを作成",
     "nameOpt": "カスタムバックアップ名",
-    "cloudOpt": "バックアップをクラウドストレージにアップロード",
     "encryptOpt": "AES-256-GCM でバックアップを暗号化",
     "keyFileOpt": "暗号化パスフレーズを含むファイルへのパス",
     "excludeOpt": "パターンに一致するファイルを除外（複数回指定可）",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "暗号化パスフレーズ:",
     "noPassphrase": "暗号化されたバックアップにはパスフレーズが必要です。",
     "restoreDecryptFailed": "バックアップ{name}を復号化できませんでした (間違ったパスフレーズまたは破損したファイル)。何も変わりませんでした。",
-    "cloudFailed": "警告: クラウドへのアップロードに失敗しました。ローカルバックアップは保存されました。",
-    "cloudUploaded": "クラウドバックアップをアップロードしました: {url}",
+    "cloudRefused": "--cloud機能せず、現在拒否されています。何も行われませんでした。これがないと、バックアップはこのマシンに保存されます。",
     "auto": {
       "title": "バックアップスケジュール",
       "enableDescription": "スケジュールされた自動バックアップを有効化",
@@ -354,9 +381,18 @@
     "saved": "結果を {path} に保存しました",
     "compareTitle": "モデル比較",
     "compareMinTwo": "--compare には少なくとも2つのモデルをカンマ区切りで指定する必要があります",
-    "noProviders": "プロバイダーが設定されていません。次のコマンドで追加してください: omniroute keys add"
+    "noProviders": "プロバイダーが設定されていません。次のコマンドで追加してください: omniroute providers add <provider>"
   },
   "update": {
+    "description": "OmniRouteアップデートを確認または適用する",
+    "title": "OmniRouteアップデート",
+    "current": "現在のバージョン: {version}",
+    "latest": "最新バージョン: {version}",
+    "currentUnknown": "現在のバージョンを特定できませんでした",
+    "latestUnknown": "最新バージョンを確認できませんでした。 npmは利用可能ですか?",
+    "applyHint": "`omniroute update --apply`を実行して自動的にインストールします。",
+    "confirm": "{latest}へのアップデートを続行しますか?",
+    "backupFailed": "バックアップを作成できませんでした。更新はキャンセルされました。",
     "checking": "アップデートを確認しています...",
     "upToDate": "すでに最新です（{version}）。",
     "available": "アップデートが利用可能です: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "OmniRouteの認可ポリシーを管理",
+    "description": "試行が失敗した後にロックされた識別子を確認する",
     "list": {
-      "description": "ポリシーを一覧表示",
-      "kind": "種別（allow|deny|rate-limit|cost-cap）でフィルタリング",
-      "scope": "スコープ（global|api-key|provider）でフィルタリング"
-    },
-    "get": {
-      "description": "IDを指定してポリシーの詳細を取得"
-    },
-    "create": {
-      "description": "JSONファイルからポリシーを作成",
-      "file": "ポリシーJSONファイルへのパス"
-    },
-    "update": {
-      "description": "JSONファイルからポリシーを更新",
-      "file": "ポリシーJSONファイルへのパス"
-    },
-    "delete": {
-      "description": "IDを指定してポリシーを削除",
-      "yes": "確認プロンプトをスキップ"
-    },
-    "evaluate": {
-      "description": "ポリシー評価をドライラン（終了コード0=許可、4=拒否）",
-      "api_key": "評価するAPIキー",
-      "action": "確認するアクション（例: chat、embed、admin）",
-      "resource": "リソースのパスまたは識別子",
-      "context": "JSONオブジェクト形式の追加コンテキスト"
+      "description": "ロックされた識別子のリストを表示する"
     },
     "export": {
-      "description": "すべてのポリシーをJSONファイルにエクスポート"
-    },
-    "import": {
-      "description": "JSONファイルからポリシーをインポート",
-      "overwrite": "同じIDの既存ポリシーを上書き"
+      "description": "ロックされた識別子をJSONファイルにエクスポートします。"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "表示するログ行数",
     "typeRequired": "トンネルタイプは必須です。",
     "noLogs": "利用可能なログはありません。",
-    "notAvailable": "トンネル情報を取得できません。",
-    "noTunnels": "アクティブなトンネルはありません。",
+    "approveFirst": "Tailscale には最初にあなたの承認が必要です。 {url}を開いて再試行してください。",
+    "notOpened": "トンネルは開かなかった。",
+    "stillOpen": "トンネルはまだ開いています。",
+    "tailscaleStopWarning": "この操作により OmniRoute Funnel が閉じます。このマシンの Tailscale を OmniRoute が起動した場合は Tailscale も停止し、Tailscale 経由のリモートアクセスができなくなる可能性があります。すでに実行中だった Tailscale はそのまま動作し続けます。",
+    "openElsewhere": "別のプログラムがこのマシンのポート 443 をインターネットに対して開いたままにしています。",
+    "closedPort": "他のプログラムのエントリも含め、ポート 443 全体で Funnel がオフになりました。",
+    "daemonNeedsPassword": "OmniRoute が起動した Tailscale はまだ実行中です。停止するには、ダッシュボードで sudo パスワードを入力した状態で Funnel をいったん開始し、その後停止してください。",
+    "daemonUnverified": "Tailscale がまだ実行されている可能性があります。OmniRoute が Tailscale を停止するのは、自分が起動したものだと確認できた場合だけです。",
+    "daemonKeptInUse": "Tailscale を通じて他のものが提供されるため、Tailscale はまだ実行されています。",
     "infoTitle": "トンネル情報：{type}",
     "rotated": "トンネルURLを更新しました：{url}",
     "confirmRotate": "トンネル {type} のURLを更新しますか？（新しいURLが生成されます）"
@@ -553,7 +568,7 @@
     "description": "コンプライアンスおよびMCPの監査ログにアクセス",
     "source": "ログソース: all|compliance|mcp（デフォルト: all）",
     "since": "このタイムスタンプ以降のエントリを返す（ISO 8601）",
-    "until": "このタイムスタンプ以前のエントリを返す（ISO 8601）",
+    "until": "コンプライアンス ログのみ: このタイムスタンプ (ISO 8601) までのエントリを返します。 UTCでは日付だけでもその日全体が含まれます",
     "tail": {
       "description": "最近の監査ログエントリを表示",
       "follow": "新しいエントリを継続的に追跡（2秒間隔でポーリング）",
@@ -583,8 +598,7 @@
       "description": "インストール済みのスキルを一覧表示",
       "type": "タイプで絞り込む（sandbox|custom|builtin|hybrid|skillssh）",
       "enabled": "有効なスキルのみ表示",
-      "disabled": "無効なスキルのみ表示",
-      "api_key": "APIキーで絞り込む"
+      "disabled": "無効なスキルのみ表示"
     },
     "get": {
       "description": "IDを指定してスキルの詳細を取得"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "スイートの評価実行を開始",
-      "model": "評価するモデルID（デフォルト: auto）",
+      "model": "評価するモデルID (デフォルト: スイートのモデル)",
       "combo": "名前で特定のコンボを強制指定",
-      "concurrency": "同時実行サンプル数（デフォルト: 4）",
-      "tag": "後でフィルタリングできるようにこの実行にタグを付ける",
-      "watch": "完了するまで実行の進捗を監視"
+      "concurrency": "無視されました。古いスクリプトが動作し続けるように受け入れられる",
+      "tag": "無視されました。古いスクリプトが動作し続けるように受け入れられる",
+      "watch": "無視されました。古いスクリプトが動作し続けるように受け入れられる",
+      "waiting": "スイートを実行しています。数分かかる場合があります。Ctrl+C を押すと待機は止まりますが、サーバーは最後まで実行します。"
     },
     "list": {
       "description": "評価実行を一覧表示",
@@ -846,7 +861,7 @@
     "output": "出力形式 (table, json, jsonl, csv)",
     "quiet": "重要でない出力を抑制",
     "no_color": "カラー出力を無効化",
-    "timeout": "HTTPリクエストタイムアウト（ミリ秒）",
+    "timeout": "HTTP リクエストのタイムアウト (ミリ秒)。これも OMNIROUTE_HTTP_TIMEOUT_MS も設定しない場合、chat と repl は 21 分、chat --stream は応答ヘッダーを 30 秒待ち、eval run には制限がありません",
     "api_key": "OmniRouteサーバーのAPIキー",
     "base_url": "OmniRouteサーバーのベースURL",
     "context": "このコマンドで使用するサーバーコンテキスト/プロファイル",
@@ -928,6 +943,75 @@
       "limit": "最大結果数"
     }
   },
+  "review": {
+    "description": "選択したパッチをローカルでレビューするか、 GitHub CLIアカウントを通じてプル リクエストを開きます",
+    "local": "GitHubに連絡せずに、このコンピューターで Git パッチを開きます",
+    "list": "最近の、固定された、作成された、またはリクエストされたレビューを表示します",
+    "filter": "`recent`、 `pinned`、 `authored`または`requested`を選択してください",
+    "show": "プル リクエストを開き、検証済みの差分をプライベート ローカル ストレージに保存します。",
+    "pin": "このプル リクエストをアクティブなGitHubユーザーに固定します",
+    "remove": "このコンピュータでこのプル リクエストの固定を解除します",
+    "expand": "テストファイルとテストデータのパッチを表示します",
+    "draft": "表示されたヘッドコミットに対してプライベートドラフトを保存する",
+    "drafts": "このヘッドまたは選択した古いリビジョンに保存されたドラフトを復元します",
+    "discard": "IDによって 1 つのローカル ドラフトを削除します",
+    "revision": "`omniroute review show`からの完全な 40 文字のヘッドコミット",
+    "input": "コメントまたは置換テキストを含むUTF-8ファイル",
+    "path": "プルリクエスト内の現在のファイルパス",
+    "line": "選択したハンクの最終行",
+    "start": "複数行コメントの最初の行",
+    "side": "現在のファイルの場合はRIGHT 、前のファイルの場合はLEFT",
+    "asSuggestion": "入力ファイルを置換として扱います。空のファイルは削除を提案します。",
+    "copy": "`omniroute review show`からの現在の提案IDの置換を出力します。",
+    "submit": "保存した下書きからレビューをプレビューし、確認後にのみ送信します",
+    "event": "`comment`、 `approve`または`request-changes`を選択してください",
+    "labels": "既存のリポジトリ ラベルを検索する",
+    "search": "ラベル名をテキストでフィルタリングする",
+    "label": "既存のラベルの追加または削除をプレビューする",
+    "confirm": "プレビューからの正確なコードを使用してコマンドを繰り返します。",
+    "pending": "再試行する前に未処理のGitHub操作を検査する",
+    "resolve": "チェック結果を`applied`または`not-applied`として記録します。これはローカル状態のみを変更します。",
+    "localHeading": "ローカルパッチ・リモートアクション無効",
+    "collapsed": "テストパッチが非表示になりました。 --expand-testsを使用して表示します。",
+    "noPatch": "バイナリ ファイルまたは使用できないテキスト パッチ",
+    "stale": "古い差分 · リモート アクションが無効になっています",
+    "current": "最新のコミット",
+    "base": "ベースコミット",
+    "checks": "自動チェック",
+    "activeLabels": "ラベル",
+    "depends": "依存先",
+    "partial": "パネルには、限られたチェック、ラベル、またはディスカッションのセットが表示されます。完全なリストについては、 GitHubを開いてください。",
+    "readOnly": "読み取り専用",
+    "outstanding": "未解決の議論",
+    "outdated": "古いアンカーまたは未検証のアンカー",
+    "suggestion": "提案",
+    "original": "現在の行",
+    "replacement": "置換後の内容",
+    "deleteLines": "これらの行を削除します",
+    "command": "レビューリクエストを確認しています。",
+    "loading": "アクティブなGitHubアカウントとリポジトリを確認します。",
+    "localOnly": "選択したパッチをローカルで読み取ります。",
+    "confirmNotice": "アカウント、リビジョン、内容を確認してください。送信するには、表示されたコードを --confirm に指定して、このコマンドをもう一度実行してください。",
+    "submitted": "GitHub変更を認めました。",
+    "failedRefresh": "差分を更新できませんでした。最後に検証されたコミットを表示します。",
+    "error": {
+      "file": "選択したUTF-8パッチまたはドラフト ファイルとそのサイズを確認してください。",
+      "target": "owner/repositoryと正のプル リクエスト番号を使用します。",
+      "github": "GitHub使用可能な結果を返しませんでした。既存の gh アカウントとリポジトリへのアクセスを確認してください。",
+      "owner": "アクティブなGitHubユーザーまたはリポジトリが変更されました。もう一度レビューを開きます。",
+      "anchor": "現在の提案IDまたは 1 つのハンク内の連続した行を選択します。提案には右側に現在の行が必要です。",
+      "changed": "コミット、提案、または選択された行が変更されました。続行する前に、最新のレビューを開いてください。",
+      "staleView": "保存されたレビューは古いです。書き込む前に、リフレッシュが成功するまで待ちます。",
+      "limit": "このレビューはローカルパネルの制限を超えています。 GitHubで開きます。",
+      "permission": "このアカウントはここでそのアクションを実行できません。アカウントとプルリクエストの状態を確認します。",
+      "event": "サポートされているアクションを選択します。承認と変更リクエストには一般的な草案が必要です。",
+      "label": "現在の状態でこの変更が許可されている既存のラベルを選択してください。",
+      "confirmation": "確認内容は現在のレビューと一致しません。新しいプレビューをリクエストします。",
+      "busy": "別のレビュー操作が記録のロックを保持しています。終わるまで待ってください。中断された場合は、CLI レビュー ガイドの復旧手順に従ってください。",
+      "unconfirmed": "結果は不確実です。 `omniroute review pending`を使用し、 GitHubをチェックし、再試行する前に`omniroute review resolve`で結果を記録します。",
+      "failed": "レビューアクションを完了できませんでした。入力、ローカル権限、 GitHub CLIアクセスを確認してください。"
+    }
+  },
   "pricing": {
     "description": "モデルの料金データを管理",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "GitHubでロックを解除します。 {verificationUri}に{userCode}と入力します。",
       "unlocked": "@{login}としてロック解除されました。星をありがとう。",
       "unlockedStatus": "レーダーのロックが解除されました。",
-      "locked": "レーダーはロックされています。オムニルート レーダー スターを実行してロックを解除します。",
+      "locked": "Radarはロックされています。解除するには、次を実行してください: omniroute radar star",
       "announced": "レーダーには{enforceAfter}からのGitHubスターが必要です。",
       "notRequired": "現在、レーダーにはGitHubスターは必要ありません。",
       "forgotten": "レーダースターの認証をクリアしました。",
       "not_starred": "あなたのスターはまだ見つかりませんでした。リポジトリにスターを付けて、再度確認します。",
-      "recheckHint": "https://github.com/cheaper-inference/OmniRoute,にアクセスしてから、オムニルート レーダー スター--recheckを実行します。",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute にアクセスしてから、次を実行してください: omniroute radar star --recheck",
       "expired": "GitHub認証の有効期限が切れました。コマンドを再度実行します。",
       "denied": "GitHub承認が拒否されました。",
       "tryLater": "レーダースターの検証は一時的に利用できなくなります。後でもう一度試してください。",
-      "tokenInvalid": "オムニルートレーダースターでGitHub再度認可します。",
+      "tokenInvalid": "GitHubを再度認可するには、次を実行してください: omniroute radar star",
       "notConfigured": "GitHubログインがローカル サーバーに設定されていません。",
-      "loginRequired": "オムニルート レーダー スターを実行してGitHubを承認します。",
+      "loginRequired": "GitHubを認可するには、次を実行してください: omniroute radar star",
       "conflictingOptions": "--status、 --forget、または--recheckのいずれか 1 つだけを選択します。",
       "error": "レーダースターのロック解除を完了できませんでした。"
     }
@@ -1024,19 +1108,16 @@
       "enabled": "有効なノードのみ表示"
     },
     "add": {
-      "provider": "プロバイダー名",
+      "provider": "ノードのモデルのプレフィックス (<prefix>/<model> の <prefix> の部分)",
       "baseUrl": "ノードのベースURL",
-      "name": "ノード名",
-      "weight": "負荷分散の重み",
-      "region": "リージョンタグ",
+      "name": "ノード名 (デフォルト: --provider値)",
+      "type": "ノードが話すAPI",
+      "apiType": "ノードが提供する OpenAI API (chat, responses, embeddings, ...)",
       "authHeader": "カスタム認証ヘッダー（key=value）"
     },
     "update": {
       "baseUrl": "新しいベースURL",
-      "name": "新しい名前",
-      "weight": "新しい重み",
-      "region": "新しいリージョン",
-      "enabled": "有効化または無効化（true|false）"
+      "name": "新しい名前"
     },
     "remove": {
       "yes": "確認をスキップ"
@@ -1156,11 +1237,8 @@
     "noCombos": "コンボが設定されていません。",
     "confirmDelete": "コンボ {name} を削除しますか？",
     "suggest": {
-      "description": "AI スコアリングを使用してタスクに最適なコンボを提案",
-      "task": "タスクの説明",
-      "maxCost": "リクエストあたりの最大コスト（USD）",
-      "maxLatencyMs": "最大レイテンシー（ミリ秒）",
-      "weights": "JSON 形式のスコアリング重み（例: {\"latency\":0.7,\"cost\":0.3}）",
+      "description": "タスクの種類に最適なコンボを提案します",
+      "task": "タスクの種類: coding, review, planning, analysis, debugging または documentation",
       "top": "表示する上位候補数（デフォルト: 5）",
       "explain": "根拠を stderr に出力",
       "switch": "最上位のコンボを有効化"
@@ -1292,9 +1370,7 @@
     "filter": "レベル（error,warn,info）でフィルタリング — カンマ区切り",
     "lines": "取得する行数",
     "timeout": "接続タイムアウト（ミリ秒）",
-    "baseUrl": "OmniRoute API のベース URL",
     "requestId": "リクエスト ID でフィルタリング",
-    "apiKey": "API キーでフィルタリング",
     "combo": "コンボ名でフィルタリング",
     "status": "HTTP ステータスコードでフィルタリング",
     "durationMin": "リクエストの最短所要時間（ミリ秒）",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "チャットをフォークするか、このコンピューター上に別の Git ワークツリーを準備します",
+    "worktree": "新しいワークツリーにフォークします。デフォルトでは、現在のHEADのクリーンなワークツリーをプレビューします。",
+    "directory": "リポジトリ外のこの新しいパスにワークツリーを作成します。",
+    "compare": "ベースコミットとリモートリポジトリのHEADのローカルトラッキング参照を比較します。",
+    "include": "この変更されたファイルをリポジトリ ルートに相対的にコピーします。他のファイルについても繰り返します。",
+    "confirm": "コマンドとそのコードを繰り返して、正確なプレビューを確認します。",
+    "status": "ワークツリー、ブランチ、ファイル、および最後に保存されたスナップショットを確認します。",
+    "restore": "以前に確認したワークツリーの作成を、ローカルの編集を置き換えずに完了します",
+    "chat": "ローカルのClaude Codeセッションをフォークするか、承認された抜粋を使用して新しいチャットを開始します。",
+    "resume": "選択したプロファイルとワークスペースからこのローカルClaude Codeセッションをフォークします",
+    "resumeAt": "この完了した Claude アシスタントメッセージまでを含めてフォークします。デフォルトは最新のターンです。",
+    "launch": "検証済みのワークツリーで新しいClaude Codeセッションを開始します",
+    "profile": "~/.claude/profilesの下のClaude Codeプロファイル",
+    "model": "OmniRouteモデルID",
+    "handoff": "選択したメッセージまでの、承認済みの表示可能な会話ターンだけを含む JSON ファイル",
+    "review": "プレビューを確認してください。続行するには、表示されたコードを --confirm に指定して、このコマンドをもう一度実行してください。",
+    "clean": "新しいワークツリーには保留中の変更は含まれません。",
+    "transferNotice": "リストされた変更のみがコピーされます。削除は新しいワークツリーにのみ適用されます。",
+    "starting": "新しいClaude Codeセッションを開始する前にプレビューを確認します。",
+    "inspect": "再試行する前に`omniroute fork status`確認してください。不完全なワークツリーには`omniroute fork restore`が必要な場合があります。",
+    "progress": {
+      "setup": "ソースを確認し、新しいワークツリーを予約します。",
+      "reserve": "宛先ディレクトリを確認しています。",
+      "register": "承認されたワークツリーをGitに登録します。",
+      "registered": "Git ワークツリーの所有権を確認します。",
+      "publish": "選択したファイルの内容を確認した後、保存します。",
+      "checkout": "紛失した追跡ファイルを復元します。",
+      "transfer": "選択した変更を確認してコピーします。",
+      "verify": "ブランチ、 HEAD、インデックス、ファイルを検証します。",
+      "restore": "保存されたワークツリーとその所有者を確認します。"
+    },
+    "error": {
+      "name": "文字、数字、ピリオド、アンダースコア、またはハイフンを使用した単純な名前を使用します。",
+      "path": "現在のオペレーティング システムのローカル パスを使用します。",
+      "git": "Git はこのリポジトリまたはワークツリーを検証できませんでした。 Git、リポジトリへのアクセス、アクティブな操作を確認します。",
+      "repository": "Git をインストールし、作業リポジトリ内でこのコマンドを実行します。",
+      "base": "リポジトリには有効なHEADコミットが必要です。",
+      "submodules": "選択したコミットにはサブモジュールが含まれています。サブモジュールなしのコミットを選択するか、Git でこのワークツリーを管理します。",
+      "restoreSource": "`omniroute fork status`を実行して、保存されたコミットとソース ブランチを確認します。 `omniroute fork restore`再試行する前に、そのブランチとリビジョンを復元してください。",
+      "remote": "選択したリモート リポジトリには、使用可能なローカルのデフォルト追跡参照がありません。 HEADを確認してください。",
+      "destination": "新しいブランチ名とすべてのリポジトリの外側の新しいパスを選択します。",
+      "storage": "DATA_DIR を、コピー元とコピー先の外にあるプライベートなディレクトリに設定してください。",
+      "receipt": "このワークツリーとソースに一致する再開可能なレコードはありません。 `omniroute fork status`と`git worktree list`を確認してください。",
+      "exists": "その名前のレコードはすでに存在します。 `omniroute fork status`をチェックするか、別の名前を選択してください。",
+      "stale": "プレビューが変わりました。 --confirmを使用せずにコマンドを再度実行し、新しい結果を確認します。",
+      "file": "変更された通常のファイルを選択します。プライベート、生成された、無視された、リンクされたパス、またはサイズが大きすぎるパスは除外されます。",
+      "changed": "ワークツリーは保存されたスナップショットとは異なります。続行する前に、Git で検査してください。",
+      "incomplete": "ワークツリーが不完全です。 `omniroute fork status`を確認してください。作成が中断された場合は、 `omniroute fork restore`を使用してください。",
+      "locked": "Git はビジー状態です。インデックス ロックを保持している操作が完了するまで待ちます。",
+      "busy": "別のフォーク操作が実行中です。完了するまで待ってから、 `omniroute fork status`確認します。",
+      "restart": "デスクトップの再起動が進行中です。 OmniRouteが再開してから再試行してください。",
+      "review": "フォークの所有者、ファイルのアクセス許可、`git worktree list` を確認してください。編集内容は消さずに残してください。前の操作が停止したことを確認してから、再試行してください。",
+      "handoff": "表示される抜粋、その最終メッセージID 、およびそのサイズを確認してください。",
+      "offerHandoff": "Claudeセッション、選択されたターン、またはクライアントのサポートを確認できませんでした。新しいセッションの場合は、 --resumeと--resume-session-atを省略し、承認された抜粋を含む--handoffを使用します。",
+      "model": "有効なOmniRouteモデルIDを選択してください。",
+      "gateway": "選択したコンテキストを確認します。 HTTPSゲートウェイまたはローカル ループバック サーバーを使用します。",
+      "native": "Windows にネイティブの Claude Code 実行可能ファイルをインストールしてください。",
+      "child": "Claude Code がエラーで終了しました。ネイティブインストールと選択したプロファイルを確認してください。",
+      "failed": "操作を完了できませんでした。ファイルのアクセス許可、入力形式、アクティブなロックを確認してください。"
+    },
+    "debug": "ローカルフォークリクエストを確認しています。",
+    "debugHook": "起動イベントと抜粋の ID を確認しています。",
+    "hookLoaded": "OmniRoute承認された抜粋をこの新しいセッションにロードしました。",
+    "hookRejected": "OmniRouteこのハンドオフを検証できませんでした。もう一度プレビューしてみます。"
+  },
   "repl": {
     "description": "LLMとの対話型マルチターンREPL",
     "model": "使用するモデル（デフォルト：auto）",
@@ -1355,8 +1497,8 @@
     "token": "Claudeクライアントが送信するトークン（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "ポート{port}でOmniRouteに接続できません。'omniroute serve'で起動してください。",
     "notFound": "'claude' CLIがPATHに見つかりません。",
-    "toolsHelp": "コーディング ツールを起動します (ゲートウェイ、接続されているプロバイダーからのモデル リストを自動起動します): オムニルート起動<tool> [オプション] [-- toolArgs...] オムニルート起動--listリスト 起動可能なツール オムニルート起動<tool> --helpツール起動のオプション (--model、 --all-models、...) ツール名を指定しないと、起動は上記のオプションでクロード コードを開始します (非推奨)。",
-    "gatewayDescription": "オムニルートの起動が開始されたゲートウェイを検査または制御する"
+    "toolsHelp": "コーディングツールを起動します (ゲートウェイは自動起動し、モデルリストは接続済みのプロバイダーから取得します):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           起動できるツールをリストする\n  omniroute launch <tool> --help    ツールを起動するためのオプション (--model, --all-models, ...)\n\nツール名を指定しない場合、`launch` は上記のオプションで Claude Code を起動します (非推奨)。",
+    "gatewayDescription": "omniroute launch が起動したゲートウェイを検査または制御する"
   },
   "run": {
     "description": "OmniRoute経由でサポート対象のCLIを起動"

@@ -3,8 +3,8 @@
  * are invisible to the MITM proxy because the proxy reads from key_value
  * (namespace='mitmAlias') while the UI writes to agent_bridge_mappings.
  *
- * This test verifies that syncAgentBridgeMappingsToMitmAlias() properly copies
- * mappings from agent_bridge_mappings to key_value for agents that have a
+ * This test verifies that setMappings() also copies the mappings from
+ * agent_bridge_mappings to key_value for agents that have a
  * registered alias key in standaloneRouting.cjs::AGENT_ROUTE_CONFIG.
  */
 import test from "node:test";
@@ -43,20 +43,15 @@ test.after(() => {
 
 // ── Sync Tests ─────────────────────────────────────────────────────────────
 
-test("syncAgentBridgeMappingsToMitmAlias: copies antigravity mappings to key_value", async () => {
+test("setMappings: copies antigravity mappings to key_value", async () => {
   // Dynamic import after DB reset
-  const { setMappings, syncAgentBridgeMappingsToMitmAlias } = await import(
-    "../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now()
-  );
+  const { setMappings } = await import("../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now());
 
   // Arrange: save mappings for antigravity
   setMappings("antigravity", [
     { source: "gpt-oss-120b-medium", target: "openai/gpt-4o" },
     { source: "gemini-2.0-flash", target: "anthropic/claude-sonnet-4" },
   ]);
-
-  // Act: sync to mitmAlias
-  syncAgentBridgeMappingsToMitmAlias("antigravity");
 
   // Get a fresh import of getMitmAlias to read the key_value table
   const { getMitmAlias: getAlias } = await import(
@@ -78,16 +73,11 @@ test("syncAgentBridgeMappingsToMitmAlias: copies antigravity mappings to key_val
   );
 });
 
-test("syncAgentBridgeMappingsToMitmAlias: skips agents not in MITM_ALIAS_AGENTS", async () => {
-  const { setMappings, syncAgentBridgeMappingsToMitmAlias } = await import(
-    "../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now()
-  );
+test("setMappings: skips agents not in MITM_ALIAS_AGENTS", async () => {
+  const { setMappings } = await import("../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now());
 
   // Arrange: save mappings for cursor (not in MITM_ALIAS_AGENTS)
   setMappings("cursor", [{ source: "gpt-4o", target: "openai/gpt-4o" }]);
-
-  // Act: sync should skip cursor (no-op)
-  syncAgentBridgeMappingsToMitmAlias("cursor");
 
   // Assert: key_value should have no mitmAlias entry for cursor
   const { getMitmAlias: getAlias } = await import(
@@ -97,20 +87,16 @@ test("syncAgentBridgeMappingsToMitmAlias: skips agents not in MITM_ALIAS_AGENTS"
   assert.equal(alias["cursor"], undefined, "cursor should not have a mitmAlias entry");
 });
 
-test("syncAgentBridgeMappingsToMitmAlias: replaces existing mitmAlias entry", async () => {
-  const { setMappings, syncAgentBridgeMappingsToMitmAlias } = await import(
-    "../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now()
-  );
+test("setMappings: replaces existing mitmAlias entry", async () => {
+  const { setMappings } = await import("../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now());
 
-  // Arrange: save initial mappings and sync
+  // Arrange: save initial mappings
   setMappings("antigravity", [{ source: "gpt-oss-120b-medium", target: "openai/gpt-4o" }]);
-  syncAgentBridgeMappingsToMitmAlias("antigravity");
 
-  // Act: save different mappings and sync again
+  // Act: save different mappings
   setMappings("antigravity", [
     { source: "gpt-oss-120b-medium", target: "anthropic/claude-opus-4" },
   ]);
-  syncAgentBridgeMappingsToMitmAlias("antigravity");
 
   // Assert: key_value should have the updated mapping
   const { getMitmAlias: getAlias } = await import(
@@ -120,22 +106,18 @@ test("syncAgentBridgeMappingsToMitmAlias: replaces existing mitmAlias entry", as
   assert.equal(
     alias["gpt-oss-120b-medium"],
     "anthropic/claude-opus-4",
-    "should have updated mapping after re-sync"
+    "should have updated mapping after the second save"
   );
 });
 
-test("syncAgentBridgeMappingsToMitmAlias: empty mappings clear key_value entry", async () => {
-  const { setMappings, syncAgentBridgeMappingsToMitmAlias } = await import(
-    "../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now()
-  );
+test("setMappings: empty mappings clear key_value entry", async () => {
+  const { setMappings } = await import("../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now());
 
   // Arrange: save some mappings first
   setMappings("antigravity", [{ source: "gpt-oss-120b-medium", target: "openai/gpt-4o" }]);
-  syncAgentBridgeMappingsToMitmAlias("antigravity");
 
-  // Act: clear mappings and sync
+  // Act: clear mappings
   setMappings("antigravity", []);
-  syncAgentBridgeMappingsToMitmAlias("antigravity");
 
   // Assert: key_value entry should be an empty object
   const { getMitmAlias: getAlias } = await import(
@@ -146,14 +128,11 @@ test("syncAgentBridgeMappingsToMitmAlias: empty mappings clear key_value entry",
   assert.equal(Object.keys(alias).length, 0, "antigravity mitmAlias should have no mappings");
 });
 
-test("syncAgentBridgeMappingsToMitmAlias: works for claude-code agent", async () => {
-  const { setMappings, syncAgentBridgeMappingsToMitmAlias } = await import(
-    "../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now()
-  );
+test("setMappings: works for claude-code agent", async () => {
+  const { setMappings } = await import("../../src/lib/db/agentBridgeMappings.ts?t=" + Date.now());
 
-  // Arrange: save and sync for claude-code
+  // Arrange: save for claude-code
   setMappings("claude-code", [{ source: "claude-sonnet-4", target: "openai/gpt-4o" }]);
-  syncAgentBridgeMappingsToMitmAlias("claude-code");
 
   // Assert
   const { getMitmAlias: getAlias } = await import(

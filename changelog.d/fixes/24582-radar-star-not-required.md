@@ -1,1 +1,0 @@
-- **fix(radar):** `omniroute radar star` no longer sends you through a GitHub login that ends in "temporarily unavailable" when Radar does not require a star. It now says that no star is needed. Thanks @oesan1srv-ux

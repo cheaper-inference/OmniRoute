@@ -23,11 +23,13 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import { OLOSTEP_API_BASE, OLOSTEP_SEARCH_PROVIDER_ID } from "./olostep.ts";
 import {
   EPOCHAL_SEARCH_COST_USD,
   EPOCHAL_SEARCH_PROVIDER_ID,
   EPOCHAL_SEARCH_URL,
 } from "./epochal.ts";
+import { UPAPI_AUTH_HEADER, UPAPI_SEARCH_PROVIDER_ID, UPAPI_SEARCH_URL } from "./upapi.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -647,6 +649,51 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fixedBaseUrl: true,
   },
 
+  // Olostep (https://www.olostep.com): the same API key also serves POST /v1/web/fetch
+  // through the Scrape API (open-sse/executors/olostep-fetch.ts). The key is only ever
+  // sent to this fixed host (no base URL override, redirects refused).
+  [OLOSTEP_SEARCH_PROVIDER_ID]: {
+    id: OLOSTEP_SEARCH_PROVIDER_ID,
+    name: "Olostep",
+    baseUrl: `${OLOSTEP_API_BASE}/v1/searches`,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // 15 credits per search (https://docs.olostep.com/features/search), at $0.50 per
+    // 1,000 credits on the Standard plan (https://www.olostep.com/pricing).
+    costPerQuery: 0.0075,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 25,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  // upAPI (https://upapi.io): POST /web-search.post with an X-Api-Key header. One unit per search;
+  // the free plan includes 1,000 units a month and Starter is $29 for 100,000 units
+  // (https://upapi.io/pricing), so $0.00029 a query beyond the free units. explicitOnly: that
+  // price would make it the first paid pick for a search that names no provider, so it runs
+  // only when the request names it.
+  [UPAPI_SEARCH_PROVIDER_ID]: {
+    id: UPAPI_SEARCH_PROVIDER_ID,
+    name: "upAPI",
+    baseUrl: UPAPI_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: UPAPI_AUTH_HEADER,
+    costPerQuery: 0.00029,
+    explicitOnly: true,
+    freeMonthlyQuota: 1000,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
   [AIMLAPI_SEARCH_PROVIDER_ID]: {
     id: AIMLAPI_SEARCH_PROVIDER_ID,
     name: "AI/ML API Toolbox",
@@ -958,7 +1005,9 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  olostep: OLOSTEP_SEARCH_PROVIDER_ID,
   epochal: EPOCHAL_SEARCH_PROVIDER_ID,
+  upapi: UPAPI_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

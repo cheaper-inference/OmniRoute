@@ -10,7 +10,9 @@
 // deactivate the account instead of looping every 60s.
 import { createHash } from "node:crypto";
 import { raceClientAbort, sleepWithAbort, throwIfClientAborted } from "../../utils/clientAbort.ts";
+import { waitForVacuum } from "../../utils/activeVacuum.ts";
 import { isPassiveCodex } from "./passiveCodex.ts";
+import { refreshNotStartedError } from "./refreshNotStarted.ts";
 import type { RefreshLogger } from "./shared.ts";
 import { isUnrecoverableRefreshError, NO_REFRESH_NEEDED } from "./shared.ts";
 
@@ -32,6 +34,11 @@ export interface TokenRefreshBreakerOptions {
 
 export interface RefreshWithRetryOptions extends TokenRefreshBreakerOptions {
   signal?: AbortSignal | null;
+  /**
+   * Throw when a VACUUM kept the refresh from starting. Without it that looks like a refused
+   * refresh, which is right for a plain API key: it has nothing to renew, so its 401 stands.
+   */
+  throwIfNotStarted?: boolean;
 }
 
 function resolveBreakerOptions(options?: TokenRefreshBreakerOptions): {
@@ -272,6 +279,25 @@ async function waitForRefreshRetry(
   }
 }
 
+/** Back off before a retry, and wait for a VACUUM: it blocks saving the new token. */
+async function waitForAttempt(
+  attempt: number,
+  maxRetries: number,
+  accountId: string,
+  key: string,
+  log: RefreshLogger,
+  signal: AbortSignal | null,
+  throwIfNotStarted: boolean
+): Promise<boolean> {
+  if (attempt > 0 && !(await waitForRefreshRetry(attempt, maxRetries, accountId, log, signal))) {
+    return false;
+  }
+  if (await waitForVacuum(REFRESH_TIMEOUT_MS)) return true;
+  log?.warn?.("TOKEN_REFRESH", `Refresh for ${key} not started: a database VACUUM is running`);
+  if (throwIfNotStarted) throw refreshNotStartedError();
+  return false;
+}
+
 function completeRefreshAttempt<T>(result: T, key: string, log: RefreshLogger): T | null {
   if (!isUnrecoverableRefreshError(result)) {
     recordSuccess(key);
@@ -311,6 +337,7 @@ export async function refreshWithRetry(
   if (isPassiveCodex(provider)) return refreshPassiveCodex(refreshFn, signal);
   const effective = resolveBreakerOptions(options);
   const key = breakerKey(provider, options?.connectionId, effective.scope);
+  const throwIfNotStarted = options?.throwIfNotStarted === true;
   // Circuit breaker check
   if (isProviderBlocked(provider, options)) {
     log?.warn?.("TOKEN_REFRESH", `⚡ Circuit breaker active for ${key}, skipping refresh`);
@@ -318,15 +345,9 @@ export async function refreshWithRetry(
   }
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const accountId = options?.connectionId || provider;
     if (
-      attempt > 0 &&
-      !(await waitForRefreshRetry(
-        attempt,
-        maxRetries,
-        options?.connectionId || provider,
-        log,
-        signal
-      ))
+      !(await waitForAttempt(attempt, maxRetries, accountId, key, log, signal, throwIfNotStarted))
     )
       return null;
 

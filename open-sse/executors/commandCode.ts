@@ -30,6 +30,7 @@ import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts"
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
 import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { peekCommandCodeCliStream } from "./commandCode/cliEmbeddedError.ts";
+import { toClaudeResponse } from "./commandCode/claudeFallbackResponse.ts";
 import { commandCodeSessionId, providerConversationParams } from "./commandCode/sessionId.ts";
 import { MalformedToolCallArgumentsError } from "../handlers/chatCore/malformedToolCallArguments.ts";
 
@@ -1192,6 +1193,7 @@ export class CommandCodeExecutor extends BaseExecutor {
     signal,
     upstreamExtraHeaders,
     clientHeaders,
+    clientResponseFormat,
   }: ExecuteInput) {
     const apiKey = credentials?.apiKey || credentials?.accessToken;
     if (!apiKey) throw new Error("Command Code API key required");
@@ -1258,7 +1260,7 @@ export class CommandCodeExecutor extends BaseExecutor {
         ? projectResponsesForCli(sanitizedBody as JsonRecord)
         : sanitizedBody;
       if (cliShaped !== null) {
-        return this.executeCliFallback({
+        const fallback = await this.executeCliFallback({
           model: wireModel,
           sanitizedBody: cliShaped,
           stream,
@@ -1269,6 +1271,14 @@ export class CommandCodeExecutor extends BaseExecutor {
           upstreamExtraHeaders,
           providerSpecificData,
         });
+        const response = await toClaudeResponse(fallback.response, {
+          url,
+          body,
+          stream,
+          clientResponseFormat,
+          model: wireModel,
+        });
+        return { ...fallback, response };
       }
     }
 

@@ -273,8 +273,6 @@ export function stripAssistantReasoningDetails<T>(body: T): T {
  * - DeepSeek V4 Pro and Flash: none/low/high/max
  * - glm-5.2: high/max only (Z.AI maps these through the reasoning plane;
  *   low/medium are not supported on the OpenAI transport)
- * - mimo-v2.5: high/max only (same reasoning; Xiaomi MiMo does not document
- *   low/medium effort tiers)
  * - #8353 OpenCode Go registry effort variants (exact suffix sets from
  *   `opencode models opencode-go --verbose`; MiniMax M3 excluded — different
  *   thinking-mode mapping):
@@ -291,7 +289,6 @@ const EFFORT_TIERS: Record<string, readonly string[]> = {
   "deepseek-v4-pro": EFFORT_LEVELS,
   "deepseek-v4-flash": EFFORT_LEVELS,
   "glm-5.2": ["high", "max"],
-  "mimo-v2.5": ["high", "max"],
   "grok-4.5": ["low", "medium", "high"],
   hy3: ["none", "low", "high"],
   "kimi-k3": ["max"],
@@ -917,6 +914,7 @@ export class OpencodeExecutor extends BaseExecutor {
       // — the bare-Response arm belongs to web/scraping executors only (base.ts:290).
       let lastResult: HttpExecuteResult | null = null;
       let lastSharedEgressError: unknown = null;
+      let lastProxyError: unknown = null; // network error of an account with its own proxy
       const sharedEgressGuardEnabled = isNetworkRotationSharedEgressGuardEnabled();
       // Set once a proxy-less account's network throw reveals the shared
       // egress is down (see NETWORK_ROTATION_SHARED_EGRESS_GUARD below) —
@@ -1210,6 +1208,7 @@ export class OpencodeExecutor extends BaseExecutor {
             egressPacing.throwPacedError(egressRelease, err);
           }
           markCooldown(account);
+          lastProxyError = err;
           log?.warn?.(
             "OPENCODE",
             `${cid}network error on account ${masked}, rotating to next… (${reason}) ${egress}`
@@ -1509,6 +1508,12 @@ export class OpencodeExecutor extends BaseExecutor {
       // to avoid (see NETWORK_ROTATION_SHARED_EGRESS_GUARD).
       if (sharedEgressDown && !lastResult && lastSharedEgressError !== null) {
         throw lastSharedEgressError;
+      }
+
+      // Every account has its own proxy and none of them gave an answer. The call below runs
+      // outside the account proxies, so it would send the request without them.
+      if (!lastResult && accounts.every((a) => a.proxy !== null)) {
+        throw lastProxyError ?? new Error("No account proxy answered the request");
       }
 
       // All accounts returned 429 (or errored) — surface the last response.

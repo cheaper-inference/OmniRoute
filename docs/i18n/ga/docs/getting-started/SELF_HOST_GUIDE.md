@@ -39,7 +39,7 @@ Is é `docker-compose.selfhost.yml` forleagan KISS :** ordú amháin, íomhá fo
 
 - Docker Engine 24 + (nó Docker Desktop 4.30 +) leis an mbreiseán Compose v2.
 - ~ 2 GB RAM saor in aisce (féach [Méid](#sizing-the-container) ).
-- Eochair API soláthraí ó aon soláthraí a fhaigheann tacaíocht (OpenAI, Anthropic, Google, nó ceann de na [78 soláthraí a bhfuil rochtain saor in aisce acu](./FREE-TIERS-GUIDE.md) ).
+- Eochair API soláthraí ó aon soláthraí a fhaigheann tacaíocht (OpenAI, Anthropic, Google, nó ceann de na [79 soláthraí a bhfuil rochtain saor in aisce acu](./FREE-TIERS-GUIDE.md) ).
 
 Níl aon uirlisí tógála, gan Nód, ní gá clón git: íoslódálann tú dhá chomhad (an comhad cumadóireachta agus an teimpléad env, Céim 1) agus tarraingítear an íomhá.
 
@@ -128,7 +128,7 @@ Tá na trí cinn ina gceangal** lúb siar amháin** de réir réamhshocraithe. T
 http://127.0.0.1:20128/v1
 ```
 
-Le haghaidh rogha soláthraithe, féach ar an [Treoir Sraitheanna Saor in Aisce](./FREE-TIERS-GUIDE.md) — OmniRoute cuireann sé 78 soláthraí le rochtain saor in aisce taobh thiar de chríochphointe amháin, ionas gur féidir leat `model: "auto"` a rith chun an rogha saor in aisce is fearr a roghnú in aghaidh an iarratais.
+Le haghaidh rogha soláthraithe, féach ar an [Treoir Sraitheanna Saor in Aisce](./FREE-TIERS-GUIDE.md) — OmniRoute cuireann sé 79 soláthraí le rochtain saor in aisce taobh thiar de chríochphointe amháin, ionas gur féidir leat `model: "auto"` a rith chun an rogha saor in aisce is fearr a roghnú in aghaidh an iarratais.
 
 ---
 
@@ -313,6 +313,6 @@ Le haghaidh gné iomlán iniúchta slabhra soláthair / íomhá / spleáchais, f
 
 - [Docker Treoir](../guides/DOCKER_GUIDE.md) próifílí —, Caddy HTTPS, tolláin, clibeanna íomhá
 - [Quick Start](./QUICK-START.md) — cosán 3 nóiméad le haghaidh úsáideoirí céaduaire
-- [Treoir Sraitheanna Saor in Aisce](./FREE-TIERS-GUIDE.md) — 78 soláthraithe le rochtain saor in aisce
+- [Treoir Sraitheanna Saor in Aisce](./FREE-TIERS-GUIDE.md) — 79 soláthraithe le rochtain saor in aisce
 - [Treoir Soláthraithe](./PROVIDERS-GUIDE.md) — nascadh agus soláthraithe a chumrú
 - [Fabhtcheartú](../guides/TROUBLESHOOTING.md) — réiteach saincheiste níos doimhne

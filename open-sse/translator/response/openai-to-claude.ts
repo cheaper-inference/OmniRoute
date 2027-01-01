@@ -1,4 +1,4 @@
-import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
+import { extractPermittedToolCalls } from "../helpers/textualToolGate.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
 import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
@@ -301,6 +301,13 @@ function emitToolUseStart(state, toolInfo, results): void {
 }
 
 const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
+const EARLY_EOF = { type: "server_error", code: "stream_early_eof", message: EARLY_EOF_MESSAGE };
+// The code and type of a provider that answered: the connection is not put on cooldown.
+const ERROR_FINISH = {
+  type: "upstream_response_error",
+  code: "upstream_response_failed",
+  message: "Upstream finished with an error",
+};
 
 // EOF without any finish_reason is a truncated turn, not a success: close the
 // open blocks and end with an Anthropic `error` event instead of fabricating an
@@ -316,18 +323,17 @@ function closeClaudeBlocksForError(state, results) {
   flushDeferredThinking(state, results);
 }
 
+function failClaudeStream(state, results, failure: typeof ERROR_FINISH) {
+  state.claudeFinishEmitted = true;
+  closeClaudeBlocksForError(state, results);
+  state.upstreamError = { status: 502, ...failure };
+  results.push({ type: "error", error: { type: "api_error", message: failure.message } });
+}
+
 function flushTruncatedClaudeStream(state) {
   if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
-  state.claudeFinishEmitted = true;
   const results = [];
-  closeClaudeBlocksForError(state, results);
-  state.upstreamError = {
-    status: 502,
-    type: "server_error",
-    code: "stream_early_eof",
-    message: EARLY_EOF_MESSAGE,
-  };
-  results.push({ type: "error", error: { type: "api_error", message: EARLY_EOF_MESSAGE } });
+  failClaudeStream(state, results, EARLY_EOF);
   return results;
 }
 
@@ -670,8 +676,8 @@ export function openaiToClaudeResponse(chunk, state) {
         stopThinkingBlock(state, results);
       }
 
-      // Rehydrate any Markdown boundary suffix buffered from the previous chunk
-      // before searching for XML tool calls, so the prefix is not lost.
+      // Take the Markdown token held from the previous chunk. It is older than any text the tag
+      // scanners hold, so it goes back in front of their output and never through them.
       const bufferedPrefix = state._markdownBuffer || "";
       state._markdownBuffer = "";
 
@@ -709,10 +715,7 @@ export function openaiToClaudeResponse(chunk, state) {
       );
 
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(
-        bufferedPrefix + dotsContent,
-        state
-      );
+      const { cleaned, toolCalls: xmlToolCalls } = extractPermittedToolCalls(dotsContent, state);
 
       // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.
@@ -733,7 +736,7 @@ export function openaiToClaudeResponse(chunk, state) {
         fenceClosingRun,
         lineIndent,
       } = splitMarkdownBoundary(
-        cleaned,
+        bufferedPrefix + cleaned,
         state._markdownCodeSpanRun || 0,
         state._markdownTrailingBackslash === true,
         state._markdownFenceRun || 0,
@@ -794,15 +797,15 @@ export function openaiToClaudeResponse(chunk, state) {
       if (toolInfo) {
         // Capture a late-arriving id or name (streamed after the initial chunk).
         adoptToolCallIdentity(toolInfo, tc, incomingName, state.toolSchemas);
-        if (!toolInfo.awaitingIdentity) ensureToolBlockIndex(state, toolInfo, results);
 
         // Emit content_block_start once we have a name. If arguments arrive before
         // any name was ever seen, start the block anyway with the (empty) name so
-        // the input_json_delta stays well-formed.
+        // the input_json_delta stays well-formed. The block index is taken here, not
+        // when the id arrives: clients store blocks in start order and match deltas by index.
         if (
           !toolInfo.startEmitted &&
           !toolInfo.awaitingIdentity &&
-          (toolInfo.name || tc.function?.arguments != null || toolInfo.argBuffer)
+          (toolInfo.name || tc.function?.arguments || toolInfo.argBuffer)
         ) {
           emitToolUseStart(state, toolInfo, results);
         }
@@ -858,11 +861,16 @@ export function openaiToClaudeResponse(chunk, state) {
   // guard therefore misfired and silently dropped the terminal message_delta/message_stop
   // for Responses→Claude streams (#5828 regression).
   if (choice.finish_reason && !state.claudeFinishEmitted) {
+    // A Chat finish_reason "error" is a failed turn, not a clean end: no usage is awaited.
+    if (choice.finish_reason === "error") {
+      failClaudeStream(state, results, ERROR_FINISH);
+      return results;
+    }
     if (!hasChunkUsage && !flushingPendingFinish) {
-      if (state.upstreamError && state.deferredClaudeThinking) {
+      if (state.upstreamError && (state.deferredClaudeThinking || state.cutInsideToolCall)) {
         // An upstream translator already failed the stream (Responses EOF without a
         // terminal), so no usage follows and stream.ts aborts after this pass. Release the
-        // held thinking now and leave the terminal to that error.
+        // held thinking, close the open blocks and leave the terminal to that error.
         state.claudeFinishEmitted = true;
         closeClaudeBlocksForError(state, results);
         return results;
@@ -882,6 +890,8 @@ export function openaiToClaudeResponse(chunk, state) {
     // Release whatever is still held before the terminal blocks are emitted.
     // The same goes for an unclosed <invoke>/<tool_call> tag and the DSML/Dots holdback:
     // no further chunk can complete them, so they were prose and must reach the client.
+    // The markdown hold is older than all of them, so it goes first.
+    flushMarkdownBuffer(state, results);
     const flushedPreamble =
       (state._directiveStripper?.flush?.() ?? "") +
       (state._systemPreambleStripper?.flush?.() ?? "") +

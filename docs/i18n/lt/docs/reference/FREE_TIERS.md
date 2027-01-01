@@ -75,7 +75,7 @@ Susumavus vieną kvotą eilutėje, išpūstas bet koks katalogas, įskaitant mū
 
 Ką reiškia kiekvienas viešas skaičius:
 
-- **Teikėjai, turintys nemokamą prieigą** (78 šiandien: 75 su API raktu, 1 be rakto, 2 per įrankio paskyrą): teikėjai, turintys bent vieną katalogo eilutę, kuri suteikia nemokamą prieigą pagal tai, kaip ją pasiekiate.
+- **Teikėjai, turintys nemokamą prieigą** (79 šiandien: 76 su API raktu, 1 be rakto, 2 per įrankio paskyrą): teikėjai, turintys bent vieną katalogo eilutę, kuri suteikia nemokamą prieigą pagal tai, kaip ją pasiekiate.
 - **Katalogo eilutės su nemokama prieiga** (šiandien 214): viena eilutė kiekvienam teikėjui ir modeliui.
 - **Baseinai su paskelbta kvota** (šiandien 12): bendros kvotos už realų skaičių, kiekviena skaičiuojama vieną kartą.
 - **Skirtingi nemokami modeliai** (šiandien 185): eilutės sugrupuotos pagal modelį ID.

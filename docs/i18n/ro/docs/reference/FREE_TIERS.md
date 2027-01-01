@@ -75,7 +75,7 @@ Un rând contează pentru cifrele libere atunci când toate acestea sunt valabil
 
 Ce înseamnă fiecare număr public:
 
-- **Furnizori cu acces gratuit** (78 astăzi: 75 cu cheie API, 1 fără cheie, 2 printr-un cont de instrument): furnizori cu cel puțin un rând de catalog care oferă acces gratuit, după cum ajungi la el.
+- **Furnizori cu acces gratuit** (79 astăzi: 76 cu cheie API, 1 fără cheie, 2 printr-un cont de instrument): furnizori cu cel puțin un rând de catalog care oferă acces gratuit, după cum ajungi la el.
 - **Rânduri de catalog cu acces gratuit** (214 astăzi): un rând pentru fiecare furnizor și model.
 - **Pool-uri cu o cotă publicată** (12 astăzi): cotele partajate din spatele cifrei reale, fiecare numărată o dată.
 - **Modele gratuite diferite** (185 astăzi): rândurile grupate după model ID.

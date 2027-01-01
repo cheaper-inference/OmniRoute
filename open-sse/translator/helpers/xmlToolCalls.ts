@@ -312,16 +312,26 @@ function placeCall(toolCall: XmlToolCall, offset: number, state: XmlInvokeState)
   return { ...toolCall, offset };
 }
 
+/** A call that `permits` refuses is its own markup, as text. */
+function permittedOrText(found: Consumed, rest: string, permits?: AcceptToolName): Consumed {
+  if (!permits || !found.toolCall || permits(found.toolCall.name)) return found;
+  return { ...found, toolCall: undefined, passthrough: rest.slice(0, found.length) };
+}
+
 /**
  * Parse textual tool calls while retaining incomplete bodies across chunks.
  *
  * `acceptToolName` turns on the `<tool_call><function=…>` form. A caller passes it when it
  * knows the tools of the request; without it that markup stays text.
+ *
+ * `permits` names the calls of every form that may run. The markup of any other call stays text,
+ * where and as the model wrote it.
  */
 export function extractXmlInvokeBlocks(
   text: string,
   state: XmlInvokeState,
-  acceptToolName?: AcceptToolName
+  acceptToolName?: AcceptToolName,
+  permits?: AcceptToolName
 ): {
   cleaned: string;
   toolCalls: XmlToolCall[];
@@ -350,11 +360,12 @@ export function extractXmlInvokeBlocks(
     }
     keepText(takeText(remaining.slice(0, first.index), state));
     const rest = remaining.slice(first.index);
-    const consumed = consumeCandidate(first, rest, toolCalls.length, state, acceptToolName);
-    if (!consumed) {
+    const found = consumeCandidate(first, rest, toolCalls.length, state, acceptToolName);
+    if (!found) {
       holdCandidate(state, first, rest);
       break;
     }
+    const consumed = permittedOrText(found, rest, permits);
     if (consumed.passthrough) keepText(consumed.passthrough);
     if (consumed.isBroken) state._hasBrokenCall = true;
     if (consumed.toolCall) toolCalls.push(placeCall(consumed.toolCall, cleaned.length, state));

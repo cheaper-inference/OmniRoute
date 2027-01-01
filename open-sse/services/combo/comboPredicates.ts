@@ -86,9 +86,10 @@ export const ALL_ACCOUNTS_RATE_LIMITED_PATTERNS = [
 export function isAllAccountsRateLimitedResponse(
   status: number,
   contentType: string | null,
-  errorText: string
+  errorText: string,
+  response?: Response
 ): boolean {
-  if (status !== 503) return false;
+  if (status !== 503 || isLocalModelPolicyResponse(response)) return false;
   if (!contentType?.includes("application/json")) return false;
   return ALL_ACCOUNTS_RATE_LIMITED_PATTERNS.some((p) => p.test(errorText));
 }

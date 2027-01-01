@@ -348,7 +348,7 @@ Modúil fearainn (is leis gach ceann acu tábla amháin nó níos mó): `apiKeys
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-Tá 281 gcomhad `.sql` le leaganú i `migrations/` (idempotentach, idirbhirt) agus
+Tá 291 gcomhad `.sql` le leaganú i `migrations/` (idempotentach, idirbhirt) agus
 déantar iad a fhorghníomhú ag tosú an chórais ag `migrationRunner.ts`.
 
 Táblaí a cruthaíodh trasna na n-imirce (123 san iomlán):
@@ -487,7 +487,7 @@ atá fágtha (scéimeanna uirlisí, cuibheoirí fetch/TTS, láimhseálaithe corr
 `claudeIdentity.ts` (cúntóir comhroinnte aitheantais) agus `index.ts` (clár).
 
 > Nóta: freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo, agus úsáideann sé an forghníomhaitheoir cineálach
-> Seiceadóir comhoiriúnach le OpenAI. Cónaíonn an chatalóg soláthraithe iomlán (541 soláthraí) i
+> Seiceadóir comhoiriúnach le OpenAI. Cónaíonn an chatalóg soláthraithe iomlán (590 soláthraí) i
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

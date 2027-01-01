@@ -1,1 +1,0 @@
-- **fix(combo):** Cancelling an image generation or edit now stops the combo. Before, the next provider in the combo still received the request and could bill an image nobody was waiting for. A refusal without a cancellation still moves on to the next provider.

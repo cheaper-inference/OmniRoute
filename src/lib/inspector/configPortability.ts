@@ -12,11 +12,7 @@ import { z } from "zod";
 import { getUserBypassPatterns, replaceUserBypassPatterns } from "@/lib/db/agentBridgeBypass";
 import { listCustomHosts, addCustomHost } from "@/lib/db/inspectorCustomHosts";
 import { HOSTNAME_PATTERN } from "@/shared/schemas/inspector";
-import {
-  getMappingsForAgent,
-  setMappings,
-  syncAgentBridgeMappingsToMitmAlias,
-} from "@/lib/db/agentBridgeMappings";
+import { getMappingsForAgent, setMappings } from "@/lib/db/agentBridgeMappings";
 import { ALL_TARGETS } from "@/mitm/targets/index";
 
 export const AgentBridgeConfigSchema = z.object({
@@ -96,8 +92,6 @@ export function importConfig(config: AgentBridgeConfig): ImportResult {
 
   for (const [agentId, mappings] of Object.entries(config.agentMappings)) {
     setMappings(agentId, mappings);
-    // The MITM proxy falls back to the mitmAlias copy, so it must follow the table (#8656).
-    syncAgentBridgeMappingsToMitmAlias(agentId);
   }
 
   return {

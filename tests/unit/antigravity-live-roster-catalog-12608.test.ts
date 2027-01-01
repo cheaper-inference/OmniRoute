@@ -175,19 +175,12 @@ test("#12608 AGY keeps the quota rows of image-only models (no regression from t
   assert.equal(isUserVisibleAgyQuotaModelId("gemini-3.1-flash-tts-preview"), false);
 });
 
-test("#12608 Gemini 3.8 Flash pricing is its own constant, pinned to the 3.7 promo rates on purpose", async () => {
+test("#12608 Gemini 3.8 Flash pricing is its own constant, pinned to the 3.7 rates on purpose", async () => {
   const shared = await import("../../src/shared/constants/pricing/shared-tiers.ts");
-  const rates = {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    reasoning: 3.75,
-    cache_creation: 0.75,
-  };
   // The release tip already publishes GEMINI_3_8_FLASH_PROMO_PRICING as the distinct 3.8
-  // export (same current promo rates as 3.7, so the two can diverge later). Do not add a
+  // export (same current rates as 3.7, so the two can diverge later). Do not add a
   // second GEMINI_3_8_FLASH_PRICING alias on top of that.
-  assert.deepEqual(shared.GEMINI_3_8_FLASH_PROMO_PRICING, rates);
+  assert.deepEqual(shared.GEMINI_3_8_FLASH_PROMO_PRICING, shared.GEMINI_3_7_FLASH_PROMO_PRICING);
   assert.notEqual(shared.GEMINI_3_8_FLASH_PROMO_PRICING, shared.GEMINI_3_7_FLASH_PROMO_PRICING);
   const oauth = DEFAULT_PRICING_OAUTH as Record<string, Record<string, unknown>>;
   for (const provider of ["ag", "antigravity", "agy"]) {

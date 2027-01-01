@@ -13,7 +13,7 @@ OmniRoute Next.js मा निर्मित स्थानीय AI रा�
 
 मुख्य क्षमताहरू:
 
-- CLI/tools का लागि OpenAI-compatible API surface (541 providers, 159 executor modules)
+- CLI/tools का लागि OpenAI-compatible API surface (590 providers, 159 executor modules)
 - Provider formats बीच request/response translation
 - Model combo fallback (बहु-model sequence)
 - Structured combo steps (`provider + model + connection`) तथा `compositeTiers` अनुसार runtime ordering
@@ -33,7 +33,7 @@ OmniRoute Next.js मा निर्मित स्थानीय AI रा�
 - Strict OpenAI SDK compatibility का लागि response sanitization
 - Cross-provider compatibility का लागि role normalization (developer→system, system→user)
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings, pricing का लागि local persistence (213 DB modules)
+- Providers, keys, aliases, combos, settings, pricing का लागि local persistence (231 DB modules)
 - Usage/cost tracking तथा request logging
 - Multi-device/state sync का लागि वैकल्पिक cloud sync
 - API access control का लागि IP allowlist/blocklist

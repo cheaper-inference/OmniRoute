@@ -56,6 +56,7 @@ import {
   isPoeMessagesEligibleModel,
   resolvePoeUpstreamUrl,
 } from "../config/providers/registry/poe/index.ts";
+import { resolveNodeHelixChatUrl } from "../config/providers/registry/nodehelix/index.ts";
 import { buildMaritalkChatUrl } from "../config/maritalk.ts";
 import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
@@ -200,6 +201,13 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   meldport: ["reasoning_details"],
 };
 
+/**
+ * Anthropic cache-warm ping: the zero is the request, not an undersized budget to repair.
+ * A missing `stream` means non-streaming in the Messages API.
+ */
+const isCacheWarmRequest = (body: Record<string, unknown>) =>
+  body.max_tokens === 0 && body.stream !== true;
+
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
     super(
@@ -267,6 +275,7 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "ainestra":
       case "digitalocean":
       case "mistral":
       case "openai": {
@@ -289,7 +298,9 @@ export class DefaultExecutor extends BaseExecutor {
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
           return (
-            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            ((this.provider === "digitalocean" || this.provider === "ainestra") &&
+              !customBaseUrl &&
+              this.config.responsesBaseUrl) ||
             chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
           );
         }
@@ -376,6 +387,8 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
+      case "nodehelix":
+        return resolveNodeHelixChatUrl(this.resolveBaseUrl(credentials));
       case "siliconflow":
       case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);
@@ -1129,6 +1142,7 @@ export class DefaultExecutor extends BaseExecutor {
     const entry = getRegistryEntry(this.provider);
     const modelEntry = entry?.models?.find((m) => m.id === outboundModel);
     if (!modelEntry?.supportsReasoning) return body;
+    if (entry?.format === "claude" && isCacheWarmRequest(body)) return body;
 
     const extraBody = body.extra_body as Record<string, unknown> | undefined;
     const thinking = extraBody?.thinking as Record<string, unknown> | undefined;

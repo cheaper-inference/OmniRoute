@@ -1,1 +1,0 @@
-- **fix(api):** `GET /api/models` reports Cursor variants such as `claude-opus-5-high-1m`, `claude-opus-5-high-fast` and `cursor-grok-4.7-low-256k` as available when the connected Cursor account lists their model family. Requests to them already worked.

@@ -573,6 +573,15 @@ Each provider connection can declare a `max_concurrent` ceiling
 Leave it empty for no limit. This is the single knob that drives the serialization
 layer below — set it to the account's real concurrency (e.g. GLM ~1, MiniMax ~2).
 
+In a combo with an ordered strategy, a target whose connections are all at their cap is
+passed over while another target can serve the request. When a step names no connection, the
+provider's account strategy chooses among the connections that still have a slot. When none can, or when the combo has
+a single target, a step that names no connection waits for a slot. A step that names its
+connection, or that the strategy expands into one target per connection, does not wait
+unless its provider has its own account queue: when every step is skipped this way, the
+answer is `429 concurrency_limited`. With `queueDepth` above `0` on the combo, both kinds of
+step wait up to `queueTimeoutMs` for a slot before the combo moves on.
+
 ### Per-model concurrency caps (`modelConcurrency`)
 
 A connection can additionally declare exact per-model concurrency ceilings
@@ -662,9 +671,9 @@ on). Without a `max_concurrent` cap the behavior is unchanged.
 
 ### Combo cooldown-aware retry
 
-For every combo strategy (when enabled), a request that would crystallize a 429
-for a SHORT transient cooldown waits it out and re-dispatches instead of
-returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
+For every combo strategy except round-robin, fusion and pipeline (when enabled), a
+request that would crystallize a 429 for a SHORT transient cooldown waits it out and
+re-dispatches instead of returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
 on multi-model combos, e.g. both targets of a 2-model combo hitting a per-model
 rate limit. Bounded by `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
 `budgetMs`) in **Settings → Resilience**; `COMBO_COOLDOWN_WAIT_*` env vars set the
@@ -672,6 +681,15 @@ defaults until a value is saved there. It never waits on `quota_exhausted`
 (locked until midnight) or auth/not-found reasons. With `comboTimeoutMs` set, a
 wait that cannot finish before that deadline does not start (#18998): the combo
 answers at once with its terminal response instead of a `COMBO_TIMEOUT` 504.
+
+A target whose lock ran out while a slower target was still refusing is already free, so
+the combo starts an extra round at once instead of waiting for the slower one. The extra
+round does not count toward `maxAttempts`, but its calls count toward `maxGlobalAttempts`.
+If it fails, the next wait is for the targets that were still locked when it started, and
+that wait counts. There is no extra round when no wait is allowed, or when `comboTimeoutMs`
+leaves less time than the last round took.
+
+Round-robin still uses this wait for a native-Codex turn pinned to one connection.
 
 A combo can opt out with `config.comboCooldownWaitEnabled: false`. Only literal
 `false` disables these shared combo waits (post-dispatch cooldown and pre-dispatch

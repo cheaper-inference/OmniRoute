@@ -73,27 +73,27 @@ This also applies to `/v1/messages` and `/v1/responses`.
 
 ### Custom Headers
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Request   | Set to `true` to bypass cache                                                                                                                                                                                                                                                                                                                      |
-| `x-omniroute-no-memory`  | Request   | Set to `true` to skip memory + skills injection for this request (mirrors no-cache; avoids the per-call token/cost overhead)                                                                                                                                                                                                                       |
-| `x-omniroute-no-log`     | Request   | Set to `true` to omit request/response payloads from call logs for this inference request (all chat-family routes: Chat Completions, Responses, Messages, Completions, Gemini). Timestamp, model, status, duration and token counts are still recorded. Combine with `x-omniroute-no-memory` and `x-omniroute-no-cache` for a full content opt-out |
-| `X-OmniRoute-Progress`   | Request   | Set to `true` for progress events                                                                                                                                                                                                                                                                                                                  |
-| `X-Session-Id`           | Request   | Sticky session key for external session affinity                                                                                                                                                                                                                                                                                                   |
-| `x_session_id`           | Request   | Underscore variant also accepted (direct HTTP)                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Session-Id` | Request   | Caller-supplied session/conversation tag (also feeds memory). When present, persisted verbatim to `call_logs.session_tag` for per-session cost attribution (#8249) — never synthesized when absent                                                                                                                                                 |
-| `Idempotency-Key`        | Request   | Dedup key (5s window)                                                                                                                                                                                                                                                                                                                              |
-| `X-Request-Id`           | Request   | Alternative dedup key                                                                                                                                                                                                                                                                                                                              |
-| `x-omniroute-connection` | Request   | Pin a single-model request to one provider connection (account) by its id — see [Account pinning per request](#account-pinning-per-request)                                                                                                                                                                                                        |
-| `x-omniroute-priority`   | Request   | Set to `background` (case-insensitive) for work that can be deferred under local resource pressure. An omitted header or any other value uses interactive priority.                                                                                                                                                                                |
-| `X-OmniRoute-Cache`      | Response  | `HIT` or `MISS` (non-streaming)                                                                                                                                                                                                                                                                                                                    |
-| `X-OmniRoute-Idempotent` | Response  | `true` if deduplicated                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Progress`   | Response  | `enabled` if progress tracking on                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | Response  | Effective session ID used by OmniRoute                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Request-Id` | Response  | Request correlation id (when known)                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Version`    | Response  | OmniRoute build version, on the answer to every client API request authorized with a valid credential, or admitted on an instance that does not require an API key. A request refused before it reaches its route does not get it. Neither do CORS preflights, WebSocket connections or errors from the API bridge itself                          |
-| `X-OmniRoute-Cost-Saved` | Response  | USD the cache avoided on a HIT (cache hits only)                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request). Sent on completion responses, unless the response opens before the upstream answers (see the note below)                                                                                                 |
+| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | Request   | Set to `true` to bypass cache                                                                                                                                                                                                                                                                                                                                                                                |
+| `x-omniroute-no-memory`  | Request   | Set to `true` to skip memory + skills injection for this request (mirrors no-cache; avoids the per-call token/cost overhead)                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-no-log`     | Request   | Set to `true` to omit request/response payloads from call logs for this inference request (all chat-family routes: Chat Completions, Responses, Messages, Completions, Gemini). Timestamp, model, status, duration and token counts are still recorded. This header does not disable the SQLite reasoning replay cache. `x-omniroute-no-memory` and `x-omniroute-no-cache` do not disable that cache either. |
+| `X-OmniRoute-Progress`   | Request   | Set to `true` for progress events                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-Session-Id`           | Request   | Sticky session key for external session affinity                                                                                                                                                                                                                                                                                                                                                             |
+| `x_session_id`           | Request   | Underscore variant also accepted (direct HTTP)                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | Request   | Caller-supplied session/conversation tag (also feeds memory). When present, persisted verbatim to `call_logs.session_tag` for per-session cost attribution (#8249) — never synthesized when absent                                                                                                                                                                                                           |
+| `Idempotency-Key`        | Request   | Dedup key (5s window)                                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-Request-Id`           | Request   | Alternative dedup key                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | Request   | Pin a single-model request to one provider connection (account) by its id — see [Account pinning per request](#account-pinning-per-request)                                                                                                                                                                                                                                                                  |
+| `x-omniroute-priority`   | Request   | Set to `background` (case-insensitive) for work that can be deferred under local resource pressure. An omitted header or any other value uses interactive priority.                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Cache`      | Response  | `HIT` or `MISS` (non-streaming)                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Idempotent` | Response  | `true` if deduplicated                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Progress`   | Response  | `enabled` if progress tracking on                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Session-Id` | Response  | Effective session ID used by OmniRoute                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Request-Id` | Response  | Request correlation id (when known)                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Version`    | Response  | OmniRoute build version, on the answer to every client API request authorized with a valid credential, or admitted on an instance that does not require an API key. A request refused before it reaches its route does not get it. Neither do CORS preflights, WebSocket connections or errors from the API bridge itself                                                                                    |
+| `X-OmniRoute-Cost-Saved` | Response  | USD the cache avoided on a HIT (cache hits only)                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request). Sent on completion responses, unless the response opens before the upstream answers (see the note below)                                                                                                                                                           |
 
 > **When `X-OmniRoute-Decision` is missing:** a streaming request that has no answer after 1 s (15 s for some slower providers, and for Claude Code on `/v1/messages`) gets its `200` and keepalive frames before the upstream answers, so the headers that describe the route can no longer be sent. The same applies to a non-streaming request that waits longer than `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, which is off by default. `X-OmniRoute-Version` is sent in both cases.
 
@@ -290,24 +290,27 @@ health, and other ordinary eligibility failures retain their existing OmniRoute 
 
 ### `x-omniroute-compression`
 
-Per-request override of the compression plan. Highest precedence — beats the routing-combo
-override, the active profile, auto-trigger, and the panel Default. Values:
+Per-request override of the compression plan. By default, ordinary requests use the safe plan until
+the operator enables **Allow lossy compression without a client header** (`allowLossyByDefault`).
+When that opt-in is on, configured lossy steps can run without a client header. For Codex
+Responses over WebSocket, set the header on the upgrade request; it applies to every turn on
+that connection. Values:
 
 | Value         | Effect                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `off`         | No compression for this request.                                                            |
 | `default`     | The panel-derived Default profile (ignores the active profile). Lossy engines are left off. |
-| `safe`        | Dedup and whitespace folding only.                                                          |
+| `safe`        | Use the configured plan with lossy steps removed.                                           |
 | `allow-lossy` | Keep the operator plan for this request, including summaries and style rewrites.            |
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. Per-request opt-in for that engine.        |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                        |
 
 Notes:
 
-- Unknown values are ignored (the request is never rejected); resolution falls through to the normal operator precedence.
+- Unknown values are ignored. For example, `standard` is not a selector unless a saved compression profile has that name.
 - If multiple combos share a name, pass the combo **id** for a deterministic match.
 - A combo whose name is `off` or `default` cannot be selected by name (those keywords are interpreted first); reference such a combo by its id.
-- The master compression switch is a hard gate: when compression is disabled globally, this header cannot enable it.
+- Global and per-key disable switches take precedence. An explicit per-key engine selection also limits available overrides.
 
 The applied plan is echoed back in the response header:
 
@@ -315,7 +318,7 @@ The applied plan is echoed back in the response header:
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-where `<source>` is one of `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, or `off`.
+where `<source>` is one of `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default`, or `off`.
 
 ---
 
@@ -427,13 +430,58 @@ Content-Type: application/json
 
 Available providers include OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local).
 
-`n` returns `n` images in `data[]`. Providers whose upstream API returns one image per call
+`n` requests `n` images in `data[]`. Providers whose upstream API returns one image per call
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
 NVIDIA NIM, Cloudflare Workers AI) get `n` separate upstream calls, at most 4 in flight. A
 fixed `seed` is offset by call index (`seed`, `seed + 1`, …), so the images differ but stay
 reproducible. `n` is capped at 10. The request fails as a whole if any call fails. The list
 of fan-out formats is `SINGLE_IMAGE_FANOUT_FORMATS` in
 `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+**MiniMax H3.** Choose `minimax/MiniMax-H3-Image` (international) or
+`minimax-cn/MiniMax-H3-Image` (China). For Highspeed, append `-Highspeed` to the
+model ID and use a key and account authorized for that model. Choose a direct
+model: image combos reject H3 targets to prevent repeat submissions. Image-01
+keeps its existing protocol.
+
+Both endpoints send a single batch of `n` images (1–10, default 1). Provide a
+nonempty `prompt` of up to 32,000 Unicode code points. Omit dimensions to let
+MiniMax choose them, specify `size` such as `1536x1024`, or combine `aspect_ratio`
+with `area` (`1K`, `2K`, `4K`). Explicit pixel dimensions cannot be combined
+with `aspect_ratio` or `area`.
+
+- `POST /v1/images/generations` uses MiniMax's built-in prompt enhancement.
+  To disable it, pass `disable_prompt_enhanced: true` with explicit dimensions
+  or a fixed aspect ratio. No extra request is made.
+- `POST /v1/images/edits` accepts 1–16 references as JSON `images` containing
+  `{"image_url":"..."}` objects or as multipart `image` / `image[]` uploads.
+  MiniMax resolves public URLs and `mm_file://` references. Inline image data
+  URLs and uploads support JPEG, PNG, WebP, HEIC and HEIF. The H3 edit limit is
+  64 MiB per request. Masks and `disable_prompt_enhanced` are unsupported on edits.
+
+With JSON output, inspect **each** `data[]` entry, even on HTTP 200. Entries stay
+in request order. Each contains a `url` (default) or `b64_json`, optionally with
+`size` and `revised_prompt`, or an `error` with a code and a safe message. A
+complete failure returns an HTTP error and can include per-image errors. When
+available, responses include `request_id`, `output_format` and `usage`. Only
+successful images count toward the billed quantity. If no price is available,
+`X-OmniRoute-Cost-Status` is `unknown`.
+
+For SSE, set `stream: true` and use `response_format: "url"`. The event prefix is
+`image_generation` or `image_edit`. Match `.partial_succeeded` and `.partial_failed`
+events by zero-based `image_index`; they can arrive out of order. Read through
+`.completed` or a terminal `error` event. A rejection before streaming starts
+returns an HTTP JSON error. Base64 output is available only in non-streaming mode.
+
+Allow for the 610-second upstream deadline and disable retries. A timeout or
+disconnect after submission may still consume quota. Use a unique `Idempotency-Key`
+per operation. If supplied, `Idempotency-Key` and `X-Request-Id` are checked
+independently for the same caller for 24 hours. Reusing either after submission
+returns HTTP 409. The gateway stores only fingerprints and expiration times.
+If the reservation cannot be persisted, the gateway returns HTTP 503 before
+contacting MiniMax. This includes the sql.js fallback on Windows, where directory
+sync is unavailable. Use a native SQLite driver there. The authorization pipeline
+can supply `X-Request-Id` even when the client omits it.
 
 Codex GPT Image models (`codex/gpt-image-*`) return PNG only: the upstream answers `200` with
 PNG bytes even when `jpeg` or `webp` is requested. A request with any other `output_format`
@@ -926,6 +974,31 @@ working, retry with a file you still have or generate a new image. This skips th
 Leonardo's generation charge. Responses still include `b64_json`; neither a Leonardo job ID
 nor a CDN URL can be substituted for `image_ref`.
 
+**Edit a photo with a KIE model.** Send the photo to `POST /v1/images/edits` as a file or a data
+URL, or as a link in `image_url` / `image_urls` on `POST /v1/images/generations`. OmniRoute puts it
+in the field each model documents. Video models take a photo the same way on
+`POST /v1/videos/generations`, and Kling 3.0, Veo 3.1 Lite and Wan 2.7 also take `last_frame`:
+
+```json
+{
+  "model": "kie/seedream/4.5-edit",
+  "prompt": "Make the apple green",
+  "image_urls": ["https://example.com/apple.png"],
+  "input": { "quality": "high" }
+}
+```
+
+`input` is optional and accepts only the options documented for that model, when the request has a
+photo. KIE reads photos from links, so a photo sent as a file or data URL (PNG, JPEG or WebP) is
+first uploaded to KIE's file service with your KIE API key. KIE serves it from a temporary public
+link and deletes it after 24 hours. To avoid the upload, send a link on the generation routes.
+
+KIE closed the Quality and Fast tiers of Veo 3.1 on 2026-12-09. Use `kie/veo/veo-3-1-lite`, with or
+without a photo. It takes a `duration` of 4, 6 or 8 seconds, and `resolution`, `enable_translation`
+and `watermark` in `input`. A direct request that still names `kie/veo/veo-3-1` or
+`kie/veo/veo-3-1-fast` gets a 400 error that names the replacement. A video combo moves on to its
+next target, and answers 400 when it has no other.
+
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
 > nodes (`localhost`, `127.0.0.1`, `172.16.0.0/12`) are always eligible, and so are hostnames the
@@ -1045,6 +1118,18 @@ stores routing metadata for these responses, not the prompt, the output or crede
 
 ### Dedicated Provider Routes
 
+`GET /api/v1/providers/{provider}/models` lists the selected provider's models with the
+provider prefix removed from each `id`. Add `?view=services` to include dedicated services
+from the unified catalog. Group rows by `type` and `subtype`: a chat model and a dedicated
+service can share an `id`. Use `qualifiedId` for the request's `model` field, including
+any nested vendor prefix. For `webSearch` and `webFetch`, use it as the `provider` field
+instead. `?subtype=speech` keeps its speech-only behavior and takes precedence over `view`.
+
+With `exposeCombosOnly` enabled, signed-in dashboard users can still load the service
+and speech pickers on this route. Anonymous requests, requests with API credentials
+(even alongside a dashboard session), and the default list retain the combos-only
+filter. Model exclusions and visibility rules still apply.
+
 ```bash
 POST /v1/providers/{provider}/chat/completions
 POST /v1/providers/{provider}/embeddings
@@ -1144,7 +1229,11 @@ Filtering precedes credential selection and dispatch, and never edits the saved 
 Non-chat capability routes support `priority`, `fill-first`, `round-robin`, `weighted`,
 `random`, `strict-random`, `least-used`, and `p2c`. Chat-only synthesis strategies such as
 `fusion`, `pipeline`, and `context-relay` are rejected on non-chat routes rather than being
-silently applied to search or generated media.
+silently applied to search or generated media. The `search` and `web-fetch` routes also accept
+`jev` while `COMBO_JEV_STRATEGY_ENABLED` is on (default off). A route saved with `jev` sends the
+search query or the page URL to api.typesafe.ai to pick the provider; a combo that uses `jev` only
+for chat does not (see [Auto-Combo](../routing/AUTO-COMBO.md)). With the flag off, a create or
+update request that includes such a route is refused.
 The existing combo engine handles ordered fallback, including upstream quota failures,
 and retains step IDs, account pins, per-step account allowlists, nested references,
 caller connection/quota scopes and combo access policy. Results retain their native
@@ -1243,7 +1332,7 @@ returned result when `contents.summary` is set. Tavily is recorded at 1 credit (
 
 Extract content from a URL via a configured web-fetch provider (Firecrawl, Jina
 Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract,
-Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
+Keenable Fetch, DeepSeek Fetch, Olostep Scrape, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
 Parallel Extract (`parallel-search`, same API key as Parallel Search) returns Markdown
 only — any other `format` is a `400` — and caps content at 100,000 characters. When
@@ -1255,6 +1344,11 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 `provider: "keenable-search"` request with no connection uses Keenable's keyless endpoint
 (per-IP rate limits). A configured key only lifts those limits; auto-select uses Keenable
 only when a key is configured.
+
+Olostep Scrape (`olostep-search`, same API key as Olostep Search) returns Markdown or HTML
+(any other `format` is a `400`) and caps content at 100,000 characters. When the target
+page itself answered with a 4xx or 5xx status, OmniRoute returns a `422` instead of the
+error page's content.
 
 Epochal Fetch (`epochal-search`, same API key as Epochal Search) returns Markdown only (any
 other `format` is a `400`) and caps content at OmniRoute's 100,000-character fetch cap
@@ -1284,7 +1378,7 @@ above, preserving fetch-specific options and responses.
 walked in fixed
 priority order (fill-first) — a rate-limited-but-configured provider is skipped
 instead of short-circuiting the request, and a retryable/quota upstream failure
-(HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish quota-style free tiers —
+(HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish/Olostep quota-style free tiers —
 not for Jina Reader, and never for a plain 400 bad request) falls through to the
 next untried credentialed provider at request time. When every provider in the
 pool is exhausted, the endpoint returns a single `429` (with a `Retry-After`
@@ -1623,18 +1717,29 @@ ordinary inference API keys. Credential families, scopes, and curl examples:
 
 ### Provider Management
 
-| Endpoint                                | Method                    | Description                                                                                                                                               |
-| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | List / create providers                                                                                                                                   |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Manage a provider                                                                                                                                         |
-| `/api/providers/[id]/test`              | POST                      | Test provider connection                                                                                                                                  |
-| `/api/providers/[id]/models`            | GET                       | List provider models                                                                                                                                      |
-| `/api/providers/validate`               | POST                      | Validate provider config                                                                                                                                  |
-| `/api/providers/bulk`                   | POST                      | Bulk-add API keys for ONE provider                                                                                                                        |
-| `/api/providers/import`                 | POST                      | Import a heterogeneous provider LIST from a parsed CSV/JSON file (#6836); per-row partial-failure results                                                 |
-| `/api/provider-nodes*`                  | Various                   | Provider node management                                                                                                                                  |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                    |
-| `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Description                                                                                                                                                                                                                                                                             |
+| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | List / create providers                                                                                                                                                                                                                                                                 |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Manage a provider                                                                                                                                                                                                                                                                       |
+| `/api/providers/[id]/test`              | POST                      | Test provider connection                                                                                                                                                                                                                                                                |
+| `/api/providers/[id]/models`            | GET                       | List provider models                                                                                                                                                                                                                                                                    |
+| `/api/providers/validate`               | POST                      | Validate provider config                                                                                                                                                                                                                                                                |
+| `/api/providers/bulk`                   | POST                      | Bulk-add API keys for ONE provider                                                                                                                                                                                                                                                      |
+| `/api/providers/import`                 | GET/POST                  | `GET` returns the atomic-import capability (`{ version, atomicCreateIfProviderAbsent, validation }`). `POST` imports a heterogeneous provider LIST from a parsed CSV/JSON file (#6836) with per-row partial-failure results; `createIfProviderAbsent` opts into insert-only atomic mode |
+| `/api/providers/bulk-web-session`       | GET/POST                  | `GET` returns the atomic-import capability. `POST` bulk-imports web-session credentials; `createIfProviderAbsent` opts into insert-only atomic mode                                                                                                                                     |
+| `/api/provider-nodes*`                  | Various                   | Provider node management                                                                                                                                                                                                                                                                |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                                                                                                                                                  |
+| `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md)                                                                                                                               |
+
+Both import routes accept `createIfProviderAbsent: true` for atomic insert-only imports.
+API-key imports also require `validateKeys: false`. On supported SQLite drivers
+(`atomicCreateIfProviderAbsent: true` from `GET`), each entry checks all equivalent provider
+identities and inserts inside one `BEGIN IMMEDIATE` transaction: existing connections are never
+updated, reordered or decrypted, new connections are stored inactive with
+`testStatus: "unknown"` without validation or cloud sync, and a provider that already has a
+connection fails its entry with `errors[].code: "PROVIDER_ALREADY_EXISTS"`. On `sql.js`
+(`atomicCreateIfProviderAbsent: false`) opted-in entries fail without writing. Omitting the flag
+keeps the legacy active import behavior.
 
 For Google AI Studio (`gemini`), a manual custom model name changes the display label on the
 matching model in `GET /v1/models` only when the active discovery catalog already advertises it.
@@ -1738,6 +1843,24 @@ and the precedence chains in `src/lib/modelCapabilityLimits.ts`.
 | `/api/usage/token-limits`        | GET/POST/DELETE | Per-API-key token-limit budgets                                                                                                                                                                                                                                                                      |
 | `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model latency aggregate (avg/p50/p95/p99, success rate); filters: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                               |
 | `/api/usage/cache-health`        | GET             | Prompt-cache health summary over `call_logs` — write/read ratio, p50/p90/p99 write-size distribution, heavy-write concentration, per-model split, and a `healthy`/`degraded`/`thrash`/`no-data` verdict; query params `range` (`1h`\|`24h`\|`7d`\|`30d`, default `24h`) and optional `model` (#8827) |
+
+#### End-user cost report
+
+`GET /api/usage/analytics?view=endUserCosts` is available only when
+[verified Open WebUI end-user usage](ENVIRONMENT.md#verified-open-webui-end-user-usage)
+is configured. Authenticate with the designated existing read-scope CLI token.
+An inference key, a browser session, or another valid CLI token cannot read this view.
+
+Provide `startDate` (inclusive) and `endDate` (exclusive) as UTC ISO 8601
+timestamps with milliseconds, at most 31 days apart. The configured key scope
+cannot be overridden in the query. If the range contains too many rows or
+distinct subjects, shorten it and request the report again.
+
+The uncached response groups retained usage by opaque `endUserId`.
+A null ID means unattributed. Each row has `requests`, `unpricedRequests`,
+and `recordedCostUsd`. Known zero cost stays zero; missing prices are counted
+separately. The report uses stored cost amounts, not current catalogue
+estimates, and does not include names, email addresses, or API key values.
 
 ### API key permissions
 

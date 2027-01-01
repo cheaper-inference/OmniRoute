@@ -1,4 +1,5 @@
 import { register } from "../registry.ts";
+import { textualToolGateForState } from "../helpers/textualToolGate.ts";
 import { FORMATS } from "../formats.ts";
 import {
   buildGeminiThoughtSignatureKey,
@@ -642,6 +643,11 @@ export function geminiToOpenAIResponse(chunk, state) {
         let accumulated = (state.textualToolCallBuffer || "") + afterReasoning;
 
         let candidate = parseTextualToolCallCandidate(accumulated);
+        // A call the request does not permit is ordinary text.
+        const gate = textualToolGateForState(state);
+        if (gate?.off || (candidate?.kind === "complete" && gate && !gate.may(candidate.name))) {
+          candidate = null;
+        }
 
         if (candidate) {
           accumulated = stripObfuscationZeroWidth(accumulated);

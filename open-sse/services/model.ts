@@ -8,6 +8,7 @@ import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffor
 import { hasProviderModelAlias, resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import { resolveActivePrefixedProviderModel } from "./prefixedProviderModel.ts";
 import { logger } from "../utils/logger.ts";
+import { TERMINAL_TEST_STATUSES } from "../utils/parkedStatus.ts";
 import { boundedMap } from "../../src/lib/quota/boundedMap.ts";
 
 export { resolveProviderAlias };
@@ -100,6 +101,52 @@ export function selectPrefixOnlyModelIds(providerId: string, modelIds: readonly 
 }
 
 /**
+ * The ids among `modelIds` whose bare name (the last path segment, the alias an import
+ * gives a model) another provider with an active connection already lists, in the built-in
+ * catalog or in its synced or custom models. A bare alias wins over the normal provider
+ * choice, so it would move that name to `providerId`. A name whose requests reach no
+ * connected provider is left out: the alias is what makes that name answer.
+ */
+export async function selectModelIdsServedByAnotherProvider(
+  providerId: string,
+  modelIds: readonly string[]
+): Promise<string[]> {
+  const importer = resolveProviderAlias(providerId) ?? providerId;
+  const active = new Set(await getActiveProviderSet());
+  const others = new Set(active);
+  others.delete(importer);
+  if (others.size === 0) return [];
+
+  // An import can add thousands of models: read the stored catalogs once for all of them.
+  const bareNames = modelIds.map((modelId) => modelId.split("/").pop() || modelId);
+  const reads: CatalogReads = {
+    syncedProviders: await getActiveSyncedProvidersForModels(bareNames),
+    catalogCache: new Map(),
+  };
+  const served: string[] = [];
+  for (const [index, modelId] of modelIds.entries()) {
+    const bareName = bareNames[index];
+    const listing = getInferredProvidersForModel(
+      bareName,
+      reads.syncedProviders.get(bareName)
+    ).filter((provider) => others.has(resolveProviderAlias(provider) ?? provider));
+    if (listing.length === 0) continue;
+    // A provider whose fresh live catalog leaves the name out does not serve it.
+    const { providers } = await reconcileInferredProvidersWithActiveCatalog(
+      listing,
+      bareName,
+      reads.catalogCache
+    );
+    if (providers.length === 0) continue;
+    // Listing the name is not enough: a request for it must reach a connected provider.
+    // A name OpenAI's catalog lists goes to OpenAI even when OpenAI has no connection.
+    const { provider } = await resolveModelByProviderInference(bareName, false, reads);
+    if (provider && active.has(resolveProviderAlias(provider) ?? provider)) served.push(modelId);
+  }
+  return served;
+}
+
+/**
  * True when `modelId` is a model id some static provider catalog exposes verbatim
  * (including slash-bearing ids such as `meta-llama/...`). Used by the combo resolver
  * so a catalogued model id is never re-read as `<client-namespace>/<combo>`.
@@ -126,6 +173,19 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-6-astra-high",
   "gpt-6-astra-medium",
   "gpt-6-astra-low",
+  "gpt-6-sol",
+  "gpt-6-sol-ultra",
+  "gpt-6-sol-max",
+  "gpt-6-sol-xhigh",
+  "gpt-6-sol-high",
+  "gpt-6-sol-medium",
+  "gpt-6-sol-low",
+  "gpt-6-luna",
+  "gpt-6-luna-max",
+  "gpt-6-luna-xhigh",
+  "gpt-6-luna-high",
+  "gpt-6-luna-medium",
+  "gpt-6-luna-low",
   "gpt-6.1-sol",
   "gpt-6.1-sol-ultra",
   "gpt-6.1-sol-max",
@@ -168,10 +228,27 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-5.3-codex-spark",
 ]);
 
+// OpenAI served these bare ids before the Codex plan was preferred for them, so it stays the
+// next provider: a plan without quota or with an ended login must not fail a request that the
+// OpenAI key can still serve.
+const CODEX_NATIVE_MODELS_BACKED_BY_OPENAI = new Set(["gpt-6-sol", "gpt-6-luna"]);
+
+function openAiFailoverTargets(
+  modelId: string,
+  alternatives: string[],
+  activeProviders: Set<string> | null
+): string[] {
+  const openAiServesIt = alternatives.includes("openai") && activeProviders?.has("openai");
+  return openAiServesIt && CODEX_NATIVE_MODELS_BACKED_BY_OPENAI.has(modelId)
+    ? [`openai/${modelId}`]
+    : [];
+}
+
 interface ProviderConnectionLike {
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
+  testStatus?: unknown;
   createdAt?: unknown;
 }
 
@@ -416,6 +493,21 @@ async function getActiveProviderSet() {
   }
 }
 
+/** False when every active Codex connection is expired, banned or out of credits. */
+async function hasUsableCodexConnection(): Promise<boolean> {
+  try {
+    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+    const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
+    return connections.some(
+      (connection) =>
+        getProviderIdFromConnection(connection) === "codex" &&
+        !TERMINAL_TEST_STATUSES.has(String(connection.testStatus).toLowerCase())
+    );
+  } catch {
+    return true;
+  }
+}
+
 // The lookup scans every connection's model catalog with json_each, so a repeat of the same
 // bare id must not reach the database. Entries are valid for one model-catalog version: every
 // connection or catalog write bumps it. Model ids come from clients, so the map is bounded.
@@ -450,7 +542,38 @@ async function getActiveSyncedProvidersForModel(modelId: string) {
   }
 }
 
-async function reconcileInferredProvidersWithActiveCatalog(providerIds: string[], modelId: string) {
+/** The synced providers of many model ids, in one read; see {@link getActiveSyncedProvidersForModel}. */
+async function getActiveSyncedProvidersForModels(modelIds: readonly string[]) {
+  const providersByModel = new Map<string, string[]>();
+  try {
+    const { getActiveProvidersBySyncedModel } = await import("@/lib/db/models/activeSyncedCatalog");
+    for (const [modelId, providers] of await getActiveProvidersBySyncedModel(modelIds)) {
+      providersByModel.set(
+        modelId,
+        providers.map((provider) => resolveProviderAlias(provider) ?? provider)
+      );
+    }
+  } catch {
+    // Standalone open-sse usage may not have the app DB layer available.
+  }
+  return providersByModel;
+}
+
+/** One catalog read per provider across many calls, owned by the caller. */
+type CatalogCache = NonNullable<
+  Parameters<
+    (typeof import("@/lib/db/models/activeSyncedCatalog"))["reconcileProvidersWithActiveSyncedCatalog"]
+  >[2]
+>;
+
+/** Stored catalogs already read for a list of names, so resolving each name reads none again. */
+type CatalogReads = { syncedProviders: Map<string, string[]>; catalogCache: CatalogCache };
+
+async function reconcileInferredProvidersWithActiveCatalog(
+  providerIds: string[],
+  modelId: string,
+  catalogCache?: CatalogCache
+) {
   const uniqueProviders = Array.from(new Set(providerIds));
 
   try {
@@ -465,7 +588,8 @@ async function reconcileInferredProvidersWithActiveCatalog(providerIds: string[]
 
         const reconciliation = await reconcileProvidersWithActiveSyncedCatalog(
           [provider],
-          catalogModelId
+          catalogModelId,
+          catalogCache
         );
 
         return {
@@ -731,12 +855,16 @@ function parseAliasTarget(target: string): ResolvedModelTarget | null {
   return { model: normalizedTarget };
 }
 
-async function resolveModelByProviderInference(modelId: string, extendedContext: boolean) {
+async function resolveModelByProviderInference(
+  modelId: string,
+  extendedContext: boolean,
+  reads?: CatalogReads
+) {
   const inferenceModelId = splitCodexGptReasoningSelector(modelId)?.baseModel ?? modelId;
   const [activeProviders, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
     await Promise.all([
       getActiveProviderSet(),
-      getActiveSyncedProvidersForModel(modelId),
+      reads ? reads.syncedProviders.get(modelId) : getActiveSyncedProvidersForModel(modelId),
       getPreferClaudeCodeForUnprefixedClaudeModels(),
     ]);
 
@@ -754,11 +882,31 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
   const candidateProviders = getInferredProvidersForModel(inferenceModelId, activeSyncedProviders);
   if (CODEX_NATIVE_UNPREFIXED_MODELS.has(inferenceModelId)) {
     const codexNativeAlternatives = candidateProviders.filter((p) => p !== "codex");
-    if (codexNativeAlternatives.length === 0 || activeProviders?.has("codex")) {
+    // A live Codex catalog that omits the model must not preempt a provider that serves it.
+    const codexServesModel = async () =>
+      (
+        await reconcileInferredProvidersWithActiveCatalog(
+          ["codex"],
+          inferenceModelId,
+          reads?.catalogCache
+        )
+      ).providers.includes("codex");
+    const failoverTargets = openAiFailoverTargets(
+      modelId,
+      codexNativeAlternatives,
+      activeProviders
+    );
+    if (
+      codexNativeAlternatives.length === 0 ||
+      (activeProviders?.has("codex") &&
+        (failoverTargets.length === 0 || (await hasUsableCodexConnection())) &&
+        (await codexServesModel()))
+    ) {
       return {
         provider: "codex",
         model: modelId,
         extendedContext,
+        ...(failoverTargets.length > 0 ? { failoverTargets } : {}),
       };
     }
   }
@@ -778,7 +926,8 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
 
   const { providers, excludedProviders } = await reconcileInferredProvidersWithActiveCatalog(
     candidateProviders,
-    inferenceModelId
+    inferenceModelId,
+    reads?.catalogCache
   );
 
   if (providers.length === 0 && excludedProviders.length > 0) {

@@ -21,6 +21,8 @@ const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const combosDb = await import("../../src/lib/db/combos.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 
 // Route loaded AFTER env is set
 const duplicateRoute = await import("../../src/app/api/combos/duplicate/route.ts");
@@ -297,3 +299,46 @@ test("POST /api/combos/duplicate error responses do not contain stack traces", a
 
   assert.ok(!JSON.stringify(body).includes("at "), "error response must not leak stack traces");
 });
+
+// ── auto/<family>:<tier> ─────────────────────────────────────────────────────
+
+/** Copies a route with one connected account, billed per token, and no keyless provider. */
+async function duplicateWithPaidAccount(name: string) {
+  await settingsDb.updateSettings({
+    requireLogin: false,
+    blockedProviders: Object.keys(NOAUTH_PROVIDERS),
+  });
+  const connection = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "OpenAI billed per token",
+    apiKey: "sk-test-paid-only",
+    defaultModel: "gpt-6-sol",
+  });
+  try {
+    const req = makePostRequest("http://localhost/api/combos/duplicate", { name });
+    const res = await duplicateRoute.POST(req as never);
+    return { status: res.status, body: await res.json() };
+  } finally {
+    await providersDb.deleteProviderConnection(connection.id as string);
+  }
+}
+
+test("POST /api/combos/duplicate keeps the tier of auto/<family>:<tier>", async () => {
+  const family = await duplicateWithPaidAccount("auto/gpt-sol");
+  assert.equal(family.status, 201);
+
+  // The model is billed per token, so no copy of the free route can hold it.
+  const free = await duplicateWithPaidAccount("auto/gpt-sol:free");
+  assert.equal(free.status, 422);
+  assert.match(free.body.error, /No connected providers\/models match/);
+});
+
+// A copy keeps models, not accounts, so it could spend on an account these routes avoid.
+for (const name of ["auto/gpt-sol:thrifty", "auto/gpt-sol:subscription"]) {
+  test(`POST /api/combos/duplicate refuses ${name}, which chooses accounts`, async () => {
+    const { status, body } = await duplicateWithPaidAccount(name);
+    assert.equal(status, 422);
+    assert.match(body.error, /cannot be copied/);
+  });
+}

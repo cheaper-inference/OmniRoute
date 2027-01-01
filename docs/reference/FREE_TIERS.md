@@ -22,7 +22,7 @@ These figures describe separate third-party accounts and eligibility conditions 
 | Metric                                   | Tokens / month    | Meaning                                                                                                                                                                                                                                                     |
 | ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Documented recurring grant (steady)**  | **~135M**         | Free-tier **pools** (per-model catalog), each shared pool counted **once**. The live source behind `/api/free-tier/summary` and the dashboard's Free-Tier Budget page. **Use this number.**                                                                 |
-| **+ first month with signup credits**    | **~266M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur. **Today it equals the steady figure:** no signup credit in the catalog has a public token amount, so none is added.                                           |
+| **+ first month with signup credits**    | **~266M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur.                                                                                                                                                               |
 | **+ permanently free, no published cap** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real recurring access, rate/concurrency-limited, **no token cap to count**. Listed, never summed (counting them at `RPM×24/7` is the inflation we reject).           |
 | **+ deposit-unlock boost**               | **+~24M**         | A one-time **$10** OpenRouter top-up raises its free pool from 50 → 1000 req/day. Reported separately so it never inflates the steady number.                                                                                                               |
 | **+ behind a regional identity check**   | **+~12M**         | `modelscope` (Alibaba Cloud binding + mainland-China real-name verification). Real recurring quota, exposed as `gatedRecurringTokens` / `gatedProviders` and on the dashboard. Never summed into the headline: +~12M behind regional identity verification. |
@@ -78,11 +78,11 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (78 today: 75 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
-- **Catalog rows with free access** (214 today): one row per provider and model.
-- **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
-- **Distinct free models** (185 today): the rows grouped by model ID.
-- **Flagged with a free offer** (140+ today): every provider whose registry entry carries `hasFree`, including search, voice and media providers, trials and signup credits.
+- **Providers with free access** (79 today: 76 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Catalog rows with free access** (370 today): one row per provider and model.
+- **Pools with a published quota** (34 today): the shared quotas behind the real figure, each counted once.
+- **Distinct free models** (312 today): the rows grouped by model ID.
+- **Flagged with a free offer** (210+ today): every provider whose registry entry carries `hasFree`, including search, voice and media providers, trials and signup credits.
 
 Every count is catalogued, not tested per call: it says what the catalog lists, not that each route answers right now.
 
@@ -335,7 +335,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ---
 
-## Per-provider free-tier (catalog audited 2026-12-16)
+## Per-provider free-tier (catalog audited 2026-12-31)
 
 > Generated from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`) by the derived refresh. To change a row, change the catalog; edits here are overwritten. Rows with a public monthly token total come first, highest total first. Then come uncapped offers by highest first-month credit, recurring offers without a public monthly total by provider ID, recurring-credit offers by provider ID, signup credits by highest first-month credit, and keyless offers by provider ID. Equal amounts are ordered by provider ID, with missing credits last. `uncapped*` means recurring free access without a published token cap and contributes no monthly tokens to the public total. `not counted` means a recurring offer has no positive public monthly quota in the catalog. `not counted` followed by (`avoid`) marks recurring quotas excluded by their ToS verdict. `behind a … check` means every free record for the provider is gated, with the first applicable gate shown. `—` means the catalog has no public token amount for that cell. Providers whose offer ended are in [Removed / no free tier](#removed--no-free-tier).
 
@@ -357,7 +357,6 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `naga-ac`        | recurring     | ~2.4M                            | —                  | caution   | 13     |
 | `bee-heossi`     | recurring     | ~2M                              | —                  | caution   | 1      |
 | `lucidity`       | recurring     | ~1.9M                            | —                  | caution   | 8      |
-| `synap`          | recurring     | ~1.5M                            | —                  | caution   | 1      |
 | `bazaarlink`     | recurring     | ~1.4M                            | —                  | caution   | 1      |
 | `hanzo`          | recurring     | ~1.2M                            | —                  | caution   | 1      |
 | `inferbase`      | recurring     | ~1.2M                            | —                  | caution   | 1      |
@@ -366,6 +365,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `meganova-ai`    | recurring     | ~1.2M                            | —                  | caution   | 8      |
 | `openrouter`     | recurring     | ~1.2M                            | —                  | caution   | 10     |
 | `septor`         | recurring     | ~1.2M                            | —                  | caution   | 47     |
+| `synap`          | recurring     | ~900K                            | —                  | caution   | 1      |
 | `cohere`         | recurring     | ~800K                            | —                  | caution   | 6      |
 | `free-ai`        | recurring     | ~800K                            | —                  | ok        | 10     |
 | `sambanova`      | recurring     | ~480K                            | —                  | caution   | 2      |
@@ -406,6 +406,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `navy`           | recurring     | behind a Discord check           | —                  | caution   | 5      |
 | `t3-web`         | recurring     | not counted (`avoid`)            | —                  | avoid     | 23     |
 | `bytez`          | credit (rec.) | —                                | —                  | ambiguous | 1      |
+| `moondream`      | credit (rec.) | —                                | —                  | caution   | 1      |
 | `dahl`           | signup credit | —                                | 100M               | caution   | 3      |
 | `regolo`         | signup credit | —                                | 30M                | ok        | 1      |
 | `gonkarouter`    | signup credit | —                                | 1M                 | caution   | 3      |

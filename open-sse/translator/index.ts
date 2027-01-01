@@ -55,6 +55,7 @@ import { hoistLeadingSystemMessage } from "./helpers/strictSystemHoist.ts";
 import { ensurePoeUserTurnHasText } from "./helpers/poeImageOnlyUserTurn.ts";
 import { acceptsInlineToolAdditions, hoistToolAdditions } from "./helpers/claudeDeferredTools.ts";
 import { ownMessages } from "./helpers/callerMessages.ts";
+import { unwrapChatCustomTools } from "./helpers/chatCustomTools.ts";
 import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHistory.ts";
 import {
   buildAssistantMessageCacheKey,
@@ -766,6 +767,8 @@ export function translateRequest(
         }
         const fromOpenAI = getRequestTranslator(FORMATS.OPENAI, targetFormat);
         if (fromOpenAI) {
+          // Only the Responses target knows Chat freeform tools.
+          if (targetFormat !== FORMATS.OPENAI_RESPONSES) unwrapChatCustomTools(result);
           const hasNs = options?.signatureNamespace != null;
           const hasPreCompression = options?.preCompressionBody != null;
           const hasCopilot = options?.copilotClient === true;
@@ -906,6 +909,7 @@ export function translateRequest(
     // #12128: Sanitize reasoning input items for Responses targets (strip plaintext content for opaque backends)
     applyReasoningInputPolicy(result as Record<string, unknown>, "responses", {
       provider,
+      targetFormat,
       preserveEncryptedReasoning:
         (credentials as { providerSpecificData?: { preserveEncryptedReasoning?: boolean } } | null)
           ?.providerSpecificData?.preserveEncryptedReasoning === true,

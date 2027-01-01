@@ -75,7 +75,7 @@ Vrstica šteje med brezplačne številke, če velja vse to:
 
 Kaj pomeni vsako javno štetje:
 
-- **Ponudniki z brezplačnim dostopom** (78 danes: 75 s ključem API, 1 brez ključa, 2 prek računa orodja): ponudniki z vsaj eno kataloško vrstico, ki omogoča brezplačen dostop, glede na to, kako pridete do nje.
+- **Ponudniki z brezplačnim dostopom** (79 danes: 76 s ključem API, 1 brez ključa, 2 prek računa orodja): ponudniki z vsaj eno kataloško vrstico, ki omogoča brezplačen dostop, glede na to, kako pridete do nje.
 - **Kataloške vrstice s prostim dostopom** (214 danes): ena vrstica na ponudnika in model.
 - **Bazeni z objavljeno kvoto** (12 danes): skupne kvote za realno številko, vsaka se šteje enkrat.
 - **Različni brezplačni modeli** (185 danes): vrstice, razvrščene po modelu ID.

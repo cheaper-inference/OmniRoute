@@ -3,7 +3,8 @@
 import { errorResponse } from "../../utils/error.ts";
 import { isRuntimeUnitAtConcurrencyCap } from "./runtimeUnitCapacity.ts";
 import { createJevAsk } from "./jevAsk.ts";
-import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
+import { orderJevComboTargets } from "./jevOrdering.ts";
+import { buildJevQuestion } from "./jevWebCapabilities.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import {
   calculatePromptCacheAffinityScores,
@@ -42,6 +43,8 @@ type JevRuntimeUnitArgs = {
   units: ResolvedComboUnit[];
   body: Record<string, unknown>;
   comboName: string;
+  /** Set by `comboForEndpoint` when the combo has its own plan for the requested endpoint. */
+  capabilityRoute?: unknown;
   config: Record<string, unknown>;
   instructions?: unknown;
   settings?: Record<string, unknown> | null;
@@ -230,10 +233,12 @@ export async function orderJevRuntimeUnits(
   const choiceTargets = eligibleUnits.map((unit) => ({
     unit,
     executionKey: unit.executionKey,
+    providerId: unit.kind === "model" ? unit.provider : null,
     modelStr: unit.kind === "model" ? unit.modelStr : `combo:${unit.comboName}`,
     label: unitChoiceLabel(unit),
   }));
-  const outcome = await orderJevComboTargets(choiceTargets, extractPromptForJevState(args.body), {
+  const { state, ...webPorts } = buildJevQuestion(args.capabilityRoute, args.body);
+  const outcome = await orderJevComboTargets(choiceTargets, state, {
     sessionPinned,
     ask: createJevAsk({
       apiKeyAllowedConnections: args.apiKeyAllowedConnections,
@@ -241,6 +246,7 @@ export async function orderJevRuntimeUnits(
       log: args.log,
       signal: args.signal,
     }),
+    ...webPorts,
   });
   recordJevOutcome(args.invocationId, outcome);
 

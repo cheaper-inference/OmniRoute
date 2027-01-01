@@ -17,6 +17,7 @@ import { getProviderConnections } from "@/lib/db/providers";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import type { DailyCheckInOutcome, DailyCheckInProvider } from "@/shared/constants/dailyCheckIn";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 
 const CHECK_IN_INTERVAL_MS = 5 * 60 * 1000;
 const log = logger("DAILY_CHECK_IN");
@@ -73,7 +74,10 @@ export async function runDailyCheckIn(): Promise<void> {
         isActive: true,
         authType: "oauth",
       });
-      for (const connection of connections) await checkInConnection(connection, provider);
+      for (const connection of connections) {
+        if (isBannedTestStatus(connection.testStatus)) continue;
+        await checkInConnection(connection, provider);
+      }
     }
   } finally {
     running = false;

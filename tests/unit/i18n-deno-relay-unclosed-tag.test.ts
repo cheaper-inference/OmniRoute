@@ -29,7 +29,7 @@ const ENTITY_ORG_SLUG = "&lt;org-slug&gt;";
  */
 
 describe("i18n — denoRelayOrgDomainHint UNCLOSED_TAG regression", () => {
-  const localeFiles = fs.readdirSync(MESSAGES_DIR).filter((f) => f.endsWith(".json"));
+  const localeFiles = fs.readdirSync(MESSAGES_DIR).filter((f: string) => f.endsWith(".json"));
   const expectedCount = i18nConfig.locales.length;
 
   // --- Test 1: JSON validity (no BOM, no parse errors) ---
@@ -55,8 +55,8 @@ describe("i18n — denoRelayOrgDomainHint UNCLOSED_TAG regression", () => {
 
       try {
         JSON.parse(raw);
-      } catch (err) {
-        invalid.push(`${file}: ${(err as Error).message}`);
+      } catch (err: unknown) {
+        invalid.push(`${file}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 
@@ -72,8 +72,7 @@ describe("i18n — denoRelayOrgDomainHint UNCLOSED_TAG regression", () => {
     const missingKey: string[] = [];
 
     for (const file of localeFiles) {
-      const content = JSON.parse(fs.readFileSync(path.join(MESSAGES_DIR, file), "utf8"));
-      const flat = flatten(content);
+      const flat = readLocale(file);
       // The key lives in a namespace (e.g. "settings.denoRelayOrgDomainHint")
       // — match any path that ends with the target key name.
       const found = Object.keys(flat).some((k) => k.endsWith(`.${KEY}`));
@@ -115,8 +114,7 @@ describe("i18n — denoRelayOrgDomainHint UNCLOSED_TAG regression", () => {
     const wrong: string[] = [];
 
     for (const file of localeFiles) {
-      const content = JSON.parse(fs.readFileSync(path.join(MESSAGES_DIR, file), "utf8"));
-      const flat = flatten(content);
+      const flat = readLocale(file);
 
       // Find the full dotted path (e.g. "settings.denoRelayOrgDomainHint")
       const fullPath = Object.keys(flat).find((k) => k.endsWith(`.${KEY}`));
@@ -154,6 +152,16 @@ describe("i18n — denoRelayOrgDomainHint UNCLOSED_TAG regression", () => {
 
 // --- helpers (mirror patterns from tests/unit/i18n-pt-br.test.ts) ---
 
+function isLocaleObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readLocale(file: string) {
+  const content: unknown = JSON.parse(fs.readFileSync(path.join(MESSAGES_DIR, file), "utf8"));
+  assert.ok(isLocaleObject(content), file + ": expected a locale object");
+  return flatten(content);
+}
+
 /**
  * Flatten a nested JSON object into dotted-key paths.
  * E.g. { settings: { denoRelayOrgDomainHint: "..." } } →
@@ -164,8 +172,8 @@ function flatten(obj: Record<string, unknown>, prefix = ""): Record<string, unkn
   for (const k of Object.keys(obj)) {
     const key = prefix ? `${prefix}.${k}` : k;
     const v = obj[k];
-    if (v && typeof v === "object" && !Array.isArray(v)) {
-      Object.assign(out, flatten(v as Record<string, unknown>, key));
+    if (isLocaleObject(v)) {
+      Object.assign(out, flatten(v, key));
     } else {
       out[key] = v;
     }

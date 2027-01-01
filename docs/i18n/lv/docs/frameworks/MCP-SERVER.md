@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol serveris ar 129 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
+> Model Context Protocol serveris ar 133 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
 >
 > Patiesības avots: `open-sse/mcp-server/server.ts` saskaita atšķirīgus rīku nosaukumus ar `countUniqueMcpTools()`. Tas apvieno `schemas/tools.ts` kanoniskās definīcijas ar atmiņas, prasmēm, aģentu prasmēm, GitHub prasmēm, pūliņu, spēļu veidošanu, spraudni, Notion, Obsidian, lokālo korpusu, saspiešanu un Rosebud moduļiem. Rīks, kas definēts vairākos moduļos, tiek skaitīts vienu reizi. Pašreizējam numuram palaidiet `npm run facts -- --key=code.mcpTools` no avota kases.
 
@@ -427,7 +427,7 @@ MCP rīku, uzvedņu un resursu reģistri reģistrēšanas/saraksta izveides laik
 
 Apraksta saspiešana samazina katra rīka metadatus; **rīku kardinalitātes samazināšana** iet vēl vienu soli tālāk, samazinot _kopējo paziņoto rīku skaitu_. Mazāka rīku skaita reklamēšana `tools/list` manifestā samazina katra pieprasījuma marķieru izmaksas, ko klienta modelis maksā par rīku katalogu (“5. slāņa” saspiešana). Implementācija ir tīrs, bezstāvokļa filtrs failā `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kas pievienots reģistrācijas ciklam funkcijā `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 129 rīki tiek paziņoti bez izmaiņām.
+**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 133 rīki tiek paziņoti bez izmaiņām.
 
 | Mainīgais        | Režīms                                                                                                       |
 | :--------------- | :----------------------------------------------------------------------------------------------------------- |

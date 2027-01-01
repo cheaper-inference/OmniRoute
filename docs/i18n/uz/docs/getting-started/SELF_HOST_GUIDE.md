@@ -39,7 +39,7 @@ OmniRoute profillar (`base`, `web`, `cli`, `host`, `cliproxyapi`, `memory`, `bif
 
 - Docker Engine 24 + (yoki Docker Desktop 4.30 +) Compose v2 plagini bilan.
 - ~ 2 GB RAM bepul (qarang. [Oʻlchamlar](#sizing-the-container) ).
-- Har qanday qoʻllab-quvvatlanadigan provayderdan (OpenAI, Anthropic, Google yoki [bepul kirish huquqiga ega 78 ta provayderdan](./FREE-TIERS-GUIDE.md) biri) provayder API kaliti.
+- Har qanday qoʻllab-quvvatlanadigan provayderdan (OpenAI, Anthropic, Google yoki [bepul kirish huquqiga ega 79 ta provayderdan](./FREE-TIERS-GUIDE.md) biri) provayder API kaliti.
 
 Qurilish asboblar zanjiri, tugun yo'q, git kloniga ehtiyoj yo'q: siz ikkita faylni yuklab olasiz (tuzatish fayli va env shabloni, 1-qadam) va rasm tortib olinadi.
 
@@ -128,7 +128,7 @@ Uchalasi ham bog'lanadi** faqat orqaga qaytish** sukut bo'yicha. Redis hisoblana
 http://127.0.0.1:20128/v1
 ```
 
-Provayderni tanlash uchun [Bepul darajalar qoʻllanmasiga](./FREE-TIERS-GUIDE.md) qarang — OmniRoute 78 ta provayderni bir soʻnggi nuqta orqasida bepul kirish huquqiga ega, shuning uchun har bir soʻrov uchun eng yaxshi bepul variantni tanlash uchun `model: "auto"` ishga tushirishingiz mumkin.
+Provayderni tanlash uchun [Bepul darajalar qoʻllanmasiga](./FREE-TIERS-GUIDE.md) qarang — OmniRoute 79 ta provayderni bir soʻnggi nuqta orqasida bepul kirish huquqiga ega, shuning uchun har bir soʻrov uchun eng yaxshi bepul variantni tanlash uchun `model: "auto"` ishga tushirishingiz mumkin.
 
 ---
 
@@ -313,6 +313,6 @@ To'liq ta'minot zanjiri / rasm / qaramlik auditi o'lchami uchun [SECURITY.md](..
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profillari, Caddy HTTPS, tunnellar, rasm teglari
 - [Tez boshlash](./QUICK-START.md) — birinchi marta foydalanuvchilar uchun 3 daqiqalik yo'l
-- [Bepul Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 provayderlari bepul kirish huquqiga ega
+- [Bepul Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 provayderlari bepul kirish huquqiga ega
 - [Provayderlar qoʻllanmasi](./PROVIDERS-GUIDE.md) — provayderlarni ulash va sozlash
 - Muammolarni [bartaraf qilish](../guides/TROUBLESHOOTING.md) — chuqurroq muammo hal qilish

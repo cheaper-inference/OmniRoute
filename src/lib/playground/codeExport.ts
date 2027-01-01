@@ -145,65 +145,63 @@ export function endpointToPath(endpoint: PlaygroundEndpoint): string {
   return map[endpoint];
 }
 
-/**
- * Build the request body for a given endpoint+state.
- * Internal helper — returns plain object suitable for JSON.stringify.
- */
-function buildBody(state: PlaygroundState): Record<string, unknown> {
-  const { endpoint, model, params, tools, stream } = state;
+function withGenerationOptions(
+  body: Record<string, unknown>,
+  params: PlaygroundState["params"],
+  tools?: ToolDefinition[]
+): Record<string, unknown> {
+  if (params) Object.assign(body, params);
+  if (tools && tools.length > 0) body.tools = tools;
+  return body;
+}
 
+function chatMessages(state: PlaygroundState): ChatMessage[] {
+  if (state.messages && state.messages.length > 0) return state.messages;
+  if (state.systemPrompt)
+    return [
+      { role: "system", content: state.systemPrompt },
+      { role: "user", content: state.prompt ?? "Hello!" },
+    ];
+  return [{ role: "user", content: state.prompt ?? "Hello!" }];
+}
+
+function buildSearchBody(state: PlaygroundState, model: string | undefined) {
+  const body: Record<string, unknown> = {
+    query: state.query ?? "search query",
+  };
+  if (model) body.model = model;
+  if (state.searchProvider) body.provider = state.searchProvider;
+  if (state.searchType) body.search_type = state.searchType;
+  if (state.maxResults) body.max_results = state.maxResults;
+  return body;
+}
+
+function buildWebFetchBody(state: PlaygroundState) {
+  const body: Record<string, unknown> = {
+    url: state.url ?? "https://example.com",
+  };
+  if (state.fetchProvider) body.provider = state.fetchProvider;
+  if (state.fetchFormat) body.format = state.fetchFormat;
+  if (state.fetchDepth != null) body.depth = state.fetchDepth;
+  return body;
+}
+
+function buildRerankBody(state: PlaygroundState, model: string | undefined) {
+  return {
+    model: state.rerankModel ?? model ?? "rerank-english-v3.0",
+    query: state.query ?? "search query",
+    documents: state.documents ?? ["Document 1 text", "Document 2 text"],
+    top_n: 3,
+  };
+}
+
+function buildMediaBody(
+  endpoint: "images" | "audio.transcriptions" | "audio.speech" | "video" | "music",
+  state: PlaygroundState,
+  model: string | undefined,
+  params: PlaygroundState["params"]
+): Record<string, unknown> {
   switch (endpoint) {
-    case "chat.completions": {
-      let messages: ChatMessage[];
-      if (state.messages && state.messages.length > 0) {
-        messages = state.messages;
-      } else if (state.systemPrompt) {
-        messages = [
-          { role: "system", content: state.systemPrompt },
-          { role: "user", content: state.prompt ?? "Hello!" },
-        ];
-      } else {
-        messages = [{ role: "user", content: state.prompt ?? "Hello!" }];
-      }
-      const body: Record<string, unknown> = {
-        model: model ?? "gpt-6-luna",
-        messages,
-        stream: stream ?? false,
-      };
-      if (params) Object.assign(body, params);
-      if (tools && tools.length > 0) body.tools = tools;
-      return body;
-    }
-
-    case "responses": {
-      const body: Record<string, unknown> = {
-        model: model ?? "gpt-6-luna",
-        input: state.prompt ?? "Hello!",
-        stream: stream ?? false,
-      };
-      if (state.systemPrompt) body.instructions = state.systemPrompt;
-      if (params) Object.assign(body, params);
-      if (tools && tools.length > 0) body.tools = tools;
-      return body;
-    }
-
-    case "completions": {
-      const body: Record<string, unknown> = {
-        model: model ?? "gpt-3.5-turbo-instruct",
-        prompt: state.prompt ?? "Hello,",
-        stream: stream ?? false,
-      };
-      if (params) Object.assign(body, params);
-      return body;
-    }
-
-    case "embeddings": {
-      return {
-        model: model ?? "text-embedding-3-small",
-        input: state.prompt ?? "Hello world",
-      };
-    }
-
     case "images": {
       return {
         model: model ?? "dall-e-3",
@@ -230,61 +228,92 @@ function buildBody(state: PlaygroundState): Record<string, unknown> {
       };
     }
 
-    case "video": {
-      const body: Record<string, unknown> = {
-        model: model ?? "sora-1.0",
-        prompt: state.prompt ?? "A cinematic shot of a city at sunset",
-      };
-      if (params) Object.assign(body, params);
-      return body;
-    }
-
-    case "music": {
-      const body: Record<string, unknown> = {
-        model: model ?? "music-1",
-        prompt: state.prompt ?? "An upbeat lo-fi instrumental",
-      };
-      if (params) Object.assign(body, params);
-      return body;
-    }
-
-    case "moderations": {
-      return {
-        model: model ?? "text-moderation-latest",
-        input: state.prompt ?? "Hello world",
-      };
-    }
-
-    case "rerank": {
-      return {
-        model: state.rerankModel ?? model ?? "rerank-english-v3.0",
-        query: state.query ?? "search query",
-        documents: state.documents ?? ["Document 1 text", "Document 2 text"],
-        top_n: 3,
-      };
-    }
-
-    case "search": {
-      const body: Record<string, unknown> = {
-        query: state.query ?? "search query",
-      };
-      if (model) body.model = model;
-      if (state.searchProvider) body.provider = state.searchProvider;
-      if (state.searchType) body.search_type = state.searchType;
-      if (state.maxResults) body.max_results = state.maxResults;
-      return body;
-    }
-
-    case "web.fetch": {
-      const body: Record<string, unknown> = {
-        url: state.url ?? "https://example.com",
-      };
-      if (state.fetchProvider) body.provider = state.fetchProvider;
-      if (state.fetchFormat) body.format = state.fetchFormat;
-      if (state.fetchDepth != null) body.depth = state.fetchDepth;
-      return body;
-    }
+    case "video":
+      return withGenerationOptions(
+        {
+          model: model ?? "sora-1.0",
+          prompt: state.prompt ?? "A cinematic shot of a city at sunset",
+        },
+        params
+      );
+    case "music":
+      return withGenerationOptions(
+        { model: model ?? "music-1", prompt: state.prompt ?? "An upbeat lo-fi instrumental" },
+        params
+      );
   }
+}
+
+function buildTextBody(
+  endpoint: "chat.completions" | "responses" | "completions",
+  state: PlaygroundState,
+  model: string | undefined,
+  stream: boolean | undefined
+): Record<string, unknown> {
+  switch (endpoint) {
+    case "chat.completions": {
+      const messages = chatMessages(state);
+      return { model: model ?? "gpt-6-luna", messages, stream: stream ?? false };
+    }
+    case "responses": {
+      const body: Record<string, unknown> = {
+        model: model ?? "gpt-6-luna",
+        input: state.prompt ?? "Hello!",
+        stream: stream ?? false,
+      };
+      if (state.systemPrompt) body.instructions = state.systemPrompt;
+      return body;
+    }
+    case "completions":
+      return {
+        model: model ?? "gpt-3.5-turbo-instruct",
+        prompt: state.prompt ?? "Hello,",
+        stream: stream ?? false,
+      };
+  }
+}
+
+/**
+ * Build the request body for a given endpoint+state.
+ * Internal helper — returns plain object suitable for JSON.stringify.
+ */
+function buildBody(state: PlaygroundState): Record<string, unknown> {
+  const { endpoint, model, params, tools, stream } = state;
+
+  switch (endpoint) {
+    case "chat.completions":
+    case "responses":
+      return withGenerationOptions(buildTextBody(endpoint, state, model, stream), params, tools);
+    case "completions":
+      return withGenerationOptions(buildTextBody(endpoint, state, model, stream), params);
+    case "images":
+    case "audio.transcriptions":
+    case "audio.speech":
+    case "video":
+    case "music":
+      return buildMediaBody(endpoint, state, model, params);
+    case "embeddings":
+    case "moderations":
+      return buildInputBody(endpoint, model, state);
+    case "rerank":
+      return buildRerankBody(state, model);
+    case "search":
+      return buildSearchBody(state, model);
+    case "web.fetch":
+      return buildWebFetchBody(state);
+  }
+}
+
+function buildInputBody(
+  endpoint: "embeddings" | "moderations",
+  model: string | undefined,
+  state: PlaygroundState
+) {
+  return {
+    model:
+      model ?? (endpoint === "embeddings" ? "text-embedding-3-small" : "text-moderation-latest"),
+    input: state.prompt ?? "Hello world",
+  };
 }
 
 /**

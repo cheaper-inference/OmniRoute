@@ -118,7 +118,10 @@ test("control: tool search (a static catalog) never describes a dynamic skill to
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const send = clientTransport.send.bind(clientTransport);
   clientTransport.send = (message, options) =>
-    send(message, { ...options, authInfo: { token: "t", clientId: "tenant-a", scopes: [] } });
+    send(message, {
+      ...options,
+      authInfo: { token: "t", clientId: "tenant-a", scopes: ["read:tools"] },
+    });
   await createMcpServer().connect(serverTransport);
   const client = new Client({ name: "test-client", version: "1.0.0" });
   await client.connect(clientTransport);
@@ -128,6 +131,7 @@ test("control: tool search (a static catalog) never describes a dynamic skill to
       // The result echoes the query, so the query must not contain the text asserted on below.
       arguments: { query: "b_probe", limit: 25 },
     });
+    assert.notEqual(res.isError, true, "the search must run, or the check below proves nothing");
     assert.ok(!JSON.stringify(res).includes("key B owned skill"));
   } finally {
     await client.close();

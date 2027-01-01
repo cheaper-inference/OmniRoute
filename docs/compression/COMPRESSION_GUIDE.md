@@ -1,24 +1,46 @@
 ---
 title: "🗜️ Prompt Compression Guide — OmniRoute"
-version: 3.8.40
-lastUpdated: 2026-06-28
+version: 3.8.57
+lastUpdated: 2026-12-28
 ---
 
 # 🗜️ Prompt Compression Guide — OmniRoute
 
-> Save 15-95% on eligible context automatically. For a quick overview, see the [README Compression section](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
+> Savings depend on the engine and the eligible content in each request. See the [README compression overview](../../README.md#save-1595-tokens--automatically).
+
+## Enable and verify compression
+
+1. Open **Dashboard → Context → Settings**. Prompt compression and the engine switches ship off.
+   Turn on prompt compression, then select the engines you want. For example, select **Responses
+   Tool Output** for supported tool results on the Responses API, or **RTK** for noisy command output.
+2. Check **Effective pipeline** for what an ordinary request will use. By default, ordinary
+   requests use the safe plan until the operator opts in. Turn on **Allow lossy compression
+   without a client header** when you want configured lossy steps to run without changing every
+   client. You can set this policy before you turn on compression.
+   When lossy steps are allowed, Lite can truncate earlier tool results to 2,000 characters by
+   default. To disable Lite’s truncation, open the Lite page and turn off **Proactively truncate
+   long tool results**.
+3. Send a request with suitable content and check **Dashboard → Analytics → Compression**. A
+   short prompt or a tool result that the engine protects may save nothing even when the engine
+   runs. **Effective pipeline** tells you which engines are selected; analytics tells you what
+   they saved. For an HTTP request, the `X-OmniRoute-Compression` response header, when present,
+   identifies the selected mode and source.
+
+**Upgrading from 3.8.56:** That release requires a [client override](#per-request-override) for
+lossy steps even when their switches are on. In 3.8.57 the dashboard opt-in is off by default, so
+existing installs with compression and lossy engines already selected keep using the safe plan for
+ordinary requests after upgrading until an operator turns **Allow lossy compression without a
+client header** on. Sites that leave compression off are unaffected.
 
 ## Overview
 
-OmniRoute implements a modular prompt compression pipeline that runs **proactively** before requests hit upstream providers. This means your token savings happen transparently — no changes needed to your workflow.
+OmniRoute applies the selected prompt compression pipeline **before** sending requests upstream.
 
 ```
 Client Request
-  → Compression Strategy Selector
-    → Combo override? → Use combo setting
-    → Auto-trigger threshold? → Use auto mode
-    → Default mode? → Use global setting
-    → Off? → Skip compression
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
   → Selected Compression Mode
     → Off: No compression
     → Lite: Safe whitespace/formatting cleanup (~15%)
@@ -40,17 +62,17 @@ No compression applied. All messages pass through unchanged.
 
 ### Lite Mode (~15% savings, <1ms latency)
 
-The safest mode — formatting cleanup. Its tool-result truncation is lossy, so the default
-path (no `allow-lossy`, `engine:lite` or named-combo opt-in) runs lite with
-`compressToolResults: false`: earlier tool results reach the provider unchanged.
+Lite does formatting cleanup and can truncate earlier tool results when `compressToolResults`
+is enabled. The safe plan runs Lite with `compressToolResults: false` and preserves unique tool
+output verbatim.
 
-| Technique                | Description                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | Merge consecutive blank lines and trailing spaces                                 |
-| `dedupSystemPrompt`      | Remove duplicate system messages                                                  |
-| `compressToolResults`    | Truncate earlier tool results to the lite cap (lossy: only with a request opt-in) |
-| `removeRedundantContent` | Strip repeated instructions                                                       |
-| `replaceImageUrls`       | Shorten base64 image data URIs                                                    |
+| Technique                | Description                                                                |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Merge consecutive blank lines and trailing spaces                          |
+| `dedupSystemPrompt`      | Remove duplicate system messages                                           |
+| `compressToolResults`    | Truncate earlier tool results to the Lite cap when lossy steps are allowed |
+| `removeRedundantContent` | Strip repeated instructions                                                |
+| `replaceImageUrls`       | Shorten base64 image data URIs                                             |
 
 **Best for:** Always-on usage, safety-critical workflows.
 
@@ -58,9 +80,10 @@ path (no `allow-lossy`, `engine:lite` or named-combo opt-in) runs lite with
 
 Inspired by [Caveman](https://github.com/JuliusBrussee/caveman) — removes filler words and verbose phrasing while preserving meaning:
 
-- Removes filler words ("please", "I think", "basically", "actually")
+- Removes filler words ("please", "basically", "actually")
 - Condenses verbose phrases ("in order to" → "to", "as a result of" → "because")
-- Strips polite hedging ("Would you mind...", "If you could possibly...")
+- Strips polite framing ("I was wondering if you could...", "Would it be possible to...")
+- Keeps words of doubt ("probably", "I think that"), because cutting them states a guess as a fact
 - 30+ regex rules tuned for coding prompts
 
 **Best for:** Daily coding workflows, cost-conscious teams.
@@ -110,7 +133,8 @@ RTK mode is optimized for verbose tool outputs that appear in coding-agent sessi
 
 ### Stacked Mode (78-95% eligible range)
 
-Stacked mode runs multiple compression engines in a deterministic order. The default pipeline is:
+Stacked mode runs multiple engines in order. The built-in **Standard Savings** profile starts
+with `session-dedup → lite`. An example stack for noisy tool output and verbose prose is:
 
 ```txt
 RTK -> Caveman
@@ -134,7 +158,7 @@ OmniRoute's own engine composition.
 | Caveman | `~75%` fewer output tokens, `65%` benchmark average output savings, `22-87%` range, and `~46%` input compression tool |
 | RTK     | `60-90%` command-output savings; sample session `~118,000 -> ~23,900` tokens, or `79.7%` saved (`~80%`)               |
 
-For overlapping tool/context payloads, the default OmniRoute combo stacks the engines:
+For overlapping tool/context payloads, the RTK and Caveman example stacks the engines:
 
 ```txt
 RTK -> Caveman
@@ -192,16 +216,16 @@ With Stacked:        10K-2.5K tokens sent     (78-95% eligible RTK+Caveman range
 
 ### Dashboard
 
-Navigate to `Dashboard → Context & Cache`:
+Open **Context** in the dashboard:
 
 - **Caveman** — mode selection, language packs, preview, and global defaults
 - **RTK** — command-filter preview, RTK safety settings, and filter catalog
 - **Compression Combos** — named engine pipelines assigned to routing combos
-- **Auto-Trigger Threshold** — automatically engage compression when token count exceeds threshold
+- **Settings** — master switch, engine selection, lossy compression opt-in, and auto-trigger threshold
 
 ### Per-Combo Override
 
-In `Dashboard → Context & Cache → Compression Combos`, assign a compression combo to a routing
+In **Dashboard → Context → Compression Combos**, assign a compression combo to a routing
 combo:
 
 ```txt
@@ -226,33 +250,36 @@ documented above. Both surfaces persist through the same `PUT /api/combos/{id}` 
 
 ### Per-request override
 
-Send the `x-omniroute-compression` request header to override the compression plan for a single
-request. It has the highest precedence — it beats the routing-combo override, the active profile,
-auto-trigger, and the panel Default. Unknown values are ignored (the request is never rejected) and
-the global master switch still gates everything: when compression is off globally, the header cannot
-turn it on. Values:
+Omit `x-omniroute-compression` to use the configured plan, with lossy steps skipped unless the
+operator has opted in. Send the header to override the plan for an HTTP request, or on the
+Codex Responses WebSocket handshake to set the override for every turn on that connection.
+The global and per-key off switches still apply; a header cannot turn compression back on.
+A key with an explicit engine list limits the engines the request can use.
 
 | Value         | Effect                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------ |
 | `off`         | No compression for this request.                                                                 |
 | `default`     | The panel-derived Default profile (ignores the active profile). Lossy engines are left off.      |
-| `safe`        | Same as omitting the header.                                                                     |
+| `safe`        | Use the configured plan with lossy steps removed.                                                |
 | `allow-lossy` | Keep this request's operator plan, including summaries, relevance filters, and style rewrites.   |
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. This is the per-request opt-in for that engine. |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                             |
 
-Without `allow-lossy`, `engine:<id>`, or a named combo, lossy engines are not applied. When a
-lossy Default, auto-trigger, or routing override is downgraded, OmniRoute keeps the recognized
-lossless steps from the configured stacked pipeline in configured order. It falls back to
+For example, `x-omniroute-compression: engine:codex-responses` selects the enabled **Responses Tool
+Output** engine. `x-omniroute-compression: allow-lossy` keeps the configured plan. Bare mode names
+such as `standard` are not selectors unless a saved compression profile has that name. Unrecognized
+values are ignored, so the request follows the configured policy.
+
+When a lossy Default, auto-trigger, or routing override is downgraded, OmniRoute keeps the
+recognized lossless steps from the configured stacked pipeline in order. It falls back to
 `session-dedup → lite` only when no configured lossless step survives.
 
-The Settings panel's **Effective pipeline** preview shows the ordinary at-rest plan. When an
-auto-trigger can run, the same preview also shows its conditional effective pipeline so the panel
-and header-less runtime resolution stay aligned.
+The Settings panel's **Effective pipeline** preview shows the plan for ordinary requests and, if
+configured, a separate plan for requests that meet the auto-trigger threshold.
 
 The applied plan is echoed back in the `X-OmniRoute-Compression: <mode>; source=<source>` response
-header, where `<source>` is one of `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default`, or `off`.
+header, where `<source>` is one of `request-header`, `api-key`, `routing-override`,
+`active-profile`, `auto-trigger`, `default`, or `off`.
 
 ### API
 
@@ -260,10 +287,10 @@ header, where `<source>` is one of `request-header`, `routing-override`, `active
 # Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Update compression settings
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
 # Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \

@@ -48,15 +48,15 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 38 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 40 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
 // desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
 // serpbase-search, fastcrw, apiserpent-search, dataforseo-search, mojeek-search, epochal-search,
-// contextdev-search, tinyfish.
-const EXPECTED_SEARCH_COUNT = 38;
-const EXPECTED_FETCH_COUNT = 14;
+// contextdev-search, tinyfish, olostep-search, upapi-search.
+const EXPECTED_SEARCH_COUNT = 40;
+const EXPECTED_FETCH_COUNT = 15;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -323,6 +323,10 @@ test("search-providers-catalog: fetch providers have correct metadata", async ()
 
   const contextdev = fetchProviders.find((p: { id: string }) => p.id === "contextdev-search");
   assert.deepEqual(contextdev?.fetchFormats, ["markdown", "html", "links", "screenshot"]);
+
+  const olostep = fetchProviders.find((p: { id: string }) => p.id === "olostep-search");
+  assert.equal(olostep?.name, "Olostep Scrape");
+  assert.deepEqual(olostep?.fetchFormats, ["markdown", "html"]);
 
   const firecrawl = fetchProviders.find((p: { id: string }) => p.id === "firecrawl");
   assert.equal(firecrawl.name, "Firecrawl");

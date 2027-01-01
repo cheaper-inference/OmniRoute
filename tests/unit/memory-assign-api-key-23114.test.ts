@@ -405,7 +405,15 @@ test("updateMemory re-syncs Qdrant payload apiKeyId in place when the point exis
     calls.push({ url, method, body });
 
     if (url.endsWith(`/collections/test_mem_assign/points/${orphan.id}`) && method === "GET") {
-      return new Response(JSON.stringify({ result: { id: orphan.id } }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          result: {
+            id: orphan.id,
+            payload: { key: "arch.notes", content: "Use WAL journaling for SQLite", apiKeyId: "" },
+          },
+        }),
+        { status: 200 }
+      );
     }
     if (url.includes("/points/payload") && method === "POST") {
       return new Response(JSON.stringify({ result: { status: "completed" } }), { status: 200 });
@@ -422,8 +430,11 @@ test("updateMemory re-syncs Qdrant payload apiKeyId in place when the point exis
   const payloadCall = calls.find((c) => c.url.includes("/points/payload") && c.method === "POST");
   assert.ok(payloadCall, "expected Qdrant set-payload call when updating apiKeyId");
   assert.deepEqual(payloadCall.body?.points, [orphan.id]);
-  assert.equal((payloadCall.body?.payload as Record<string, unknown>)?.apiKeyId, keyA.id);
-  assert.equal((payloadCall.body?.payload as Record<string, unknown>)?.key, "arch.notes");
+  const sentPayload = payloadCall.body?.payload as Record<string, unknown>;
+  assert.equal(sentPayload?.apiKeyId, keyA.id);
+  // Payload-only updates must never overwrite embedded text fields (`key`/`content`)
+  assert.equal(sentPayload?.key, undefined);
+  assert.equal(sentPayload?.content, undefined);
   // In-place payload update must not call any embeddings endpoint
   assert.equal(
     calls.some((c) => c.url.includes("/embeddings")),
@@ -602,7 +613,15 @@ test("syncSemanticMemoryPoint falls back to upsert on 404 and does not call payl
     const method = init?.method ?? "GET";
     callsPayloadFail.push({ url, method });
     if (method === "GET") {
-      return new Response(JSON.stringify({ result: { id: pointInput.id } }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          result: {
+            id: pointInput.id,
+            payload: { key: pointInput.key, content: pointInput.content, apiKeyId: "key-1" },
+          },
+        }),
+        { status: 200 }
+      );
     }
     return new Response("payload failed", { status: 500 });
   }) as typeof fetch;
@@ -611,6 +630,19 @@ test("syncSemanticMemoryPoint falls back to upsert on 404 and does not call payl
   assert.equal(resPayloadFail.ok, false);
   assert.equal(resPayloadFail.error, "payload failed");
   assert.equal(callsPayloadFail.length, 2);
+
+  // Case 4: GET point returns 200 with malformed JSON -> fails closed without calling payload POST
+  const callsBadJson: Array<{ url: string; method: string }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.toString();
+    callsBadJson.push({ url, method: init?.method ?? "GET" });
+    return new Response("{malformed-json", { status: 200 });
+  }) as typeof fetch;
+
+  const resBadJson = await syncSemanticMemoryPoint(pointInput, { reembed: false });
+  assert.equal(resBadJson.ok, false);
+  assert.match(resBadJson.error ?? "", /Invalid JSON/i);
+  assert.equal(callsBadJson.length, 1);
 });
 
 test("updateMemory serializes concurrent Qdrant syncs per memory id so latest apiKeyId wins", async () => {
@@ -651,7 +683,19 @@ test("updateMemory serializes concurrent Qdrant syncs per memory id so latest ap
           releaseFirstGet = resolve;
         });
       }
-      return new Response(JSON.stringify({ result: { id: orphan.id } }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          result: {
+            id: orphan.id,
+            payload: {
+              key: "race.ownership",
+              content: "Ownership race regression",
+              apiKeyId: "",
+            },
+          },
+        }),
+        { status: 200 }
+      );
     }
     if (method === "POST" && url.includes("/points/payload")) {
       const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -800,7 +844,12 @@ test("assigning a key and deleting stop waiting for a stalled Qdrant after five 
     t.mock.timers.tick(5_000);
     assert.equal(await remove, true);
     assert.equal(await store.getMemory(memory.id), null);
-    assert.equal(qdrant.requests.length, 1, "the delete keeps its place behind the pending sync");
+    assert.equal(
+      qdrant.requests.length,
+      2,
+      "delete aborts the preparatory GET and dispatches a bounded delete request"
+    );
+    assert.match(qdrant.requests[1] ?? "", /\/points\/delete/);
   } finally {
     t.mock.timers.reset();
     qdrant.release();

@@ -1,1 +1,0 @@
-- **fix(dashboard):** closing or reloading the tab in the middle of Add webhook deletes the unfinished draft. Until now it was deleted only when the wizard itself closed.

@@ -23,6 +23,7 @@ let seq = 0;
 
 test.beforeEach(() => {
   delete process.env.BUDGET_RULES_MODE;
+  delete process.env.BUDGET_RULES_ERROR_POLICY;
   process.env.UNPRICED_USAGE_BUDGET_POLICY = "fail_closed";
   cache.invalidateBudgetPlans();
 });
@@ -225,4 +226,84 @@ test("internal store errors allow the request", () => {
   };
   assert.equal(enforce.checkBudgetRules(k, { store: broken }).allowed, true);
   assert.doesNotThrow(() => enforce.recordBudgetRuleSpend(k, 1, { store: broken }));
+});
+
+test("fail_closed refuses an unavailable allowance or shared-pool counter", () => {
+  const personal = newKey();
+  override(personal, "monthly", 10);
+  const pooled = newKey();
+  groupRule(newGroup([pooled]), "monthly", 10, "pooled");
+  const broken = {
+    ...store,
+    read: () => {
+      throw new Error("synthetic counter failure");
+    },
+  };
+  process.env.BUDGET_RULES_ERROR_POLICY = "fail_closed";
+  for (const key of [personal, pooled]) {
+    const verdict = enforce.checkBudgetRules(key, { store: broken });
+    assert.equal(verdict.allowed, false);
+    assert.equal(verdict.reason, "budget_unavailable");
+    assert.equal(verdict.limit, null);
+    assert.equal(verdict.resetAtMs, null);
+  }
+  // A healthy lookup is still evaluated by the existing limits.
+  assert.equal(enforce.checkBudgetRules(personal).allowed, true);
+  store.set(ck("key", personal, "monthly", Date.now()), 10);
+  assert.equal(enforce.checkBudgetRules(personal).reason, "allowance_exceeded");
+});
+
+test("fail_closed also refuses when the budget plan itself cannot be read", (t) => {
+  const key = newKey();
+  override(key, "monthly", 10);
+  const connection = db();
+  const prepare = connection.prepare.bind(connection);
+  t.mock.method(connection, "prepare", (sql: string) => {
+    if (sql.includes("SELECT 1 FROM budget_rules")) throw new Error("synthetic plan failure");
+    return prepare(sql);
+  });
+  process.env.BUDGET_RULES_ERROR_POLICY = "fail_closed";
+  assert.equal(enforce.checkBudgetRules(key).reason, "budget_unavailable");
+});
+
+test("store failure policy preserves shadow, off, and healthy rule-less keys", () => {
+  const key = newKey();
+  override(key, "monthly", 10);
+  const ruleLess = newKey();
+  let reads = 0;
+  const broken = {
+    ...store,
+    read: () => {
+      reads++;
+      throw new Error("synthetic counter failure");
+    },
+  };
+  process.env.BUDGET_RULES_ERROR_POLICY = "fail_closed";
+  assert.equal(enforce.checkBudgetRules(ruleLess, { store: broken }).allowed, true);
+  assert.equal(enforce.checkBudgetRules(null, { store: broken }).allowed, true);
+  process.env.BUDGET_RULES_MODE = "shadow";
+  assert.equal(enforce.checkBudgetRules(key, { store: broken }).allowed, true);
+  assert.equal(reads, 1);
+  process.env.BUDGET_RULES_MODE = "off";
+  assert.equal(enforce.checkBudgetRules(key, { store: broken }).allowed, true);
+  assert.equal(reads, 1);
+});
+
+test("unset or explicit fail_open preserves compatibility; invalid explicit policy fails closed", () => {
+  const key = newKey();
+  override(key, "monthly", 10);
+  const broken = {
+    ...store,
+    read: () => {
+      throw new Error("synthetic counter failure");
+    },
+  };
+  for (const value of ["", " FAIL_OPEN "]) {
+    process.env.BUDGET_RULES_ERROR_POLICY = value;
+    assert.equal(enforce.checkBudgetRules(key, { store: broken }).allowed, true);
+  }
+  for (const value of [" FAIL_CLOSED ", "typo"]) {
+    process.env.BUDGET_RULES_ERROR_POLICY = value;
+    assert.equal(enforce.checkBudgetRules(key, { store: broken }).reason, "budget_unavailable");
+  }
 });

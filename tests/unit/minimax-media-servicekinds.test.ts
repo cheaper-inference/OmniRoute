@@ -22,8 +22,8 @@ test("minimax (international) derives image/tts/video/music from the registries"
   assert.deepEqual(kinds, ["image", "music", "tts", "video"]);
 });
 
-test("minimax-cn derives STT, TTS and video from its regional registry entries", () => {
-  assert.deepEqual(getRegistryMediaKinds("minimax-cn").sort(), ["stt", "tts", "video"]);
+test("minimax-cn derives image, STT, TTS and video from its regional registry entries", () => {
+  assert.deepEqual(getRegistryMediaKinds("minimax-cn").sort(), ["image", "stt", "tts", "video"]);
 });
 
 test("representative media providers derive the expected kinds", () => {
@@ -73,7 +73,7 @@ test("media listing filter surfaces minimax where the old declared-only filter m
       .filter((p) => resolveProviderServiceKinds(p.id, p.serviceKinds).includes(kind))
       .map((p) => p.id);
 
-  for (const kind of ["tts", "video", "music"]) {
+  for (const kind of ["image", "tts", "video", "music"]) {
     assert.ok(
       !oldListFor(kind).includes("minimax"),
       `precondition (bug): old filter missed minimax under ${kind}`

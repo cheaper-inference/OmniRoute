@@ -5,6 +5,8 @@
     "authRequired": "Potrebna je autentifikacija. Postavite OMNIROUTE_API_KEY ili pokrenite: omniroute setup",
     "rateLimited": "Prekoračeno ograničenje brzine zahtjeva. Pokušajte ponovo nakon {seconds}s.",
     "timeout": "Zahtjev je istekao nakon {ms}ms.",
+    "timeoutWrite": "Zahtjev je istekao nakon {ms} ms. Radnja je možda već obavljena. Provjerite prije ponovnog pokretanja naredbe.",
+    "timeoutInvalid": "Ignoriranje {name} {value}: mora biti cijeli broj milisekundi.",
     "success": "Gotovo.",
     "yes": "da",
     "no": "ne",
@@ -13,12 +15,31 @@
     "cancelled": "Otkazano.",
     "jsonOpt": "Ispis kao JSON",
     "yesOpt": "Preskoči upit za potvrdu",
-    "positiveIntegerRequired": "Ograničenje mora biti pozitivan cijeli broj.",
+    "positiveIntegerRequired": "Mora biti pozitivan cijeli broj.",
     "starHint": "★ OmniRoute je besplatan. Ako je pomoglo, zvijezda pomaže drugima da je pronađu: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` radi samo na ovom stroju, ali cilj je {server}. Ništa se nije promijenilo.",
+    "useThere": "  Za taj poslužitelj pokrenite: `omniroute {alternative}`",
+    "runOnThatMachine": "  Za taj poslužitelj, pokrenite ga na tom stroju.",
+    "runHere": "  Za ovaj stroj koristite: --base-url {url}",
+    "actsHere": "`omniroute {command}` djeluje na ovom stroju, ne na {server}.",
+    "needsValue": "--base-url i --context trebaju vrijednost. Ništa se nije promijenilo."
   },
   "setup": {
     "title": "OmniRoute Postavljanje",
+    "database": "Baza podataka: {path}",
+    "askPassword": "Sada postaviti lozinku administratora?",
     "passwordPrompt": "Administratorska lozinka",
+    "confirmPassword": "Potvrdite lozinku",
+    "passwordMismatch": "Lozinke se ne podudaraju.",
+    "passwordTooShort": "Lozinka mora imati najmanje 8 znakova.",
+    "passwordSkipped": "Postavljanje zaporke preskočeno. Prijava na nadzornu ploču ostaje onemogućena.",
+    "askProvider": "Dodajte svog prvog pružatelja usluga sada?",
+    "chooseProvider": "Odaberite davatelja:",
+    "provider": "Davatelj",
+    "providerApiKey": "API pristupni ključ za {name}",
+    "providerApiKeyRequired": "Potreban je API ključ pružatelja usluga. Koristite --api-key ili postavite OMNIROUTE_API_KEY.",
     "providerPrompt": "Zadani pružatelj usluge (ostavite prazno za preskakanje)",
     "done": "Postavljanje dovršeno",
     "passwordSet": "Administratorska lozinka konfigurirana",
@@ -27,8 +48,10 @@
     "testPassed": "Test pružatelja usluge prošao",
     "testFailed": "Test pružatelja usluge nije uspio: {error}",
     "loginEnabled": "Prijava: omogućena (lozinka ažurirana)",
+    "loginUnchanged": "Prijava: omogućena",
     "loginDisabled": "Prijava: onemogućena",
     "providerInfo": "Pružatelj usluge: {info}",
+    "providerSkipped": "Davatelj: preskočeno",
     "opencode": "Instalirajte i konfigurirajte priloženi @omniroute/opencode-plugin za OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Upravljanje troškovnim proračunima",
+      "unknownKey": "Nijedan API ključ nema naziv ili ID \"{scope}\". Svaki budžet pripada jednom API ključu.",
+      "ambiguousKey": "Nekoliko API ključeva naziva se \"{scope}\". Koristite jedan od ovih IDs: {ids}",
       "set": {
-        "scope": "Opseg proračuna (zadano: global)",
-        "period": "Razdoblje proračuna: daily|weekly|monthly (zadano: monthly)"
+        "key": "Naziv ili ID API ključa za ograničavanje",
+        "period": "Razdoblje proračuna: daily|weekly|monthly (zadano: monthly)",
+        "invalidAmount": "Nevažeći iznos: {amount}. Koristite broj iznad 0 ili pokrenite `omniroute usage budget reset <key>` za uklanjanje ograničenja.",
+        "limitEnded": "Upozorenje: {period} ograničenje od ${limit} na \"{name}\" više ne vrijedi. Došlo je od dnevnog limita. Za ponovno postavljanje pokrenite: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Ukloniti svako ograničenje proračuna za \"{name}\"? Njegov prag upozorenja i vrijeme resetiranja također su izgubljeni."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtriraj zapisnike prema API ključu"
     },
     "utilization": {
-      "description": "Prikaži metrike iskorištenosti API ključa",
-      "api_key": "Filtriraj prema API ključu"
+      "description": "Prikaži metrike iskorištenosti API ključa"
     },
     "history": {
       "description": "Prikaži povijest zahtjeva",
@@ -225,7 +254,7 @@
     "description": "Prikaži izvještaj o troškovima s raščlambom prema pružatelju usluge, modelu, kombinaciji ili API ključu",
     "period": "Vremenski raspon: 1d|7d|30d|90d|ytd|all (zadano: 30d)",
     "since": "Datum početka (ISO format, npr. 2026-01-01) — nadjačava --period",
-    "until": "Datum završetka (ISO format)",
+    "until": "Datum završetka (ISO format); samo datum, npr. 2026-01-31, uključuje taj cijeli dan u UTC",
     "group_by": "Grupiraj rezultate po: provider|model|api-key|combo|day (zadano: provider)",
     "api_key_filter": "Filtriraj prema određenom API ključu",
     "limit": "Maksimalni broj redaka za prikaz (zadano: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Prepisati trenutne podatke sigurnosnom kopijom od {ts}?",
     "createDescription": "Izrada sigurnosne kopije podataka OmniRoute",
     "nameOpt": "Prilagođeni naziv sigurnosne kopije",
-    "cloudOpt": "Učitaj sigurnosnu kopiju u pohranu u oblaku",
     "encryptOpt": "Šifriranje sigurnosne kopije algoritmom AES-256-GCM",
     "keyFileOpt": "Putanja do datoteke koja sadrži zaporku za šifriranje",
     "excludeOpt": "Isključi datoteku koja odgovara uzorku (ponovljivo)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Zaporka za šifriranje:",
     "noPassphrase": "Zaporka je obavezna za šifriranu sigurnosnu kopiju.",
     "restoreDecryptFailed": "Sigurnosna kopija {name} nije se mogla dešifrirati (pogrešna šifra ili oštećena datoteka); ništa se nije promijenilo.",
-    "cloudFailed": "Upozorenje: učitavanje u oblak nije uspjelo. Lokalna sigurnosna kopija je spremljena.",
-    "cloudUploaded": "Sigurnosna kopija u oblaku učitana: {url}",
+    "cloudRefused": "--cloud ne radi i sada je odbijen. Ništa nije učinjeno. Bez toga, sigurnosna kopija se čuva na ovom računalu.",
     "auto": {
       "title": "Raspored sigurnosnog kopiranja",
       "enableDescription": "Omogući zakazano automatsko sigurnosno kopiranje",
@@ -354,9 +381,18 @@
     "saved": "Rezultati spremljeni u {path}",
     "compareTitle": "Usporedba modela",
     "compareMinTwo": "Za --compare potrebna su najmanje dva modela (odvojena zarezom)",
-    "noProviders": "Nema konfiguriranih davatelja usluge. Dodajte jednog s: omniroute keys add"
+    "noProviders": "Nema konfiguriranih pružatelja usluga. Dodajte jedan s: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Provjerite postoje li ažuriranja OmniRoute ili ih primijenite",
+    "title": "ažuriranje OmniRoute",
+    "current": "Trenutna verzija: {version}",
+    "latest": "Najnovija verzija: {version}",
+    "currentUnknown": "Nije moguće utvrditi trenutnu verziju",
+    "latestUnknown": "Nije moguće provjeriti najnoviju verziju. Je li npm dostupan?",
+    "applyHint": "Pokrenite `omniroute update --apply` za automatsku instalaciju.",
+    "confirm": "Nastaviti s ažuriranjem na {latest}?",
+    "backupFailed": "Nije moguće izraditi sigurnosnu kopiju. Ažuriranje je otkazano.",
     "checking": "Provjera ažuriranja...",
     "upToDate": "Već je ažurirano ({version}).",
     "available": "Dostupno ažuriranje: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Upravljanje OmniRoute politikama autorizacije",
+    "description": "Pogledajte identifikatore zaključane nakon neuspjelih pokušaja",
     "list": {
-      "description": "Prikaz politika",
-      "kind": "Filtriraj po vrsti (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtriraj po opsegu (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Dohvati detalje politike po ID-u"
-    },
-    "create": {
-      "description": "Izradi politiku iz JSON datoteke",
-      "file": "Putanja do JSON datoteke politike"
-    },
-    "update": {
-      "description": "Ažuriraj politiku iz JSON datoteke",
-      "file": "Putanja do JSON datoteke politike"
-    },
-    "delete": {
-      "description": "Izbriši politiku po ID-u",
-      "yes": "Zaobiđi potvrdni upit"
-    },
-    "evaluate": {
-      "description": "Probno izvršavanje evaluacije politike (izlaz 0=dopušteno, 4=odbijeno)",
-      "api_key": "API ključ za evaluaciju",
-      "action": "Radnja za provjeru (npr. chat, embed, admin)",
-      "resource": "Putanja resursa ili identifikator",
-      "context": "Dodatni kontekst kao JSON objekt"
+      "description": "Navedite zaključane identifikatore"
     },
     "export": {
-      "description": "Izvoz svih politika u JSON datoteku"
-    },
-    "import": {
-      "description": "Uvoz politika iz JSON datoteke",
-      "overwrite": "Prepiši postojeće politike s istim ID-om"
+      "description": "Izvezite zaključane identifikatore u JSON datoteku"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Broj redaka zapisa za prikaz",
     "typeRequired": "Vrsta tunela je obavezna.",
     "noLogs": "Nema dostupnih zapisa.",
-    "notAvailable": "Informacije o tunelu nisu dostupne.",
-    "noTunnels": "Nema aktivnih tunela.",
+    "approveFirst": "Tailscale prvo treba vaše odobrenje. Otvorite {url} i pokušajte ponovno.",
+    "notOpened": "Tunel se nije otvorio.",
+    "stillOpen": "Tunel je još otvoren.",
+    "tailscaleStopWarning": "Ovo zatvara OmniRoute Funnel. Ako je OmniRoute pokrenuo Tailscale na ovom računalu, Tailscale također prestaje i možete izgubiti daljinski pristup preko njega. Tailscale koji je već bio pokrenut nastavlja raditi.",
+    "openElsewhere": "Drugi program drži port 443 ovog stroja otvorenim za internet.",
+    "closedPort": "Funnel je sada isključen za cijeli port 443, uključujući unose drugih programa.",
+    "daemonNeedsPassword": "Tailscale koji je OmniRoute pokrenuo još uvijek radi. Da biste ga zaustavili, pokrenite i zaustavite Funnel na nadzornoj ploči s popunjenom sudo lozinkom.",
+    "daemonUnverified": "Tailscale možda još uvijek radi. OmniRoute ga zaustavlja samo kada može potvrditi da ga je pokrenuo.",
+    "daemonKeptInUse": "Tailscale još uvijek radi jer se kroz njega servira nešto drugo.",
     "infoTitle": "Informacije o tunelu: {type}",
     "rotated": "URL tunela rotiran: {url}",
     "confirmRotate": "Rotirati tunel {type}? (bit će generiran novi URL)"
@@ -553,7 +568,7 @@
     "description": "Pristup zapisima o sukladnosti i MCP revizijskim zapisima",
     "source": "Izvor zapisa: all|compliance|mcp (zadano: all)",
     "since": "Vrati zapise od ovog vremenskog žiga (ISO 8601)",
-    "until": "Vrati zapise do ovog vremenskog žiga (ISO 8601)",
+    "until": "Samo dnevnik sukladnosti: vrati unose do ove vremenske oznake (ISO 8601); samo datum uključuje taj cijeli dan u UTC",
     "tail": {
       "description": "Prikaži nedavne unose revizijskog zapisa",
       "follow": "Neprekidno praćenje novih unosa (ispitivanje svake 2 s)",
@@ -583,8 +598,7 @@
       "description": "Prikaži instalirane vještine",
       "type": "Filtriraj po vrsti (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Prikaži samo omogućene vještine",
-      "disabled": "Prikaži samo onemogućene vještine",
-      "api_key": "Filtriraj po API ključu"
+      "disabled": "Prikaži samo onemogućene vještine"
     },
     "get": {
       "description": "Dohvati pojedinosti vještine po ID-u"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Pokreni evaluacijsko izvršavanje za paket",
-      "model": "ID modela za evaluaciju (zadano: automatski)",
+      "model": "Model ID za procjenu (zadano: modeli skupa)",
       "combo": "Prisilno koristi određenu kombinaciju po nazivu",
-      "concurrency": "Broj istovremenih uzoraka (zadano: 4)",
-      "tag": "Označi ovo izvršavanje za kasnije filtriranje",
-      "watch": "Pratite napredak izvršavanja do završetka"
+      "concurrency": "Zanemareno. Prihvaćeno kako bi stare skripte nastavile raditi",
+      "tag": "Zanemareno. Prihvaćeno kako bi stare skripte nastavile raditi",
+      "watch": "Zanemareno. Prihvaćeno kako bi stare skripte nastavile raditi",
+      "waiting": "Vođenje apartmana. Ovo može potrajati nekoliko minuta. Ctrl + C zaustavlja čekanje, ali poslužitelj završava izvođenje."
     },
     "list": {
       "description": "Prikaži popis evaluacijskih izvršavanja",
@@ -846,7 +861,7 @@
     "output": "Format izlaza (table, json, jsonl, csv)",
     "quiet": "Prikaži samo nužni izlaz",
     "no_color": "Isključi obojeni izlaz",
-    "timeout": "Vrijeme čekanja HTTP zahtjeva u milisekundama",
+    "timeout": "vrijeme čekanja HTTP zahtjeva u milisekundama. Osim ako ovo ili OMNIROUTE_HTTP_TIMEOUT_MS nije postavljeno, chat i repl čekaju 21 minutu, chat --stream 30 sekundi za zaglavlja odgovora, a eval run nema ograničenja",
     "api_key": "API ključ za OmniRoute server",
     "base_url": "Osnovni URL OmniRoute servera",
     "context": "Kontekst/profil servera za korištenje u ovoj naredbi",
@@ -926,6 +941,75 @@
     "model": "Prepiši model",
     "history": {
       "limit": "Maksimalan broj rezultata"
+    }
+  },
+  "review": {
+    "description": "Pregledajte odabranu zakrpu lokalno ili otvorite zahtjev za povlačenje putem svog GitHub CLI računa",
+    "local": "Otvorite Git zakrpu na ovom računalu bez kontaktiranja GitHub",
+    "list": "Prikaži nedavne, prikvačene, autorske ili tražene recenzije",
+    "filter": "Odaberite `recent`, `pinned`, `authored` ili `requested`",
+    "show": "Otvorite zahtjev za povlačenje i spremite potvrđenu razliku u privatnu lokalnu pohranu",
+    "pin": "Prikvačite ovaj zahtjev za povlačenjem za aktivnog GitHub korisnika",
+    "remove": "Otkvači ovaj zahtjev za povlačenjem na ovom računalu",
+    "expand": "Prikažite zakrpe testnih datoteka i testnih podataka",
+    "draft": "Spremite privatnu skicu uz prikazanu glavnu predaju",
+    "drafts": "Vratite spremljene skice na ovoj glavi ili odabranoj starijoj reviziji",
+    "discard": "Izbrišite jednu lokalnu skicu po ID",
+    "revision": "Cijeli naslov od 40 znakova iz `omniroute review show`",
+    "input": "UTF-8 datoteku koja sadrži komentar ili zamjenski tekst",
+    "path": "Trenutni put datoteke u zahtjevu za povlačenje",
+    "line": "Završni redak u odabranom komadu",
+    "start": "Prvi redak za višeredni komentar",
+    "side": "RIGHT za trenutnu datoteku ili LEFT za prethodnu datoteku",
+    "asSuggestion": "Tretirajte ulaznu datoteku kao zamjensku. Prazna datoteka predlaže brisanje.",
+    "copy": "Ispis zamjene za trenutni prijedlog ID iz `omniroute review show`",
+    "submit": "Pregledajte recenziju iz spremljene skice i pošaljite je tek nakon potvrde",
+    "event": "Odaberite `comment`, `approve` ili `request-changes`",
+    "labels": "Pretražite postojeće oznake spremišta",
+    "search": "Filtrirajte nazive oznaka prema tekstu",
+    "label": "Pregledajte dodavanje ili uklanjanje postojeće oznake",
+    "confirm": "Ponovite naredbu s točnim kodom iz pregleda",
+    "pending": "Provjerite izvanrednu GitHub operaciju prije ponovnog pokušaja",
+    "resolve": "Zabilježite provjereni rezultat kao `applied` ili `not-applied`. Ovo mijenja samo lokalno stanje.",
+    "localHeading": "Lokalna zakrpa · udaljene radnje onemogućene",
+    "collapsed": "Testna zakrpa skrivena. Koristite --expand-tests da to pokažete.",
+    "noPatch": "Binarna datoteka ili nedostupna tekstualna zakrpa",
+    "stale": "Zastarjela razlika · udaljene radnje onemogućene",
+    "current": "Posljednji commit",
+    "base": "Osnovni commit",
+    "checks": "Automatizirane provjere",
+    "activeLabels": "Etikete",
+    "depends": "Ovisi o",
+    "partial": "Ploča prikazuje ograničeni skup provjera, oznaka ili rasprava. Otvorite GitHub za potpuni popis.",
+    "readOnly": "Samo za čitanje",
+    "outstanding": "Neriješene rasprave",
+    "outdated": "Zastarjelo ili neprovjereno sidro",
+    "suggestion": "Prijedlog",
+    "original": "Trenutni redovi",
+    "replacement": "Zamjena",
+    "deleteLines": "Ukloni ove retke",
+    "command": "Provjera zahtjeva za pregled.",
+    "loading": "Provjera aktivnog GitHub računa i repozitorija.",
+    "localOnly": "Lokalno čitanje odabrane zakrpe.",
+    "confirmNotice": "Provjerite račun, reviziju i sadržaj. Ponovite ovu naredbu sa --confirm i prikazanim kodom da biste je poslali.",
+    "submitted": "GitHub je potvrdio promjenu.",
+    "failedRefresh": "Nije moguće osvježiti razliku. Prikazuje se zadnje potvrđeno izdavanje.",
+    "error": {
+      "file": "Provjerite odabranu UTF-8 zakrpu ili nacrt datoteke i njihovu veličinu.",
+      "target": "Koristite owner/repository i pozitivan broj zahtjeva za povlačenje.",
+      "github": "GitHub nije vratio upotrebljiv rezultat. Provjerite svoj postojeći gh račun i pristup spremištu.",
+      "owner": "Promijenjen je aktivni GitHub korisnik ili repozitorij. Ponovno otvorite recenziju.",
+      "anchor": "Odaberite trenutni prijedlog ID ili susjedne retke u jednom komadu. Prijedlozi trebaju trenutne retke s desne strane.",
+      "changed": "Obaveza, prijedlog ili odabrani redovi su promijenjeni. Prije nastavka otvorite najnoviju recenziju.",
+      "staleView": "Spremljena recenzija je zastarjela. Prije pisanja pričekajte uspješno osvježavanje.",
+      "limit": "Ova recenzija premašuje ograničenja lokalne ploče. Otvorite ga u GitHub.",
+      "permission": "Ovaj račun ne može izvršiti tu radnju ovdje. Provjerite račun i stanje zahtjeva za povlačenje.",
+      "event": "Odaberite podržanu radnju. Za odobrenja i zahtjeve za izmjene potreban je opći nacrt.",
+      "label": "Odaberite postojeću oznaku čije trenutno stanje dopušta ovu promjenu.",
+      "confirmation": "Potvrda ne odgovara trenutnom pregledu. Zatražite novi pregled.",
+      "busy": "Druga radnja pregleda zadržava zaključavanje računa. Pričekajte da završi. Ako je prekinut, slijedite korake oporavka u vodiču za pregled CLI.",
+      "unconfirmed": "Rezultat je neizvjestan. Koristite `omniroute review pending`, provjerite GitHub i zabilježite ishod pomoću `omniroute review resolve` prije ponovnog pokušaja.",
+      "failed": "Nije moguće dovršiti radnju pregleda. Provjerite ulaze, lokalne dozvole i GitHub CLI pristup."
     }
   },
   "pricing": {
@@ -1024,19 +1108,16 @@
       "enabled": "Prikaži samo omogućene čvorove"
     },
     "add": {
-      "provider": "Naziv pružatelja usluge",
+      "provider": "Prefiks modela čvora, kao u <prefix>/<model>",
       "baseUrl": "Osnovni URL za čvor",
-      "name": "Naziv čvora",
-      "weight": "Težina raspodjele opterećenja",
-      "region": "Oznaka regije",
+      "name": "Naziv čvora (zadano: --provider vrijednost)",
+      "type": "Koji API čvor govori",
+      "apiType": "OpenAI API koji čvor služi (chat, responses, embeddings, ...)",
       "authHeader": "Prilagođeno zaglavlje za autentifikaciju (ključ=vrijednost)"
     },
     "update": {
       "baseUrl": "Novi osnovni URL",
-      "name": "Novi naziv",
-      "weight": "Nova težina",
-      "region": "Nova regija",
-      "enabled": "Omogući ili onemogući (true|false)"
+      "name": "Novi naziv"
     },
     "remove": {
       "yes": "Preskoči potvrdu"
@@ -1156,11 +1237,8 @@
     "noCombos": "Nema konfiguriranih kombinacija.",
     "confirmDelete": "Obrisati kombinaciju {name}?",
     "suggest": {
-      "description": "Predloži najbolju kombinaciju za zadatak koristeći AI bodovanje",
-      "task": "Opis zadatka",
-      "maxCost": "Maksimalni trošak po zahtjevu u USD",
-      "maxLatencyMs": "Maksimalna latencija u milisekundama",
-      "weights": "JSON ponderi za bodovanje npr. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Predložite najbolju kombinaciju za određenu vrstu zadatka",
+      "task": "Vrsta zadatka: coding, review, planning, analysis, debugging, documentation",
       "top": "Broj najboljih kandidata za prikaz (zadano: 5)",
       "explain": "Ispiši obrazloženje u stderr",
       "switch": "Aktiviraj najbolje rangiranu kombinaciju"
@@ -1292,9 +1370,7 @@
     "filter": "Filtriraj po razini (error,warn,info) — odvojeno zarezom",
     "lines": "Broj redaka za preuzimanje",
     "timeout": "Vremensko ograničenje veze u ms",
-    "baseUrl": "Osnovni URL OmniRoute API-ja",
     "requestId": "Filtriraj po ID-u zahtjeva",
-    "apiKey": "Filtriraj po API ključu",
     "combo": "Filtriraj po nazivu kombinacije",
     "status": "Filtriraj po HTTP statusnom kodu",
     "durationMin": "Min. trajanje zahtjeva u ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Fork chat ili pripremite zasebno Git radno stablo na ovom računalu",
+    "worktree": "Račva u novo radno stablo. Prema zadanim postavkama, pregledajte čisto radno stablo trenutnog HEAD.",
+    "directory": "Kreirajte radno stablo na ovoj novoj stazi izvan bilo kojeg repozitorija",
+    "compare": "Usporedite osnovnu predaju s lokalnom referencom praćenja za HEAD udaljenog repozitorija",
+    "include": "Kopirajte ovu promijenjenu datoteku u odnosu na korijen repozitorija. Ponovite za više datoteka.",
+    "confirm": "Potvrdite točan pregled ponavljanjem naredbe s njezinim kodom",
+    "status": "Provjerite radno stablo, granu, datoteke i zadnji spremljeni snimak",
+    "restore": "Završite prethodno potvrđeno radno stablo bez zamjene lokalnih izmjena",
+    "chat": "Forkirajte lokalnu Claude Code sesiju ili započnite novi chat s odobrenim izvatkom.",
+    "resume": "Račvajte ovu lokalnu Claude Code sesiju iz odabranog profila i radnog prostora",
+    "resumeAt": "Račva kroz ovu dovršenu poruku pomoćnika Claudea. Zadano je zadnji red.",
+    "launch": "Započnite novu sesiju Claude Codea u potvrđenom radnom stablu",
+    "profile": "Claude Code profil pod ~/.claude/profiles",
+    "model": "OmniRoute model ID",
+    "handoff": "JSON datoteka koja sadrži samo odobreni vidljivi razgovor pojavljuje se do odabrane poruke",
+    "review": "Pregledajte pregled. Za nastavak ponovite ovu naredbu sa --confirm i prikazanim kodom.",
+    "clean": "Novo radno stablo neće uključivati promjene na čekanju.",
+    "transferNotice": "Kopirat će se samo navedene promjene. Brisanja se primjenjuju samo na novo radno stablo.",
+    "starting": "Provjera pregleda prije početka nove sesije Claude Code.",
+    "inspect": "Provjerite `omniroute fork status` prije ponovnog pokušaja. Nepotpuno radno stablo može trebati `omniroute fork restore`.",
+    "progress": {
+      "setup": "Provjera izvora i rezerviranje novog radnog stabla.",
+      "reserve": "Provjera odredišnog imenika.",
+      "register": "Registriranje odobrenog radnog stabla s Gitom.",
+      "registered": "Provjera vlasništva Git radnog stabla.",
+      "publish": "Spremanje odabrane datoteke nakon provjere njezina sadržaja.",
+      "checkout": "Vraćanje nestalih praćenih datoteka.",
+      "transfer": "Provjera i kopiranje odabranih promjena.",
+      "verify": "Provjera grane, HEAD, indeksa i datoteka.",
+      "restore": "Provjera spremljenog radnog stabla i njegovog vlasnika."
+    },
+    "error": {
+      "name": "Koristite jednostavno ime sa slovima, brojevima, točkama, podvlakama ili crticama.",
+      "path": "Koristite lokalni put u trenutnom operativnom sustavu.",
+      "git": "Git nije mogao provjeriti ovo spremište ili radno stablo. Provjerite Git, pristup repozitoriju i sve aktivne operacije.",
+      "repository": "Instalirajte Git i pokrenite ovu naredbu unutar radnog spremišta.",
+      "base": "Repozitoriju je potrebno valjano HEAD izdavanje.",
+      "submodules": "Odabrano uvrštavanje sadrži podmodule. Odaberite commit bez podmodula ili upravljajte ovim radnim stablom u Gitu.",
+      "restoreSource": "Pokrenite `omniroute fork status` da biste vidjeli spremljenu predaju i izvornu granu. Vratite tu granu i reviziju prije ponovnog pokušaja `omniroute fork restore`.",
+      "remote": "Odabrano udaljeno spremište nema korisni lokalni zadani ref. Provjerite njegov HEAD.",
+      "destination": "Odaberite novo ime grane i novi put izvan svih spremišta.",
+      "storage": "Postavite DATA_DIR na privatni direktorij izvan izvora i odredišta.",
+      "receipt": "Nijedan zapis koji se može nastaviti ne odgovara ovom radnom stablu i izvoru. Provjerite `omniroute fork status` i `git worktree list`.",
+      "exists": "Za to ime već postoji zapis. Provjerite `omniroute fork status` ili odaberite drugo ime.",
+      "stale": "Pregled se promijenio. Ponovno pokrenite naredbu bez --confirm i pregledajte novi rezultat.",
+      "file": "Odaberite promijenjene obične datoteke. Privatni, generirani, zanemareni, povezani ili preveliki putovi su isključeni.",
+      "changed": "Radno stablo razlikuje se od svoje spremljene snimke. Provjerite ga u Gitu prije nastavka.",
+      "incomplete": "Radno stablo je nepotpuno. Provjerite `omniroute fork status`. Ako je njegovo stvaranje prekinuto, koristite `omniroute fork restore`.",
+      "locked": "Git je zauzet. Pričekajte da završi operacija zadržavanja zaključavanja indeksa.",
+      "busy": "U tijeku je još jedna operacija vilice. Pričekajte da završi, a zatim provjerite `omniroute fork status`.",
+      "restart": "U tijeku je ponovno pokretanje radne površine. Pokušajte ponovno nakon ponovnog otvaranja OmniRoute.",
+      "review": "Provjerite vlasnika vilice, dopuštenja datoteke i `git worktree list`. Zadržite sva uređivanja. Pokušajte ponovno tek nakon što potvrdite da je prethodna operacija zaustavljena.",
+      "handoff": "Provjerite vidljivi izvadak, njegovu završnu poruku ID i njegovu veličinu.",
+      "offerHandoff": "Nije moguće potvrditi Claude sesiju, odabrani red ili podršku klijentu. Za novu sesiju izostavite --resume i --resume-session-at i koristite --handoff s odobrenim izvatkom.",
+      "model": "Odaberite važeći OmniRoute model ID.",
+      "gateway": "Provjerite odabrani kontekst. Koristite HTTPS gateway ili lokalni poslužitelj petlje.",
+      "native": "Instalirajte izvorni izvršni Claude Code na Windows.",
+      "child": "Claude Code izašao je s pogreškom. Provjerite izvornu instalaciju i odabrani profil.",
+      "failed": "Nije moguće završiti operaciju. Provjerite dopuštenja za datoteke, format unosa i aktivna zaključavanja."
+    },
+    "debug": "Provjera lokalnog zahtjeva za fork.",
+    "debugHook": "Provjera događaja pokretanja i identiteta izvatka.",
+    "hookLoaded": "OmniRoute je učitao odobreni izvadak u ovoj novoj sesiji.",
+    "hookRejected": "OmniRoute nije mogao potvrditi ovaj handoff. Pregledajte ga ponovno."
+  },
   "repl": {
     "description": "Interaktivni REPL s više razmjena s LLM-om",
     "model": "Model za korištenje (zadano: automatski)",
@@ -1355,8 +1497,8 @@
     "token": "Token koji bi Claude klijent trebao slati (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nije dostupan na {port}. Pokrenite ga naredbom 'omniroute serve'.",
     "notFound": "CLI alat 'claude' nije pronađen u PATH-u.",
-    "toolsHelp": "Pokrenite alat za kodiranje (automatski pokreće gateway, popis modela od vaših povezanih pružatelja usluga): omniroute launch <tool> [opcije] [-- toolArgs...] omniroute launch --list popis alata za pokretanje omniroute launch <tool> --help opcije za pokretanje alata (--model, --all-models, ...) Bez naziva alata, pokretanje pokreće Claude Code s gornjim opcijama (zastarjelo).",
-    "gatewayDescription": "Pregledajte ili kontrolirajte pristupnik koji je pokrenuo omniroute"
+    "toolsHelp": "Pokrenite alat za kodiranje (automatski pokreće pristupnik, popis modela vaših povezanih pružatelja usluga):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Navedite alate koji se mogu pokrenuti\n  omniroute launch <tool> --help    Mogućnosti za pokretanje alata (--model, --all-models, ...)\n\nBez naziva alata, `launch` pokreće Claude Code s gornjim opcijama (zastarjelo).",
+    "gatewayDescription": "Provjerite ili kontrolirajte pristupnik koji je omniroute launch pokrenuo"
   },
   "run": {
     "description": "Pokreni podržani CLI cilj kroz OmniRoute"

@@ -13,7 +13,7 @@ OmniRoute යනු Next.js මත ගොඩනගා ඇති දේශීය 
 
 මූලික හැකියාවන්:
 
-- CLI/tools සඳහා OpenAI-compatible API surface එක (providers 541ක්, executor modules 159ක්)
+- CLI/tools සඳහා OpenAI-compatible API surface එක (providers 590ක්, executor modules 159ක්)
 - Provider ආකෘති අතර request/response translation
 - Model combo fallback (බහු-model අනුක්රමය)
 - Structured combo steps (`provider + model + connection`), `compositeTiers` මගින් runtime ordering සමඟ
@@ -33,7 +33,7 @@ OmniRoute යනු Next.js මත ගොඩනගා ඇති දේශීය 
 - Strict OpenAI SDK compatibility සඳහා response sanitization
 - Cross-provider compatibility සඳහා role normalization (developer→system, system→user)
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings, pricing සඳහා local persistence (DB modules 213ක්)
+- Providers, keys, aliases, combos, settings, pricing සඳහා local persistence (DB modules 231ක්)
 - Usage/cost tracking සහ request logging
 - Multi-device/state sync සඳහා විකල්ප cloud sync
 - API access control සඳහා IP allowlist/blocklist

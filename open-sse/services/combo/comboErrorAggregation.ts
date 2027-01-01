@@ -18,9 +18,21 @@
  */
 
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
+import {
+  isLocalModelPolicyResponse,
+  markLocalModelPolicyResponse,
+} from "../resolvedModelAccess.ts";
 
 export type ComboOutcomeKind =
-  "quality" | "auth" | "rate_limit" | "model" | "provider" | "timeout" | "skipped" | "upstream";
+  | "quality"
+  | "auth"
+  | "rate_limit"
+  | "model"
+  | "provider"
+  | "timeout"
+  | "skipped"
+  | "upstream"
+  | "policy";
 
 export interface ComboErrorEntry {
   model: string;
@@ -41,6 +53,7 @@ const KIND_LABELS: Record<ComboOutcomeKind, string> = {
   timeout: "timeout",
   skipped: "skipped",
   upstream: "upstream",
+  policy: "local policy",
 };
 
 /**
@@ -59,7 +72,14 @@ const KIND_LABELS: Record<ComboOutcomeKind, string> = {
  * lumping it into `model` would make `resolveComboTerminalStatus` treat a
  * heterogeneous 429 mix as a genuinely-invalid-request case by accident.
  */
-export function classifyComboOutcome(status: number, errorText: string): ComboOutcomeKind {
+export function classifyComboOutcome(
+  status: number,
+  errorText: string,
+  response?: Response
+): ComboOutcomeKind {
+  // A locally marked policy-read failure is not a provider outage. An upstream
+  // response with identical text/code still follows the ordinary 5xx rule.
+  if (status === 503 && isLocalModelPolicyResponse(response)) return "policy";
   const text = typeof errorText === "string" ? errorText : "";
   if (
     status === 401 ||
@@ -215,4 +235,21 @@ export function resolveComboTerminalCode(
   if (entries.every(isFreeTierRefusalOutcome)) return "FreeTierError";
   if (terminal.code?.toLowerCase() === "freetiererror") return undefined;
   return terminal.code;
+}
+
+/** Every structured failure must originate from a process-local policy 503. */
+export function allComboFailuresLocalPolicy(entries: ReadonlyArray<ComboErrorEntry>): boolean {
+  return (
+    entries.length > 0 && entries.every((entry) => entry.status === 503 && entry.kind === "policy")
+  );
+}
+
+/** A newly built terminal response must not lose (or fabricate) local provenance. */
+export function withComboTerminalLocalPolicy(
+  response: Response,
+  entries: ReadonlyArray<ComboErrorEntry>
+): Response {
+  return response.status === 503 && allComboFailuresLocalPolicy(entries)
+    ? markLocalModelPolicyResponse(response)
+    : response;
 }

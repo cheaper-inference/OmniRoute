@@ -13,7 +13,7 @@ Soláthraíonn sé pointe deiridh aonair atá comhoiriúnach le OpenAI (`/v1/*`)
 
 Príomhchumais:
 
-- Dromchla API atá comhoiriúnach le OpenAI do CLI/uirlisí (541 soláthraí, 159 modúl forghníomhaithe)
+- Dromchla API atá comhoiriúnach le OpenAI do CLI/uirlisí (590 soláthraí, 159 modúl forghníomhaithe)
 - Aistriú iarratas/freagraí idir formáidí soláthraithe
 - Aischur teaglaim samhlacha (seicheamh ilshamhail)
 - Céimeanna struchtúrtha teaglaim (`provider + model + connection`) le hordú rite ama ag `compositeTiers`
@@ -33,7 +33,7 @@ Príomhchumais:
 - Sláintíocht freagraí le haghaidh comhoiriúnacht dhian le SDK OpenAI
 - Normalú róil (developer→system, system→user) le haghaidh comhoiriúnacht idir soláthraithe
 - Tiontú aschuir struchtúrtha (json_schema → Gemini responseSchema)
-- Stóráil áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (213 modúl DB)
+- Stóráil áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (231 modúl DB)
 - Rianú úsáide/costais agus logáil iarratas
 - Sioncronú roghnach scamall le haghaidh sioncronú ilfheistí/stáit
 - Liosta ceadaithe/liosta blocáilte IP le haghaidh rialú rochtana API

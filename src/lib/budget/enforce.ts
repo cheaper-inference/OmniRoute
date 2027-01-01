@@ -1,3 +1,4 @@
+import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { sqliteBudgetCounterStore } from "@/lib/db/budgetCounters";
 import { getUnpricedUsageBudgetPolicy } from "@/shared/utils/featureFlags";
 import { createLogger } from "@/shared/utils/logger";
@@ -14,6 +15,7 @@ export interface BudgetDeps {
 }
 
 export type BudgetRulesMode = "enforce" | "shadow" | "off";
+type BudgetRulesErrorPolicy = "fail_open" | "fail_closed";
 
 const ALLOWED: BudgetVerdict = {
   allowed: true,
@@ -21,6 +23,12 @@ const ALLOWED: BudgetVerdict = {
   limit: null,
   spentUsd: 0,
   resetAtMs: null,
+};
+
+const UNAVAILABLE: BudgetVerdict = {
+  ...ALLOWED,
+  allowed: false,
+  reason: "budget_unavailable",
 };
 
 const ERROR_LOG_INTERVAL_MS = 60_000;
@@ -35,6 +43,12 @@ function logErrorRateLimited(message: string, error: unknown, nowMs: number): vo
 export function getBudgetRulesMode(): BudgetRulesMode {
   const raw = (process.env.BUDGET_RULES_MODE ?? "").trim().toLowerCase();
   return raw === "shadow" || raw === "off" ? raw : "enforce";
+}
+
+/** Unset preserves the historical policy; an invalid explicit policy must not silently allow spend. */
+function getBudgetRulesErrorPolicy(): BudgetRulesErrorPolicy {
+  const raw = (process.env.BUDGET_RULES_ERROR_POLICY ?? "").trim().toLowerCase();
+  return raw === "" || raw === "fail_open" ? "fail_open" : "fail_closed";
 }
 
 function computeVerdict(apiKeyId: string, nowMs: number, store: BudgetCounterStore): BudgetVerdict {
@@ -111,8 +125,13 @@ export function checkBudgetRules(
     }
     return verdict;
   } catch (error) {
-    logErrorRateLimited("budget check failed; allowing request", error, nowMs);
-    return ALLOWED;
+    const blocked = mode === "enforce" && getBudgetRulesErrorPolicy() === "fail_closed";
+    logErrorRateLimited(
+      blocked ? "budget check failed; blocking request" : "budget check failed; allowing request",
+      error,
+      nowMs
+    );
+    return blocked ? UNAVAILABLE : ALLOWED;
   }
 }
 
@@ -132,6 +151,8 @@ export function recordBudgetRuleSpend(
 ): void {
   if (!apiKeyId || !Number.isFinite(amountUsd) || amountUsd <= 0) return;
   const nowMs = (deps.now ?? Date.now)();
+  const failed = (error: unknown) =>
+    logErrorRateLimited("budget spend recording failed", error, nowMs);
   try {
     const plan = resolveBudgetPlan(apiKeyId, nowMs);
     const keys: CounterKey[] = keyCounters(apiKeyId, plan.trackedPeriods, nowMs);
@@ -144,9 +165,11 @@ export function recordBudgetRuleSpend(
       });
     }
     if (keys.length === 0) return;
-    (deps.store ?? sqliteBudgetCounterStore).add(keys, amountUsd);
+    const store = deps.store ?? sqliteBudgetCounterStore;
+    // Spend from a VACUUM still counts toward the limit once it ends.
+    void retryAfterVacuum(() => store.add(keys, amountUsd)).catch(failed);
   } catch (error) {
-    logErrorRateLimited("budget spend recording failed", error, nowMs);
+    failed(error);
   }
 }
 

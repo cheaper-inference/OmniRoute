@@ -75,7 +75,7 @@ Red se računa u slobodne brojke kada sve ovo vrijedi:
 
 Šta znači svako javno prebrojavanje:
 
-- **Provajderi sa besplatnim pristupom** (78 danas: 75 sa API ključem, 1 bez ključa, 2 preko računa alata): provajderi s najmanje jednim kataloškim redom koji daje slobodan pristup, prema tome kako do njega dođete.
+- **Provajderi sa besplatnim pristupom** (79 danas: 76 sa API ključem, 1 bez ključa, 2 preko računa alata): provajderi s najmanje jednim kataloškim redom koji daje slobodan pristup, prema tome kako do njega dođete.
 - **Redovi kataloga sa slobodnim pristupom** (214 danas): jedan red po dobavljaču i modelu.
 - **Pulovi s objavljenom kvotom** (12 danas): zajedničke kvote iza stvarne brojke, svaka se broji jednom.
 - **Različiti besplatni modeli** (185 danas): redovi grupirani po modelu ID.

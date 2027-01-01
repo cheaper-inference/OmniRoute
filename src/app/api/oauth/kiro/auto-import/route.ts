@@ -534,7 +534,7 @@ async function saveAndRespond(
         testStatus: "active",
       };
       if (existingByArn && typeof existingByArn.id === "string") {
-        await updateProviderConnection(existingByArn.id, record);
+        await updateProviderConnection(existingByArn.id, record, { liftRefusal: true });
       } else {
         await createProviderConnection({
           provider: targetProvider,
@@ -640,15 +640,19 @@ async function saveAndRespond(
     });
 
     if (existingByArn && typeof existingByArn.id === "string") {
-      await updateProviderConnection(existingByArn.id, {
-        accessToken,
-        refreshToken,
-        expiresAt,
-        email: email || null,
-        name: connectionName,
-        providerSpecificData,
-        testStatus: "active",
-      });
+      await updateProviderConnection(
+        existingByArn.id,
+        {
+          accessToken,
+          refreshToken,
+          expiresAt,
+          email: email || null,
+          name: connectionName,
+          providerSpecificData,
+          testStatus: "active",
+        },
+        { liftRefusal: true }
+      );
     } else {
       await createProviderConnection({
         provider: targetProvider,

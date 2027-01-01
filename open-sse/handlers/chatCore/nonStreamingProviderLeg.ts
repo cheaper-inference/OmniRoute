@@ -1,4 +1,5 @@
 import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
+import { textualToolGateForRequest } from "../../translator/helpers/textualToolGate.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -26,7 +27,7 @@ import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResp
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
-import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
+import { mergeResponseToolNameMap, restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
 import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
@@ -36,6 +37,10 @@ import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
 import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
+import {
+  readResponsesReportedUsd,
+  withResponsesUsageAmount,
+} from "../../utils/responsesReportedUsageAmount.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import {
   createErrorResult,
@@ -46,6 +51,8 @@ import {
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { getRetryAfterMs, getSafeErrorMetadata } from "./streamErrorResult.ts";
+import { markTrustedLocalRateLimitResponse } from "../../services/rateLimitManager/errors.ts";
+import { isRefreshNotStartedError } from "../../services/tokenRefresh/refreshNotStarted.ts";
 import { applyTransportReplayPolicy } from "../../utils/noReplayResponse.ts";
 import {
   MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
@@ -368,6 +375,13 @@ function finishOk(
     failed.receipt.buyerCostMicro = buyerCostMicro ?? null;
     return failed;
   }
+  const wantsResponses = params.clientResponseFormat === FORMATS.OPENAI_RESPONSES;
+  const reportedAmountUsd = wantsResponses
+    ? readResponsesReportedUsd(params.responseBody?.usage, {
+        provider: params.provider,
+        providerUrl: params.upstreamResponse?.url || params.requestUrl,
+      })
+    : undefined;
   // F-02: restore + sanitize + translate is the only success tail.
   // Fallback/retry must not skip this with responseToolNameMap: null.
   const restoreClaudeNames = params.sourceFormat === "claude" && params.targetFormat === "claude";
@@ -438,7 +452,9 @@ function finishOk(
   acceptModelAvailabilityResponse(params.upstreamResponse);
   return {
     kind: "ok",
-    response: clientTranslate.response,
+    response: wantsResponses
+      ? withResponsesUsageAmount(clientTranslate.response, reportedAmountUsd)
+      : clientTranslate.response,
     responseForMemoryExtraction: clientTranslate.responseForMemoryExtraction,
     providerBody: body,
     providerRequest: input.translatedBody ?? {},
@@ -716,14 +732,18 @@ export async function runNonStreamingProviderLeg(
       model: currentModel,
     });
     const circuitOpen = failureStatus === 503 && code === "TLS_CIRCUIT_OPEN";
+    const refreshNotStarted = isRefreshNotStartedError(error);
     const errorResult = legError(
       failureStatus,
       failureMessage,
       error,
       circuitOpen ? getRetryAfterMs(error) : null,
-      requestScopedTimeout || preResponseTimeout || circuitOpen ? code : undefined,
+      requestScopedTimeout || preResponseTimeout || circuitOpen || refreshNotStarted
+        ? code
+        : undefined,
       timeoutType
     );
+    if (refreshNotStarted) markTrustedLocalRateLimitResponse(errorResult.response, error);
     // A thrown local execution error is ours, not the upstream's: brand the envelope so the
     // combo's crash-storm breaker can tell it apart from an upstream 5xx of the same text.
     if (isLocalExecutionFailureError(error))
@@ -856,6 +876,10 @@ export async function runNonStreamingProviderLeg(
 
           if (fallbackResult.response.ok) {
             const fallbackParsed = await parseNonStreamingResponseBody({
+              textualToolGate: textualToolGateForRequest(
+                input.sourceBody,
+                mergeResponseToolNameMap(input.toolNameMap ?? null, fallbackResult.transformedBody)
+              ),
               providerResponse: fallbackResult.response,
               upstreamStream: false,
               providerHeaders: new Headers(fallbackResult.headers),
@@ -932,6 +956,10 @@ export async function runNonStreamingProviderLeg(
 
           if (fallbackResult.response.ok) {
             const fallbackParsed = await parseNonStreamingResponseBody({
+              textualToolGate: textualToolGateForRequest(
+                input.sourceBody,
+                mergeResponseToolNameMap(input.toolNameMap ?? null, fallbackResult.transformedBody)
+              ),
               providerResponse: fallbackResult.response,
               upstreamStream: false,
               providerHeaders: new Headers(fallbackResult.headers),
@@ -1030,6 +1058,10 @@ export async function runNonStreamingProviderLeg(
 
   // -- Non-streaming response parsing (body read exactly once) ----------------
   const parsed = await parseNonStreamingResponseBody({
+    textualToolGate: textualToolGateForRequest(
+      input.sourceBody,
+      mergeResponseToolNameMap(input.toolNameMap ?? null, finalBody)
+    ),
     providerResponse,
     upstreamStream: false,
     providerHeaders: new Headers(executorResult.headers),
@@ -1132,6 +1164,10 @@ export async function runNonStreamingProviderLeg(
       if (mismatchAfter) return mismatchAfter;
       if (retryResult?.response?.ok) {
         const retryParsed = await parseNonStreamingResponseBody({
+          textualToolGate: textualToolGateForRequest(
+            input.sourceBody,
+            mergeResponseToolNameMap(input.toolNameMap ?? null, retryResult.transformedBody)
+          ),
           providerResponse: retryResult.response,
           upstreamStream: undefined,
           providerHeaders: new Headers(retryResult.headers),
@@ -1207,6 +1243,10 @@ export async function runNonStreamingProviderLeg(
 
         if (retryResult?.response?.ok) {
           const retryParsed = await parseNonStreamingResponseBody({
+            textualToolGate: textualToolGateForRequest(
+              input.sourceBody,
+              mergeResponseToolNameMap(input.toolNameMap ?? null, retryResult.transformedBody)
+            ),
             providerResponse: retryResult.response,
             upstreamStream: undefined,
             providerHeaders: new Headers(retryResult.headers),
@@ -1339,6 +1379,10 @@ export async function runNonStreamingProviderLeg(
 
           if (fallbackResult.response.ok) {
             const fallbackParsed = await parseNonStreamingResponseBody({
+              textualToolGate: textualToolGateForRequest(
+                input.sourceBody,
+                mergeResponseToolNameMap(input.toolNameMap ?? null, fallbackResult.transformedBody)
+              ),
               providerResponse: fallbackResult.response,
               upstreamStream: false,
               providerHeaders: new Headers(fallbackResult.headers),

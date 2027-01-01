@@ -10,6 +10,7 @@ import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone"
 export const dynamic = "force-dynamic";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
+import { getEndUserCostReport } from "@/lib/usage/endUserCostReport";
 import { getApiKeys } from "@/lib/db/apiKeys";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
@@ -86,6 +87,10 @@ function computeActivityStreak(activityMap: Record<string, number>, today: strin
 }
 
 export async function GET(request: Request, testContext?: unknown) {
+  const url = new URL(request.url);
+  if (url.searchParams.getAll("view").includes("endUserCosts")) {
+    return getEndUserCostReport(request, url);
+  }
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
@@ -97,9 +102,7 @@ export async function GET(request: Request, testContext?: unknown) {
     (testContext as { misses?: unknown }).misses !== null
       ? (testContext as { misses: { count: number } }).misses
       : undefined;
-  return serveAnalyticsCached(new URL(request.url).search, () =>
-    computeAnalyticsResponse(request, misses)
-  );
+  return serveAnalyticsCached(url.search, () => computeAnalyticsResponse(request, misses));
 }
 
 async function computeAnalyticsResponse(
@@ -147,8 +150,8 @@ async function computeAnalyticsResponse(
       }
     }
 
-    // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
-    // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
+    // Use cleanup's retention cutoff to resolve unmarked overlaps, not to decide
+    // whether persisted archives exist in the requested window.
     const dbSettings = getUserDatabaseSettings();
     const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
       dbSettings.retention?.usageHistory ?? 30
@@ -400,12 +403,14 @@ async function computeAnalyticsResponse(
     const allModels = new Set<string>();
 
     const dailyCostByDate = new Map<string, number>();
+    const rawCostDates = new Set<string>();
     let costReportedTotal = 0;
     let costEstimatedTotal = 0;
     let costUnknownTotal = 0;
     for (const row of dailyCostRows) {
       const date = toStringValue(row.date);
       if (!date) continue;
+      if (!row.isAggregated) rawCostDates.add(date);
 
       // Calculate costs, keeping the provider-reported, catalog-priced and
       // unknown-provenance (archived rollup) parts apart so the summary can say
@@ -598,7 +603,7 @@ async function computeAnalyticsResponse(
       currentApiKeyNames,
       apiKeyRowCost,
       // Summaries keep no API key, so a day that only they cover has no per-key cost to show.
-      dailyTrend.map((row) => toStringValue(row.date)).filter((date) => date >= rawCutoffDate)
+      [...rawCostDates]
     );
 
     const serviceTierMap = new Map<

@@ -1,1 +1,0 @@
-- Add two search operators to the model catalog filter: `/pattern/` matches a regular expression, and `!term` excludes models that contain the term (`claude !haiku`). Any other text is searched as the release searches: every word must appear, in any order. ([#20235](https://github.com/cheaper-inference/OmniRoute/pull/20235)) — thanks @serenity-X

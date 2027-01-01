@@ -557,19 +557,17 @@ function piiSubstitute(rule: RequestPiiRule, match: string, tokenize: PiiRuleOpt
   }
 }
 
-/** @param {string} text */
-function vaultTokenSpans(text: string) {
-  const spans: Array<[number, number]> = [];
-  if (!text.includes("<<PII_")) return spans;
-  for (const match of text.matchAll(PII_VAULT_TOKEN)) {
-    const start = match.index ?? 0;
-    spans.push([start, start + match[0].length]);
-  }
-  return spans;
-}
-
-function insideSpan(spans: [number, number][], index: number) {
-  return spans.some(([start, end]) => index >= start && index < end);
+/**
+ * Returns a check that tells whether an index of `text` is inside a vault token. Matches come
+ * from left to right, so the check reads the tokens once. Never call it with a lower index.
+ */
+function vaultTokenCheck(text: string): (index: number) => boolean {
+  const tokens = text.matchAll(PII_VAULT_TOKEN);
+  let token = tokens.next().value;
+  return (index) => {
+    while (token && token.index + token[0].length <= index) token = tokens.next().value;
+    return token !== undefined && token.index <= index;
+  };
 }
 
 /**
@@ -583,10 +581,10 @@ function tokenizeMatches(
   rule: RequestPiiRule,
   tokenize: NonNullable<PiiRuleOptions["tokenize"]>
 ) {
-  const spans = vaultTokenSpans(text);
+  const insideToken = vaultTokenCheck(text);
   return text.replace(rule.pattern, (match, ...rest: unknown[]) => {
     const offset = rest.find((value) => typeof value === "number");
-    if (typeof offset === "number" && insideSpan(spans, offset)) return match;
+    if (typeof offset === "number" && insideToken(offset)) return match;
     return piiSubstitute(rule, match, tokenize);
   });
 }
@@ -672,10 +670,10 @@ function redactValidatedMatches(
   let count = 0;
   let output = "";
   let cursor = 0;
-  const spans = tokenize ? vaultTokenSpans(text) : [];
+  const insideToken = tokenize ? vaultTokenCheck(text) : null;
   for (const match of text.matchAll(rule.pattern)) {
     const index = match.index ?? 0;
-    if (spans.length > 0 && insideSpan(spans, index)) continue;
+    if (insideToken?.(index)) continue;
     if (!rule.validate(match[0], precedingContext(text, index))) continue;
     count++;
     output += text.slice(cursor, index) + piiSubstitute(rule, match[0], tokenize);

@@ -122,6 +122,7 @@ const FAMILIES: Array<{ family: string; mode: ComboRouting | undefined; paths: s
       "/v1/classify",
       "/v1/providers/openai/embeddings",
       "/v1/providers/openai/images/generations",
+      "/v1/images/edits",
       "/v1/images/upscale",
       "/v1/music/detailed",
       "/v1/fal/run",
@@ -235,8 +236,8 @@ const ROUTE_COMBO_ROUTING: Record<string, Array<string | null>> = {
   "src/app/api/v1/audio/transcriptions/route.ts": ['"exact"'],
   "src/app/api/v1/audio/translations/route.ts": ['"exact"'],
   "src/app/api/v1/images/generations/route.ts": ['"exact"'],
-  // The second call runs only when the model is not a stored combo name.
-  "src/app/api/v1/images/edits/route.ts": ['"exact"', null],
+  // Only the middle call runs a stored combo. Neither direct edit path grants a combo shortcut.
+  "src/app/api/v1/images/edits/route.ts": [null, '"exact"', null],
   "src/app/api/v1/videos/generations/route.ts": ['"exact"'],
   "src/app/api/v1/music/generations/route.ts": ['"exact"'],
   "src/app/api/v1/ocr/route.ts": ['"exact"'],

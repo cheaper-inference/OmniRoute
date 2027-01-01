@@ -58,6 +58,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "ashna",
   "gapgpt",
   "hooshyar",
+  "nodehelix",
 ];
 
 test("chat-openai-compat providers are registered across provider metadata, registry and local catalog", () => {
@@ -91,8 +92,8 @@ test("orcarouter models keep the orcarouter/ namespace prefix and enable passthr
 test("upstage chat catalog does not include non-chat specialty models", () => {
   const modelIds = REGISTRY.upstage.models.map((model) => model.id);
 
-  assert.ok(modelIds.includes("solar-pro3"));
-  assert.ok(modelIds.includes("solar-mini"));
+  assert.ok(modelIds.includes("solar-pro-4"));
+  assert.ok(modelIds.includes("solar-mini-4-5"));
   assert.equal(modelIds.includes("document-parse"), false);
   assert.equal(modelIds.includes("embedding-query"), false);
   assert.equal(modelIds.includes("embedding-passage"), false);

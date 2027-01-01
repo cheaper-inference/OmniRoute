@@ -1,1 +1,0 @@
-- **fix(sse):** the context handoff summary prompt keeps `$$`, `$&`, `$'` and similar text from the conversation as it was written. Until now `$$` became `$`, and `$'` copied the rest of the prompt into the history.

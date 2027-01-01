@@ -2,7 +2,7 @@
  * Who reads the audio and the video of a request to a built-in `auto` route. The route has its own
  * rules on accounts and cost, and its media follow them.
  */
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import { followsBuiltInRoute } from "@/lib/combos/storedAutoCombo";
 
 import type { AudioTranscriber } from "../audioBridgeHelpers";
 import type { GuardrailContext } from "../base";
@@ -18,12 +18,12 @@ export interface AutoRouteMedia {
 
 /** The route that serves `model`, asked for by its name or by an alias. */
 async function findAutoRoute(model: string): Promise<string | null> {
-  if (isBuiltInAutoRoute(model)) return model;
+  if (await followsBuiltInRoute(model)) return model;
   try {
     const { getModelInfo } = await import("@/sse/services/model");
     const target = await getModelInfo(model);
     const route = `${target.provider}/${target.model}`;
-    return isBuiltInAutoRoute(route) ? route : null;
+    return (await followsBuiltInRoute(route)) ? route : null;
   } catch {
     // A model that cannot be resolved is refused later, with its own message.
     return null;

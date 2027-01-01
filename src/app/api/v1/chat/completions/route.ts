@@ -52,6 +52,7 @@ import {
 import { enforceApiKeyPolicy, resolvePolicyApiKey } from "@/shared/utils/apiKeyPolicy";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { getIdempotencyKey } from "@/lib/idempotencyLayer";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   assertRuntimeModelProviderAvailable,
@@ -163,7 +164,9 @@ export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export function POST(request) {
+export const POST = withEndUserAttribution(postHandler);
+
+function postHandler(request: Request) {
   // Combo-test loopback requests carry the self-hop token + X-Internal-Test mark.
   // trustedInternalTestMark verifies both against this process's secret.
   // Skip when an ALS tag is already set (e.g. model-test calls this handler in-process
@@ -218,7 +221,7 @@ async function handleChatCompletionPost(request) {
   });
   if (admissionResult.admit === false) {
     void logAdmissionRejection(admissionResult.response, {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -333,7 +336,7 @@ async function handleChatCompletionPost(request) {
         });
         if (structuralAdmission.admit === false) {
           void logAdmissionRejection(structuralAdmission.response, {
-            path: new URL(request.url).pathname,
+            request,
             model:
               typeof parsedBody?.model === "string" && parsedBody.model ? parsedBody.model : "-",
             requestBody: parsedBody ?? null,

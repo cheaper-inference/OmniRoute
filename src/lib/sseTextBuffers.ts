@@ -35,7 +35,13 @@ function drainDetailTails(store: TextBufferStore, index: number, delta: Choice["
 function drainChoice(store: TextBufferStore, choice: Choice): void {
   const choiceIndex = choice.index ?? 0;
   const buffers = store.get(`${choiceIndex}_0`);
-  for (const field of ["content", "reasoning", "reasoning_content", "partialJson"] as const) {
+  for (const field of [
+    "content",
+    "refusal",
+    "reasoning",
+    "reasoning_content",
+    "partialJson",
+  ] as const) {
     if (!buffers[field]) continue;
     choice.delta[field === "partialJson" ? "partial_json" : field] = buffers[field];
     buffers[field] = "";

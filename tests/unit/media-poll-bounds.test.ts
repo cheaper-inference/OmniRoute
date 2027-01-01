@@ -125,7 +125,12 @@ const sites: Site[] = [
     pending: kiePending,
   },
   { name: "kie music", run: music("kie/suno-v4.0"), created: kieCreated, pending: kiePending },
-  { name: "kie video", run: video("kie/veo/veo-3-1"), created: kieCreated, pending: kiePending },
+  {
+    name: "kie video",
+    run: video("kie/veo/veo-3-1-lite"),
+    created: kieCreated,
+    pending: kiePending,
+  },
   {
     name: "minimax video",
     run: video("minimax/MiniMax-Hailuo-02"),
