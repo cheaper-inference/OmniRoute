@@ -20,10 +20,7 @@
 import type { CompressionEngine, CompressionEngineApplyOptions } from "./types.ts";
 import type { CompressionResult } from "../types.ts";
 import { createCompressionStats } from "../stats.ts";
-import {
-  buildOmniGlyphAccounting,
-  type OmniGlyphAccounting,
-} from "../omniglyphTelemetry.ts";
+import { buildOmniGlyphAccounting, type OmniGlyphAccounting } from "../omniglyphTelemetry.ts";
 import {
   isOmniGlyphSupportedModelForScope,
   mergeCompressionProfileOptions,
@@ -125,11 +122,10 @@ function resolveWireFormat(
   return inferWireFormat(body);
 }
 
-async function applyOmniglyph(
+function checkTransport(
   body: Record<string, unknown>,
   options?: CompressionEngineApplyOptions
-): Promise<CompressionResult> {
-  const model = options?.model ?? (body as { model?: string }).model ?? "";
+): CompressionResult | undefined {
   if (options?.supportsVision !== true) return skip(body, "no_vision");
   if (options?.providerTransport !== "direct") return skip(body, "transport_not_direct");
   // Keep the old direct-call contract usable for standalone callers, but let
@@ -146,7 +142,20 @@ async function applyOmniglyph(
         : "transport_fidelity_unknown"
     );
   }
+}
 
+function shouldPreserveSystemPrompt(options?: CompressionEngineApplyOptions): boolean {
+  return (
+    (typeof options?.stepConfig?.preserveSystemPrompt === "boolean"
+      ? options.stepConfig.preserveSystemPrompt
+      : options?.config?.preserveSystemPrompt) === true
+  );
+}
+
+function validateWireFormat(
+  body: Record<string, unknown>,
+  options?: CompressionEngineApplyOptions
+): OmniGlyphWireFormat | CompressionResult {
   const stage = options?.compressionStage ?? "pre-translation";
   const wireFormat = resolveWireFormat(body, options);
   // A source/target format mismatch means the body is still on the wrong wire,
@@ -170,6 +179,13 @@ async function applyOmniglyph(
     return skip(body, "requires_post_translation");
   }
   if (!wireFormat) return skip(body, "target_format_not_supported");
+  return validateWireBody(body, wireFormat);
+}
+
+function validateWireBody(
+  body: Record<string, unknown>,
+  wireFormat: OmniGlyphWireFormat
+): OmniGlyphWireFormat | CompressionResult {
   if (wireFormat === "claude" && !isClaudeFormat(body)) {
     return skip(body, "source_format_not_claude");
   }
@@ -183,6 +199,25 @@ async function applyOmniglyph(
   ) {
     return skip(body, "source_format_not_openai_responses");
   }
+  return wireFormat;
+}
+
+function prepareOmniglyph(
+  body: Record<string, unknown>,
+  options?: CompressionEngineApplyOptions
+):
+  | CompressionResult
+  | {
+      model: string;
+      wireFormat: OmniGlyphWireFormat;
+      profile: CompressionProfile;
+      preserveSystemPrompt: boolean;
+    } {
+  const model = options?.model ?? (body as { model?: string }).model ?? "";
+  const transportSkip = checkTransport(body, options);
+  if (transportSkip) return transportSkip;
+  const wireFormat = validateWireFormat(body, options);
+  if (typeof wireFormat !== "string") return wireFormat;
   let profile: CompressionProfile;
   try {
     profile = resolveCompressionProfile(resolveProfileName(options));
@@ -195,10 +230,7 @@ async function applyOmniglyph(
   if (!isModelWithinScope(model, profile.name)) {
     return skip(body, "model_not_approved");
   }
-  const preserveSystemPrompt =
-    (typeof options?.stepConfig?.preserveSystemPrompt === "boolean"
-      ? options.stepConfig.preserveSystemPrompt
-      : options?.config?.preserveSystemPrompt) === true;
+  const preserveSystemPrompt = shouldPreserveSystemPrompt(options);
   // `compressSystem` só existe no transform Anthropic. Os wires OpenAI honram
   // apenas compressTools/gptHistory/minCompressChars/reflow e sempre trocam a
   // instrução por um ponteiro para a imagem. Imagear o system quando o OmniRoute
@@ -211,6 +243,16 @@ async function applyOmniglyph(
   // OmniGlyph 1.3.x deliberately keeps unverified families (currently Grok)
   // text-only until the operator acknowledges them via its own env gate.
   if (!isModelImageable(model)) return skip(body, "model_not_imageable");
+  return { model, wireFormat, profile, preserveSystemPrompt };
+}
+
+async function applyOmniglyph(
+  body: Record<string, unknown>,
+  options?: CompressionEngineApplyOptions
+): Promise<CompressionResult> {
+  const plan = prepareOmniglyph(body, options);
+  if ("compressed" in plan) return plan;
+  const { model, wireFormat, profile, preserveSystemPrompt } = plan;
   const started = Date.now();
   let outBody: Record<string, unknown>;
   let accounting: OmniGlyphAccounting | undefined;

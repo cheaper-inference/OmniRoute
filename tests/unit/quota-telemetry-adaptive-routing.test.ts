@@ -175,3 +175,55 @@ test("unknown state helper is explicit", () => {
     status: "unknown",
   });
 });
+
+test("quota collection retains the first equal-ranked value and continues after read failures", async () => {
+  const fetchedAt = "2026-01-01T00:00:00.000Z";
+  const state = await collectQuotaState(
+    { id: "local", provider: "fixture" },
+    [
+      {
+        kind: "estimated",
+        supports: () => true,
+        read: async () => [
+          { dimension: "requests", remaining: 3, source: "estimated", confidence: "low" },
+          { dimension: "daily_requests", remaining: 4, source: "estimated", confidence: "low" },
+        ],
+      },
+      {
+        kind: "response_headers",
+        supports: () => true,
+        read: async () => {
+          throw new Error("missing snapshot");
+        },
+      },
+      {
+        kind: "provider_api",
+        supports: () => true,
+        read: async () => [
+          {
+            dimension: "requests",
+            remaining: 8,
+            source: "provider_api",
+            confidence: "authoritative",
+          },
+          {
+            dimension: "requests",
+            remaining: 0,
+            source: "provider_api",
+            confidence: "authoritative",
+          },
+        ],
+      },
+    ],
+    { fetchedAt }
+  );
+  assert.equal(state.error, "missing snapshot");
+  assert.equal(state.fetchedAt, fetchedAt);
+  assert.deepEqual(
+    state.values.map((value) => [value.dimension, value.remaining]),
+    [
+      ["requests", 8],
+      ["daily_requests", 4],
+    ]
+  );
+});

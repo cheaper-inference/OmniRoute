@@ -246,8 +246,18 @@ async function executeEvalCase(
 
   const startedAt = Date.now();
   const response = await runAsBackgroundRequest(() => postChatCompletion(request));
-  const durationMs = Date.now() - startedAt;
+  return readEvalCaseReply(response, Date.now() - startedAt);
+}
 
+/**
+ * Turn the route's response into the output and error of one eval case.
+ *
+ * Exported so tests can read a reply without invoking the chat route.
+ */
+export async function readEvalCaseReply(
+  response: Response,
+  durationMs: number
+): Promise<{ output: string; durationMs: number; error?: string }> {
   let payload: Record<string, unknown> | null = null;
   try {
     payload = (await response.json()) as Record<string, unknown>;
@@ -265,10 +275,14 @@ async function executeEvalCase(
   }
 
   const output = extractChatOutput(payload);
-  return {
-    output: output || "[No content returned]",
-    durationMs,
-  };
+  if (!output) {
+    // The placeholder is our text, not the model's. Without an error it would be graded,
+    // and a pattern such as "[Nn]o" matches it.
+    const error = "No content returned";
+    return { output: `[${error}]`, durationMs, error };
+  }
+
+  return { output, durationMs };
 }
 
 function getAverageLatency(caseMetrics: Record<string, { durationMs?: number }>): number {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 import {
   mergeGeminiEnv,
@@ -77,11 +78,20 @@ test("setup-gemini writes a merged private user config for a remote OmniRoute", 
     });
     assert.equal(code, 0);
 
-    const settings = JSON.parse(await fs.readFile(settingsPath, "utf8"));
-    assert.equal(settings.ui.theme, "dark");
-    assert.equal(settings.security.auth.useExternal, false);
-    assert.equal(settings.security.auth.selectedType, "gemini-api-key");
-    assert.equal(settings.model.name, "glm/glm-5.2");
+    const settings: unknown = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    const { ui, security, model } = z
+      .object({
+        ui: z.object({ theme: z.string() }),
+        security: z.object({
+          auth: z.object({ useExternal: z.boolean(), selectedType: z.string() }),
+        }),
+        model: z.object({ name: z.string() }),
+      })
+      .parse(settings);
+    assert.equal(ui.theme, "dark");
+    assert.equal(security.auth.useExternal, false);
+    assert.equal(security.auth.selectedType, "gemini-api-key");
+    assert.equal(model.name, "glm/glm-5.2");
     assert.equal(JSON.stringify(settings).includes("sk-gemini-dedicated"), false);
 
     const env = await fs.readFile(envPath, "utf8");

@@ -393,6 +393,14 @@ export async function validateAutoUpdateRuntime(
     return { supported: true, reason: null, composeCommand: null };
   }
 
+  return validateComposeRuntime(config, execFileImpl, existsImpl);
+}
+
+async function validateComposeRuntime(
+  config: AutoUpdateConfig,
+  execFileImpl: ExecFileLike,
+  existsImpl: (targetPath: string) => Promise<boolean>
+): Promise<AutoUpdateValidation> {
   if (!(await existsImpl(config.repoDir))) {
     return {
       supported: false,

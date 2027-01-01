@@ -108,6 +108,11 @@ export function findComboStepConnectionLabel(
   return label.length > 0 ? label : null;
 }
 
+function listAllowedConnectionIds(step: StepAccountShape): string[] {
+  if (!Array.isArray(step.allowedConnectionIds)) return [];
+  return step.allowedConnectionIds.map(trimId).filter((id): id is string => id !== null);
+}
+
 /**
  * `liveConnectionIds` is the provider's current connection list, or null when
  * the caller has not loaded it: an unknown list must not be reported as
@@ -127,9 +132,7 @@ export function resolveComboStepAccountState(
     return idIsLive(connectionId, liveConnectionIds) ? "pinned" : "deleted";
   }
 
-  const allowlist = Array.isArray(step.allowedConnectionIds)
-    ? step.allowedConnectionIds.map(trimId).filter((id): id is string => id !== null)
-    : [];
+  const allowlist = listAllowedConnectionIds(step);
   if (allowlist.length > 0 && liveConnectionIds !== null) {
     return allowlist.some((id) => idIsLive(id, liveConnectionIds)) ? "dynamic" : "unroutable";
   }
@@ -137,9 +140,28 @@ export function resolveComboStepAccountState(
   return "dynamic";
 }
 
+/**
+ * How many accounts a step restricted to a list accepts, or 0 when it has no
+ * restriction. Removed accounts are left out once the provider's connection
+ * list is known; until then the saved ids are counted.
+ */
+export function countComboStepAllowedAccounts(
+  step: StepAccountShape | null | undefined,
+  liveConnectionIds: readonly string[] | null
+): number {
+  if (!step || typeof step !== "object") return 0;
+  const allowlist = listAllowedConnectionIds(step);
+  if (liveConnectionIds === null) return new Set(allowlist).size;
+  return liveConnectionIds.filter((liveId) => allowlist.some((id) => idsMatch(id, liveId))).length;
+}
+
 export function formatComboStepAccountLabel(
   state: ComboStepAccountState,
-  { connectionId, connectionLabel }: { connectionId?: unknown; connectionLabel?: unknown } = {}
+  {
+    connectionId,
+    connectionLabel,
+    allowedCount = 0,
+  }: { connectionId?: unknown; connectionLabel?: unknown; allowedCount?: number } = {}
 ): string {
   const id = trimId(connectionId);
   const shortId = id ? id.slice(0, 8) : "";
@@ -153,6 +175,7 @@ export function formatComboStepAccountLabel(
       return label || `acct ${shortId}`;
     }
     default:
-      return "dynamic account";
+      if (allowedCount === 0) return "dynamic account";
+      return `dynamic (${allowedCount} ${allowedCount === 1 ? "acct" : "accts"})`;
   }
 }

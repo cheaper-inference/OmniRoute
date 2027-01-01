@@ -106,7 +106,7 @@ for (const line of ["", ...COMMANDS]) {
       assert.equal(acted, false, message);
       assert.equal(code, 2, message);
       assert.equal(out, "", message);
-      assert.ok(err.includes(`omniroute ${command} `) && err.includes(there.url), message);
+      assert.ok(err.includes(`\`omniroute ${command}\``) && err.includes(there.url), message);
       assert.ok(err.includes(`--base-url http://localhost:${here.port}`), message);
     }
   });
@@ -117,7 +117,10 @@ for (const line of ["", ...COMMANDS]) {
       assert.equal(acted, true, how);
       assert.equal(code, 0, how);
       assert.equal(err.split("\n").length, 1, `${how}: one line, got ${err}`);
-      assert.ok(err.includes(`omniroute ${command} `) && err.includes(there.url), `${how}: ${err}`);
+      assert.ok(
+        err.includes(`\`omniroute ${command}\``) && err.includes(there.url),
+        `${how}: ${err}`
+      );
     });
   });
 
@@ -173,7 +176,7 @@ test("a typed context wins over the environment", async () => {
 });
 
 test("the command suggested for the other server goes to the same one", async () => {
-  const suggestion = ({ err }: { err: string }) => /For that server, run: (.+)/.exec(err)?.[1];
+  const suggestion = ({ err }: { err: string }) => /For that server, run: `(.+)`/.exec(err)?.[1];
   const removeKey = ["keys", "remove", "openai", "--yes"];
   const url = `--base-url ${there.url}`;
   useContext(there.url, "default");
@@ -275,7 +278,7 @@ test("restore needs this machine's server off, whatever the inherited one says",
   assert.equal(restored.code, 0, restored.all);
   assert.equal(settings(), "from the backup");
   // The warning comes before anything is replaced.
-  assert.ok(restored.all.startsWith("omniroute restore acts on this machine"), restored.all);
+  assert.ok(restored.all.startsWith("`omniroute restore` acts on this machine"), restored.all);
   assert.deepEqual(there.requests, []);
 });
 
@@ -369,7 +372,7 @@ test("reset-encrypted-columns has the same limit", async () => {
     assert.equal(code, 0, `${how}: ${err}`);
     assert.equal(
       err,
-      `omniroute reset-encrypted-columns acts on this machine, not on ${there.url}.`
+      `\`omniroute reset-encrypted-columns\` acts on this machine, not on ${there.url}.`
     );
     assert.equal(await storedKey(), null, how);
   });

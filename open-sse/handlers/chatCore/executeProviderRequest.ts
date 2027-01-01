@@ -50,6 +50,7 @@ import {
   readCodexTurnStateHeader,
 } from "../../config/codexTurnState.ts";
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
@@ -101,6 +102,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import { moveResponsesInstructionsToDeveloper } from "../../utils/responsesInstructionsAsDeveloper.ts";
+import { sanitizeIdentity } from "../../services/identitySanitizer.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
 import {
   joinSharedFirstOutput,
@@ -533,6 +535,8 @@ export async function executeProviderRequest(
       targetFormat,
       endpoint: clientRawRequest?.endpoint,
     });
+    // Opt-in (OMNIROUTE_SANITIZE_IDENTITY=1): neutralise harness names in system text + tool descriptions.
+    bodyToSend = sanitizeIdentity(bodyToSend);
 
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
@@ -905,9 +909,13 @@ export async function executeProviderRequest(
                   // when the operator has no explicit configuration. If the operator
                   // explicitly configured stream recovery (env var or DB/settings
                   // override), that value always wins — the goal policy must never
-                  // re-enable recovery the operator explicitly turned off.
+                  // re-enable recovery the operator explicitly turned off. It also never
+                  // adds resends to a provider that bills per request.
                   const operatorExplicit = isStreamRecoveryExplicitlyConfigured(settings);
-                  const goalOverride = !operatorExplicit && agentGoalPolicy.streamRecoveryEnabled;
+                  const goalOverride =
+                    !operatorExplicit &&
+                    agentGoalPolicy.streamRecoveryEnabled &&
+                    !getRegistryEntry(provider)?.billsPerRequest;
                   streamRecoveryEnabled = sr.enabled || goalOverride;
                   continueMidStreamEnabled =
                     sr.continueMidStream === true && !comboDispatch.yieldsToCombo;

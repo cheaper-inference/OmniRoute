@@ -8,9 +8,12 @@ const COMPACTION_TYPES = new Set(["compaction", "compaction_summary", "context_c
 const STRICT_BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 type JsonRecord = Record<string, unknown>;
 
-export function isEmptyContextCompactionMarker(value: unknown): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const item = value as JsonRecord;
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isEmptyContextCompactionMarker(item: unknown): boolean {
+  if (!isRecord(item)) return false;
   return (
     item.type === "context_compaction" &&
     (item.id === undefined || typeof item.id === "string") &&
@@ -43,20 +46,19 @@ function textPartTypeForRole(role: string): "input_text" | "output_text" {
   return role === "assistant" ? "output_text" : "input_text";
 }
 
-function toRoleTextPart(part: unknown, partType: string): unknown {
+function toRoleTextPart(part: unknown, partType: ReturnType<typeof textPartTypeForRole>): unknown {
   if (typeof part === "string") return { type: partType, text: part };
-  if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-  const record = part as JsonRecord;
+  if (!isRecord(part)) return part;
   const isTextPart =
-    record.type === "input_text" || record.type === "output_text" || record.type === "text";
-  return isTextPart ? { ...record, type: partType } : record;
+    part.type === "input_text" || part.type === "output_text" || part.type === "text";
+  return isTextPart ? { ...part, type: partType } : part;
 }
 
 function readableCompactionContent(item: JsonRecord, role: string): unknown[] | null {
   const partType = textPartTypeForRole(role);
   if (isNonBlankString(item.content)) return [{ type: partType, text: item.content }];
   if (Array.isArray(item.content) && item.content.length > 0) {
-    return item.content.map((part) => toRoleTextPart(part, partType));
+    return item.content.map((part: unknown) => toRoleTextPart(part, partType));
   }
   if (isNonBlankString(item.text)) return [{ type: partType, text: item.text }];
   return null;

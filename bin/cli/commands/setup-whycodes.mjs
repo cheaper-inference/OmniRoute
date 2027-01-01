@@ -17,10 +17,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
-import { writePrivateFileAtomic } from "../private-file.mjs";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
 import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 
 const PROVIDER_ID = "omniroute";
 
@@ -73,17 +73,7 @@ export function resolveWhyCodesTarget(opts = {}) {
     }
     if (!root) root = `http://localhost:${Number(opts.port ?? process.env.PORT ?? 20128) || 20128}`;
   }
-  let apiKey = opts.apiKey ?? opts["api-key"];
-  if (!apiKey) {
-    try {
-      const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = contextCredentialFor(c, root);
-    } catch {
-      /* none */
-    }
-  }
-  if (!apiKey) apiKey = process.env.OMNIROUTE_API_KEY || "";
-  return { baseUrl: ensureV1(root), apiKey };
+  return { baseUrl: ensureV1(root), apiKey: toolApiKey(opts, root) };
 }
 
 function tomlString(value) {
@@ -193,7 +183,7 @@ export async function runSetupWhyCodesCommand(opts = {}) {
     console.log("\n" + printed);
     printInfo(`[dry-run] → ${configPath}`);
   } else {
-    writePrivateFileAtomic(configPath, out);
+    writeToolKeyFile(configPath, out);
     printSuccess(`Wrote ${configPath}`);
   }
 

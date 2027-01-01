@@ -85,8 +85,8 @@ export function resolveCallerScopeContext(
 ): CallerScopeContext {
   const callerId = resolveCallerId(extra);
 
-  const authScopes = normalizeScopeList(extra?.authInfo?.scopes);
-  if (authScopes.length > 0) {
+  if (Array.isArray(extra?.authInfo?.scopes)) {
+    const authScopes = normalizeScopeList(extra.authInfo.scopes);
     return { callerId, scopes: authScopes, source: "authInfo" };
   }
 
