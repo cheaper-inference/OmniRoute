@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 14,
-    "ciRuns": 14,
+    "batchSeq": 15,
+    "ciRuns": 15,
     "landedPrs": 34,
     "landedBatches": 11,
     "redBatches": 1,
@@ -862,9 +862,69 @@
       "window": 7,
       "recomposed": true,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53182891143"
+    },
+    {
+      "at": "2027-01-01T18:51:55.813Z",
+      "type": "batch-started",
+      "batchId": "b15",
+      "prs": [
+        25224
+      ],
+      "sha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+      "detail": "1 PR(s) on 47ddd6861661; window 7; stacked on b14, compared with 792d17c29aa1",
+      "labeledAt": {
+        "25224": "2027-01-01T18:50:52Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53183379629"
     }
   ],
-  "updatedAt": "2027-01-01T18:47:42.905Z",
-  "lastFullReadAt": "2027-01-01T18:42:45.120Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-01T18:51:57.442Z",
+  "lastFullReadAt": "2027-01-01T18:51:05.316Z",
+  "batchWindow": 7,
+  "stack": [
+    {
+      "batchId": "b15",
+      "candidateRef": "omni-queue/release-v3.8.58/b15-d20321207db9",
+      "candidateSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+      "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+      "compareSha": "792d17c29aa135b9625a28aac05390737e2df03e",
+      "treeSha": "a952107ed2f4d8ad0aa0dc581c22f1ace25cdd84",
+      "prs": [
+        {
+          "n": 25224,
+          "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
+          "title": "fix(release): render notes from finalized tag",
+          "author": "fabioKoruja00",
+          "labeledAt": "2027-01-01T18:50:52Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25222,
+          "head": "86cd94423fa8ef0dbfe4a034477a6ff20364449a",
+          "title": "docs(self-host): remove an unsafe reset command and fix the backup steps",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T18:04:19Z"
+        },
+        {
+          "n": 25246,
+          "head": "9a23e588cca3305d048be21f4c210d6bd6852a62",
+          "title": "fix(dashboard): handle unexpected input on the live connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T18:04:44Z"
+        },
+        {
+          "n": 25208,
+          "head": "eb936fa1d776e3a3cf8461532a9ea515739c1d1d",
+          "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T18:15:08Z"
+        }
+      ],
+      "startedAt": "2027-01-01T18:51:50.762Z",
+      "status": "testing"
+    }
+  ]
 }
