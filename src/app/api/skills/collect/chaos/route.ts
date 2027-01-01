@@ -24,25 +24,15 @@
  *   }
  */
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { validateApiKey, getApiKeyMetadata } from "@/lib/db/apiKeys";
+import { skillRunSchema } from "@/lib/chaos/runSchema";
 import { getChaosConfig } from "@/lib/chaos/chaosConfig";
 import { executeChaosRun, type ChaosRunResult } from "@/lib/chaos/chaosExecutor";
 import * as log from "@/sse/utils/logger";
 
 export const dynamic = "force-dynamic";
-
-// ── Schema ───────────────────────────────────────────────────────────────────
-
-const chaosSchema = z.object({
-  task: z.string().min(1, "task is required").max(100_000, "task too long"),
-  providers: z.array(z.string().min(1)).max(50).optional(),
-  mode: z.enum(["parallel", "collaborative"]).optional(),
-  systemPrompt: z.string().max(10_000).optional(),
-  maxTokens: z.number().int().min(256).max(128_000).optional(),
-});
 
 // ── Auth helpers ─────────────────────────────────────────────────────────────
 
@@ -114,7 +104,7 @@ export async function POST(request: Request) {
     } catch {
       return NextResponse.json(buildErrorBody(400, "Invalid JSON body"), { status: 400 });
     }
-    const validation = validateBody(chaosSchema, rawBody);
+    const validation = validateBody(skillRunSchema, rawBody);
     if (isValidationFailure(validation)) {
       return NextResponse.json(buildErrorBody(400, validation.error.message), {
         status: 400,
