@@ -56,6 +56,9 @@ export async function toClaudeResponse(
           provider: "command-code",
           model,
           requestedThinking,
+          // Which calls that the model writes as text this request permits.
+          clientTools: (requestBody as { tools?: unknown } | null)?.tools,
+          clientToolChoice: (requestBody as { tool_choice?: unknown } | null)?.tool_choice,
           // The outer request owns the pending row and records a failure: this only translates.
           pendingRequestId: false,
         })

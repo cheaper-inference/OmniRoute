@@ -145,3 +145,13 @@ export function replaceTextContent(msg: ChatMessageLike, newText: string): ChatM
 
   return { ...msg, content };
 }
+
+/** Move the cut back one code unit if it would split a UTF-16 surrogate pair. */
+export function pairSafeCutIndex(text: string, index: number): number {
+  if (index <= 0 || index >= text.length) return index;
+  const before = text.charCodeAt(index - 1);
+  const after = text.charCodeAt(index);
+  return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff
+    ? index - 1
+    : index;
+}

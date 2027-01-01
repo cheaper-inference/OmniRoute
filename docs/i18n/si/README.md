@@ -2414,7 +2414,7 @@ MIT බලපත්රය - විස්තර සඳහා [LICENSE](../../../L
 
 **[⬆ ඉහළට ආපසු](#omniroute--the-free-ai-gateway)** · විවෘත මූලාශ්ර AI ප්රජාව වෙනුවෙන් ❤️ සමඟ නිර්මාණය කරන ලදී.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> විසින් නිර්මාණය කරන ලදී · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> විසින් නිර්මාණය කරන ලදී · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- ප්රජා ප්රශ්න සහ පිළිතුරු සඳහා GitHub Discussions සක්රීය කර ඇත -->

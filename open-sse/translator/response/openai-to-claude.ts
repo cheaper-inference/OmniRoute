@@ -1,4 +1,4 @@
-import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
+import { extractPermittedToolCalls } from "../helpers/textualToolGate.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
 import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
@@ -709,7 +709,7 @@ export function openaiToClaudeResponse(chunk, state) {
       );
 
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(dotsContent, state);
+      const { cleaned, toolCalls: xmlToolCalls } = extractPermittedToolCalls(dotsContent, state);
 
       // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.

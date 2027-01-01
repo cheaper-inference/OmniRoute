@@ -2418,7 +2418,7 @@ MIT-litsents – üksikasju vt [LICENSE](../../../LICENSE).
 
 **[⬆ Tagasi üles](#omniroute--the-free-ai-gateway)** · Loodud ❤️ abil avatud lähtekoodiga tehisintellekti kogukonna jaoks.
 
-<sub>Loonud <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT-litsents · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Loonud <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT-litsents · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHubi arutelud on kogukonna küsimuste ja vastuste jaoks lubatud -->

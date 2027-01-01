@@ -2413,7 +2413,7 @@ Akwụkwọ ikike MIT - lee [LICENSE](../../../LICENSE) maka nkọwa.
 
 **[⬆ Laghachi n’elu](#omniroute--the-free-ai-gateway)** · Ejiri ❤️ wuo ya maka obodo AI mepere emepe.
 
-<sub>Diego Souza mepụtara ya site na <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Diego Souza mepụtara ya site na <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Agbanyere GitHub Discussions maka ajụjụ na azịza obodo -->

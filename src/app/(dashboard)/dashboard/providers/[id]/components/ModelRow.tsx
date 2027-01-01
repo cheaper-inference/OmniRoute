@@ -29,6 +29,7 @@ import {
   ContextWindowOverrideField,
   useContextWindowOverrideEditor,
 } from "./ContextWindowOverrideEditor";
+import ModelOutputTokenEditor from "./ModelOutputTokenEditor";
 import ModelEndpointTagsEditor, { type ModelEndpointEditorInfo } from "./ModelEndpointTagsEditor";
 import ModelVisionOverrideEditor from "./ModelVisionOverrideEditor";
 
@@ -316,6 +317,11 @@ export interface ModelRowProps {
   contextWindowOverride?: number | null;
   onSaveContextWindowOverride?: (modelId: string, value: number | null) => Promise<void>;
   savingContextOverride?: boolean;
+  // Manual max output token override. Opt-in: without the callback no badge or editor renders.
+  maxOutputTokenOverride?: number | null;
+  onSaveMaxOutputTokenOverride?: (modelId: string, value: number | null) => Promise<boolean>;
+  savingOutputOverride?: boolean;
+  isFree?: boolean;
   // Manual "Vision capable" override (#23363), same control as compatible rows.
   // Opt-in: without the callback no checkbox renders.
   visionOverride?: boolean | null;
@@ -351,6 +357,10 @@ export default function ModelRow({
   contextWindowOverride,
   onSaveContextWindowOverride,
   savingContextOverride,
+  maxOutputTokenOverride,
+  onSaveMaxOutputTokenOverride,
+  savingOutputOverride,
+  isFree,
   visionOverride,
   onSaveVisionOverride,
   savingVisionOverride,
@@ -450,6 +460,20 @@ export default function ModelRow({
             saving={savingContextOverride}
             t={t}
           />
+        )}
+        {onSaveMaxOutputTokenOverride && (
+          <ModelOutputTokenEditor
+            modelId={model.id}
+            value={maxOutputTokenOverride}
+            onSave={onSaveMaxOutputTokenOverride}
+            saving={savingOutputOverride}
+            t={t}
+          />
+        )}
+        {isFree && (
+          <Badge variant="success" size="sm" className="shrink-0">
+            {providerText(t, "freeBadge", "Free")}
+          </Badge>
         )}
         {onSetAlias && (
           <span className="flex min-w-0 flex-1 basis-16 items-center text-3xs gap-1">

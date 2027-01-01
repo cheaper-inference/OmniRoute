@@ -439,3 +439,12 @@ export function extractResponsesReasoningSummaryText(item: unknown): string {
 export function getVisibleResponsesReasoningSummaryText(item: unknown): string {
   return extractResponsesReasoningSummaryText(item);
 }
+
+// A Responses custom tool call (Codex apply_patch) holds raw text in `input`. Chat has no such call, so
+// it goes out as a function call with the arguments {"input": <raw text>}, the shape the request side
+// already uses to replay it. Any other item stays as it is.
+export function asFunctionCallItem(item) {
+  if (item?.type !== "custom_tool_call") return item;
+  const input = typeof item.input === "string" ? item.input : "";
+  return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
+}

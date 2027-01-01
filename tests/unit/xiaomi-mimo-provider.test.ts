@@ -23,7 +23,7 @@ test("xiaomi-mimo registry uses the current default base URL and MiMo V2.5 model
   }
   assert.deepEqual(
     entry.models.map((model) => model.id),
-    ["mimo-v2.5-pro", "mimo-v2.5"]
+    ["mimo-v2.6-pro", "mimo-v2.6-flash"]
   );
 });
 
@@ -50,7 +50,7 @@ test("xiaomi-mimo executor appends /chat/completions for regional base URLs", ()
   const executor = new DefaultExecutor("xiaomi-mimo");
 
   assert.equal(
-    executor.buildUrl("mimo-v2.5-pro", true, 0, {
+    executor.buildUrl("mimo-v2.6-pro", true, 0, {
       providerSpecificData: {
         baseUrl: "https://token-plan-sgp.xiaomimimo.com/v1",
       },
@@ -59,7 +59,7 @@ test("xiaomi-mimo executor appends /chat/completions for regional base URLs", ()
   );
 
   assert.equal(
-    executor.buildUrl("mimo-v2.5-pro", true, 0, {
+    executor.buildUrl("mimo-v2.6-pro", true, 0, {
       providerSpecificData: {
         baseUrl: "https://token-plan-cn.xiaomimimo.com/v1/chat/completions",
       },
@@ -106,6 +106,6 @@ test("xiaomi-mimo update schema accepts custom regional baseUrl", () => {
 test("registered Xiaomi MiMo V2.5 chat models keep capability overrides", () => {
   // models.dev mislabels the *-pro models (hermes-agent#18884); see the hard override in
   // src/lib/modelCapabilities.ts.
-  assert.equal(getModelSpec("mimo-v2.5")?.supportsVision, true);
-  assert.equal(getModelSpec("mimo-v2.5-pro")?.supportsVision, false);
+  assert.equal(getModelSpec("mimo-v2.6-flash")?.supportsVision, true);
+  assert.equal(getModelSpec("mimo-v2.6-pro")?.supportsVision, true);
 });

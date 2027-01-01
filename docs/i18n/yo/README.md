@@ -2418,7 +2418,7 @@ MIT License - wo [LICENSE](../../../LICENSE) fún àwọn àlàyé.
 
 **[⬆ Padà sí òkè](#omniroute--the-free-ai-gateway)** · A fi ❤️ ṣe é fún àwùjọ AI orísun-ìmọ̀.
 
-<sub>Diego Souza ló dá a sílẹ̀ pẹ̀lú <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Ìwé-aṣẹ MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Diego Souza ló dá a sílẹ̀ pẹ̀lú <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · Ìwé-aṣẹ MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ti ṣiṣẹ́ fún Ìbéèrè àti Ìdáhùn àwùjọ -->

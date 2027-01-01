@@ -2418,7 +2418,7 @@ MIT-lisenssi – katso lisätietoja kohdasta [LICENSE](../../../LICENSE).
 
 **[⬆ Takaisin alkuun](#omniroute--the-free-ai-gateway)** · Rakennettu ❤️:llä avoimen lähdekoodin tekoäly-yhteisölle.
 
-<sub>Tekijä: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT-lisenssi · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Tekijä: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT-lisenssi · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions käytössä yhteisön kysymyksiä ja vastauksia varten -->

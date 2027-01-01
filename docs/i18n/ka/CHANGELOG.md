@@ -94,6 +94,11 @@
 - **feat(cli):** run `omniroute serve --tray` as a detached desktop process after server and tray readiness, with graphical login auto-start support.
 - **feat(routing):** add client-, provider-, and model-neutral exclusive managed session connection leases with API-key-bound generation fencing, durable SQLite ownership, explicit allowlist policy, and bounded 429 capacity retry semantics.
 
+## [3.8.58] — TBD
+
+---
+
+
 ## [3.8.57] — 2027-01-01
 
 _Living section — reconciled 2027-01-01 from all cycle commits (`5872f8b33e` → `4f9b31788b`, 3,813 non-merge commits). Bullets carry the merged PR and its author; direct pushes are listed with their commit hash. Regenerated at each `/generate-release` phase._

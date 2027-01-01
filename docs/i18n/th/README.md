@@ -2416,7 +2416,7 @@ OmniRoute ยืนอยู่บนบ่าของยักษ์ใหญ�
 
 **[⬆ กลับไปด้านบน](#omniroute--the-free-ai-gateway)** · สร้างขึ้นด้วย ❤️ สำหรับชุมชน AI แบบโอเพนซอร์ส
 
-<sub>สร้างโดย <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · สัญญาอนุญาต MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>สร้างโดย <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · สัญญาอนุญาต MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- เปิดใช้งาน GitHub Discussions สำหรับการถามตอบของชุมชน -->
