@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 A rögzítés `open-sse/handlers/chatCore.ts` ban történik (két helyen, a két `cacheReasoningFromAssistantMessage` hívási helyen). A visszajátszás `open-sse/translator/index.ts` ben a séma kényszerítése után, de a feladás előtt történik.
 
-Az eszközhívási bejegyzések `buildToolCallCacheKey()` alatt tárolódnak, amely a kérelem hatókörének és az eszközhívási azonosítónak a kivonata, így ugyanaz az azonosító, amelyet egy másik API kulcs vagy munkamenet használ, nem választja ki a bejegyzést. A hatókör `buildReasoningCacheScope()` ből származik: a API kulcs azonosítója, valamint a munkamenet kulcsa, ha a kérés rendelkezik ilyennel. A `tool_call_id` oszlop és az irányítópult ezért ezeket a bejegyzéseket jeleníti meg.
+Az eszközhívási bejegyzések `buildToolCallCacheKey()` alatt tárolódnak, amely a kérés hatókörének, a szolgáltatónak és a modellnek a kivonata, valamint az eszközhívás azonosítója, így ugyanaz az azonosító, amelyet egy másik API kulcs, munkamenet vagy cél használ, nem választja ki vagy írja felül a bejegyzést. A hatókör `buildReasoningCacheScope()` ből származik: a API kulcs azonosítója, valamint a munkamenet kulcsa, ha a kérés rendelkezik ilyennel. A `tool_call_id` oszlop és az irányítópult ezért ezeket a bejegyzéseket jeleníti meg. A rögzítés és a visszajátszás egyaránt a kért provider/model identitást használja, mielőtt az életciklus-álnevek vagy az erőfeszítés-változat normalizálása megváltoztatná az upstream modellt, így mindkét oldal ugyanazt a bejegyzést kulcsolja és érvényesíti.
 
-A sima (nem eszközhívásos) asszisztens körök eltérően vannak billentyűzve: `buildAssistantMessageCacheKey()` a munkamenet hatókörét és a normalizált OpenAI-formátumú átiratot emészti fel egészen addig a körig, mert DeepSeek megköveteli _minden_ előző kör érvelését, ha `tools` jelen van. A Responses-API-célok esetében (például `opencode-go/deepseek-v4-flash`, `/responses`-re irányítva) az upstream törzs `input` hordozza, nem `messages`, így `translateRequest()` (`open-sse/translator/index.ts`) jelenti a visszahívási opción keresztül megemésztett pivot-átiratot, és a rögzítési helyek ugyanazt az átiratot emésztik fel. A Responses replay pass minden forrásformátumhoz a OpenAI pivoton fut, így Anthropic Messages kliensek (Claude → OpenAI → Responses) is újrajátszanak.
+A sima (nem eszközhívásos) asszisztensi körök különbözőképpen vannak billentyűzve: `buildAssistantMessageCacheKey()` kiemészti a munkamenet hatókörét, a szolgáltatót és a modellt, valamint a normalizált OpenAI-formátumú átiratot egészen addig a körig, mert DeepSeek _minden_ előző kör érvelését igényli, ha `tools` jelen van. A Responses-API-célok esetében (például `opencode-go/deepseek-v4-flash`, `/responses`-re irányítva) az upstream törzs `input` hordozza, nem `messages`, így `translateRequest()` (`open-sse/translator/index.ts`) jelenti a visszahívási opción keresztül megemésztett pivot-átiratot, és a rögzítési helyek ugyanazt az átiratot emésztik fel. A Responses replay pass minden forrásformátumhoz a OpenAI pivoton fut, így Anthropic Messages kliensek (Claude → OpenAI → Responses) is újrajátszanak.
 
 ## Tároló — hibrid memória + SQLite
 
@@ -158,6 +158,7 @@ A gyorsítótár két végpontot tesz közzé `src/app/api/cache/reasoning/route
 
 - **Tisztítás:** `cleanupReasoningCache()` törli a lejárt memóriabejegyzéseket, és futtatja `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Az egészségügyi ellenőrző dolgozók ezt rendszeresen felhívják.
 - **Összeomlás helyreállítása:** Újraindítás után a memória üres, de a DB még mindig tartalmaz le nem járt bejegyzéseket. Egy adott `tool_call_id` első keresése DB találat; a későbbi keresések memóriatalálatok.
+- **Frissítési megjegyzés:** a provider/model névtér módosítása előtt fennmaradt bejegyzések az előző kivonatot használják, és már nem egyeznek; SQLite -ben maradnak, amíg a 2 órás TTL jük lejár, majd kitisztítják őket.
 - **Nincs érvelés, nincs gyorsítótár:** `cacheReasoningFromAssistantMessage` `0` értéket ad vissza, ha az asszisztens üzenetben nincs `reasoning_content` / `reasoning` mező, így a nem gondolkodó válaszok nem kerülnek semmibe.
 - **Az írás is zárt:** mindkét hívási hely `chatCore.ts` ban (nem streaming és streaming) csak akkor hívja meg `cacheReasoningFromAssistantMessage()`, ha `requiresReasoningReplay(provider, model)` `true` — ugyanaz a predikátum, mint az olvasási oldal ellenőrzése. Azok a telepítések, amelyek soha nem érintenek visszajátszási szolgáltatót, nem fizetnek az írásért, az indexfrissítésért és a try/catch ért minden érvelést hordozó válasz esetén.
 - **Nem szigorú szolgáltatók:** Ha `requiresReasoningReplay` `false` és a célformátum OpenAI, a fordító** csíkok** A kimenő üzenetekből származó `reasoning_content` mezők — OpenAI Chat Completions nem fogadja el.

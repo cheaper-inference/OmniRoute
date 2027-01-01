@@ -33,6 +33,10 @@ export type AttemptLoopState = {
   accountQueueCapacityStop?: Response;
   accountQueueTarget?: string;
   accountQueueTurn?: import("./accountQueueTurn.ts").AccountQueueTurn;
+  /** Number of ordered targets skipped due to concurrency saturation in this set try (#22421). */
+  concurrencySpilloverSkips?: number;
+  /** Pinned model that already timed out or hit bounded queue full in tryPinnedModelDispatch (#22421). */
+  saturatedPinnedModel?: string | null;
   fallbackCount: number;
   /** Readiness-deadline failures seen this run (sub-budget counter for
    *  OMNIROUTE_COMBO_MAX_DEADLINE_FAILURES; only consulted when the env is
@@ -40,6 +44,8 @@ export type AttemptLoopState = {
   deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
+  /** Equal request-shape refusals in a row end the combo; false while hedging. */
+  stopsOnEqualRefusals?: boolean;
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
@@ -48,11 +54,16 @@ export type AttemptLoopState = {
   comboExpired: boolean;
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
+  opencodeGoPlanLimitedConnections?: Set<string>;
   transientRateLimitedProviders: Set<string>;
   /** Durable exhaustion carried across set retries (quota, credits, auth). */
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** OpenCode Go connections whose paid plan limit was reached (free models stay eligible). */
+  durableOpencodeGoPlanLimitedConnections?: Set<string>;
+  /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
+  quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;
   dispatchedTargets: Set<string>;
   targetFailureTrust: Map<string, { observedFailure: boolean; allObservedFailuresQuota: boolean }>;
@@ -61,10 +72,16 @@ export type AttemptLoopState = {
   earliestCircuitOpenRetryMs: number;
   /** Mutable attempt budget shared with dispatchWithCooldownRetry (Task 4). */
   globalAttempts: number;
+  /** Target indices skipped only because of cached quota exhaustion in this set try. */
+  cachedQuotaFallbackCandidates?: Set<number>;
+  /** The single bounded cached-quota recovery attempt has been dispatched. */
+  cachedQuotaFallbackUsed?: boolean;
   /** Quota-trust accumulators; persist across set retries and cooldown re-dispatch. */
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
   requestScopedFailureSeen: boolean;
+  /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
+  failoverOnlyFailureSeen?: boolean;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
@@ -89,6 +106,11 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    queueDepth?: number;
+    queueTimeoutMs?: number;
+    queueDepthExplicit?: boolean;
+    queueTimeoutMsExplicit?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;
@@ -111,6 +133,7 @@ export type AttemptLoopDeps = {
   handleSingleModelWithTimeout: HandleSingleModel;
   requestHeaders?: Headers | Record<string, unknown> | null;
   isModelAvailable?: IsModelAvailable;
+  apiKeyAllowedConnections?: string[] | null;
   perTargetAdmission?: PerTargetAdmissionHook | null;
   /** Optional only to permit deterministic management-health gate tests. */
   cliproxyManagementHealthCache?: CliproxyManagementHealthCache;
@@ -125,7 +148,9 @@ export type AttemptLoopDeps = {
   };
   releaseStickyPinOnFailure: (
     messageHash: string | null | undefined,
-    failedConnectionId: string | null | undefined
+    failedConnectionId: string | null | undefined,
+    failedModelStr?: string | null,
+    failedStepKey?: string | null
   ) => void;
   clearStaleLKGP: (
     comboName: string,

@@ -1,0 +1,1 @@
+- **fix(evals):** an eval case now fails with "No content returned" when the model returns no text. The runner graded its own placeholder text, so an empty reply passed one case each in the built-in Reasoning & Logic and Instruction Following suites. ([#25155](https://github.com/cheaper-inference/OmniRoute/pull/25155) — thanks @davidcelekli)

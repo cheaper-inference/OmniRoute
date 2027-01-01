@@ -1,4 +1,5 @@
 import { isFreeModel } from "@/shared/utils/freeModels";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
 import type { CatalogTestResult } from "./catalogTestStorage";
 import { getModelTestKey } from "./catalogTestStorage";
 
@@ -16,6 +17,8 @@ export interface CatalogModel {
   custom?: boolean;
   free?: boolean;
   capabilities?: Record<string, unknown>;
+  adapter_limits?: Record<string, unknown>;
+  account_context_window?: null;
   context_length?: number;
   max_output_tokens?: number;
   input_modalities?: string[];
@@ -96,6 +99,8 @@ export function flattenCatalog(catalog: unknown): CatalogModelRow[] {
         ...(rawModel.custom === true ? { custom: true } : {}),
         ...(rawModel.free === true ? { free: true } : {}),
         ...(isRecord(rawModel.capabilities) ? { capabilities: rawModel.capabilities } : {}),
+        ...(isRecord(rawModel.adapter_limits) ? { adapter_limits: rawModel.adapter_limits } : {}),
+        ...(rawModel.account_context_window === null ? { account_context_window: null } : {}),
         ...(typeof rawModel.context_length === "number"
           ? { context_length: rawModel.context_length }
           : {}),
@@ -168,7 +173,7 @@ export function isModelFree(model: CatalogModelRow): boolean {
   }
 }
 
-function searchableText(model: CatalogModelRow): string {
+function searchableFields(model: CatalogModelRow): string[] {
   return [
     model.provider,
     model.providerId,
@@ -183,10 +188,7 @@ function searchableText(model: CatalogModelRow): string {
     ...(model.input_modalities ?? []),
     ...(model.output_modalities ?? []),
     ...(model.supported_endpoints ?? []),
-  ]
-    .filter(isString)
-    .join(" ")
-    .toLocaleLowerCase();
+  ].filter(isString);
 }
 
 /** Optional select filters are inactive while unset or set to "all". */
@@ -248,7 +250,7 @@ export function filterCatalogModels(
   filters: CatalogFilters,
   options: CatalogFilterOptions = {}
 ): CatalogModelRow[] {
-  const query = filters.query.trim().toLocaleLowerCase();
+  const matchesQuery = createModelSearch(filters.query);
   const { providerHealthMap = {}, testResults = {} } = options;
 
   return models.filter((model) => {
@@ -262,7 +264,7 @@ export function filterCatalogModels(
     if (!matchesVisibility(model, filters.visibility)) return false;
     if (!matchesProviderHealth(model, filters.providerHealth, providerHealthMap)) return false;
     if (!matchesModelTestResult(model, filters.testResult, testResults)) return false;
-    return query === "" || searchableText(model).includes(query);
+    return matchesQuery(searchableFields(model));
   });
 }
 

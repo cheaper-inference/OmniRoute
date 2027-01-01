@@ -14,6 +14,7 @@
 
 import type { ClaudeQuotaMetadata } from "@omniroute/open-sse/services/usage/quota.ts";
 import type { QuotaBurnMetrics } from "./quotaBurnMetrics.ts";
+import { bumpAvailabilityCacheVersion } from "../lib/db/stateReset";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -49,12 +50,32 @@ export interface QuotaCacheEntry {
   codexOwnerEpoch?: string; // opaque durable identity, never credential material
   /** When the latest attested-complete reading was recorded (see isCompleteUsageReading). */
   completeAt?: number;
+  /** When the background refresh last got no usable reading; `fetchedAt` stays unchanged. */
+  checkedAt?: number;
 }
 
 // #14359 — a park is trusted at most EXHAUSTED_MAX_PARK_MS past its observation; a far weekly-window reset must not block for days.
 export const EXHAUSTED_MAX_PARK_MS = 30 * 60 * 1000;
 
 export const ACTIVE_TTL_MS = 5 * 60 * 1000; // 5 minutes for active accounts
+
+// sub2api-43 — opt-in (QUOTA_STALE_SAMPLE_RELEASE, default off): an exhausted window with no future
+// reset time, last observed over STALE_NO_RESET_RELEASE_MS ago, reads as unknown, not as reached. A
+// paused account gets no fresh quota headers, so one old sample would otherwise pause it forever.
+const STALE_NO_RESET_RELEASE_MS = 2 * 60 * 60 * 1000;
+export function isStaleSampleWithoutReset(
+  remainingPercentage: number,
+  observedAt: number,
+  resetAt: string | null,
+  now: number
+) {
+  return (
+    remainingPercentage <= 0 &&
+    resetAt === null &&
+    now - observedAt >= STALE_NO_RESET_RELEASE_MS &&
+    /^(1|true|on)$/i.test(process.env.QUOTA_STALE_SAMPLE_RELEASE?.trim() ?? "")
+  );
+}
 
 export function parseDate(value: string): number | null {
   const ms = new Date(value).getTime();
@@ -104,11 +125,13 @@ export function getQuotaCacheState(): QuotaCacheState {
 // #14359 — arm the healthy override for one park window (chat success hook).
 export function markQuotaHealthy(connectionId: string): void {
   getQuotaCacheState().healthyUntil.set(connectionId, Date.now() + EXHAUSTED_MAX_PARK_MS);
+  bumpAvailabilityCacheVersion();
 }
 
 // #14359 — clear the healthy override (a genuine 429 re-parks immediately).
 export function unmarkQuotaHealthy(connectionId: string): void {
   getQuotaCacheState().healthyUntil.delete(connectionId);
+  bumpAvailabilityCacheVersion();
 }
 
 // #14359 — true while the healthy override for this connection is armed.

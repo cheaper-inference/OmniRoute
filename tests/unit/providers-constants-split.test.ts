@@ -102,7 +102,25 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Consolidating the duplicate Moonshot API entry under Kimi (#20090) leaves 383.
 // The prov2 train adds Obscurify (#18463), Pareto (#19238), Infomaniak (#19770),
 // IteraCompute (#21998), Lunomi (#22689) and Nodecode (#22917) (383 → 389).
-const APIKEY_PROVIDER_COUNT = 389;
+// The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
+// AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
+// Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
+// LunaRoute (#19800) adds one API-key gateway (395 → 396).
+// Telnyx Inference adds one API-key inference host (396 → 397).
+// fastrun adds its own apikey/fastrun.ts (397 → 398).
+// Pinecone, Contextual AI, Lumenfall and Moondream (apikey/coverage-m3.ts), then Vidu and
+// Varosity (apikey/coverage-m4.ts) (398 → 404).
+// Clarifai, Lambda AI, Galadriel, CrofAI and the duplicate gitlawb-gmi entry are retired
+// (404 → 399).
+// EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML (apikey/coverage-w12.ts) (399 → 404).
+// Coze China (apikey/coverage-w12.ts) (404 → 405).
+// Fluence adds one API-key gateway (405 → 406).
+// Atlara adds one apikey/gateways entry (406 → 407).
+// Hengpan AI Gateway, Hopscotch, Flatkey and Pixel Router add one entry each (407 → 411).
+// ImagineArt adds one apikey/specialty-media entry (411 → 412).
+// CrowLLM (#21068), Scenepond (#24089), Voight (#24272), Sidehop (#23765), Ainestra Cloud (#24254),
+// PopNow (#24273), SparkRay (#24226), OpenKodo (#23604) and NodeHelix (#23586) (412 → 421).
+const APIKEY_PROVIDER_COUNT = 421;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -138,7 +156,13 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
     ["bharatcode", "APIKEY_PROVIDERS_BHARATCODE"],
+    ["bf16", "APIKEY_PROVIDERS_BF16"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
+    ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
+    ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
+    ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
+    ["flatkey", "APIKEY_PROVIDERS_FLATKEY"],
+    ["nodehelix", "APIKEY_PROVIDERS_NODEHELIX"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
@@ -157,12 +181,15 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-c5", "APIKEY_PROVIDERS_COVERAGE_C5"],
     ["coverage-c6", "APIKEY_PROVIDERS_COVERAGE_C6"],
     ["coverage-d1", "APIKEY_PROVIDERS_COVERAGE_D1"],
+    ["coverage-m3", "APIKEY_PROVIDERS_COVERAGE_M3"],
+    ["coverage-m4", "APIKEY_PROVIDERS_COVERAGE_M4"],
     ["coverage-n4", "APIKEY_PROVIDERS_COVERAGE_N4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
     ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
     ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
     ["radar-v2-09-w03", "APIKEY_PROVIDERS_RADAR_V2_09_W03"],
+    ["coverage-w12", "APIKEY_PROVIDERS_COVERAGE_W12"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();
@@ -184,10 +211,16 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
-test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 33);
+// InfCode (#18820, prov3 train) adds one OAuth provider, "inf-code" (33 → 34).
+// Mistral Vibe (#21601, prov4 train) adds one more, "mistral-vibe" (34 → 35).
+// Hermes Ultra adds one more, "google-ai-ultra-hermes" (35 → 36).
+// megabrain is retired at its operator's request (36 → 35), and so is renderhour (35 → 34).
+test("OAuth catalog includes 34 providers, including both QwenWork editions and Hermes Ultra", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
+  assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
+  assert.equal(P.OAUTH_PROVIDERS["mistral-vibe"].alias, "mvibe");
 });
 
 test("AI_PROVIDERS Proxy aggregates all sections; lookups resolve", () => {

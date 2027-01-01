@@ -1,5 +1,5 @@
 import { splitSyncedEffortSuffix } from "@omniroute/open-sse/services/model.ts";
-import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
+import { learnedSyncedEfforts } from "@/lib/providerModels/syncedEffort";
 import { isSkippedEffortProvider } from "@omniroute/open-sse/utils/syncedEffortVariants.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
@@ -39,7 +39,7 @@ export function resolveSyncedEffortVariantBase(
     }
     // Same tier set as routing (`effectiveKnownEfforts` in src/sse/services/model.ts):
     // learned upstream caps win over the synced declaration.
-    const learned = getLearnedReasoningEffortForModel(candidate.id);
+    const learned = learnedSyncedEfforts(providerId, candidate.id);
     const knownEfforts = learned ? [...learned] : candidate.supportedThinkingEfforts;
     const { baseModel, effort } = splitSyncedEffortSuffix(modelId, knownEfforts);
     if (effort && baseModel === candidate.id) return candidate.id;
@@ -137,13 +137,14 @@ export function isPublishedModelHidden(
 export async function isDeniedUnderCanonicalProvider(
   apiKeyId: string,
   provider: string | undefined,
-  modelTarget: string
+  modelTarget: string,
+  checkGroupAccess: typeof checkKeyModelAccess = checkKeyModelAccess
 ): Promise<boolean> {
   const canonicalProvider = provider ? await canonicalProviderForAlias(provider) : null;
   if (!canonicalProvider) return false;
   return Boolean(
-    checkKeyModelAccess(apiKeyId, modelTarget, canonicalProvider, "wire").deniedBy ||
-    checkKeyModelAccess(
+    checkGroupAccess(apiKeyId, modelTarget, canonicalProvider, "wire").deniedBy ||
+    checkGroupAccess(
       apiKeyId,
       `${canonicalProvider}/${modelTarget}`,
       canonicalProvider,

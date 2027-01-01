@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Input from "@/shared/components/Input";
 import { HmacRecipeBlock } from "../../shared/HmacRecipeBlock";
 import { webhookSecretFieldError, webhookUrlFieldFeedback } from "../../../webhookFieldValidation";
+import { WEBHOOK_SIGNATURE_SNIPPETS } from "../../../webhookSignatureSnippets";
 import { useWebhookUrlCheck } from "./useWebhookUrlCheck";
 
 export interface CustomConfig {
@@ -79,11 +80,7 @@ export function CustomConfigForm({
         title={t("howItWorks.hmacRecipeTitle")}
         copyLabel={t("copy")}
         copiedLabel={t("copied")}
-        snippets={[
-          { label: "Node.js", code: t("howItWorks.hmacRecipe") },
-          { label: "Python", code: t("howItWorks.hmacRecipePython") },
-          { label: "Bash", code: t("howItWorks.hmacRecipeBash") },
-        ]}
+        snippets={WEBHOOK_SIGNATURE_SNIPPETS}
       />
     </div>
   );

@@ -1,4 +1,6 @@
+import path from "node:path";
 import { getMachineId } from "@/shared/utils/machine";
+import { resolveDataDir } from "@/lib/dataPaths";
 import { loadHomeSettings } from "./loadHomeSettings";
 import HomePageClient from "../dashboard/HomePageClient";
 import BootstrapBanner from "../dashboard/BootstrapBanner";
@@ -8,6 +10,7 @@ import VscodeCopilotBanner from "../dashboard/VscodeCopilotBanner";
 import NewsBanner from "../dashboard/NewsBanner";
 import FirstRunReadinessCard from "../dashboard/FirstRunReadinessCard";
 import HomePageHeader from "./HomePageHeader";
+import ApiKeyBanBanner from "./ApiKeyBanBanner";
 import HomeSystemMetricsCards from "./HomeSystemMetricsCards";
 import UnpricedUsageBanner from "../dashboard/UnpricedUsageBanner";
 
@@ -20,8 +23,11 @@ export default async function HomePage() {
   return (
     <>
       <HomePageHeader />
-      {isBootstrapped && <BootstrapBanner />}
+      {isBootstrapped && (
+        <BootstrapBanner serverEnvPath={path.join(resolveDataDir(), "server.env")} />
+      )}
       <FirstRunReadinessCard setupComplete={Boolean(settings.setupComplete)} />
+      <ApiKeyBanBanner />
       <UnpricedUsageBanner />
       <KimiSponsorBanner />
       <CheaperInferenceSponsorBanner />

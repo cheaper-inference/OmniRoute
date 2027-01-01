@@ -47,6 +47,8 @@ import {
   type UsageWriteOptions,
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
+import { enqueueUsageWrite, isUsageBatchWriteEnabled } from "./usageBatchWriter";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -94,6 +96,7 @@ export type PendingRequestDetail = {
   sessionTag?: string | null;
   apiKeyId?: string | null;
   apiKeyName?: string | null;
+  requestType?: string | null; // internal test tag (model-test/combo-test) for log filters
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -101,6 +104,8 @@ export type PendingRequestDetail = {
     openai?: string[];
     client?: string[];
   } | null;
+  /** Cached estimatePendingBytes(streamChunks) for delta accounting on sync. */
+  streamChunksBytes?: number;
 };
 
 export type PendingRequestOwner = Readonly<{
@@ -291,6 +296,21 @@ function pendingDetailBytes(detail: PendingRequestDetail): number {
   return bytes;
 }
 
+/**
+ * Merge normalized metadata into a tracked detail. Only a payload field can move
+ * the retained byte total, so scalar-only updates (stage, status, tokens) skip the
+ * before/after walks over the retained previews.
+ */
+function applyPendingMetadata(detail: PendingRequestDetail, normalized: PendingRequestMetadata) {
+  if (!PENDING_PAYLOAD_FIELDS.some((field) => field in normalized)) {
+    Object.assign(detail, normalized);
+    return;
+  }
+  const before = pendingDetailBytes(detail);
+  Object.assign(detail, normalized);
+  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+}
+
 function removePendingCorrelationFor(detail: PendingRequestDetail): void {
   if (!detail.correlationId) return;
   const correlationEntry = pendingIdByCorrelation.get(detail.correlationId);
@@ -436,6 +456,7 @@ export function sweepStalePendingRequests(
       detail.providerResponse = undefined;
       detail.clientResponse = undefined;
       detail.streamChunks = undefined;
+      detail.streamChunksBytes = undefined;
       detail.stage = undefined;
       detail.stageUpdatedAt = undefined;
       detail.error = undefined;
@@ -607,6 +628,7 @@ export function trackPendingRequest(
         provider,
         connectionId,
         startedAt: now,
+        requestType: getCallLogRequestTypeContext() ?? null,
         ...normalizedMetadata,
       };
       pendingRequests.details[connectionId][modelKey].push(newDetail);
@@ -666,9 +688,7 @@ export function updatePendingRequest(
   const detail = details[lastIdx];
   const normalized = normalizePendingMetadata(metadata);
   if (!pendingRequests.details[connectionId]?.[modelKey]?.includes(detail)) return;
-  const before = pendingDetailBytes(detail);
-  Object.assign(detail, normalized);
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+  applyPendingMetadata(detail, normalized);
   enforcePendingByteCeiling();
 }
 
@@ -680,9 +700,7 @@ export function updatePendingRequestById(
   if (!detail) return false;
   const normalized = normalizePendingMetadata(metadata);
   if (resolvePendingIdentity(id) !== detail) return false;
-  const before = pendingDetailBytes(detail);
-  Object.assign(detail, normalized);
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+  applyPendingMetadata(detail, normalized);
   enforcePendingByteCeiling();
   return true;
 }
@@ -838,13 +856,17 @@ export function updatePendingRequestStreamChunksById(
 ): boolean {
   const entry = pendingById.get(id);
   if (!entry) return false;
-  const before = pendingDetailBytes(entry);
+  // Charge only the streamChunks delta instead of re-walking the whole
+  // detail before+after every 64 KB sync (was O(stream²) over a long stream).
+  const before = entry.streamChunksBytes ?? estimatePendingBytes(entry.streamChunks);
   entry.streamChunks = streamChunks
     ? Object.fromEntries(
         Object.entries(streamChunks).map(([key, chunks]) => [key, chunks?.slice()])
       )
     : streamChunks;
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(entry) - before;
+  const after = estimatePendingBytes(entry.streamChunks);
+  entry.streamChunksBytes = after;
+  pendingState.totalPendingDetailBytes += after - before;
   enforcePendingByteCeiling();
   return true;
 }
@@ -880,6 +902,11 @@ export function getPendingRequests(): {
 
 export function getPendingById(): Map<string, PendingRequestDetail> {
   return pendingById;
+}
+
+/** Live in-flight request count for the healthz stall sampler. */
+export function getInflightRequestCount(): number {
+  return pendingById.size;
 }
 
 /**
@@ -1016,7 +1043,8 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
       const sessionTurn = agentSession ? await loggableSessionTurn(frozenEntry) : null;
       writeOptions = { ...options, agentSession, sessionTurn };
     }
-    attemptWrite(frozenEntry, writeOptions);
+    if (isUsageBatchWriteEnabled()) enqueueUsageWrite(frozenEntry, writeOptions);
+    else attemptWrite(frozenEntry, writeOptions);
   } catch (error) {
     if (!isWriteLockError(error)) {
       console.error("Failed to save usage stats:", error);
@@ -1131,6 +1159,13 @@ export async function getModelLatencyStats(
   if (options.model) {
     conditions.push("model = @model");
     queryParams.model = options.model;
+  }
+  // Opt-in: a provider bad minute (429, 408, 5xx) is not evidence about the model, so it
+  // stays out of the reliability stats. Rows with no status keep counting.
+  if (/^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_STATS_SKIP_PROVIDER_MOMENT?.trim() ?? "")) {
+    conditions.push(
+      "(COALESCE(success, 1) != 0 OR status IS NULL OR (CAST(status AS INTEGER) NOT IN (408, 429) AND CAST(status AS INTEGER) < 500))"
+    );
   }
 
   const rows = db

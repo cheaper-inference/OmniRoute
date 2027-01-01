@@ -10,6 +10,7 @@ import {
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { createProxyRegistrySchema, updateProxyRegistrySchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { preparePublicProxyNotes } from "@/lib/db/proxies/relayNotes";
 import { clearDispatcherCache } from "@omniroute/open-sse/utils/proxyDispatcher";
 
 async function readJsonBody(request: Request) {
@@ -66,6 +67,7 @@ export async function handleProxyCreate(request: Request) {
     }
 
     const { assignment, ...proxyFields } = validation.data;
+    proxyFields.notes = preparePublicProxyNotes(proxyFields);
     if (assignment) {
       const result = await createProxyAndAssign(proxyFields, assignment);
       clearDispatcherCache();
@@ -127,6 +129,7 @@ export async function handleProxyDelete(request: Request) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     const force = searchParams.get("force") === "1";
+    const abandonPending = searchParams.get("abandonPending") === "1";
 
     if (!id) {
       return createErrorResponse({
@@ -136,7 +139,7 @@ export async function handleProxyDelete(request: Request) {
       });
     }
 
-    const deleted = await deleteProxyById(id, { force });
+    const deleted = await deleteProxyById(id, { force, abandonPending });
     if (!deleted) {
       return createErrorResponse({ status: 404, message: "Proxy not found", type: "not_found" });
     }

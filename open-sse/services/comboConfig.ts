@@ -112,6 +112,14 @@ export const DEFAULT_COMBO_QUEUE_DEPTH = 20;
 /** Upper bound for the configurable combo queue depth (defensive clamp). */
 export const MAX_COMBO_QUEUE_DEPTH = 100;
 
+/**
+ * Default bounded concurrency queue wait for ordered strategies and context-cache-pinned
+ * sessions when `queueTimeoutMs` is not explicitly set (#22421). Shorter than the 120s
+ * round-robin default (#9407, raised for browser-automation providers) so pinned sessions
+ * absorb brief contention without stalling clients for two minutes before spilling over.
+ */
+export const DEFAULT_ORDERED_QUEUE_TIMEOUT_MS = 30_000;
+
 const DEFAULT_COMBO_CONFIG = {
   strategy: "priority",
   maxRetries: 1,
@@ -168,6 +176,9 @@ const DEFAULT_COMBO_CONFIG = {
   //      "fixed" mechanism 2 but silently broke mechanism 1's default-on
   //      behavior for every combo without an explicit opt-in.
   failoverBeforeRetry: true,
+  // Opt-in: count stream readiness timeouts (502/504 STREAM_READINESS_TIMEOUT) toward
+  // the provider-level circuit breaker. Default false preserves upstream behavior.
+  trackStreamReadinessInCircuitBreaker: false,
   // Feature 4985: configurable response-body validation predicate (per-combo). When set,
   // a 200 OK whose body fails the predicate fails over to the next target.
   responseValidation: undefined as ResponseValidationConfig | undefined,
@@ -302,8 +313,8 @@ export function resolveComboTargetTimeoutMs(
 }
 
 /**
- * Resolve the effective pre-cascade semaphore queue depth for a round-robin combo
- * (#3872). Falls back to `DEFAULT_COMBO_QUEUE_DEPTH` for missing/invalid/negative
+ * Resolve the effective pre-cascade semaphore queue depth for a combo
+ * (#3872 / #22421). Falls back to `DEFAULT_COMBO_QUEUE_DEPTH` for missing/invalid/negative
  * values and clamps to `MAX_COMBO_QUEUE_DEPTH`. `0` is valid and meaningful: it makes
  * a saturated combo member fail over to the next member immediately instead of queueing.
  */
@@ -311,6 +322,41 @@ export function resolveComboQueueDepth(config: Record<string, unknown> | null | 
   const raw = isRecord(config) ? Number(config.queueDepth) : Number.NaN;
   if (!Number.isFinite(raw) || raw < 0) return DEFAULT_COMBO_QUEUE_DEPTH;
   return Math.min(Math.floor(raw), MAX_COMBO_QUEUE_DEPTH);
+}
+
+function isExplicitNumber(value: unknown, strictlyPositive = false): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  const raw = Number(value);
+  return Number.isFinite(raw) && (strictlyPositive ? raw > 0 : raw >= 0);
+}
+
+/** Ordered-strategy unpinned queue depth: fail-fast `0` unless explicitly configured (#22421). */
+export function resolveOrderedComboQueueDepth(
+  config: Record<string, unknown> | null | undefined
+): number {
+  return isRecord(config) && config.queueDepthExplicit === true
+    ? resolveComboQueueDepth(config)
+    : 0;
+}
+
+/** Pinned-session bounded queue depth: absorbs brief contention even when unpinned `queueDepth: 0`. */
+export function resolvePinnedComboQueueDepth(
+  config: Record<string, unknown> | null | undefined
+): number {
+  const explicit =
+    isRecord(config) && config.queueDepthExplicit === true ? resolveComboQueueDepth(config) : 0;
+  return explicit > 0 ? explicit : DEFAULT_COMBO_QUEUE_DEPTH;
+}
+
+/** Queue wait timeout for ordered spillover and pinned sessions; defaults to 30s (#22421). */
+export function resolveOrderedComboQueueTimeoutMs(
+  config: Record<string, unknown> | null | undefined
+): number {
+  const explicit =
+    isRecord(config) && config.queueTimeoutMsExplicit === true
+      ? normalizePositiveTimeoutMs(config.queueTimeoutMs)
+      : 0;
+  return explicit > 0 ? explicit : DEFAULT_ORDERED_QUEUE_TIMEOUT_MS;
 }
 
 /**
@@ -344,8 +390,12 @@ export function resolveComboConfig(
   const cleanProviderOverride = clean(providerOverride);
   const cleanComboConfig = clean(comboConfig);
 
+  const envTrackStreamReadiness =
+    process.env.OMNIROUTE_CIRCUIT_BREAKER_TRACK_STREAM_TIMEOUT === "true";
+
   const merged = {
     ...DEFAULT_COMBO_CONFIG,
+    trackStreamReadinessInCircuitBreaker: envTrackStreamReadiness,
     ...cleanGlobal,
     ...cleanProviderOverride,
     ...cleanComboConfig,
@@ -362,10 +412,20 @@ export function resolveComboConfig(
     cleanComboConfig.failoverBeforeRetry === true ||
     cleanProviderOverride.failoverBeforeRetry === true ||
     cleanGlobal.failoverBeforeRetry === true;
+  // The global combo defaults hold the round-robin queue, so they do not count as explicit here.
+  const queueDepthExplicit =
+    isExplicitNumber(cleanComboConfig.queueDepth) ||
+    isExplicitNumber(cleanProviderOverride.queueDepth);
+  const queueTimeoutMsExplicit =
+    isExplicitNumber(cleanComboConfig.queueTimeoutMs, true) ||
+    isExplicitNumber(cleanProviderOverride.queueTimeoutMs, true);
 
   return {
     ...merged,
     failoverBeforeRetryExplicit,
+    queueDepthExplicit,
+    queueTimeoutMsExplicit,
+    trackStreamReadinessInCircuitBreaker: Boolean(merged.trackStreamReadinessInCircuitBreaker),
     shadowRouting: {
       ...DEFAULT_COMBO_CONFIG.shadowRouting,
       ...(isRecord(global.shadowRouting) ? clean(global.shadowRouting) : {}),
@@ -391,6 +451,10 @@ export function getDefaultComboConfig() {
     // default stays consistent (#10217 round-4 fix). With no cascade layer
     // setting the flag, it is a genuine non-opt-in → false.
     failoverBeforeRetryExplicit: false,
+    queueDepthExplicit: false,
+    queueTimeoutMsExplicit: false,
+    trackStreamReadinessInCircuitBreaker:
+      process.env.OMNIROUTE_CIRCUIT_BREAKER_TRACK_STREAM_TIMEOUT === "true",
   };
 }
 
@@ -400,15 +464,45 @@ export function getDefaultComboConfig() {
  * config. Encapsulated here so the ternary lives in one place (DRY) and its inferred union
  * return type is the single source of truth for ComboContext.config (combo/context.ts).
  */
-export function resolveComboSetupConfig(combo: ComboConfigLike, settings: ComboSettingsLike) {
-  if (settings) return resolveComboConfig(combo, settings);
+export function resolveComboSetupConfig(
+  combo: ComboConfigLike,
+  settings: ComboSettingsLike,
+  provider?: string | null
+) {
+  if (settings) return resolveComboConfig(combo, settings, provider);
   const comboConfig = (combo?.config as Record<string, unknown>) || {};
+  const defaults = getDefaultComboConfig();
   return {
-    ...getDefaultComboConfig(),
+    ...defaults,
     ...comboConfig,
     // See resolveComboConfig's failoverBeforeRetryExplicit comment — same
     // distinction applies here (no `settings`, so only the combo's own config
     // can opt in).
     failoverBeforeRetryExplicit: comboConfig.failoverBeforeRetry === true,
+    queueDepthExplicit: isExplicitNumber(comboConfig.queueDepth),
+    queueTimeoutMsExplicit: isExplicitNumber(comboConfig.queueTimeoutMs, true),
+    trackStreamReadinessInCircuitBreaker: Boolean(
+      comboConfig.trackStreamReadinessInCircuitBreaker ??
+      defaults.trackStreamReadinessInCircuitBreaker
+    ),
   };
+}
+
+/**
+ * Resolve `trackStreamReadinessInCircuitBreaker` for a specific target provider
+ * (preserving `combo > provider > global > env > default` precedence) without
+ * adding conditional branches inside large combo dispatchers.
+ */
+export function resolveTrackStreamReadinessForProvider(
+  combo: ComboConfigLike,
+  settings: ComboSettingsLike,
+  provider?: string | null,
+  setupFallback?: boolean
+): boolean {
+  if (settings) {
+    return resolveComboConfig(combo, settings, provider).trackStreamReadinessInCircuitBreaker;
+  }
+  return setupFallback !== undefined
+    ? Boolean(setupFallback)
+    : resolveComboSetupConfig(combo, null).trackStreamReadinessInCircuitBreaker;
 }

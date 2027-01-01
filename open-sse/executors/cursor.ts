@@ -57,6 +57,7 @@ import {
 } from "../utils/composerToolCalls.ts";
 import { cursorSessionManager, type CursorSession } from "../services/cursorSessionManager.ts";
 import { isPiExecEvent, type PiExecEvent } from "../utils/cursorAgentProtobuf/pi.ts";
+import type { CursorEffortParameter } from "../utils/cursorAgentProtobuf/requestedModelParameters.ts";
 import {
   CursorApiKeyExchangeError,
   invalidateCursorSessionToken,
@@ -65,6 +66,7 @@ import {
   stripCursorOAuthTokenPrefix,
 } from "../services/cursorApiKeyAuth.ts";
 import crypto from "crypto";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { toolChoiceDirectiveLine, buildCursorOutputConstraints } from "./cursor/prompt.ts";
 import {
   bridgeCursorBuiltinTool,
@@ -1015,6 +1017,42 @@ export function processFrame(
   }
 }
 
+type CursorWireCatalogRow = {
+  id: string;
+  effortParameterId?: string;
+  supportedThinkingEfforts?: string[];
+};
+
+/** Synced wire ids plus the effort parameter each one declares in AvailableModels. */
+export async function loadCursorWireCatalog(
+  provider: string,
+  loadCatalog: (
+    id: string,
+    includeCustomModels: boolean
+  ) => Promise<{ models: CursorWireCatalogRow[] }> = getActiveSyncedCatalog
+): Promise<{
+  ids?: ReadonlySet<string>;
+  effortParameters?: ReadonlyMap<string, CursorEffortParameter>;
+}> {
+  try {
+    const { models } = await loadCatalog(provider, false);
+    if (!models.length) return {};
+    const effortParameters = new Map<string, CursorEffortParameter>();
+    for (const model of models) {
+      if (!model.effortParameterId) continue;
+      effortParameters.set(model.id, {
+        id: model.effortParameterId,
+        ...(model.supportedThinkingEfforts?.length
+          ? { values: model.supportedThinkingEfforts }
+          : {}),
+      });
+    }
+    return { ids: new Set(models.map((model) => model.id)), effortParameters };
+  } catch {
+    return {};
+  }
+}
+
 /** Custom aliases are routing names, not exact wire ids reported by Cursor. */
 export async function loadCursorWireModelIds(
   provider: string,
@@ -1135,7 +1173,9 @@ export class CursorExecutor extends BaseExecutor {
     // flattenMessages prepends any role:"system" messages into the user
     // text (proven path that cursor's models honor). Image parts in the content
     // are ignored here (they carry no text) and resolved separately.
-    let userText = flattenMessages(messages);
+    let userText = flattenMessages(messages, {
+      prefixStable: isRegisteredFeatureFlagEnabled("CURSOR_PREFIX_STABLE_FLATTEN"),
+    });
 
     // When the request declares tools, prepend the tool-commit directive so
     // composer-2.5 reliably invokes them instead of narrating intent and
@@ -1184,8 +1224,8 @@ export class CursorExecutor extends BaseExecutor {
    * Exact ids from the active Cursor synced catalog. Empty/unavailable →
    * undefined so resolveRequestedModel keeps #7289 offline splitting.
    */
-  private async loadLiveCatalogIds(): Promise<ReadonlySet<string> | undefined> {
-    return loadCursorWireModelIds(this.provider);
+  private async loadLiveCatalog() {
+    return loadCursorWireCatalog(this.provider);
   }
 
   private async buildRequest(
@@ -1206,9 +1246,9 @@ export class CursorExecutor extends BaseExecutor {
     wireConversationId?: string
   ): Promise<{ body: Uint8Array; blobStore: Map<string, Buffer> }> {
     const { userText, tools, reasoningEffort } = this.assembleTextAndTools(body);
-    const [images, liveCatalogIds] = await Promise.all([
+    const [images, liveCatalog] = await Promise.all([
       this.resolveRequestImages(body),
-      this.loadLiveCatalogIds(),
+      this.loadLiveCatalog(),
     ]);
 
     const blobStore = new Map<string, Buffer>();
@@ -1220,7 +1260,8 @@ export class CursorExecutor extends BaseExecutor {
       tools,
       blobStore,
       images,
-      liveCatalogIds,
+      liveCatalogIds: liveCatalog.ids,
+      effortParameters: liveCatalog.effortParameters,
     });
     return { body: requestBody, blobStore };
   }

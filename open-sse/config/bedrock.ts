@@ -200,3 +200,31 @@ export function normalizeBedrockDiscoveredModels(
 
   return [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
+
+const GUARDRAIL_TRACES = ["enabled", "disabled", "enabled_full"] as const;
+type GuardrailTrace = (typeof GUARDRAIL_TRACES)[number];
+
+/**
+ * Converse `guardrailConfig` from a connection's providerSpecificData (guardrailIdentifier,
+ * guardrailVersion, guardrailTrace). This is the Converse form of the InvokeModel
+ * x-amzn-bedrock-guardrail* headers. Nothing is returned without an identifier, so a connection
+ * that sets none sends the same request as before. The version defaults to DRAFT, as the AWS
+ * console and other clients do; an unknown trace value is dropped.
+ */
+export function resolveBedrockGuardrailConfig(
+  providerSpecificData: unknown
+): { guardrailIdentifier: string; guardrailVersion: string; trace?: GuardrailTrace } | null {
+  const data =
+    providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as Record<string, unknown>)
+      : {};
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const guardrailIdentifier = text(data.guardrailIdentifier);
+  if (!guardrailIdentifier) return null;
+  const trace = GUARDRAIL_TRACES.find((value) => value === text(data.guardrailTrace).toLowerCase());
+  return {
+    guardrailIdentifier,
+    guardrailVersion: text(data.guardrailVersion) || "DRAFT",
+    ...(trace ? { trace } : {}),
+  };
+}

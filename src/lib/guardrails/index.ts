@@ -1,5 +1,6 @@
 export * from "./base";
 export { PIIMaskerGuardrail } from "./piiMasker";
+export { refusesPiiResponses } from "@/lib/piiSanitizer";
 export * from "./promptInjection";
 export * from "./registry";
 export {
@@ -8,3 +9,4 @@ export {
   redactCredentials,
 } from "./credentialMasker";
 export type { CredentialPattern, CredentialRedactionResult } from "./credentialMasker";
+export { ResponseSanitizerGuardrail } from "./responseSanitizer";

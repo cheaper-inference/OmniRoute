@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProviderConnections } from "@/lib/db/providers";
 import { maskStoredApiKey } from "@/lib/apiKeyExposure";
+import { cooldownForResponse } from "@/lib/providers/cooldownForResponse";
 import { sanitizeProviderSpecificDataForResponse } from "@/lib/providers/requestDefaults";
 
 // GET /api/providers/client - List connections for the dashboard widgets.
@@ -19,6 +20,7 @@ export async function GET() {
       accessToken: undefined,
       refreshToken: undefined,
       idToken: undefined,
+      rateLimitedUntil: cooldownForResponse(c.rateLimitedUntil),
       providerSpecificData: c.providerSpecificData
         ? sanitizeProviderSpecificDataForResponse(c.providerSpecificData)
         : undefined,

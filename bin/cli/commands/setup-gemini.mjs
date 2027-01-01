@@ -4,10 +4,12 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
 import { createPrompt, printError, printHeading, printInfo, printSuccess } from "../io.mjs";
 import { writePrivateFileAtomic } from "../private-file.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 
 const MANAGED_ENV_KEYS = new Set([
   "GEMINI_API_KEY",
@@ -67,7 +69,7 @@ function envAssignment(name, value) {
 export function resolveGeminiTarget(opts = {}) {
   let baseUrl = stripGeminiBaseUrl(opts.remote || opts.baseUrl);
   let context;
-  if (!baseUrl || !(opts.apiKey ?? opts["api-key"])) {
+  if (!baseUrl) {
     try {
       context = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
     } catch {
@@ -80,12 +82,7 @@ export function resolveGeminiTarget(opts = {}) {
     baseUrl = `http://localhost:${port}`;
   }
 
-  const apiKey =
-    opts.apiKey ??
-    opts["api-key"] ??
-    contextCredentialFor(context, baseUrl) ??
-    process.env.OMNIROUTE_API_KEY ??
-    "omniroute-no-auth";
+  const apiKey = toolApiKey(opts, baseUrl) || "omniroute-no-auth";
   return { baseUrl: validateGeminiEndpoint(baseUrl), apiKey };
 }
 
@@ -173,7 +170,7 @@ export async function runSetupGeminiCommand(opts = {}) {
       return 0;
     }
 
-    writePrivateFileAtomic(envPath, envText);
+    writeToolKeyFile(envPath, envText);
     writePrivateFileAtomic(settingsPath, settingsText);
     printSuccess(`Wrote ${settingsPath}`);
     printSuccess(`Updated ${envPath} (private Gemini environment)`);
@@ -205,8 +202,8 @@ export function registerSetupGemini(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupGeminiCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupGeminiCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exitCode = code;
     });
 }

@@ -9,6 +9,7 @@ import {
   hasToolCallShim,
   applyToolCallShimToBuffer,
   findToolCallSchema,
+  applyToolCallShimToValue,
 } from "../helpers/toolCallShim.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
@@ -352,7 +353,9 @@ function readUsageCounters(usage) {
     promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
     reportedCacheReadTokens: readChatCacheReadCounter(usage),
-    cacheCreateTokens: isTopLevelCacheWriteOnly(usage) ? null : readCacheWriteUsage(usage).total,
+    reportedCacheCreation: isTopLevelCacheWriteOnly(usage)
+      ? null
+      : readCacheWriteUsage(usage).total,
     writeInPrompt:
       (promptDetails?.cache_creation_in_prompt ?? inputDetails?.cache_creation_in_prompt) !== false,
     reasoningTokens: firstNumber(
@@ -363,6 +366,35 @@ function readUsageCounters(usage) {
   };
 }
 
+function resolveStreamCacheCreation(
+  previousUsage: Record<string, unknown> | undefined,
+  incomingUsage: unknown,
+  remainingPrompt: number,
+  reportedCacheCreation: number | null,
+  writeInPrompt: boolean
+) {
+  const creationFields = mergeCacheCreationFields(previousUsage, incomingUsage);
+  // #2215 reports cache creation outside prompt_tokens. Only clip inclusive writes.
+  const cacheCreationTokens =
+    writeInPrompt && reportedCacheCreation !== null
+      ? Math.min(remainingPrompt, reportedCacheCreation)
+      : reportedCacheCreation;
+  const clippedCreation = cacheCreationTokens !== reportedCacheCreation;
+  if (clippedCreation) {
+    // The provider's tier split does not describe the clipped total.
+    delete creationFields.cache_creation;
+    delete creationFields.cache_creation_input_tokens;
+  }
+  // An omitted follow-up count is not zero. Keep an earlier plain total
+  // even when it did not come with cache-creation tier buckets.
+  const previousCreation =
+    typeof previousUsage?.cache_creation_input_tokens === "number"
+      ? previousUsage.cache_creation_input_tokens
+      : 0;
+  const creationTokens = cacheCreationTokens ?? previousCreation;
+  return { creationFields, cacheCreationTokens, clippedCreation, creationTokens };
+}
+
 // Harvest the upstream usage block from any chunk, including trailing
 // usage-only chunks that carry `choices: []` (#11817).
 function trackUsageFromChunk(chunk, state) {
@@ -371,30 +403,24 @@ function trackUsageFromChunk(chunk, state) {
     promptTokens,
     outputTokens,
     reportedCacheReadTokens,
-    cacheCreateTokens,
+    reportedCacheCreation,
     writeInPrompt,
     reasoningTokens,
   } = readUsageCounters(chunk.usage);
 
-  // #2215 reports cache creation outside prompt_tokens.
-  const inputTokens = Math.max(
-    0,
-    promptTokens - (reportedCacheReadTokens ?? 0) - (writeInPrompt ? (cacheCreateTokens ?? 0) : 0)
-  );
-  const creationFields = mergeCacheCreationFields(state.usage, chunk.usage);
-  // A partial follow-up snapshot may omit the cache-creation total while the state
-  // retains it from an earlier chunk. mergeCacheCreationFields only preserves a total
-  // that arrived with tier buckets, so carry the retained plain total explicitly.
-  const previousCreation =
-    typeof state.usage?.cache_creation_input_tokens === "number"
-      ? state.usage.cache_creation_input_tokens
-      : 0;
-  const creationTokens = cacheCreateTokens !== null ? cacheCreateTokens : previousCreation;
-  // Anthropic's input_tokens EXCLUDES both cache counters, but call_logs and every
-  // accounting consumer treat prompt_tokens as the full input total. Keep the full
-  // count beside the client projection: dropping it made a cached Claude turn log
-  // the uncached tail as tokens_in (103152-token prompt recorded as 496).
-  const fullPromptTokens = inputTokens + (reportedCacheReadTokens ?? 0) + creationTokens;
+  const cacheReadTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
+  const remainingPrompt = Math.max(0, promptTokens - cacheReadTokens);
+  const { creationFields, cacheCreationTokens, clippedCreation, creationTokens } =
+    resolveStreamCacheCreation(
+      state.usage,
+      chunk.usage,
+      remainingPrompt,
+      reportedCacheCreation,
+      writeInPrompt
+    );
+  const inputTokens = remainingPrompt - (writeInPrompt ? (cacheCreationTokens ?? 0) : 0);
+  // Claude's wire input excludes both cache counters; the call log keeps the full total.
+  const fullPromptTokens = inputTokens + cacheReadTokens + creationTokens;
 
   state.usage = {
     ...creationFields,
@@ -405,13 +431,13 @@ function trackUsageFromChunk(chunk, state) {
   };
 
   // A reported zero is evidence of no cached input, not an unknown count.
-  if (reportedCacheReadTokens !== undefined) {
-    state.usage.cache_read_input_tokens = reportedCacheReadTokens;
+  if (reportedCacheReadTokens === 0 || cacheReadTokens > 0) {
+    state.usage.cache_read_input_tokens = cacheReadTokens;
   }
 
   // Add cache_creation_input_tokens if present
-  if (cacheCreateTokens !== null) {
-    state.usage.cache_creation_input_tokens = cacheCreateTokens;
+  if (cacheCreationTokens !== null && (!clippedCreation || cacheCreationTokens > 0)) {
+    state.usage.cache_creation_input_tokens = cacheCreationTokens;
   }
 
   // Reasoning is already included in output_tokens — never add it on top. Keep the
@@ -644,8 +670,8 @@ export function openaiToClaudeResponse(chunk, state) {
         stopThinkingBlock(state, results);
       }
 
-      // Rehydrate any Markdown boundary suffix buffered from the previous chunk
-      // before searching for XML tool calls, so the prefix is not lost.
+      // Take the Markdown token held from the previous chunk. It is older than any text the tag
+      // scanners hold, so it goes back in front of their output and never through them.
       const bufferedPrefix = state._markdownBuffer || "";
       state._markdownBuffer = "";
 
@@ -683,10 +709,7 @@ export function openaiToClaudeResponse(chunk, state) {
       );
 
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(
-        bufferedPrefix + dotsContent,
-        state
-      );
+      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(dotsContent, state);
 
       // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.
@@ -707,7 +730,7 @@ export function openaiToClaudeResponse(chunk, state) {
         fenceClosingRun,
         lineIndent,
       } = splitMarkdownBoundary(
-        cleaned,
+        bufferedPrefix + cleaned,
         state._markdownCodeSpanRun || 0,
         state._markdownTrailingBackslash === true,
         state._markdownFenceRun || 0,
@@ -768,15 +791,15 @@ export function openaiToClaudeResponse(chunk, state) {
       if (toolInfo) {
         // Capture a late-arriving id or name (streamed after the initial chunk).
         adoptToolCallIdentity(toolInfo, tc, incomingName, state.toolSchemas);
-        if (!toolInfo.awaitingIdentity) ensureToolBlockIndex(state, toolInfo, results);
 
         // Emit content_block_start once we have a name. If arguments arrive before
         // any name was ever seen, start the block anyway with the (empty) name so
-        // the input_json_delta stays well-formed.
+        // the input_json_delta stays well-formed. The block index is taken here, not
+        // when the id arrives: clients store blocks in start order and match deltas by index.
         if (
           !toolInfo.startEmitted &&
           !toolInfo.awaitingIdentity &&
-          (toolInfo.name || tc.function?.arguments != null || toolInfo.argBuffer)
+          (toolInfo.name || tc.function?.arguments || toolInfo.argBuffer)
         ) {
           emitToolUseStart(state, toolInfo, results);
         }
@@ -833,10 +856,10 @@ export function openaiToClaudeResponse(chunk, state) {
   // for Responses→Claude streams (#5828 regression).
   if (choice.finish_reason && !state.claudeFinishEmitted) {
     if (!hasChunkUsage && !flushingPendingFinish) {
-      if (state.upstreamError && state.deferredClaudeThinking) {
+      if (state.upstreamError && (state.deferredClaudeThinking || state.cutInsideToolCall)) {
         // An upstream translator already failed the stream (Responses EOF without a
         // terminal), so no usage follows and stream.ts aborts after this pass. Release the
-        // held thinking now and leave the terminal to that error.
+        // held thinking, close the open blocks and leave the terminal to that error.
         state.claudeFinishEmitted = true;
         closeClaudeBlocksForError(state, results);
         return results;
@@ -856,6 +879,8 @@ export function openaiToClaudeResponse(chunk, state) {
     // Release whatever is still held before the terminal blocks are emitted.
     // The same goes for an unclosed <invoke>/<tool_call> tag and the DSML/Dots holdback:
     // no further chunk can complete them, so they were prose and must reach the client.
+    // The markdown hold is older than all of them, so it goes first.
+    flushMarkdownBuffer(state, results);
     const flushedPreamble =
       (state._directiveStripper?.flush?.() ?? "") +
       (state._systemPreambleStripper?.flush?.() ?? "") +
@@ -957,14 +982,20 @@ export function openaiToClaudeResponse(chunk, state) {
     const xmlToolCalls = state._pendingXmlToolCalls || [];
     for (const tc of xmlToolCalls) {
       const blockIndex = state.nextBlockIndex++;
+      // XML/DSML calls never pass through a JSON arguments string, so the schema
+      // repair and the registered shim run on the parsed value here. Without a
+      // schema there is nothing to repair, and the registered shim would rewrite
+      // path aliases the model already spelled correctly.
+      const restoredName = restoreDeclaredToolName(tc.name, state.toolNameMap, state.clientTools);
+      const xmlSchema = findToolCallSchema(restoredName, state.toolSchemas);
       results.push({
         type: "content_block_start",
         index: blockIndex,
         content_block: {
           type: "tool_use",
           id: tc.id,
-          name: restoreDeclaredToolName(tc.name, state.toolNameMap, state.clientTools),
-          input: tc.args,
+          name: restoredName,
+          input: xmlSchema ? applyToolCallShimToValue(restoredName, tc.args, xmlSchema) : tc.args,
         },
       });
       results.push({

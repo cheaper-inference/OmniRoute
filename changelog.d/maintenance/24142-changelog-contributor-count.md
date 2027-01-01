@@ -1,0 +1,1 @@
+- **fix(release):** the changelog no longer counts npm package names, such as `@opencode/cli`, as contributors. The totals and four notes of v3.8.56 are corrected. ([#24142](https://github.com/cheaper-inference/OmniRoute/pull/24142))

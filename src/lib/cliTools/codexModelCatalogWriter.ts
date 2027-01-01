@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
+import { loadCodeModeModels } from "./codexCodeModeModels";
 import {
   buildCodexModelCatalog,
   readCatalogChatModels,
@@ -48,6 +49,25 @@ export async function listOmniRouteChatModels(request: Request): Promise<Catalog
   );
   if (!response.ok) return [];
   return readCatalogChatModels(await response.json());
+}
+
+/**
+ * Publish through a sibling temp file and a rename, so an interrupted write leaves the old
+ * catalog whole. Identical bytes skip the write: no mtime bump for a file Codex may watch.
+ */
+async function publishCatalog(catalogPath: string, content: string): Promise<void> {
+  const next = Buffer.from(content);
+  const current = await fs.readFile(catalogPath).catch(() => null);
+  if (current?.equals(next)) return;
+  // A unique, exclusively created temp file: two publications never share one.
+  const tempPath = `${catalogPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tempPath, next, { flag: "wx" });
+    await fs.rename(tempPath, catalogPath);
+  } catch (error) {
+    await fs.rm(tempPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
 }
 
 /** Capture only Codex's bundled metadata. The remote picker uses each caller's live model list. */
@@ -131,7 +151,12 @@ export async function writeCodexModelCatalog({
     return { warning: "No OmniRoute models available; the /model picker was not updated" };
   }
 
-  const catalog = buildCodexModelCatalog(bundled, models, contextWindowOverride);
+  const catalog = buildCodexModelCatalog(
+    bundled,
+    models,
+    contextWindowOverride,
+    await loadCodeModeModels()
+  );
   const count = catalog.models.filter((m) => m.visibility === "list").length;
   if (count === 0) {
     return {
@@ -140,12 +165,9 @@ export async function writeCodexModelCatalog({
   }
 
   const catalogPath = getCodexCatalogPath(codexDir);
-  const temporaryPath = `${catalogPath}.${randomUUID()}.tmp`;
   try {
-    await fs.writeFile(temporaryPath, JSON.stringify(catalog));
-    await fs.rename(temporaryPath, catalogPath);
+    await publishCatalog(catalogPath, JSON.stringify(catalog));
   } catch (error) {
-    await fs.rm(temporaryPath, { force: true }).catch(() => {});
     console.log(
       "Could not write the Codex model catalog:",
       error instanceof Error ? error.message : String(error)

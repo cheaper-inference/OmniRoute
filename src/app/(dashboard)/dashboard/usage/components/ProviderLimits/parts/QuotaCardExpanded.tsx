@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
@@ -32,7 +33,10 @@ import {
 import KiloPassMeter from "./KiloPassMeter";
 import QuotaCardSpeed from "./QuotaCardSpeed";
 import { hasCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
-import AntigravityQuotaGroups, { resolveAntigravityQuotaGroups } from "../AntigravityQuotaGroups";
+import AntigravityQuotaGroups, {
+  antigravityGroupVisibilityRow,
+  resolveAntigravityQuotaGroups,
+} from "../AntigravityQuotaGroups";
 import CursorModelUsageTable from "../CursorModelUsageTable";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -160,6 +164,8 @@ interface Props {
   onOpenResetCredits?: () => void;
   canEditCutoff: boolean;
   hasCutoffOverrides: boolean;
+  quotaPreflightDisabled?: boolean;
+  limitPolicyDisabled?: boolean;
   canRedeemResetCredit?: boolean;
   redeemingResetCredit?: boolean;
   loadingResetCredits?: boolean;
@@ -180,6 +186,7 @@ function QuotaCreditRow({
 }: {
   quota: {
     name: string;
+    displayName?: string | null;
     remainingPercentage?: number | null;
     currency?: string | null;
     creditCount?: number | null;
@@ -191,14 +198,16 @@ function QuotaCreditRow({
   const colors = getBarColor(quota.remainingPercentage ?? 0);
   const currency = quota.currency ?? "";
   const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
-  const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
+  const rawAmount = quota.creditCount ?? quota.remaining ?? 0;
+  const sign = rawAmount < 0 ? "-" : "";
+  const amount = Math.abs(rawAmount).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const label =
     typeof quota.monthlySpendReported === "boolean"
       ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
-      : formatQuotaLabel(quota.name) || t("creditsLabel");
+      : quota.displayName || formatQuotaLabel(quota.name) || t("creditsLabel");
   const value =
     quota.monthlySpendReported === false
       ? {
@@ -209,7 +218,7 @@ function QuotaCreditRow({
             "Requires a reported monthly cap and amount used."
           ),
         }
-      : { text: `${symbol}${amount}`, style: { color: colors.text } };
+      : { text: `${sign}${symbol}${amount}`, style: { color: colors.text } };
 
   return (
     <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
@@ -433,6 +442,8 @@ export default function QuotaCardExpanded({
   onOpenResetCredits,
   canEditCutoff,
   hasCutoffOverrides,
+  quotaPreflightDisabled = false,
+  limitPolicyDisabled = false,
   canRedeemResetCredit = false,
   redeemingResetCredit = false,
   loadingResetCredits = false,
@@ -492,7 +503,15 @@ export default function QuotaCardExpanded({
         </div>
       ) : (providerId === "antigravity" || providerId === "agy") &&
         resolvedAntigravityGroups.length > 0 ? (
-        <AntigravityQuotaGroups groups={resolvedAntigravityGroups} now={now} />
+        <AntigravityQuotaGroups
+          groups={resolvedAntigravityGroups}
+          now={now}
+          hiddenKeys={hiddenQuotaRows.map(getQuotaVisibilityKey)}
+          hideLabel={tr("hideQuotaRow", "Hide this quota row")}
+          onHideGroup={
+            onHideQuota ? (group) => onHideQuota(antigravityGroupVisibilityRow(group)) : undefined
+          }
+        />
       ) : quotas.length === 0 && message ? (
         <div className="text-2xs text-text-muted italic" title={message}>
           {message}
@@ -580,6 +599,35 @@ export default function QuotaCardExpanded({
       )}
 
       <div className="min-w-0 space-y-1.5 pt-1.5 border-t border-border/40">
+        {(quotaPreflightDisabled || limitPolicyDisabled) && (
+          <div className="flex min-w-0">
+            <Badge
+              variant="warning"
+              size="sm"
+              icon="warning"
+              role="status"
+              data-quota-optout-badge
+              className="max-w-full"
+              title={
+                quotaPreflightDisabled
+                  ? tr(
+                      "quotaCutoffsDisabledCardHint",
+                      "Preflight cutoffs are disabled (quotaPreflightEnabled: false). Open Edit cutoffs to re-enable."
+                    )
+                  : tr(
+                      "quotaLimitPolicyDisabledCardHint",
+                      "Local quota limit policy is disabled (limitPolicy.enabled: false). Open Edit cutoffs to re-enable."
+                    )
+              }
+            >
+              <span className="truncate">
+                {quotaPreflightDisabled
+                  ? tr("quotaCutoffsDisabledBadge", "Quota cutoffs disabled")
+                  : tr("quotaLimitPolicyDisabledBadge", "Limit policy disabled")}
+              </span>
+            </Badge>
+          </div>
+        )}
         <div className="flex min-w-0 items-center justify-end gap-2">
           {refreshedLabel && (
             <span
@@ -639,7 +687,11 @@ export default function QuotaCardExpanded({
               onOpenCutoff();
             }}
             className={`h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-2xs ${
-              hasCutoffOverrides ? "border-primary/40 text-primary" : ""
+              quotaPreflightDisabled || limitPolicyDisabled
+                ? "border-warning/50 text-warning"
+                : hasCutoffOverrides
+                  ? "border-primary/40 text-primary"
+                  : ""
             }`}
           >
             <Icon name="tune" size={12} />

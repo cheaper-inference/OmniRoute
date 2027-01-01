@@ -46,6 +46,7 @@ import {
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { chatGptWebStorageStateFromCookieHeader } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
+import { shouldClearStaleQuotaPreflightOptOut } from "@/lib/providers/quotaPreflightOptOut";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { getQuotaCacheState } from "@/domain/quotaCacheState";
@@ -497,6 +498,25 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
     }
 
+    const shouldClearQuotaPreflightOptOut =
+      rawIncomingPsd?.quotaPreflightEnabled === null ||
+      shouldClearStaleQuotaPreflightOptOut({
+        incomingWindowThresholds,
+        resolvedWindowThresholds: updateData.quotaWindowThresholds,
+        incomingPsd: rawIncomingPsd,
+        existingPsd: existing.providerSpecificData,
+      });
+    if (shouldClearQuotaPreflightOptOut) {
+      const basePsd =
+        updateData.providerSpecificData ??
+        (existing.providerSpecificData && typeof existing.providerSpecificData === "object"
+          ? existing.providerSpecificData
+          : {});
+      // Explicit `null` tells normalizeConnectionProviderSpecificData not to carry
+      // the stored `false` back over, while normalizeProviderSpecificData strips the key.
+      updateData.providerSpecificData = { ...basePsd, quotaPreflightEnabled: null };
+    }
+
     // Fields the caller changed, for the audit trail. Captured before the
     // operator-intent marker below, which is bookkeeping for isActive and not a
     // providerSpecificData edit by the caller.
@@ -518,6 +538,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           ? undefined
           : getDisabledMediaKinds(rawIncomingPsd),
       mediaServiceChange: mediaService,
+      liftRefusal: testStatus !== undefined,
     });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause

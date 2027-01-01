@@ -53,6 +53,7 @@ import {
 import { getQuotaWindowObservation } from "@/domain/quotaCache";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isManagedProviderConnectionId } from "@/lib/providers/catalog";
+import { cooldownForResponse } from "@/lib/providers/cooldownForResponse";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
 // Dynamically imported below, inside the one `provider === "chatgpt-web-codex"`
@@ -187,6 +188,7 @@ export async function GET(request: Request) {
         refreshToken: undefined,
         idToken: undefined,
         providerSpecificData,
+        rateLimitedUntil: cooldownForResponse(c.rateLimitedUntil),
         // #16940: the row mapper drops null columns; keep "never synced" an
         // explicit null so the dashboard contract does not depend on absence.
         syncedModelsAt: typeof c.syncedModelsAt === "string" ? c.syncedModelsAt : null,
@@ -251,9 +253,14 @@ export async function POST(request: Request) {
 
   const auditContext = getAuditRequestContext(request);
 
+  let body;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
+  try {
     // Zod validation
     const validation = validateBody(createProviderSchema, body);
     if (isValidationFailure(validation)) {
@@ -547,6 +554,30 @@ export async function POST(request: Request) {
   }
 }
 
+async function applyBatchActivation(ids: string[], isActive: boolean) {
+  const updatedIds: string[] = [];
+  const notFoundIds: string[] = [];
+  const blockedIds: string[] = [];
+  for (const id of ids) {
+    // Record the operator's on/off intent next to isActive, so the connection
+    // test does not re-enable a connection that was switched off on purpose.
+    const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
+    const updated = existing
+      ? await updateProviderConnection(id, {
+          isActive,
+          providerSpecificData: applyOperatorActivationIntent(
+            existing.providerSpecificData,
+            isActive
+          ),
+        })
+      : null;
+    if (!updated) notFoundIds.push(id);
+    else if (updated.isActive === isActive) updatedIds.push(id);
+    else blockedIds.push(id);
+  }
+  return { updatedIds, notFoundIds, blockedIds };
+}
+
 // PATCH /api/providers - Bulk activate/deactivate connections
 export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -579,38 +610,25 @@ export async function PATCH(request: Request) {
       }
     }
 
-    // Partial-failure semantics: report unknown IDs instead of failing the whole batch
-    const updatedIds: string[] = [];
-    const notFoundIds: string[] = [];
-    for (const id of ids) {
-      // Record the operator's on/off intent next to isActive, so the connection
-      // test does not re-enable a connection that was switched off on purpose.
-      const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
-      const updated = existing
-        ? await updateProviderConnection(id, {
-            isActive,
-            providerSpecificData: applyOperatorActivationIntent(
-              existing.providerSpecificData,
-              isActive
-            ),
-          })
-        : null;
-      if (updated) updatedIds.push(id);
-      else notFoundIds.push(id);
-    }
+    const { updatedIds, notFoundIds, blockedIds } = await applyBatchActivation(ids, isActive);
 
     await syncToCloudIfEnabled();
 
-    // Partial failure (some ids no longer exist) is logged as "warn" so the
-    // Activity feed reflects that not every requested id was applied.
+    // Missing or blocked connections make this a partial application.
     logAuditEvent({
       action: "provider.credentials.batch_updated",
       actor: "admin",
       resourceType: "provider_credentials",
-      status: notFoundIds.length > 0 ? "warn" : "success",
+      status: notFoundIds.length > 0 || blockedIds.length > 0 ? "warn" : "success",
       ipAddress: auditContext.ipAddress || undefined,
       requestId: auditContext.requestId,
-      metadata: { isActive, updated: updatedIds.length, notFound: notFoundIds, ids },
+      metadata: {
+        isActive,
+        updated: updatedIds.length,
+        notFound: notFoundIds,
+        blocked: blockedIds,
+        ids,
+      },
     });
 
     return NextResponse.json(
@@ -618,6 +636,7 @@ export async function PATCH(request: Request) {
         message: `${isActive ? "Activated" : "Deactivated"} ${updatedIds.length} connection(s)`,
         updated: updatedIds.length,
         notFound: notFoundIds,
+        blocked: blockedIds,
       },
       { status: 200 }
     );

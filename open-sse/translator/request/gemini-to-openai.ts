@@ -6,7 +6,10 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
+import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -19,6 +22,7 @@ export function geminiToOpenAIRequest(model, body, stream) {
     top_p?: number;
     stop?: string[];
     tools?: Array<Record<string, unknown>>;
+    [key: string]: unknown;
   } = {
     model: model,
     messages: [],
@@ -45,6 +49,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
       );
       if (stop.length > 0) result.stop = stop;
     }
+    // The operator's budget is written to thinking_config, next to what the client sent.
+    const effort = effortFromGeminiThinkingConfig(config.thinking_config ?? config.thinkingConfig);
+    if (effort) result.reasoning_effort = effort;
   }
 
   // System instruction
@@ -91,6 +98,8 @@ export function geminiToOpenAIRequest(model, body, stream) {
     }
   }
 
+  applyGeminiToolChoice(result, body.toolConfig);
+
   return result;
 }
 
@@ -134,7 +143,7 @@ function splitCoLocatedFunctionResponses(contents) {
  * shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
  * role-less multi-turn text.
  */
-function geminiTurnRole(content): "user" | "assistant" {
+export function geminiTurnRole(content): "user" | "assistant" {
   const role = typeof content.role === "string" ? content.role.trim().toLowerCase() : "";
   if (role === "user" || role === "function" || role === "tool") return "user";
   if (role) return "assistant";
@@ -162,14 +171,7 @@ function convertGeminiContent(content, toolCallIds) {
     if (media) parts.push(media);
 
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     if (part.functionResponse) {
@@ -191,7 +193,7 @@ function convertGeminiContent(content, toolCallIds) {
       tool_calls?: Array<Record<string, unknown>>;
     } = { role: "assistant" };
     if (parts.length > 0) {
-      result.content = parts.length === 1 ? parts[0].text : parts;
+      result.content = parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts;
     }
     result.tool_calls = toolCalls;
     return result;

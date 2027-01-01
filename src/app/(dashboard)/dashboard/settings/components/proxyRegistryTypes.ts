@@ -14,6 +14,8 @@ export interface RelayInfo {
   userNotes?: string;
   deployment?: { projectName: string; pending: boolean };
   repairMode: RelayRepairMode;
+  authState?: string;
+  userNotes?: string;
 }
 
 export interface ProxyItem {

@@ -3,17 +3,19 @@ import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LineChartProps } from "@omniroute/ui-kit/reporting-charts";
 import ProviderCharts from "@/app/(dashboard)/dashboard/analytics/components/ProviderCharts";
 
 // The chart is the kit LineChart: the tooltip, the legend and their stacking order are the kit's.
 // The mock records what the screen hands to it.
-const chartProps: Array<Record<string, any>> = [];
+type ProviderChartProps = LineChartProps & Required<Pick<LineChartProps, "valueFormatter">>;
+const chartProps: ProviderChartProps[] = [];
 vi.mock("@omniroute/ui-kit/reporting-charts", () => ({
-  LineChart: (props: Record<string, any>) => {
+  LineChart: (props: ProviderChartProps) => {
     chartProps.push(props);
     return (
       <figure data-testid="kit-line-chart" aria-label={props.ariaLabel}>
-        {props.series.map((item: { key: string; label: string; color?: string }) => (
+        {props.series.map((item) => (
           <span
             key={item.key}
             data-testid="chart-line"
@@ -31,7 +33,7 @@ describe("ProviderCharts Component", () => {
   let container: HTMLElement;
 
   beforeEach(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     chartProps.length = 0;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -40,6 +42,7 @@ describe("ProviderCharts Component", () => {
   afterEach(() => {
     container.remove();
     document.body.innerHTML = "";
+    vi.unstubAllGlobals();
   });
 
   it("draws the kit LineChart on a fixed 0–100 axis, joined across missing samples", async () => {

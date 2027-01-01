@@ -3,7 +3,8 @@
 import { errorResponse } from "../../utils/error.ts";
 import { isRuntimeUnitAtConcurrencyCap } from "./runtimeUnitCapacity.ts";
 import { createJevAsk } from "./jevAsk.ts";
-import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
+import { orderJevComboTargets } from "./jevOrdering.ts";
+import { buildJevQuestion } from "./jevWebCapabilities.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import {
   calculatePromptCacheAffinityScores,
@@ -11,7 +12,11 @@ import {
   resolvePromptCacheAffinityKey,
 } from "./promptCacheAffinity.ts";
 import { partitionJevTargetsForAsk, type JevResilienceSettings } from "./jevBlockChecker.ts";
-import { normalizeStickinessMessages, peekSessionStickinessBinding } from "./sessionStickiness.ts";
+import {
+  normalizeStickinessMessages,
+  peekSessionStickinessBinding,
+  resolveDisableSessionStickiness,
+} from "./sessionStickiness.ts";
 import type {
   ComboCollectionLike,
   ComboLogger,
@@ -28,9 +33,18 @@ export type JevRuntimeUnitResult = {
 
 type JevRuntimeUnitArgs = {
   occupancySessionKey?: string | null;
+  /**
+   * Raw request session identity for the session-stickiness pin. `occupancySessionKey` is the
+   * resolved form (content-derived keys become the generated session id) that affinity scoring
+   * wants; the pin is written under the raw key, so reading it must use the same value.
+   */
+  stickySessionKey?: string | null;
+  callerScope?: string | null;
   units: ResolvedComboUnit[];
   body: Record<string, unknown>;
   comboName: string;
+  /** Set by `comboForEndpoint` when the combo has its own plan for the requested endpoint. */
+  capabilityRoute?: unknown;
   config: Record<string, unknown>;
   instructions?: unknown;
   settings?: Record<string, unknown> | null;
@@ -126,12 +140,15 @@ function promoteCacheAffinityWinner(
 
 function findPinnedUnitIndex(units: ResolvedComboUnit[], pin: StickinessPin): number {
   if (pin.modelStr === null) return -1;
-  return units.findIndex(
-    (unit) =>
-      unit.kind === "model" &&
-      unit.modelStr === pin.modelStr &&
-      (!pin.connectionId || unit.connectionId === pin.connectionId)
-  );
+  return units.findIndex((unit) => {
+    if (unit.kind !== "model" || unit.modelStr !== pin.modelStr) return false;
+    // A runtime unit names a model, not an account: the account is chosen later, by the pin's
+    // preference. Requiring the unit to carry the pinned connection made this match impossible.
+    if (unit.connectionId) {
+      return !pin.connectionId || unit.connectionId === pin.connectionId;
+    }
+    return !pin.stepKey || unit.executionKey === pin.stepKey;
+  });
 }
 
 function recordJevOutcome(invocationId: string | undefined, outcome: JevOrderOutcome): void {
@@ -198,7 +215,15 @@ export async function orderJevRuntimeUnits(
     };
   }
 
-  const pin = peekSessionStickinessBinding(normalizeStickinessMessages(args.body), args.comboName);
+  // The combo's own opt-out must silence this read path too; jevPipeline already honours it.
+  const pin = resolveDisableSessionStickiness(args.config, args.settings)
+    ? { messageHash: null, connectionId: null, modelStr: null, stepKey: null }
+    : peekSessionStickinessBinding(
+        normalizeStickinessMessages(args.body),
+        args.comboName,
+        args.stickySessionKey ?? null,
+        args.callerScope ?? null
+      );
   const hasPromptCachePin =
     pin.modelStr === null && resolvePromptCacheAffinityKey(args.body) !== null;
   if (hasPromptCachePin)
@@ -208,10 +233,12 @@ export async function orderJevRuntimeUnits(
   const choiceTargets = eligibleUnits.map((unit) => ({
     unit,
     executionKey: unit.executionKey,
+    providerId: unit.kind === "model" ? unit.provider : null,
     modelStr: unit.kind === "model" ? unit.modelStr : `combo:${unit.comboName}`,
     label: unitChoiceLabel(unit),
   }));
-  const outcome = await orderJevComboTargets(choiceTargets, extractPromptForJevState(args.body), {
+  const { state, ...webPorts } = buildJevQuestion(args.capabilityRoute, args.body);
+  const outcome = await orderJevComboTargets(choiceTargets, state, {
     sessionPinned,
     ask: createJevAsk({
       apiKeyAllowedConnections: args.apiKeyAllowedConnections,
@@ -219,6 +246,7 @@ export async function orderJevRuntimeUnits(
       log: args.log,
       signal: args.signal,
     }),
+    ...webPorts,
   });
   recordJevOutcome(args.invocationId, outcome);
 

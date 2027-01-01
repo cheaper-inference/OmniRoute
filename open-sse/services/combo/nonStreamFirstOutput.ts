@@ -23,20 +23,33 @@ import { SseOutputScanner, isEventStreamResponse } from "./firstOutputStream.ts"
  * What the per-target timer passes to its target so the dispatch can report first output.
  * `onAttemptStart` re-arms the budget when another account is tried for the same target after
  * the previous one had already produced output.
+ * `onConnectionSelected` records the account currently in flight so a local timeout attributes
+ * the 504 (and its model lockout) to that connection instead of locking every account.
+ * `resolvedModel` is the id account selection used, which can differ from the step's own name.
  */
-export type ComboFirstOutputHook = { onFirstOutput: () => void; onAttemptStart?: () => void };
+export type ComboFirstOutputHook = {
+  onFirstOutput: () => void;
+  onAttemptStart?: () => void;
+  onConnectionSelected?: (connectionId: string, resolvedModel?: string | null) => void;
+};
 
 /** The hook copied into `clientRawRequest` by the dispatch, or null outside a timed combo target. */
 export function getComboFirstOutputHook(clientRawRequest: unknown): ComboFirstOutputHook | null {
   if (!clientRawRequest || typeof clientRawRequest !== "object") return null;
   const hook = (clientRawRequest as { comboFirstOutput?: unknown }).comboFirstOutput;
   if (!hook || typeof hook !== "object") return null;
-  const { onFirstOutput, onAttemptStart } = hook as Record<string, unknown>;
+  const { onFirstOutput, onAttemptStart, onConnectionSelected } = hook as Record<string, unknown>;
   if (typeof onFirstOutput !== "function") return null;
   return {
     onFirstOutput: onFirstOutput as () => void,
     ...(typeof onAttemptStart === "function"
       ? { onAttemptStart: onAttemptStart as () => void }
+      : {}),
+    ...(typeof onConnectionSelected === "function"
+      ? {
+          onConnectionSelected:
+            onConnectionSelected as ComboFirstOutputHook["onConnectionSelected"],
+        }
       : {}),
   };
 }
@@ -103,15 +116,18 @@ function safeCall(listener: () => void): void {
  * Whether chatCore should stream this request from the upstream only so first output can be
  * observed. Limited to Claude-format targets: their streamed answer is assembled back into JSON
  * by the existing non-streaming reader, and Anthropic picks streaming from the body's `stream`
- * field, which the caller sets. Upstreams that already stream need no change.
+ * field, which the caller sets. Upstreams that already stream need no change. A cache-warm
+ * request (`max_tokens: 0`) has no output to observe, and Anthropic rejects it when it streams.
  */
 export function shouldStreamUpstreamForFirstOutput(options: {
+  maxTokens?: unknown;
   stream: boolean;
   upstreamStream: boolean;
   targetFormat: string;
   onFirstOutput: ComboFirstOutputHook | (() => void) | null;
 }): boolean {
   return (
+    options.maxTokens !== 0 &&
     !options.stream &&
     !options.upstreamStream &&
     options.targetFormat === FORMATS.CLAUDE &&

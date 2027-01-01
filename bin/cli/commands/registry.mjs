@@ -12,9 +12,11 @@ import { registerFiles } from "./files.mjs";
 import { registerBatches } from "./batches.mjs";
 import { registerTranslator } from "./translator.mjs";
 import { registerPricing } from "./pricing.mjs";
+import { registerReview } from "./review.mjs";
 import { registerResilience } from "./resilience.mjs";
 import { registerNodes } from "./nodes.mjs";
 import { registerSync } from "./sync.mjs";
+import { registerSyncRemote } from "./sync-remote.mjs";
 import { registerContextEng } from "./context-eng.mjs";
 import { registerSessions } from "./sessions.mjs";
 import { registerTags } from "./tags.mjs";
@@ -61,6 +63,7 @@ import { registerRuntime } from "./runtime.mjs";
 import { registerTray } from "./tray.mjs";
 import { registerAutostart } from "./autostart.mjs";
 import { registerRepl } from "./repl.mjs";
+import { registerFork } from "./fork.mjs";
 import { registerLaunch } from "./launch.mjs";
 import { registerGateway } from "./gateway.mjs";
 import { registerLaunchCodex } from "./launch-codex.mjs";
@@ -91,6 +94,7 @@ import { registerApiCommands } from "../api-commands/registry.mjs";
 import { registerPlugin } from "./plugin.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
+import { limitLocalCommands } from "../local-only.mjs";
 
 export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerMemory(program);
@@ -107,9 +111,11 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerBatches(program);
   registerTranslator(program);
   registerPricing(program);
+  registerReview(program);
   registerResilience(program);
   registerNodes(program);
   registerSync(program);
+  registerSyncRemote(program);
   registerContextEng(program);
   registerSessions(program);
   registerTags(program);
@@ -157,6 +163,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerTray(program);
   registerAutostart(program);
   registerRepl(program);
+  registerFork(program);
   registerLaunch(program);
   registerGateway(program);
   registerLaunchCodex(program);
@@ -187,4 +194,5 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerPlugin(program);
   registerRadar(program);
   registerPacks(program);
+  limitLocalCommands(program);
 }

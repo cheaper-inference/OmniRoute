@@ -5,6 +5,7 @@
  * (visionBridge.ts already imports getBestVisionModel from visionBridgeRouter.ts).
  */
 
+import { BANNED_EXPIRED_OR_DISABLED_STATUSES as TERMINAL_CONNECTION_STATUSES } from "@/shared/utils/parkedStatus";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
   isNoAuthProviderKey,
@@ -28,7 +29,6 @@ export type ProviderConnectionLike = {
   testStatus?: string | null;
 };
 
-const TERMINAL_CONNECTION_STATUSES = new Set(["disabled", "banned", "expired"]);
 // Free/noauth only counts when a real key is still present; apikey/cookie need the same.
 const KEY_ONLY_AUTH_TYPES = new Set(["noauth", "none", "", "apikey", "cookie"]);
 const TOKEN_AUTH_TYPES = new Set(["oauth", "access_token", "external_idp"]);
@@ -282,6 +282,12 @@ export async function hasUsableCredentialsForModel(
   } catch {
     return null;
   }
+}
+
+/** False for a provider that needs no account and has no stored connection: nobody set it up. */
+export async function hasStoredConnection(providerAlias: string): Promise<boolean> {
+  const connections = await getUsableConnectionsForModel(`${providerAlias}/`);
+  return !connections?.some(({ id }) => id === SYNTHETIC_NOAUTH_CONNECTION_ID);
 }
 
 /** A minimal reference to a usable provider connection, for per-connection lockout checks. */

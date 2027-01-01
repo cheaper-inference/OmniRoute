@@ -1,3 +1,4 @@
+import { resolveStreamIdleTimeoutMs } from "../../utils/streamIdleTimeout.ts";
 import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
@@ -6,6 +7,7 @@ import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
 } from "../../utils/droppedRequestFields.ts";
+import { MOVED_SCHEMA_FIELD } from "../../utils/jsonSchemaPrompt.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
@@ -22,8 +24,10 @@ import {
   STREAM_READINESS_TIMEOUT_MS,
   STREAM_RECOVERY,
 } from "../../config/constants.ts";
+import { CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE } from "../../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { incrementTokenUsage } from "../../services/geminiRateLimitTracker.ts";
 import { forgetClaudeThinkingForClientResponse } from "../../services/claudeThinkingStore.ts";
+import { sessionScopeOf } from "../../services/reasoningCache.ts";
 import { requestTtftMs, streamEmittedOutput } from "../../utils/streamTiming.ts";
 import { readStreamPartialUsage } from "../../utils/streamPartialUsage.ts";
 import { clearPostOutputFailureStreak } from "../../services/accountFallback/postOutputFailureStreak.ts";
@@ -31,13 +35,16 @@ import { FORMATS } from "../../translator/formats.ts";
 import { needsTranslation } from "../../translator/index.ts";
 import { runEmptyTurnRetryLoop } from "./emptyTurnRetryLoop.ts";
 import { requestFollowsToolCalls } from "../../utils/emptyTurnRetry.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import {
   createPassthroughStreamWithLogger,
+  createSSEStream,
   createSSETransformStreamWithLogger,
 } from "../../utils/stream.ts";
 import * as streamFailure from "../../utils/streamFailureFinalization.ts";
 import { isCustomJsonProviderData } from "../../utils/customJson.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
 import { resolveStreamReadinessTimeout } from "../../utils/streamReadinessPolicy.ts";
 import { maybeFallbackAfterReadiness } from "./streamReadinessFallback.ts";
@@ -59,6 +66,7 @@ import { runMemoryExtractionGate } from "./memoryExtraction.ts";
 import { mergeResponseToolNameMap } from "./passthroughToolNames.ts";
 import { runPluginOnResponseHook, runPluginOnStreamCompleteHook } from "./pluginOnResponse.ts";
 import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { bufferGeminiMessagesReplay } from "./geminiMessagesReplay.ts";
 import { buildStreamLedgerDetails, recordStreamingCost } from "./streamingCost.ts";
 import {
   assembleStreamingPipeline,
@@ -70,11 +78,13 @@ import { assembleStreamingResponseHeaders } from "./streamingResponseHeaders.ts"
 import { storeStreamingSemanticCacheResponse } from "./streamingSemanticCacheStore.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
 import { emitStreamingRoutingEvent } from "./streamingRoutingEvent.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { recordStreamingUsageStats } from "./streamingUsageStats.ts";
 import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
 import {
   getExecutorTimeoutMs,
+  resolveConnectionStreamReadinessTimeoutMs,
   resolveConnectionTimeoutMs,
   resolveTargetStreamActiveTimeoutMs,
 } from "./upstreamTimeouts.ts";
@@ -83,9 +93,15 @@ import { extractFacts } from "@/lib/memory/extraction";
 import { calculateCost, calculateCostDetailed } from "@/lib/usage/costCalculator";
 import { appendRequestLog, trackPendingRequest } from "@/lib/usageDb";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
-import { shouldArmEmptyStreamContentProbe } from "../../services/streamRecovery.ts";
+import {
+  isClaudeEmptyStreamPreflightEnabled,
+  shouldArmEmptyStreamContentProbe,
+} from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
-import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
+import {
+  isCredentialTransformEnabled,
+  resolveCredentialGate,
+} from "@/lib/streamingCredentialTransform";
 import {
   runWithCodexResponseFence,
   inheritCodexResponseFence,
@@ -122,6 +138,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,
@@ -130,15 +147,19 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     credentials,
     currentModel,
     customToolNames,
+    toolSearchToolNames,
     echoModel,
     effectiveModel,
     agentContext,
+    contentNoLog,
     endpointPath,
     executeProviderRequest,
     executor,
     fallbackAttempts,
     geminiPromptCacheMode,
     getCurrentConnectionId,
+    idempotencyKey,
+    getReplayWindowMs,
     forcedConnectionId,
     isCombo,
     isDroidCLI,
@@ -166,6 +187,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     reasoningReplayHistory,
     releaseTurnExecution,
     reqLogger,
+    routingLabels,
     requestToolIdentityMap,
     resolveReportedServiceTier,
     semanticCacheEnabled,
@@ -183,6 +205,19 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingRequestOwner ?? pendingRequestId
+      ));
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   let providerResponse, finalBody, effectiveServiceTier;
   providerResponse = deps.providerResponse;
   finalBody = deps.finalBody;
@@ -191,6 +226,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // Set once the per-request masking gates resolve, before any stream bytes flow. Starts true so a
   // completion that somehow lands earlier is never cached unmasked.
   let streamMaskingActive = true;
+  // Same rule for Memory: redaction on until the gate says otherwise.
+  let streamCredentialsMasked = true;
   let onClientDisconnectFinalize = null;
   let turnExecutionHandedOffToStream = false;
 
@@ -207,23 +244,33 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     providerResponse,
     inheritCodexResponseFence(providerResponse, jsonConversion.response)
   );
-  const streamReadinessPolicy = resolveStreamReadinessTimeout({
-    baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
-    provider,
-    model,
-    body: (finalBody || translatedBody) as Record<string, unknown> | null | undefined,
-    sourceBody: body as Record<string, unknown> | null | undefined,
-    maxTimeoutMs: agentGoalPolicy.detected
-      ? Math.max(STREAM_READINESS_MAX_TIMEOUT_MS, agentGoalPolicy.readinessMaxTimeoutMs)
-      : STREAM_READINESS_MAX_TIMEOUT_MS,
-    cascadeTimeoutMs: getExecutorTimeoutMs(
-      executor,
+  // Retries and token refreshes change `credentials` in place, so every use
+  // resolves the window again for the connection that is serving at that point.
+  const readinessBody = finalBody || translatedBody;
+  const resolveReadinessPolicy = () =>
+    resolveStreamReadinessTimeout({
+      baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
       provider,
       model,
-      resolveConnectionTimeoutMs(credentials?.providerSpecificData)
-    ),
-    declaredTimeoutMs: resolveConnectionTimeoutMs(credentials?.providerSpecificData),
-  });
+      body: readinessBody as Record<string, unknown> | null | undefined,
+      sourceBody: body as Record<string, unknown> | null | undefined,
+      maxTimeoutMs: agentGoalPolicy.detected
+        ? Math.max(STREAM_READINESS_MAX_TIMEOUT_MS, agentGoalPolicy.readinessMaxTimeoutMs)
+        : STREAM_READINESS_MAX_TIMEOUT_MS,
+      cascadeTimeoutMs: getExecutorTimeoutMs(
+        executor,
+        provider,
+        model,
+        resolveConnectionTimeoutMs(credentials?.providerSpecificData)
+      ),
+      declaredTimeoutMs: resolveConnectionTimeoutMs(credentials?.providerSpecificData),
+      overrideTimeoutMs: resolveConnectionStreamReadinessTimeoutMs(
+        credentials?.providerSpecificData,
+        provider,
+        model
+      ),
+    });
+  const streamReadinessPolicy = resolveReadinessPolicy();
   if (streamReadinessPolicy.timeoutMs !== streamReadinessPolicy.baseTimeoutMs) {
     log?.debug?.(
       "STREAM",
@@ -244,7 +291,17 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // The #16438 opt-in probes Claude/Codex/OpenRouter for usable output after the first
       // lifecycle event so an empty turn can be retried on a sibling connection.
       // Exclude TokenRouter until its endpoint is trusted for clean empty stops (#16072, #20092).
-      contentProbeMs: shouldArmEmptyStreamContentProbe(provider) ? 1000 : undefined,
+      // CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED (opt-in) arms the same probe for Claude alone,
+      // so an empty turn is a 502 before the first byte, not a 200 stream that fails afterwards.
+      contentProbeMs:
+        (provider === "claude" && isClaudeEmptyStreamPreflightEnabled()) ||
+        shouldArmEmptyStreamContentProbe(provider)
+          ? 1000
+          : undefined,
+      // #23854: a refusal behind response.created is still a 429 that another account can take.
+      // The wait ends at the first event with output. The empty-turn retry below does not arm
+      // it: it reads the refusal itself and moves on to the next account.
+      planRefusalProbeMs: 1000,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
@@ -256,6 +313,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     failedBody: providerResponse,
     currentModel,
     streamReadinessPolicy,
+    resolveReadinessPolicy,
     provider,
     model,
     log,
@@ -279,14 +337,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
     );
     if (pendingConnId) {
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingRequestOwner ?? pendingRequestId
-      );
+      releasePendingRow();
     } else {
       streamController.clearPendingRequest();
     }
@@ -313,13 +364,16 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     persistFailureUsage(failureResponse.status, streamReadiness.code, undefined, billingModel);
     emitFamilyFallbackFailureEvent(model, {
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      ...routingLabels,
       latencyMs: Date.now() - startTime,
       status: failureResponse.status,
       connectionId: getCurrentConnectionId(),
       apiKeyId: apiKeyInfo?.id,
+      client: agentContext?.client,
     });
     // Do NOT call onStreamFailure — a stream stall is an upstream issue,
     // not an account/quota failure. Marking the account unavailable here
@@ -365,20 +419,27 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // streaming path is untouched unless opted in).
   if (stream && providerResponse.ok && providerResponse.body) {
     let flushEmptyRetryArmed = false;
+    let otherAccountsOnly = false;
     try {
       // #20092: post-tool continuations arm the retry by default — an empty
       // continuation silently breaks an agentic loop, and the probe cost only
       // lands on turns that already carry submitted tool results.
       // A custom JSON business call may already have taken effect: an empty reply is final.
+      // So is the reply of a provider that marked the call as not to be repeated.
+      const operatorArmed = isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED");
       flushEmptyRetryArmed =
-        (isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") ||
-          requestFollowsToolCalls(body)) &&
-        !isCustomJsonProviderData(credentials?.providerSpecificData);
+        (operatorArmed || requestFollowsToolCalls(body)) &&
+        !isCustomJsonProviderData(credentials?.providerSpecificData) &&
+        !isNoSameConnectionReplayResponse(deps.providerResponse);
+      // A provider that bills per request is asked again on the same account only when the
+      // operator set the flag. Another account may still serve the turn.
+      otherAccountsOnly = !operatorArmed && getRegistryEntry(provider)?.billsPerRequest === true;
     } catch {
       flushEmptyRetryArmed = false;
     }
     if (flushEmptyRetryArmed) {
       const retried = await runEmptyTurnRetryLoop({
+        automaticOpenAIResponses: deps.automaticOpenAIResponses,
         upstreamHttpSelection,
         providerResponse,
         credentials,
@@ -390,6 +451,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         isAborted: () => clientRawRequest?.signal?.aborted === true,
         timeoutMs: streamReadinessPolicy.timeoutMs,
         maxTimeoutMs: streamReadinessPolicy.maxTimeoutMs,
+        resolveTimeouts: resolveReadinessPolicy,
         maxRetries: STREAM_RECOVERY.EMPTY_TURN_RETRY_MAX,
         translatedBody,
         finalBody,
@@ -400,7 +462,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         log,
         getProviderCredentials,
         routing: { leased: Boolean(managedLease), forcedConnectionId, apiKey: apiKeyInfo },
+        usedConnectionIds: deps.usedConnectionIds ?? null,
+        otherAccountsOnly,
         executeProviderRequest,
+        onAccountSpent: (refused) =>
+          runWithCodexResponseFence(refused, () =>
+            unfencedStreamFailure?.(CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE)
+          ),
         logTargetRequest: (url, headers, body) => reqLogger.logTargetRequest(url, headers, body),
         captureBody: (body) => providerRequestCapture.body(body),
       });
@@ -434,6 +502,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
+    effectiveEffortMeta,
     droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
     comboStrategy,
     fallbackAttempts,
@@ -468,6 +537,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   let streamTimingOriginOffsetMs: number | null = null; // startTime → StreamTiming start
   const onStreamComplete = ({
     status: streamStatus,
+    upstreamTerminalObserved,
     usage: streamUsage,
     buyerCostMicro,
     responseBody: streamResponseBody,
@@ -616,6 +686,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         streamStatus: normalizedStreamStatus,
         agentContext,
         apiKeyInfo,
+        noLog: contentNoLog,
       }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
@@ -627,10 +698,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     // after it lands, so OTel spans carry gen_ai.usage.cost.
     emitStreamingRoutingEvent({
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       isCombo,
       comboStrategy,
+      ...routingLabels,
       startTime,
       ttft,
       streamItlMs,
@@ -640,6 +713,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       streamResponseBody,
       connectionId: streamConnectionId ?? credentials?.connectionId ?? null,
       apiKeyId: apiKeyInfo?.id ?? null,
+      client: agentContext?.client,
       serviceTier: effectiveServiceTier,
       calculateCost,
     });
@@ -648,6 +722,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       servedModel: billingModel,
       upstreamHttpSelection,
       status: normalizedStreamStatus,
+      upstreamTerminalObserved: upstreamTerminalObserved === true,
       error: streamError || undefined,
       // A stream that ended early (499 / mid-stream failure) has no `usage`, but its call log
       // still shows the tokens already generated (estimates are flagged via `estimated`).
@@ -715,6 +790,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         memorySettings,
         videoBridgeObserved,
         piiTokensMinted,
+        maskReplyCredentials: streamCredentialsMasked,
         pipelineSessionId,
         requestBody: body as Record<string, unknown>,
         responseBody: (streamResponseBody ?? null) as Record<string, unknown> | null,
@@ -725,7 +801,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
     // Semantic cache: store assembled streaming response for future cache hits
     storeStreamingSemanticCacheResponse({
-      enabled: semanticCacheEnabled,
+      // A schema moved into the prompt: the cache keeps no header to say so.
+      enabled:
+        semanticCacheEnabled &&
+        !getDroppedRequestFields(providerResponse).includes(MOVED_SCHEMA_FIELD),
       streamStatus,
       streamResponseBody,
       body: bodyForCacheWrite,
@@ -843,23 +922,28 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       requestToolIdentityMap,
       null,
       undefined,
+      // Responses → Chat clients receive standard tool definitions, so leave
+      // `toolSearchToolNames` to `createSSEStream` callers below instead of growing
+      // `createSSETransformStreamWithLogger` arity.
       pendingRequestOwner ?? pendingRequestId
     );
   } else if (needsTranslation(targetFormat, clientResponseFormat)) {
     // Standard translation for other providers
     log?.debug?.("STREAM", `Translation mode: ${targetFormat} → ${clientResponseFormat}`);
-    transformStream = createSSETransformStreamWithLogger(
+    // Named options (createSSEStream's default mode is translate) so the client's
+    // tool_choice can ride along without growing the positional helper.
+    transformStream = createSSEStream({
       targetFormat,
-      clientResponseFormat,
+      sourceFormat: clientResponseFormat,
       provider,
       reqLogger,
-      responseToolNameMap,
+      toolNameMap: responseToolNameMap,
       model,
       connectionId,
-      streamStateBody,
-      onStreamComplete,
+      body: streamStateBody,
+      onComplete: onStreamComplete,
       apiKeyInfo,
-      handleStreamFailure,
+      onFailure: handleStreamFailure,
       copilotCompatibleReasoning,
       // Suppress the `</think>` close marker for clients that render it verbatim
       // (e.g. OpenCode by UA; any client via `x-omniroute-thinking-marker: off`);
@@ -867,20 +951,24 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // #5312). Responses API clients always suppress it (structured reasoning
       // items make the marker meaningless); otherwise the header wins over the
       // UA allowlist.
-      resolveSuppressThinkClose({
+      suppressThinkClose: resolveSuppressThinkClose({
         userAgent: streamUserAgent,
         thinkingMarkerHeader,
         clientResponseFormat,
       }),
       requestedThinking,
       customToolNames,
+      toolSearchToolNames,
       requestToolIdentityMap,
       // The CLIENT's declared tools[]: an Anthropic-format client gets its own
       // tool-name casing back from any provider (OpenCode `read`, Claude Code `Read`).
-      (body as Record<string, unknown> | null | undefined)?.tools ?? null,
-      undefined,
-      pendingRequestOwner ?? pendingRequestId
-    );
+      clientTools: (body as Record<string, unknown> | null | undefined)?.tools ?? null,
+      // The CLIENT's tool_choice: streamStateBody is the provider-shaped request for a
+      // Responses client, where the choice may be translated or dropped (#23658).
+      clientToolChoice: body ? ((body as Record<string, unknown>).tool_choice ?? null) : undefined,
+      pendingRequestId: pendingRequestOwner ?? pendingRequestId,
+      sessionKey: sessionScopeOf(reasoningCacheScope),
+    });
   } else {
     log?.debug?.("STREAM", `Standard passthrough mode`);
     transformStream = createPassthroughStreamWithLogger(
@@ -921,6 +1009,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     body: deps.body,
     headers: deps.clientRawRequest?.headers,
   });
+  streamCredentialsMasked = isCredentialTransformEnabled(credentialGate);
   streamMaskingActive = isStreamMaskingActive({
     createPiiTransform,
     credentialRedactionEnabled: credentialGate.credentialRedactionEnabled,
@@ -943,7 +1032,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     // reasoning models that legitimately take a while to say anything keep
     // that same patience for their first REAL content, not just their first
     // lifecycle frame. See pipeWithDisconnect's own doc comment.
-    contentStallTimeoutMs: streamReadinessPolicy.timeoutMs,
+    contentStallTimeoutMs: resolveReadinessPolicy().timeoutMs,
+    // The raw-upstream silence budget: the global idle limit, longer for DeepSeek targets.
+    // With the default FETCH_BODY_TIMEOUT_MS (10 minutes) the HTTP body timeout fires first.
+    stallTimeoutMs: resolveStreamIdleTimeoutMs(provider),
     // The same target the readiness gate priced above. With STREAM_ACTIVE_TIMEOUT_MS
     // unset, a budget it declared (connection, then model, then provider) can raise
     // the default cap; an operator's positive value is a hard cap; 0 disables it.
@@ -954,7 +1046,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       credentials
     ),
   });
-  const clientFacingStream = wrapReadableStreamWithFinalize(finalStream, releaseTurnExecution);
+  const replayableStream = bufferGeminiMessagesReplay(
+    finalStream,
+    streamMaskingActive ? null : idempotencyKey,
+    streamController.signal,
+    getReplayWindowMs
+  );
+  const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, releaseTurnExecution);
 
   // ── Gamification event (fire-and-forget) ──
   await emitRequestGamificationEvent({ apiKeyId: apiKeyInfo?.id, model, provider });

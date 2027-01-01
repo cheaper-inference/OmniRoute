@@ -1,13 +1,18 @@
 import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
+import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
+import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
+import { flattenXaiRootUnions, sanitizeXaiToolSchemas } from "../services/toolSchemaSanitizer.ts";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
+import { getAccessToken } from "../services/tokenRefresh.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -182,7 +187,7 @@ function toXaiCustomFunctionTool(tool: JsonRecord): JsonRecord | null {
 function normalizeXaiResponsesBodyShape(out: JsonRecord): void {
   if (Array.isArray(out.tools)) {
     const tools = normalizeXaiResponsesTools(out.tools) ?? [];
-    if (tools.length > 0) out.tools = tools;
+    if (tools.length > 0) out.tools = sanitizeXaiToolSchemas(tools);
     else delete out.tools;
   }
   if (!Array.isArray(out.tools) || out.tools.length === 0) {
@@ -279,50 +284,47 @@ export class XaiExecutor extends BaseExecutor {
     return this.config.baseUrl;
   }
 
+  // xAI routes a request to the server that holds the conversation's cached prefix by the
+  // `x-grok-conv-id` header (same effect as `prompt_cache_key`, on Chat and Responses). One id per
+  // conversation and account; a request with no conversation identity sends none.
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string,
+    health?: Record<string, KeyHealth>,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    const convId = stableSessionUuid(
+      `${this.provider}:${credentials.connectionId ?? ""}`,
+      body,
+      clientHeaders,
+      { leaveToolsOut: true }
+    );
+    if (convId) headers["x-grok-conv-id"] = convId;
+    return forwardGrokDoomLoopHeaders(headers, clientHeaders);
+  }
+
   async refreshCredentials(
     credentials: ProviderCredentials,
     log?: ExecutorLog | null
   ): Promise<Partial<ProviderCredentials> | null> {
     if (this.provider !== "xai-oauth" || !credentials.refreshToken) return null;
 
-    try {
-      const response = await fetch(this.config.tokenUrl || "https://auth.x.ai/oauth2/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          client_id: this.config.clientId || "",
-          refresh_token: credentials.refreshToken,
-        }),
-      });
+    // The refresh token works once, so the shared path keeps one refresh per login.
+    const result = await getAccessToken(this.provider, credentials, log);
+    if (!result) return null;
+    // Every failure stays a plain null, as before: a dead-token sentinel would make the chat
+    // route switch the connection off.
+    if (result.error || !result.accessToken) return null;
 
-      if (!response.ok) {
-        log?.warn?.("TOKEN_REFRESH", `xAI OAuth refresh failed with status ${response.status}`);
-        return null;
-      }
-
-      const data = await response.json();
-      if (!data.access_token) {
-        log?.warn?.("TOKEN_REFRESH", "xAI OAuth refresh response omitted access_token");
-        return null;
-      }
-
-      const expiresIn = Number(data.expires_in) || 21600;
-      return {
-        accessToken: data.access_token,
-        refreshToken: data.refresh_token || credentials.refreshToken,
-        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-      };
-    } catch (error) {
-      log?.warn?.(
-        "TOKEN_REFRESH",
-        `xAI OAuth refresh error: ${error instanceof Error ? error.message : String(error)}`
-      );
-      return null;
-    }
+    const expiresIn = Number(result.expiresIn) || 21600;
+    return {
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken || credentials.refreshToken,
+      expiresAt: result.expiresAt || new Date(Date.now() + expiresIn * 1000).toISOString(),
+    };
   }
 
   transformRequest(
@@ -399,6 +401,7 @@ export class XaiExecutor extends BaseExecutor {
       if (effort) out.reasoning_effort = effort;
     }
 
+    if (Array.isArray(out.tools)) out.tools = flattenXaiRootUnions(out.tools);
     // xAI only streams a usage chunk when asked (#8).
     const bodyDisablesStream = out.stream !== undefined && out.stream !== true;
     const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;

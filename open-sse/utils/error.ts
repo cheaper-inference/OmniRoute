@@ -3,7 +3,14 @@ import { unwrapClinepassEnvelope } from "./clinepassEnvelope.ts";
 import { extractJsonErrorFields } from "./tencentEnvelope.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
-import { classifyProviderSafetyError } from "./providerSafety.ts";
+import {
+  classifyProviderSafetyError,
+  isOpenRouterGuardrailCode,
+  isOpenRouterGuardrailRefusalBody,
+  isProviderSafetyStopsEnabled,
+  OPENROUTER_GUARDRAIL_CODE,
+} from "./providerSafety.ts";
+import { markNoReplayResponse } from "./noReplayResponse.ts";
 import { classifyCopilotContextError } from "../executors/github/contextError.ts";
 import {
   redactSensitiveErrorText,
@@ -18,7 +25,11 @@ import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { resolveRetryAfterInstant } from "./retryAfterInstant.ts";
 import { readCappedUpstreamRetryAfterMs } from "../services/upstreamRetryAfter.ts";
-import { parseAntigravityRetryTime, parseProseRetryDelayMs } from "./proseRetryDelay.ts";
+import {
+  parseAntigravityRetryTime,
+  parseProseRetryDelayMs,
+  parseTryAgainInMs,
+} from "./proseRetryDelay.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import {
   NonStreamingResponseTooLargeError,
@@ -486,11 +497,16 @@ const ERROR_BODY_MAX_BYTES = 64 * 1024;
 const ERROR_BODY_READ_TIMEOUT_MS = 5_000;
 
 /**
- * Read an upstream error body as text with a byte cap (64 KiB by default) and a 5 s timeout.
+ * Read an upstream error body as text with a byte cap (64 KiB by default) and a timeout (5 s by
+ * default).
  * On timeout the reader is cancelled and the text read so far is returned. Past the byte cap
  * the body is cancelled and {@link NonStreamingResponseTooLargeError} is thrown.
  */
-export async function readErrorBodyText(response: Response, capBytes?: number): Promise<string> {
+export async function readErrorBodyText(
+  response: Response,
+  capBytes?: number,
+  timeoutMs = ERROR_BODY_READ_TIMEOUT_MS
+): Promise<string> {
   const maxBytes = capBytes ?? Math.min(ERROR_BODY_MAX_BYTES, getMaxNonStreamingResponseBytes());
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
   if (Number.isFinite(declared) && declared > maxBytes) {
@@ -505,7 +521,7 @@ export async function readErrorBodyText(response: Response, capBytes?: number): 
   let bytesSeen = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<"timeout">((resolve) => {
-    timer = setTimeout(() => resolve("timeout"), ERROR_BODY_READ_TIMEOUT_MS);
+    timer = setTimeout(() => resolve("timeout"), timeoutMs);
   });
   try {
     while (true) {
@@ -595,6 +611,11 @@ function deriveRetryAfterMs(
     }
   }
 
+  // #20533: SAP and OpenAI-style "Try again in 42 seconds" (a number is required; ms, s or min).
+  if (response.status === 429 && !retryAfterMs) {
+    retryAfterMs = parseTryAgainInMs(messageStr);
+  }
+
   if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {
     retryAfterMs = MAX_RETRY_MS;
   }
@@ -650,8 +671,14 @@ export async function parseUpstreamError(
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
       const fields = readJsonUpstreamErrorFields(json, response, provider);
       message = fields.message;
-      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode, json);
       errorType = fields.errorType;
+      if (isOpenRouterGuardrailRefusalBody(response.status, json)) {
+        errorCode = OPENROUTER_GUARDRAIL_CODE;
+        errorType = "invalid_request_error";
+        // Keep only the public refusal envelope, not the detected patterns.
+        responseBody = { error: { code: errorCode, type: errorType, message } };
+      }
     } catch {
       message = text;
     }
@@ -737,7 +764,8 @@ export function createErrorResult(
   upstreamDetails?: unknown,
   opts?: { passthrough?: boolean }
 ) {
-  const body = buildErrorBody(statusCode, message, upstreamDetails, {
+  const requestBlocked = isOpenRouterGuardrailCode(statusCode, errorCode);
+  const body = buildErrorBody(statusCode, message, requestBlocked ? undefined : upstreamDetails, {
     code: errorCode,
     type: errorType,
   });
@@ -795,7 +823,11 @@ export function createErrorResult(
   // `result.error`/`rawMessage`/`errorType`/`errorCode` stay untouched so
   // server-side classification (checkFallbackError, combo retry logic, etc.)
   // never sees a different value depending on this flag.
-  if (opts?.passthrough) {
+  if (requestBlocked) {
+    // Account fallback never rotates on this refusal; the combo stops only when
+    // PROVIDER_SAFETY_STOPS_TERMINAL is on, like the other provider safety codes.
+    if (isProviderSafetyStopsEnabled()) markNoReplayResponse(result.response);
+  } else if (opts?.passthrough) {
     const passthroughResponse = buildPassthroughErrorResponse(
       statusCode,
       upstreamDetails,

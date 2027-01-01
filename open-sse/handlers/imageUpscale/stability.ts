@@ -14,6 +14,7 @@
  * variant is implemented here rather than delegated.
  */
 
+import { sleep as sharedSleep } from "../../utils/sleep.ts";
 import {
   buildUpscaleImageEntry,
   extractUpscaleSourceImage,
@@ -24,6 +25,7 @@ import {
   type UpscaleCredentials,
   type UpscaleHandlerResult,
   type UpscaleLogger,
+  type UpscaleImageSource,
 } from "./shared.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 
@@ -329,15 +331,7 @@ function takeValidStabilityImage(
   return { buffer, contentType: `image/${detected}` };
 }
 
-export async function handleStabilityImageUpscale({
-  model,
-  provider,
-  providerConfig,
-  body,
-  credentials,
-  log,
-  fetchImpl = fetch,
-}: {
+interface StabilityRequest {
   model: string;
   provider: string;
   providerConfig: { baseUrl: string };
@@ -345,52 +339,68 @@ export async function handleStabilityImageUpscale({
   credentials: UpscaleCredentials;
   log?: UpscaleLogger;
   fetchImpl?: typeof fetch;
-}): Promise<UpscaleHandlerResult> {
-  const startTime = Date.now();
+  signal?: AbortSignal | null;
+}
+
+function prepareUpscale(
+  model: string,
+  provider: string,
+  body: Record<string, unknown>,
+  credentials: UpscaleCredentials,
+  startTime: number
+) {
   const endpoint = UPSCALE_ENDPOINTS[model];
   if (!endpoint) {
-    return saveUpscaleErrorResult({
-      provider,
-      model,
-      status: 400,
-      startTime,
-      error: `Unsupported Stability AI upscale model: ${model}. Use fast, conservative or creative.`,
-    });
+    return {
+      failure: saveUpscaleErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error: `Unsupported Stability AI upscale model: ${model}. Use fast, conservative or creative.`,
+      }),
+    };
   }
 
   const token = credentials.apiKey || credentials.accessToken;
   if (!token) {
-    return saveUpscaleErrorResult({
-      provider,
-      model,
-      status: 401,
-      startTime,
-      error: "Missing Stability AI API key",
-    });
+    return {
+      failure: saveUpscaleErrorResult({
+        provider,
+        model,
+        status: 401,
+        startTime,
+        error: "Missing Stability AI API key",
+      }),
+    };
   }
 
   const source = extractUpscaleSourceImage(body);
   if (!source) {
-    return saveUpscaleErrorResult({
-      provider,
-      model,
-      status: 400,
-      startTime,
-      error: `Stability AI upscale model ${model} requires a source image`,
-    });
+    return {
+      failure: saveUpscaleErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error: `Stability AI upscale model ${model} requires a source image`,
+      }),
+    };
   }
 
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   if (PROMPT_REQUIRED.has(model) && !prompt) {
-    return saveUpscaleErrorResult({
-      provider,
-      model,
-      status: 400,
-      startTime,
-      error:
-        `Stability AI "${model}" upscale requires a prompt describing the image. ` +
-        `Use the "fast" model for a prompt-free 4x upscale.`,
-    });
+    return {
+      failure: saveUpscaleErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error:
+          `Stability AI "${model}" upscale requires a prompt describing the image. ` +
+          `Use the "fast" model for a prompt-free 4x upscale.`,
+      }),
+    };
   }
 
   const outputFormat = normalizeOutputFormat(body.output_format ?? body.format);
@@ -402,28 +412,154 @@ export async function handleStabilityImageUpscale({
   if (prompt) requestSummary.prompt = prompt;
   if (creativity !== null) requestSummary.creativity = creativity;
 
+  return { endpoint, token, source, prompt, outputFormat, creativity, requestSummary };
+}
+
+function buildUpscaleForm(
+  imageSource: UpscaleImageSource,
+  body: Record<string, unknown>,
+  outputFormat: string,
+  prompt: string,
+  creativity: number | null
+) {
+  const formData = new FormData();
+  formData.append(
+    "image",
+    new Blob([toBlobBytes(imageSource.buffer)], { type: imageSource.contentType || "image/png" }),
+    "image"
+  );
+  formData.append("output_format", outputFormat);
+  if (prompt) formData.append("prompt", prompt);
+  if (typeof body.negative_prompt === "string" && body.negative_prompt.trim()) {
+    formData.append("negative_prompt", body.negative_prompt.trim());
+  }
+  if (creativity !== null) formData.append("creativity", String(creativity));
+  if (body.seed !== undefined && body.seed !== null && String(body.seed).trim()) {
+    formData.append("seed", String(body.seed));
+  }
+  if (typeof body.style_preset === "string" && body.style_preset.trim()) {
+    formData.append("style_preset", body.style_preset.trim());
+  }
+
+  return formData;
+}
+
+function readUpscaleResult(
+  finalPayload: Record<string, unknown>,
+  context: {
+    provider: string;
+    model: string;
+    startTime: number;
+    requestSummary: Record<string, unknown>;
+    body: Record<string, unknown>;
+    outputFormat: string;
+    creativity: number | null;
+  }
+): UpscaleHandlerResult {
+  const { provider, model, startTime, requestSummary, body, outputFormat, creativity } = context;
+  const finishReason = String(finalPayload.finish_reason ?? "").toUpperCase();
+  if (finishReason === "CONTENT_FILTERED") {
+    return saveUpscaleErrorResult({
+      provider,
+      model,
+      status: 400,
+      startTime,
+      error: "Stability AI filtered the upscale result (CONTENT_FILTERED)",
+      requestBody: requestSummary,
+    });
+  }
+
+  const base64 = typeof finalPayload.image === "string" ? finalPayload.image : "";
+  if (!base64) {
+    return saveUpscaleErrorResult({
+      provider,
+      model,
+      status: 502,
+      startTime,
+      error: "Stability AI upscale returned no image",
+      requestBody: requestSummary,
+    });
+  }
+
+  // Validate the base64 shape before allocating the decoded buffer, then require a
+  // complete container of the requested output_format. The url mime comes from that
+  // detection, so a truncated prefix or another format is not billed as an image.
+  const image = takeValidStabilityImage(base64, outputFormat);
+  if (!image) {
+    return saveUpscaleErrorResult({
+      provider,
+      model,
+      status: 502,
+      startTime,
+      error: "Stability AI upscale returned an image that is not valid",
+      requestBody: requestSummary,
+    });
+  }
+  return saveUpscaleSuccessResult({
+    provider,
+    model,
+    startTime,
+    requestBody: requestSummary,
+    images: [
+      buildUpscaleImageEntry({
+        buffer: image.buffer,
+        contentType: image.contentType,
+        responseFormat: body.response_format,
+      }),
+    ],
+    meta: {
+      provider,
+      model,
+      factor: 4,
+      ...(creativity !== null ? { creativity } : {}),
+      ...(finalPayload.seed !== undefined ? { seed: finalPayload.seed } : {}),
+    },
+  });
+}
+
+function saveUpscaleException(
+  err: unknown,
+  context: {
+    provider: string;
+    model: string;
+    startTime: number;
+    requestSummary: Record<string, unknown>;
+    log?: UpscaleLogger;
+    signal?: AbortSignal | null;
+  }
+): UpscaleHandlerResult {
+  const { provider, model, startTime, requestSummary, log, signal } = context;
+  const errorText = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
+  log?.error?.("IMAGE", `${provider} stability upscale exception: ${errorText}`);
+  return saveUpscaleErrorResult({
+    provider,
+    model,
+    // A client disconnect ends the poll (the provider job keeps running upstream).
+    status: signal?.aborted ? 499 : 502,
+    startTime,
+    error: `Image upscale provider error: ${errorText}`,
+    requestBody: requestSummary,
+  });
+}
+
+export async function handleStabilityImageUpscale({
+  model,
+  provider,
+  providerConfig,
+  body,
+  credentials,
+  log,
+  fetchImpl = fetch,
+  signal = null,
+}: StabilityRequest): Promise<UpscaleHandlerResult> {
+  const startTime = Date.now();
+  const prepared = prepareUpscale(model, provider, body, credentials, startTime);
+  if (Object.hasOwn(prepared, "failure")) return prepared.failure;
+  const { endpoint, token, source, prompt, outputFormat, creativity, requestSummary } = prepared;
   try {
     const imageSource = await resolveUpscaleImageSource(source);
 
-    const formData = new FormData();
-    formData.append(
-      "image",
-      new Blob([toBlobBytes(imageSource.buffer)], { type: imageSource.contentType || "image/png" }),
-      "image"
-    );
-    formData.append("output_format", outputFormat);
-    if (prompt) formData.append("prompt", prompt);
-    if (typeof body.negative_prompt === "string" && body.negative_prompt.trim()) {
-      formData.append("negative_prompt", body.negative_prompt.trim());
-    }
-    if (creativity !== null) formData.append("creativity", String(creativity));
-    if (body.seed !== undefined && body.seed !== null && String(body.seed).trim()) {
-      formData.append("seed", String(body.seed));
-    }
-    if (typeof body.style_preset === "string" && body.style_preset.trim()) {
-      formData.append("style_preset", body.style_preset.trim());
-    }
-
+    const formData = buildUpscaleForm(imageSource, body, outputFormat, prompt, creativity);
     log?.info?.(
       "IMAGE",
       `${provider}/${model} (stability upscale)` +
@@ -465,78 +601,21 @@ export async function handleStabilityImageUpscale({
         timeoutMs: normalizePositiveNumber(body.timeout_ms, DEFAULT_RESULT_TIMEOUT_MS),
         fetchImpl,
         log,
+        signal,
       });
     }
 
-    const finishReason = String(finalPayload.finish_reason ?? "").toUpperCase();
-    if (finishReason === "CONTENT_FILTERED") {
-      return saveUpscaleErrorResult({
-        provider,
-        model,
-        status: 400,
-        startTime,
-        error: "Stability AI filtered the upscale result (CONTENT_FILTERED)",
-        requestBody: requestSummary,
-      });
-    }
-
-    const base64 = typeof finalPayload.image === "string" ? finalPayload.image : "";
-    if (!base64) {
-      return saveUpscaleErrorResult({
-        provider,
-        model,
-        status: 502,
-        startTime,
-        error: "Stability AI upscale returned no image",
-        requestBody: requestSummary,
-      });
-    }
-
-    // Validate the base64 shape before allocating the decoded buffer, then require a
-    // complete container of the requested output_format. The url mime comes from that
-    // detection, so a truncated prefix or another format is not billed as an image.
-    const image = takeValidStabilityImage(base64, outputFormat);
-    if (!image) {
-      return saveUpscaleErrorResult({
-        provider,
-        model,
-        status: 502,
-        startTime,
-        error: "Stability AI upscale returned an image that is not valid",
-        requestBody: requestSummary,
-      });
-    }
-    return saveUpscaleSuccessResult({
+    return readUpscaleResult(finalPayload, {
       provider,
       model,
       startTime,
-      requestBody: requestSummary,
-      images: [
-        buildUpscaleImageEntry({
-          buffer: image.buffer,
-          contentType: image.contentType,
-          responseFormat: body.response_format,
-        }),
-      ],
-      meta: {
-        provider,
-        model,
-        factor: 4,
-        ...(creativity !== null ? { creativity } : {}),
-        ...(finalPayload.seed !== undefined ? { seed: finalPayload.seed } : {}),
-      },
+      requestSummary,
+      body,
+      outputFormat,
+      creativity,
     });
   } catch (err) {
-    const errorText = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    log?.error?.("IMAGE", `${provider} stability upscale exception: ${errorText}`);
-    return saveUpscaleErrorResult({
-      provider,
-      model,
-      status: 502,
-      startTime,
-      error: `Image upscale provider error: ${errorText}`,
-      requestBody: requestSummary,
-    });
+    return saveUpscaleException(err, { provider, model, startTime, requestSummary, log, signal });
   }
 }
 
@@ -548,15 +627,18 @@ async function pollStabilityResult(opts: {
   timeoutMs: number;
   fetchImpl: typeof fetch;
   log?: UpscaleLogger;
+  signal?: AbortSignal | null;
 }): Promise<Record<string, unknown>> {
   const deadline = Date.now() + opts.timeoutMs;
   let attempt = 0;
 
   while (Date.now() < deadline) {
+    if (opts.signal?.aborted) throw new Error("Request aborted");
     attempt += 1;
     const response = await opts.fetchImpl(
       `${opts.baseUrl}/v2beta/results/${encodeURIComponent(opts.id)}`,
       {
+        ...(opts.signal ? { signal: opts.signal } : {}),
         method: "GET",
         headers: { Accept: "application/json", Authorization: `Bearer ${opts.token}` },
       }
@@ -564,14 +646,14 @@ async function pollStabilityResult(opts: {
 
     if (response.status === 202) {
       opts.log?.info?.("IMAGE", `stability creative upscale pending #${attempt}`);
-      await sleep(RESULT_POLL_INTERVAL_MS);
+      await sleep(RESULT_POLL_INTERVAL_MS, opts.signal);
       continue;
     }
 
     if (!response.ok) {
       const text = sanitizeErrorMessage(await response.text().catch(() => ""));
       if (response.status === 429 || response.status >= 500) {
-        await sleep(RESULT_POLL_INTERVAL_MS);
+        await sleep(RESULT_POLL_INTERVAL_MS, opts.signal);
         continue;
       }
       throw new Error(
@@ -625,6 +707,6 @@ function normalizePositiveNumber(value: unknown, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-async function sleep(ms: number): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+async function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
+  await sharedSleep(ms, signal);
 }

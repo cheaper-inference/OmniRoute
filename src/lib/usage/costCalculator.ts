@@ -7,9 +7,11 @@
  * @module lib/usage/costCalculator
  */
 
+import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { toNumber } from "@/shared/utils/numeric";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveClaudeEffortVariantBase } from "@omniroute/open-sse/handlers/chatCore/claudeEffortVariant.ts";
+import { readCacheWriteUsage } from "@omniroute/open-sse/utils/cacheWriteUsage.ts";
 import { isCreditMeteredProvider } from "./creditMeteredProviders";
 import { isFlatRateProvider } from "./flatRateProviders";
 
@@ -150,8 +152,14 @@ function isCodexProvider(provider: string | null | undefined): boolean {
  */
 export function getPricingLookupModels(provider: string, model: string): string[] {
   const keys = [model];
+  // #18676: a prefixed nested id (`openrouter/black-forest-labs/flux.2-pro`) is priced
+  // under its provider-local id; the last path segment alone would miss it.
+  const providerPrefix = provider ? `${provider}/` : "";
+  if (providerPrefix && model.startsWith(providerPrefix)) {
+    keys.push(model.slice(providerPrefix.length));
+  }
   const normalized = normalizeModelName(model);
-  if (normalized !== model) keys.push(normalized);
+  if (!keys.includes(normalized)) keys.push(normalized);
   if (isCodexProvider(provider)) {
     keys.push(...getCodexEffortlessPricingKeys(normalized));
   } else {
@@ -173,8 +181,14 @@ export async function resolvePricingRow(provider: string, model: string) {
   return null;
 }
 
-function getGpt6FastMultiplier(modelKey: string, compactModelKey: string): number {
-  return modelKey === "gpt-6.1-terra" || compactModelKey === "gpt61terra" ? 2 : 2.5;
+/**
+ * GPT-6 Fast multiplier (the id without hyphens), or null for another model. 6.1 Terra, 6.2 and
+ * 6.3 are 2x, the other GPT-6 ids 2.5x.
+ * https://learn.chatgpt.com/docs/pricing, "Speed multipliers"
+ */
+function getGpt6FastMultiplier(compactModelKey: string): number | null {
+  if (/^gpt6(?:\.1terra|\.2sol|\.2astra|\.3astra)$/.test(compactModelKey)) return 2;
+  return /^gpt6(?:\.1)?(?:astra|sol|terra|luna)$/.test(compactModelKey) ? 2.5 : null;
 }
 
 export function getCodexFastCostMultiplier(
@@ -198,14 +212,8 @@ export function getCodexFastCostMultiplier(
     splitCodexReasoningSuffix(normalizeModelName(String(model || "")).toLowerCase()).baseModel
   );
   const compactModelKey = modelKey.replace(/-/g, "");
-  // GPT-6 family members share one Fast tier, with the Terra exception.
-  // https://learn.chatgpt.com/docs/pricing#token-rates
-  if (
-    /^gpt-6(?:\.1)?-(?:astra|sol|terra|luna)$/.test(modelKey) ||
-    /^gpt6(?:\.1)?(?:astra|sol|terra|luna)$/.test(compactModelKey)
-  ) {
-    return getGpt6FastMultiplier(modelKey, compactModelKey);
-  }
+  const gpt6 = getGpt6FastMultiplier(compactModelKey);
+  if (gpt6) return gpt6;
   if (
     /^gpt-5\.6-(?:sol|terra|luna)$/.test(modelKey) ||
     /^gpt5\.6(?:sol|terra|luna)$/.test(compactModelKey)
@@ -215,6 +223,20 @@ export function getCodexFastCostMultiplier(
   if (modelKey === "gpt-5.5" || compactModelKey === "gpt5.5") return 2.5;
   if (modelKey === "gpt-5.4" || compactModelKey === "gpt5.4") return 2;
   return 1;
+}
+
+/**
+ * Claude fast mode, stored as the priority tier: twice the standard price on each model that has
+ * it. https://platform.claude.com/docs/en/about-claude/pricing#fast-mode-pricing
+ */
+function getClaudeFastCostMultiplier(options: CostCalculationOptions): number {
+  const fast =
+    ["anthropic", "claude", "cc"].includes(normalizeServiceTier(options.provider)) &&
+    normalizeServiceTier(options.serviceTier) === "priority" &&
+    /^claude-(?:opus-5(?:[-.]5)?|(?:fable|mythos)-5[-.]2)(?:$|-(?!\d{1,2}\b))/.test(
+      normalizeModelName(String(options.model ?? ""))
+    );
+  return fast ? 2 : 1;
 }
 
 /**
@@ -235,6 +257,39 @@ function applyLongContextTier(
   if (!Number.isFinite(limit) || limit <= 0) return pricing;
   const crossed = inclusive === true ? inputTokens >= limit : inputTokens > limit;
   return crossed ? { ...pricing, ...tierRates } : pricing;
+}
+
+/**
+ * Extra cost of provider-reported 1-hour cache writes over the single `cache_creation` price
+ * (the 5-minute rate). Opt-in: nothing is added unless `OMNIROUTE_BILL_CACHE_WRITE_1H` is on,
+ * because the premium changes what every Claude request costs against key budgets and quotas
+ * (tier pricing stays out of billing by default, see `cacheWriteEstimate.ts`). When on, an
+ * explicit `cache_creation_1h` rate wins; native Claude otherwise bills 2x input. Other routes
+ * keep the single price. An unsplit remainder stays 5-minute, and invalid or inconsistent
+ * tier counters price nothing extra.
+ */
+function oneHourCacheWritePremium(
+  rates: Record<string, unknown>,
+  tokens: CostTokenUsage,
+  cacheCreationTokens: number,
+  cacheCreationPrice: number,
+  options: CostCalculationOptions
+): number {
+  if (cacheCreationTokens <= 0) return 0;
+  if (!parseEnvBoolean(process.env.OMNIROUTE_BILL_CACHE_WRITE_1H, false)) return 0;
+  const { oneHour, status } = readCacheWriteUsage(tokens);
+  if (!oneHour || status === "invalid" || status === "inconsistent") return 0;
+  const explicit = rates.cache_creation_1h;
+  const claude =
+    ["anthropic", "claude", "cc"].includes(normalizeServiceTier(options.provider)) &&
+    normalizeModelName(String(options.model ?? "")).startsWith("claude-");
+  const price =
+    typeof explicit === "number" && Number.isFinite(explicit) && explicit >= 0
+      ? explicit
+      : claude
+        ? toNumber(rates.input, 0) * 2
+        : cacheCreationPrice;
+  return (Math.min(oneHour, cacheCreationTokens) * (price - cacheCreationPrice)) / 1_000_000;
 }
 
 /**
@@ -331,8 +386,10 @@ export function computeCostFromPricing(
   cost = Math.max(0, cost);
 
   if (cacheCreationTokens > 0) cost += cacheCreationTokens * (cacheCreationPrice / 1_000_000);
+  cost += oneHourCacheWritePremium(rates, tokens, cacheCreationTokens, cacheCreationPrice, options);
 
-  return cost * getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
+  const codex = getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
+  return cost * codex * getClaudeFastCostMultiplier(options);
 }
 
 /**

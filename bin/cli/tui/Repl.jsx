@@ -131,6 +131,10 @@ function ReplApp({ initialOptions, onExit }) {
   const [historyIdx, setHistoryIdx] = useState(-1);
   const [pending, setPending] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
+  const [leaving] = useState(() => new AbortController());
+
+  // Leaving the REPL must not keep the process waiting for answers nobody will read.
+  useEffect(() => () => leaving.abort(), [leaving]);
 
   useEffect(() => {
     if (statusMsg) {
@@ -195,6 +199,9 @@ function ReplApp({ initialOptions, onExit }) {
         body: payload,
         baseUrl: initialOptions.baseUrl,
         apiKey: initialOptions.apiKey,
+        inferenceOnly: true,
+        timeout: initialOptions.timeout,
+        signal: leaving.signal,
       });
       const data = await res.json();
       const latencyMs = Date.now() - t0;

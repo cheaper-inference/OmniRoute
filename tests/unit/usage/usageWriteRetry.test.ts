@@ -291,6 +291,25 @@ test("usage write still locked at the first retry is written by a later retry on
 
 // ── gate 3: non-lock error → current behaviour, no second attempt ────────────
 
+test("a write that skips the repeat check is stored once after its retries", async () => {
+  const before = countRows();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const locker = holdWriteLock();
+  try {
+    await saveRequestUsage(makeEntry() as never, { deduplicate: false });
+    // The first retry meets the lock too.
+    mock.timers.tick(RETRY_STEP_MS);
+    assert.equal(countRows(), before);
+    releaseWriteLock(locker);
+    // Every retry that could still be waiting runs in this window.
+    advanceUntil(() => false);
+    assert.equal(countRows(), before + 1);
+  } finally {
+    mock.timers.reset();
+    if (locker.open) releaseWriteLock(locker);
+  }
+});
+
 test("usage write failing on another error is logged at once and never retried", async () => {
   const before = countRows();
   const errors: unknown[][] = [];

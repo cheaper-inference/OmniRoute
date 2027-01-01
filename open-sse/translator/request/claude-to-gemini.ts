@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { capNonStreamingOutput } from "../helpers/geminiNonStreamingOutput.ts";
 import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
@@ -18,6 +19,7 @@ import {
 } from "../helpers/claudeServerWebSearch.ts";
 import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { liftCompactionSummaries } from "../helpers/claudeCompaction.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -37,6 +39,7 @@ import {
   moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
+  jsonModeBlockedByFunctionTools,
   type GeminiContent,
 } from "./openai-to-gemini/helpers.ts";
 
@@ -258,6 +261,12 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     if (maxOutputTokens !== null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
+    capNonStreamingOutput(result.generationConfig, {
+      model,
+      stream,
+      limit: getModelSpec(model)?.maxOutputTokensNonStreaming,
+      requested: body.max_tokens,
+    });
   }
   // A null stop (how many clients serialize "no stop") is dropped rather than sent as
   // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).
@@ -327,7 +336,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     const toolUseOccurrences = createToolUseOccurrenceQueue();
     // Base64 tool_result image parts in request order, for the cap after the loop.
     const toolResultInlineImages: Array<Record<string, unknown>> = [];
-    for (const msg of body.messages) {
+    for (const msg of liftCompactionSummaries(body.messages)) {
       const parts = [];
       // Images returned inside tool_result blocks go right after the last tool response,
       // ahead of any text that follows it, as on the Claude -> OpenAI -> Gemini path.
@@ -529,7 +538,10 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     result.tools = geminiTools;
   }
 
-  const outputSchema = readClaudeOutputSchema(body);
+  // On a Gemini 1.x/2.x model the function tools win and JSON mode is dropped, as Gemini would reject both.
+  const outputSchema = jsonModeBlockedByFunctionTools(model, result.tools)
+    ? undefined
+    : readClaudeOutputSchema(body);
   if (outputSchema) {
     result.generationConfig.responseMimeType = "application/json";
     result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {

@@ -35,8 +35,7 @@ function importedNames(specifier: string): Set<string> {
   for (const dir of ["src", "open-sse"]) {
     for (const file of walk(path.join(ROOT, dir))) {
       const source = readFileSync(file, "utf8");
-      let match;
-      while ((match = re.exec(source))) {
+      for (const match of source.matchAll(re)) {
         for (const raw of match[1].split(",")) {
           const name = raw
             .trim()
@@ -50,13 +49,18 @@ function importedNames(specifier: string): Set<string> {
   return names;
 }
 
+function isModuleObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 async function assertStubCoversRealConsumerImports(specifier: string, stubRelPath: string) {
   const names = importedNames(specifier);
   assert.ok(names.size > 0, `expected at least one real consumer import from ${specifier}`);
-  const stub = await import(stubRelPath);
+  const stub: unknown = await import(stubRelPath);
+  assert.ok(isModuleObject(stub));
   for (const name of names) {
     assert.strictEqual(
-      typeof (stub as Record<string, unknown>)[name],
+      typeof stub[name],
       "function",
       `stub ${stubRelPath} is missing export "${name}" imported by a real consumer of ${specifier}`
     );

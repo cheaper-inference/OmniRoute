@@ -1,0 +1,1 @@
+- **fix(mitm):** the Agent Bridge proxy no longer keeps the database file open. On Windows it could make a restore fail, and on Linux and macOS it kept using the model mappings from before the restore until the proxy was restarted. If the database cannot be opened for a moment, as during a restore, the proxy keeps using the last mappings it read (#23817)

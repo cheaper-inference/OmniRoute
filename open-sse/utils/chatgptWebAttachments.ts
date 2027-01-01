@@ -1,3 +1,4 @@
+import { CHATGPT_WEB_ATTACHMENT_LIMITS } from "../config/webAdapterLimits.ts";
 import { fetchRemoteMedia } from "./remoteMediaFetch.ts";
 
 // Re-exported for other engine media downloaders (DashScope TTS) so the engine keeps a
@@ -37,10 +38,11 @@ export interface ChatGptWebAttachmentDeps {
   fetchRemoteMedia?: typeof fetchRemoteMedia;
 }
 
-export const MAX_CHATGPT_WEB_ATTACHMENTS = 10;
-export const MAX_CHATGPT_WEB_IMAGE_BYTES = 20 * 1024 * 1024;
-export const MAX_CHATGPT_WEB_FILE_BYTES = 50 * 1024 * 1024;
-export const MAX_CHATGPT_WEB_TOTAL_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export const MAX_CHATGPT_WEB_ATTACHMENTS = CHATGPT_WEB_ATTACHMENT_LIMITS.max_attachments;
+export const MAX_CHATGPT_WEB_IMAGE_BYTES = CHATGPT_WEB_ATTACHMENT_LIMITS.max_image_bytes;
+export const MAX_CHATGPT_WEB_FILE_BYTES = CHATGPT_WEB_ATTACHMENT_LIMITS.max_file_bytes;
+export const MAX_CHATGPT_WEB_TOTAL_ATTACHMENT_BYTES =
+  CHATGPT_WEB_ATTACHMENT_LIMITS.max_total_attachment_bytes;
 
 const REMOTE_FETCH_TIMEOUT_MS = 20_000;
 const MAX_REMOTE_REDIRECTS = 3;
@@ -104,6 +106,15 @@ function filePayload(part: JsonRecord): JsonRecord {
   return isRecord(part.file) ? part.file : part;
 }
 
+/**
+ * Raw base64 `file_data` is wrapped as a data URL. A data URL stays as it is, and an http(s)
+ * URL there (the Gemini → OpenAI translator puts `fileData.fileUri` in `file_data`) is
+ * fetched like `file_url`, through the SSRF-guarded media fetcher.
+ */
+function isRawBase64FileData(value: string): boolean {
+  return !/^(?:data:|https?:\/\/)/i.test(value);
+}
+
 function fileSourceFromPart(part: JsonRecord): ChatGptWebAttachmentSource {
   const file = filePayload(part);
   const fileData = optionalString(file.file_data ?? part.file_data);
@@ -113,7 +124,7 @@ function fileSourceFromPart(part: JsonRecord): ChatGptWebAttachmentSource {
   if (!ref) {
     throw new ChatGptWebAttachmentError("ChatGPT Web file input requires file_data or file_url");
   }
-  if (fileData && !fileData.toLowerCase().startsWith("data:")) {
+  if (fileData && isRawBase64FileData(fileData)) {
     ref = `data:${mimeType ?? "application/octet-stream"};base64,${fileData}`;
   }
   return {

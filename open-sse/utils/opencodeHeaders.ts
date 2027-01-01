@@ -92,6 +92,13 @@ function v2CliVersion(): string {
   return major >= V2_MINIMUM_USER_AGENT_MAJOR ? live : OPENCODE_CLI_V2_VERSION_FALLBACK;
 }
 
+/** Whether the client that sent these headers is a supported OpenCode, by its User-Agent. */
+export function isOpencodeCaller(
+  clientHeaders: Record<string, string> | null | undefined
+): boolean {
+  return satisfiesOpencodeUserAgentContract(findHeader(clientHeaders ?? {}, "user-agent"));
+}
+
 // SDK and HTTP-library defaults: never an agent's own identity, so they are always
 // replaced. Bounded alternation, anchored at the start — no backtracking risk.
 const GENERIC_CLIENT_USER_AGENT_RE =

@@ -69,7 +69,7 @@ export function useServiceStatus(name: string): UseServiceStatusResult {
           setData(json);
           setError(null);
         }
-      } catch (err) {
+      } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
         }

@@ -1,10 +1,15 @@
-// Convention: when type is a relay (vercel | deno | cloudflare), the `notes` column stores JSON
-// { relayAuth: "<token>" } used by proxyFetch.ts to route requests through the relay edge function
-// (Vercel Edge, Deno Deploy, or Cloudflare Workers) instead of an undici ProxyAgent. All relay
-// types share the exact same x-relay-target / x-relay-path / x-relay-auth header spec; only the
-// deployment surface differs.
+// Relay backends share x-relay-target, x-relay-path and x-relay-auth.
+// The registry keeps protected relay credentials separate from editable text
+// inside the notes column. See proxies/relayNotes.ts for storage policy.
 import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
+import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
+import {
+  isRelayProxyType,
+  mergeProxyNotes,
+  validateNewProxyNotes,
+  preparePublicProxyNotes,
+} from "./proxies/relayNotes";
 import { parseProxyUrl } from "../../../open-sse/utils/executorProxy";
 import { backupDbFile } from "./backup";
 import { encryptSecretColumn } from "./secretColumns";
@@ -32,6 +37,8 @@ import {
 } from "./proxies/mappers";
 import { isGlobalProxyEnabled, PROXY_ALIVE_PREDICATE } from "./proxies/guards";
 import { bumpProxyRegistryGeneration } from "./proxies/registryGeneration";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+import { ensureDbReadCacheLoaders, getDbReadCacheLoader } from "./cacheInvalidation";
 import { isProxyRegistryStatus } from "@/shared/constants/proxyRegistryStatus";
 
 /** upsertProxy input: like ProxyPayload, but an import may omit the proxy type. */
@@ -150,6 +157,7 @@ export function insertProxyRow(
   payload: ProxyPayload,
   now: string
 ) {
+  validateNewProxyNotes(payload);
   db.prepare(
     `INSERT INTO proxy_registry
       (id, name, type, host, port, username, password, region, notes, status, source, family, subscription_id, rotating_egress, created_at, updated_at)
@@ -179,12 +187,13 @@ export function insertProxyRow(
  * subscription link and the rotating-egress flag.
  */
 function mergePreservedProxyFields(existing: ProxyRegistryRecord, payload: Partial<ProxyPayload>) {
+  const relay = isRelayProxyType(existing.type);
   const incomingUsername =
     typeof payload.username === "string" ? payload.username.trim() : undefined;
 
   return {
-    // Omitted credentials mean preserve; explicitly provided blanks clear stored auth.
-    username: incomingUsername === undefined ? existing.username : incomingUsername,
+    // Relay auth is managed separately. Ordinary proxies support explicit clearing.
+    username: relay || incomingUsername === undefined ? existing.username : incomingUsername,
     // subscription_id: only override when the caller explicitly passes it (string|null);
     // otherwise preserve whatever the existing row already carries.
     subscriptionId:
@@ -201,12 +210,14 @@ function updateProxyRow(
   payload: Partial<ProxyPayload>,
   now: string
 ) {
+  const relay = isRelayProxyType(existing.type);
   const incomingPassword =
-    typeof payload.password === "string" ? payload.password.trim() : undefined;
+    relay || typeof payload.password !== "string" ? undefined : payload.password.trim();
   const merged = {
     ...existing,
     ...payload,
     ...mergePreservedProxyFields(existing, payload),
+    notes: mergeProxyNotes(existing, payload),
     updatedAt: now,
   };
 
@@ -437,7 +448,12 @@ export async function upsertProxy(
     return { proxy: updated, action: "updated" };
   }
 
-  const created = await createProxy({ ...payload, type: payload.type ?? "http" });
+  const resolvedType = payload.type ?? "http";
+  const created = await createProxy({
+    ...payload,
+    type: resolvedType,
+    notes: preparePublicProxyNotes({ type: resolvedType, notes: payload.notes }),
+  });
   return { proxy: created, action: "created" };
 }
 
@@ -494,9 +510,6 @@ export async function createProxyAndAssign(
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   if (result.legacyClearStatus === "cleared") {
-    // Dynamic import avoids a static proxies.ts -> settings.ts cycle; settings.ts
-    // imports registry helpers for proxy resolution.
-    const { bumpProxyConfigGeneration } = await import("./settings");
     bumpProxyConfigGeneration();
   }
   return {
@@ -536,9 +549,6 @@ export async function updateProxyAndAssign(
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   if (result.legacyClearStatus === "cleared") {
-    // Dynamic import avoids a static proxies.ts -> settings.ts cycle; settings.ts
-    // imports registry helpers for proxy resolution.
-    const { bumpProxyConfigGeneration } = await import("./settings");
     bumpProxyConfigGeneration();
   }
   return {
@@ -582,6 +592,16 @@ export async function getProxyAssignments(filters?: { proxyId?: string; scope?: 
     if (msg.includes("no such table")) return [];
     throw error;
   }
+}
+
+/** The proxy of an API key is a column of the key, not an assignment row. */
+export function getApiKeyIdsUsingProxy(proxyId: string): string[] {
+  const db = getDbInstance();
+  ensureApiKeyFallbackColumns(db);
+  const rows = db
+    .prepare("SELECT id FROM api_keys WHERE proxy_id = ? ORDER BY rowid")
+    .all(proxyId) as Array<{ id: string }>;
+  return rows.map((row) => row.id);
 }
 
 export async function getProxyWhereUsed(proxyId: string) {
@@ -632,12 +652,15 @@ export async function getProxyWhereUsed(proxyId: string) {
     });
   }
 
+  const apiKeyIds = getApiKeyIdsUsingProxy(proxyId);
+
   return {
-    count: rows.length + accountReferenceCount,
+    count: rows.length + accountReferenceCount + apiKeyIds.length,
     assignmentCount: rows.length,
     assignments: rows,
     accountReferenceCount,
     accountReferences,
+    apiKeyIds,
   };
 }
 
@@ -812,14 +835,14 @@ export async function setScopeRotationStrategy(
   return normalizedStrategy;
 }
 
-export async function deleteProxyById(id: string, options?: { force?: boolean }) {
+export async function deleteProxyById(id: string, options?: { force?: boolean; abandonPending?: boolean }) {
   const force = options?.force === true;
   const db = getDbInstance();
   const usage = await getProxyWhereUsed(id);
 
   if (!force && usage.count > 0) {
     const err = new Error(
-      "Proxy is still in use. Remove assignments or account references first, or use force=true"
+      "Proxy is still in use. Remove assignments or account references first, or use force=true. API keys that use this proxy count too."
     ) as Error & {
       status?: number;
       code?: string;
@@ -833,15 +856,22 @@ export async function deleteProxyById(id: string, options?: { force?: boolean })
 
   const result = db.transaction(() => {
     const pending = db
-      .prepare(
-        "SELECT 1 FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NOT NULL"
-      )
-      .get(id);
+      .prepare("SELECT lease_until FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NOT NULL")
+      .get(id) as { lease_until: number } | undefined;
     if (pending) {
-      throw Object.assign(new Error("Resume the pending deployment before deleting this relay."), {
-        status: 409,
-        code: "relay_deployment_pending",
-      });
+      const active = pending.lease_until > Date.now();
+      if (!options?.abandonPending || active) {
+        throw Object.assign(new Error(active
+          ? "A relay deployment is still active. Wait before retrying deletion."
+          : "Resume the pending deployment or explicitly abandon it before deleting this relay."), {
+          status: 409,
+          code: "relay_deployment_pending",
+          details: { code: "relay_deployment_pending", active },
+        });
+      }
+      // Explicit operator acknowledgement: local deletion only. Do not contact
+      // Cloudflare; the Worker may still exist with the pending credential.
+      db.prepare("DELETE FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NOT NULL").run(id);
     }
     if (force && usage.count > 0) {
       // Account proxyId references intentionally remain as unresolved required bindings.
@@ -1195,8 +1225,11 @@ export async function resolveProxyForProvider(providerId: string) {
     // token-refresh paths ignore a proxy configured the legacy way and connect
     // directly — which on a VPS trips Anthropic's IP rate limit (#2456).
     // resolveProxyForConnection already has this fallback; mirror it here.
-    // Dynamic import avoids a static cycle (settings.ts imports from proxies.ts).
-    const { getProxyForLevel } = await import("./settings");
+    // Legacy level reader registered by settings.ts (see cacheInvalidation):
+    // a static import would close proxies <-> settings.
+    await ensureDbReadCacheLoaders();
+    const getProxyForLevel = getDbReadCacheLoader("getProxyForLevel");
+    if (!getProxyForLevel) throw new Error("DB read-cache loader not registered: getProxyForLevel");
     const legacyProvider = readLegacyProxyLevel(
       await getProxyForLevel("provider", providerId),
       `Provider proxy for "${providerId}"`

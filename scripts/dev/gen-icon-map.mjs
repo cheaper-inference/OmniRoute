@@ -8,7 +8,8 @@
 //   node scripts/dev/gen-icon-map.mjs --names   # só os nomes, um por linha (usado pelo teste de cobertura)
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIRS = ["src/app", "src/shared"];
@@ -35,6 +36,7 @@ const TERNARY_RE = /\?\s*\"([a-z][a-z0-9_]+)\"\s*:\s*\"([a-z][a-z0-9_]+)\"/g;
 export const NOT_ICON_NAMES = new Set([
   "anthropic", // RoutingTab PROVIDER_TILE_DISPLAY.icon (field unused)
   "dahl", // provider catalog logo keys (src/shared/constants/providers/**) ↓
+  "crowllm",
   "opencode",
   "openference",
   "proxy",
@@ -86,7 +88,7 @@ function existingMap() {
   );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const names = collectNames();
   if (process.argv.includes("--names")) {
     console.log(names.join("\n"));

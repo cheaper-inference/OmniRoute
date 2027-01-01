@@ -32,6 +32,7 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getSettings } from "@/lib/db/settings";
 import { spendExpiringResetCredits } from "@/lib/usage/codexResetCredits";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 
 const log = logger("CodexResetCreditAutospend");
 
@@ -43,6 +44,7 @@ export interface CodexAutospendConnection {
   id: string;
   provider: string;
   authType?: string;
+  testStatus?: string | null;
 }
 
 export interface CodexAutospendDeps {
@@ -120,6 +122,7 @@ export async function runCodexAutospendTick(
     });
 
     for (const connection of connections) {
+      if (isBannedTestStatus(connection.testStatus)) continue;
       await spendForConnection(deps, connection.id, now);
     }
   } catch (error) {

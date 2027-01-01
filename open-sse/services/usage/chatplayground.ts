@@ -277,7 +277,7 @@ export async function getChatPlaygroundUsage(
       quotas: buildChatPlaygroundQuotas(user, classified),
       message: null,
     };
-  } catch (err) {
+  } catch (err: unknown) {
     // Best-effort: the dashboard quota fetch must never throw back to the caller
     // that only renders the returned plan/quotas object.
     const msg = err instanceof Error ? err.message : String(err);

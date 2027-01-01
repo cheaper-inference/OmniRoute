@@ -69,8 +69,6 @@ const DUAL_AUTH_PROVIDER_IDS = new Set([
   "muse-code",
   "cline",
   "kilocode",
-  "renderhour",
-  "megabrain",
   "freebuff",
 ]);
 
@@ -136,6 +134,10 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "magnific",
   "deepai",
   "deapi",
+  "wavespeed",
+  "lumenfall",
+  "pixelrouter",
+  "imagineart",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
@@ -214,6 +216,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "laozhang",
   "vercel-ai-gateway",
   "unorouter",
+  "crowllm",
   "xkiro",
   "agentrouter",
   "thebai",
@@ -233,6 +236,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "fastrouter",
   "anyapi",
   "beatapi",
+  "bf16",
   "electronhub",
   "llmgateway",
   "lyceum",
@@ -262,11 +266,12 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "void-ai",
   "helixmind",
   "tabitoken",
-  "logfare",
   "seekai",
   "tokenmarket",
   "tokenharbor",
   "jembatanai",
+  "aigrow",
+  "dagon",
   "demonroute",
   "daoxe",
   "gisoo",
@@ -274,7 +279,15 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "llmtr",
   "martllm",
   "cheapaimodel",
+  "hengpan",
   "iteracompute",
+  "modapi",
+  "sidehop",
+  "trustedrouter",
+  "atlara",
+  "flatkey",
+  "voight",
+  "nodehelix",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -288,7 +301,6 @@ export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
   "vertex-partner",
   "databricks",
   "datarobot",
-  "clarifai",
   "snowflake",
   "heroku",
   "modal",
@@ -307,6 +319,11 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "segmind",
   "novita",
   "deapi",
+  "wavespeed",
+  "vidu",
+  "varosity",
+  "pixelrouter",
+  "imagineart",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).
@@ -314,7 +331,13 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set([
+  "voyage-ai",
+  "jina-ai",
+  "assetfeed",
+  "pinecone",
+  "contextual-ai",
+]);
 
 // Local / Self-Hosted Providers
 
@@ -351,6 +374,7 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "ollama-local",
   "lm-studio",
   "vllm",
+  "rapid-mlx",
   "lemonade",
   "llamafile",
   "llama-cpp",
@@ -375,12 +399,13 @@ export function isSelfHostedChatProvider(providerId: unknown): boolean {
 // Kept as a Set (not an || chain) to keep providerAllowsOptionalApiKey's
 // cyclomatic complexity flat as this list grows — see g4f.space (#6650).
 const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
+  "contextdev-search",
   "searxng-search",
+  "wikipedia-search",
   "firecrawl",
   "copilot-web",
   "huggingchat",
   "gitlawb",
-  "gitlawb-gmi",
   "vertex",
   "vertex-partner",
 ]);

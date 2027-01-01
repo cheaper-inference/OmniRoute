@@ -47,6 +47,7 @@ import {
   getAutomaticOutputCapFallback,
   type CompatFilterOptions,
 } from "./outputLimitPolicy.ts";
+import { createOutputHeadroomOrder } from "./outputHeadroomOrder.ts";
 import {
   normalizeModelEntry,
   orderTargetsForWeightedFallback,
@@ -123,13 +124,13 @@ function buildExecutionKey(path: string[], stepId: string): string {
 
 function normalizeRuntimeStep(
   entry: unknown,
-  comboName: string,
+  combo: ComboLike,
   index: number,
   allCombos: ComboCollectionLike,
   path: string[] = []
 ): ComboRuntimeStep | null {
   const step = normalizeComboStep(entry, {
-    comboName,
+    comboName: combo.name,
     index,
     allCombos,
   });
@@ -151,6 +152,16 @@ function normalizeRuntimeStep(
     };
   }
 
+  return normalizeRuntimeModelStep(step, combo, executionKey, weight, label);
+}
+
+function normalizeRuntimeModelStep(
+  step: Exclude<NonNullable<ReturnType<typeof normalizeComboStep>>, { kind: "combo-ref" }>,
+  combo: ComboLike,
+  executionKey: string,
+  weight: number,
+  label: string | null
+): ResolvedComboTarget | null {
   const modelStr = getComboModelString(step);
   if (!modelStr) return null;
 
@@ -165,6 +176,9 @@ function normalizeRuntimeStep(
     provider: getTargetProvider(modelStr, step.providerId),
     providerId: step.providerId || null,
     connectionId,
+    ...(connectionId && combo.config?.respectPinnedSessionAdmission === true
+      ? { pinnedSessionAdmission: true }
+      : {}),
     // #3266: a per-step account allowlist scopes round-robin/weighted selection
     // to a subset of the provider's connections. This is the second writer of
     // `allowedConnectionIds` (tag routing is the first); both feed the existing
@@ -205,7 +219,7 @@ function getTopLevelRuntimeSteps(
   path: string[] = []
 ): ComboRuntimeStep[] {
   return (combo.models || [])
-    .map((entry, index) => normalizeRuntimeStep(entry, combo.name, index, allCombos, path))
+    .map((entry, index) => normalizeRuntimeStep(entry, combo, index, allCombos, path))
     .filter((entry): entry is ComboRuntimeStep => entry !== null);
 }
 
@@ -332,7 +346,7 @@ export function resolveNestedComboTargets(
   maxDepth: number = MAX_COMBO_DEPTH
 ): ResolvedComboTarget[] {
   const directTargets = (combo.models || [])
-    .map((entry, index) => normalizeRuntimeStep(entry, combo.name, index, null, path))
+    .map((entry, index) => normalizeRuntimeStep(entry, combo, index, null, path))
     .filter((entry): entry is ResolvedComboTarget => entry?.kind === "model");
 
   if (depth > maxDepth) return directTargets;
@@ -697,6 +711,24 @@ export function hasHardCapabilityFailure(reasons: string[]): boolean {
   return reasons.some((reason) => HARD_COMPAT_REASONS.has(reason));
 }
 
+/** Name of each non-image media input in the exhaustion message below. */
+const MEDIA_INPUT_LABELS: Record<string, string> = {
+  audio: "audio",
+  video: "video",
+  pdf: "PDF",
+  file: "file",
+};
+
+/** What the pool lacks: tool calling, or a target that also accepts the media of the request. */
+function describeMissingTools(rejected: Array<{ reasons: string[] }>): string {
+  const missingMedia = rejected
+    .filter((entry) => !entry.reasons.includes("tools"))
+    .flatMap((entry) => entry.reasons)
+    .find((reason) => reason === "vision" || reason in MEDIA_INPUT_LABELS);
+  if (!missingMedia) return "tool calling";
+  return `both tool calling and ${MEDIA_INPUT_LABELS[missingMedia] ?? "image"} input`;
+}
+
 /**
  * Summarize a capability-filter exhaustion for a 400-class combo error (#8488).
  * Returns null when the empty pool is not attributable to hard requirements.
@@ -731,7 +763,7 @@ export function describeCapabilityFilterExhaustion(
   const name = comboName && comboName.trim().length > 0 ? comboName : "this combo";
   let message: string;
   if (primary === "tools") {
-    message = `No target in combo ${name} supports tool calling; request carried ${toolCount} tools`;
+    message = `No target in combo ${name} supports ${describeMissingTools(rejected)}; request carried ${toolCount} tools`;
   } else if (primary === "vision") {
     message = `No target in combo ${name} accepts image input: every target is explicitly marked non-vision for this image request`;
   } else if (primary === "output_tokens") {
@@ -744,6 +776,9 @@ export function describeCapabilityFilterExhaustion(
     message =
       `No target in combo ${name} can produce the requested max_tokens=${requirements.requestedOutputTokens}; ` +
       `the highest known output limit in the pool is ${ceiling}`;
+  } else if (MEDIA_INPUT_LABELS[primary]) {
+    // Media shortfalls used to fall through to the structured-output message below.
+    message = `No target in combo ${name} accepts ${MEDIA_INPUT_LABELS[primary]} input for this request`;
   } else {
     message = `No target in combo ${name} supports structured output for this request`;
   }
@@ -878,6 +913,16 @@ function filterTargetsWithCompatibilityDetails(
   const hadKnownTooSmallContextTarget = rejected.some((entry) =>
     entry.reasons.includes("context_window")
   );
+  // Without context tiering the compatible pool is a single subtier.
+  let contextSubtiers: ResolvedComboTarget[][] = [compatible];
+  const orderByOutputHeadroom = createOutputHeadroomOrder({
+    body,
+    requestedOutputTokens: requirements.requestedOutputTokens,
+    options,
+    fitsContext: (target) => hasKnownCompatibleContextLimit(target, requirementsFor(target)),
+    log,
+    label,
+  });
   if (
     requirements.requiredContextTokens > 0 &&
     hadKnownTooSmallContextTarget &&
@@ -911,9 +956,11 @@ function filterTargetsWithCompatibilityDetails(
     // near-boundary override reject needs the #13870 protection above.
     const keepFitOrder =
       options?.preserveStrategyOrder === true && overrideTrustedRejects.length === 0;
-    const preferredTier = keepFitOrder
-      ? knownContextCompatible
-      : [...overrideVerifiedCompatible, ...overrideTrustedRejects, ...catalogOnlyCompatible];
+    const preferredSubtiers = keepFitOrder
+      ? [knownContextCompatible]
+      : [overrideVerifiedCompatible, overrideTrustedRejects, catalogOnlyCompatible];
+    const preferredTier = preferredSubtiers.flat();
+    contextSubtiers = preferredSubtiers;
     if (preferredTier.length > 0) {
       const preferredSet = new Set(preferredTier);
       const reordered = [
@@ -933,13 +980,19 @@ function filterTargetsWithCompatibilityDetails(
             .map((target) => target.modelStr)
             .join(", ")}`
         );
-        return preferConfirmedVisionTargets(reordered, requirements);
+        return preferConfirmedVisionTargets(
+          orderByOutputHeadroom(reordered, contextSubtiers),
+          requirements
+        );
       }
     }
   }
 
   if (compatible.length === targets.length) {
-    return preferConfirmedVisionTargets(compatible, requirements);
+    return preferConfirmedVisionTargets(
+      orderByOutputHeadroom(compatible, contextSubtiers),
+      requirements
+    );
   }
   if (compatible.length === 0) {
     const capFallback = getAutomaticOutputCapFallback(body, rejected, requirements, options);
@@ -968,13 +1021,16 @@ function filterTargetsWithCompatibilityDetails(
 
     // #8332: vision is never safe to guess — never resurrect vision-rejected targets.
     if (hasMediaRequirements(requirements)) {
+      // A target without tool calling cannot serve a tool request, image or not.
       const visionSafe = targets.filter(
-        (target) => !isVisionIncompatibleTarget(target, requirements)
+        (target) =>
+          !isVisionIncompatibleTarget(target, requirements) &&
+          (failOpen || !targetReasons.get(target)?.includes("tools"))
       );
       if (visionSafe.length === 0) {
         log.warn(
           "COMBO",
-          `${label}: all ${targets.length} targets lack confirmed vision; failing closed (#8488)`
+          `${label}: none of ${targets.length} targets has confirmed vision (and tool calling, if asked); failing closed (#8488)`
         );
         return [];
       }
@@ -1049,7 +1105,10 @@ function filterTargetsWithCompatibilityDetails(
         .join(", ")}`
     );
   }
-  return preferConfirmedVisionTargets(compatible, requirements);
+  return preferConfirmedVisionTargets(
+    orderByOutputHeadroom(compatible, contextSubtiers),
+    requirements
+  );
 }
 
 export function sortTargetsByContextSize(targets: ResolvedComboTarget[]) {

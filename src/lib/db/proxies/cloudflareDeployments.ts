@@ -133,22 +133,6 @@ function needsProtectionUpgrade(notes: string | null | undefined): boolean {
   return isEncryptionEnabled() && !hasEncryptedRelayCredential(notes);
 }
 
-/** Public secret-free relay notes metadata for the management list route. */
-export function describeRelayNotes(notes: string | null): {
-  authState: RelayCredentialState;
-  userNotes: string;
-} {
-  const parsed = parseNotes(notes);
-  const userNotes = parsed
-    ? typeof parsed.userNotes === "string"
-      ? parsed.userNotes
-      : ""
-    : notes && !containsCredential(notes)
-      ? notes
-      : "";
-  return { authState: relayCredential(notes).state, userNotes };
-}
-
 function deployment({ accountId, projectName }: WorkerIdentity) {
   return getDbInstance()
     .prepare(

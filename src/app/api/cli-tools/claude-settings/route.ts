@@ -13,13 +13,40 @@ import {
 import { createBackup } from "@/shared/services/backupService";
 import { CLAUDE_GATEWAY_ENV_KEYS } from "@/shared/constants/claudeGatewayEnv";
 import { normalizeClaudeBaseUrl } from "@/shared/services/claudeCliConfig";
+import {
+  isClaudeSettingsConnectedToOmniRoute,
+  recordClaudeGatewayUrl,
+} from "@/shared/services/claudeGatewayUrls";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/db/apiKeys";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
+
+// CLAUDE_SETTINGS_EXTRA_ENV_ENABLED: the one extra key the card writes, as `omniroute launch claude --private` does.
+const EXTRA_ENV_KEY = "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC";
+
+/** The extra env to write or reset. Empty when the flag is off or cannot be read. */
+const getExtraEnv = (): Record<string, string> => {
+  try {
+    return isFeatureFlagEnabled("CLAUDE_SETTINGS_EXTRA_ENV_ENABLED")
+      ? { [EXTRA_ENV_KEY]: "1" }
+      : {};
+  } catch (error) {
+    console.log("Error reading CLAUDE_SETTINGS_EXTRA_ENV_ENABLED, treating it as off:", error);
+    return {};
+  }
+};
+
+/** Reset undoes only the value the card writes; any other value is the user's own. */
+const removeExtraEnv = (env: Record<string, unknown>) => {
+  for (const [key, value] of Object.entries(getExtraEnv())) {
+    if (env[key] === value) delete env[key];
+  }
+};
 
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
@@ -61,7 +88,9 @@ export async function GET(request: Request) {
     const parsedSettings = z
       .object({ env: z.record(z.string(), z.unknown()).optional() })
       .safeParse(settings);
-    const hasOmniRoute = parsedSettings.success && !!parsedSettings.data.env?.ANTHROPIC_BASE_URL;
+    // Not just any base URL: the user's own provider URL is not OmniRoute (#22815).
+    const hasOmniRoute =
+      parsedSettings.success && isClaudeSettingsConnectedToOmniRoute(parsedSettings.data);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -159,6 +188,7 @@ export async function POST(request: Request) {
     const newSettings = {
       ...currentSettings,
       env: {
+        ...getExtraEnv(),
         ...(currentSettings.env || {}),
         ...env,
       },
@@ -166,6 +196,14 @@ export async function POST(request: Request) {
 
     // Write new settings
     await writeOwnerOnlyFile(settingsPath, JSON.stringify(newSettings, null, 2));
+
+    // Record the URL written here so every reader recognizes it as OmniRoute's (#22815).
+    // The settings are already written: a failure here costs only that recognition.
+    try {
+      recordClaudeGatewayUrl(env.ANTHROPIC_BASE_URL);
+    } catch (error) {
+      console.warn("Could not record the Claude gateway URL:", error);
+    }
 
     // Persist last-configured timestamp
     try {
@@ -220,6 +258,7 @@ export async function DELETE(request: Request) {
       CLAUDE_GATEWAY_ENV_KEYS.forEach((key) => {
         delete currentSettings.env[key];
       });
+      removeExtraEnv(currentSettings.env);
 
       // Clean up empty env object
       if (Object.keys(currentSettings.env).length === 0) {

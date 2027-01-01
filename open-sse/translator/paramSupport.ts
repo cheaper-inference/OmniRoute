@@ -107,6 +107,24 @@ const STRIP_RULES: StripRule[] = [
     match: (_model, body) => body.reasoning_effort !== undefined && body.thinking !== undefined,
     drop: ["thinking"],
   },
+  // Copilot's Anthropic shim does not take Claude's top-level `context_management` and 400s on
+  // it; Vertex's Anthropic endpoint 400s on it and on `output_config.effort`. Strip both up
+  // front instead of paying a failed request to learn it. Claude ids only: a Responses body
+  // keeps its own `context_management`.
+  { provider: "github", match: /claude/i, drop: ["context_management"] },
+  { provider: "ghe-copilot", match: /claude/i, drop: ["context_management"] },
+  {
+    provider: "vertex",
+    match: /claude/i,
+    drop: ["context_management"],
+    dropOutputConfigFields: ["effort"],
+  },
+  {
+    provider: "vertex-partner",
+    match: /claude/i,
+    drop: ["context_management"],
+    dropOutputConfigFields: ["effort"],
+  },
   // NVIDIA NIM z-ai/glm-5.2: OpenAI-compatible wrapper rejects BOTH the `reasoning`
   // body field (#6102) and the Claude-style `thinking` field. A Claude-format
   // client (e.g. Claude Code) routed here leaves a `thinking:{type:"adaptive"}`
@@ -495,6 +513,8 @@ export function applyConfigFilters(
 
   const modelCfg = config.models?.[model ?? ""];
   applyModelLevelFilters(body, snapshot, modelCfg);
+  // Providers accept top_logprobs only next to logprobs.
+  if (snapshot.logprobs !== undefined && body.logprobs === undefined) delete body.top_logprobs;
   if (provider === "openrouter" && hasOpenRouterRoutingConstraint(snapshot.provider)) {
     body.provider = snapshot.provider;
   }

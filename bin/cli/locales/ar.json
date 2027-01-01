@@ -184,7 +184,9 @@
     "quota": {
       "description": "عرض استخدام حصة المزوّد",
       "provider": "التصفية حسب معرّف المزوّد",
-      "check": "عرض ما إذا كانت الحصة متاحة لطلب جديد"
+      "check": "عرض ما إذا كانت الحصة متاحة لطلب جديد",
+      "subscriptionWindows": "الاشتراك المخزن مؤقتًا Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (إعادة ضبط {resetAt})"
     },
     "agy": {
       "description": "عرض الحصة النسبية لحساب Antigravity CLI الذي تم تسجيل الدخول إليه محليًا",

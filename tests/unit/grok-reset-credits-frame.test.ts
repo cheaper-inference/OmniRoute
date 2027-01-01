@@ -195,3 +195,25 @@ test("RedeemReset request encodes token_id as protobuf field 10", () => {
   assert.equal(length, TOKEN_ID.length);
   assert.equal(encoded.subarray(2).toString("utf8"), TOKEN_ID);
 });
+
+test("fixed-width fields advance by their exact width and reject truncated data", () => {
+  for (const [wireType, width] of [
+    [1, 8],
+    [5, 4],
+  ] as const) {
+    const field = Buffer.concat([encodeTag(4, wireType), Buffer.alloc(width)]);
+    const payload = Buffer.concat([
+      field,
+      encodeLengthDelimited(10, encodeToken(TOKEN_ID, GRANTED, EXPIRES)),
+    ]);
+    const decoded = decode(Buffer.concat([frameData(payload), frameTrailer()]));
+    assert.equal(decoded.ok, true);
+    if (decoded.ok) assert.equal(decoded.snapshot.count, 1);
+
+    const truncated = frameData(field.subarray(0, -1));
+    assert.deepEqual(decode(Buffer.concat([truncated, frameTrailer()])), {
+      ok: false,
+      reason: "malformed",
+    });
+  }
+});

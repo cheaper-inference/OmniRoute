@@ -24,6 +24,7 @@ export function saveImageSuccessResult({
   metadataOnly = false,
   created = null,
   images,
+  telemetry = null,
   outputFormat = undefined,
   path = "/v1/images/generations",
 }) {
@@ -48,6 +49,7 @@ export function saveImageSuccessResult({
       data: images,
       ...(outputFormat ? { output_format: outputFormat } : {}),
     },
+    ...(telemetry ? { telemetry } : {}),
   };
 }
 
@@ -67,6 +69,7 @@ export function saveImageErrorResult({
   // status isn't a plain 401. Defaults to unset (existing 401-only behavior
   // for every other provider is unchanged).
   retryable = undefined,
+  submissionState = undefined,
 }: {
   provider: string;
   model: string;
@@ -78,6 +81,7 @@ export function saveImageErrorResult({
   metadataError?: string;
   path?: string;
   retryable?: boolean;
+  submissionState?: "ambiguous" | "definitive-failure";
 }) {
   writeImageResultLog(
     {
@@ -98,5 +102,6 @@ export function saveImageErrorResult({
     status,
     error,
     ...(retryable !== undefined ? { retryable } : {}),
+    ...(submissionState !== undefined ? { submissionState } : {}),
   };
 }

@@ -442,6 +442,23 @@ test("a force delete during interrupted recovery keeps assignments and the same 
   assert.equal(state.uploaded[0], state.uploaded[1]);
 });
 
+test("explicit abandonment deletes an interrupted local relay only after its lease ends", async (t) => {
+  const { state, call, seed } = await fixture(t, "abandon-pending");
+  const proxyId = await seed();
+  state.upload = "uncertain";
+  assert.equal((await call({ proxyId, replaceAuth: true })).status, 502);
+  const db = getDbInstance();
+  db.prepare("UPDATE proxy_relay_deployments SET lease_until=? WHERE proxy_id=?").run(Date.now() + 60_000, proxyId);
+  await assert.rejects(deleteProxyById(proxyId, { force: true, abandonPending: true }), { status: 409 });
+  db.prepare("UPDATE proxy_relay_deployments SET lease_until=0 WHERE proxy_id=?").run(proxyId);
+  await assert.rejects(deleteProxyById(proxyId, { force: true }), { status: 409 });
+  const mutations = state.mutations;
+  assert.equal(await deleteProxyById(proxyId, { force: true, abandonPending: true }), true);
+  assert.equal(await get(proxyId), null);
+  assert.equal(db.prepare("SELECT 1 FROM proxy_relay_deployments WHERE proxy_id=?").get(proxyId), undefined);
+  assert.equal(state.mutations, mutations);
+});
+
 test("the saved route reaches the actual uploaded Worker after recovering a damaged entry", async (t) => {
   const { state, call, seed, host } = await fixture(t, "recover-routed");
   const proxyId = await seed(null);

@@ -262,6 +262,17 @@ test("enforces the video length limit before upload (env-overridable)", async ()
   );
 });
 
+test("keeps WebM outside the local duration total", async () => {
+  const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+  const [unmeasured, measured] = await resolveGeminiWebAttachments(
+    [{ ref: `data:video/webm;base64,${webm.toString("base64")}` }, { ref: mp4DataUrl(1) }],
+    { env: { GEMINI_WEB_MAX_VIDEO_SECONDS: "1" } }
+  );
+  assert.equal(unmeasured.mimeType, "video/webm");
+  assert.equal(unmeasured.durationSeconds, undefined);
+  assert.equal(measured.durationSeconds, 1);
+});
+
 test("enforces the 100 MB per-file size limit with 413", async () => {
   const big = Buffer.alloc(100 * 1024 * 1024 + 1);
   big.write("%PDF", 0, "latin1");

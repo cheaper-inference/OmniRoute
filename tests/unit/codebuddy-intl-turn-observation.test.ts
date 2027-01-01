@@ -171,3 +171,48 @@ test("a body-less response is returned untouched", () => {
   });
   assert.equal(tapped, response);
 });
+
+test("mixed choices only stamp the first valid output and still update usage", () => {
+  const state: TurnObservation = { sawEvent: false };
+  const invalid = [null, 42, [], { delta: "text" }, { message: { content: false } }];
+  observePayload({ choices: invalid }, state, () => 10);
+  assert.equal(state.firstTokenAtMs, undefined);
+  const choices = [...invalid, { message: { content: "answer" } }];
+  observePayload({ choices }, state, () => 20);
+  observePayload({ choices, usage: { total_tokens: 6 } }, state, () => 30);
+  assert.equal(state.firstTokenAtMs, 20);
+  assert.deepEqual(state.usage, { total_tokens: 6 });
+});
+
+test("the tap forwards an opaque cancellation reason by identity", async () => {
+  let received: unknown;
+  const upstream = new Response(
+    new ReadableStream<Uint8Array>({
+      cancel(reason: unknown) {
+        received = reason;
+      },
+    })
+  );
+  const tapped = tapResponseForObservation(upstream, createTurnObservationSink(), () => {});
+  const reason = { source: "client" };
+  assert.ok(tapped.body);
+  await tapped.body.cancel(reason);
+  assert.equal(received, reason);
+});
+
+test("the tap preserves upstream read failures and reports an error outcome", async () => {
+  const failure = new Error("read failed");
+  const upstream = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(failure);
+      },
+    })
+  );
+  const outcomes: string[] = [];
+  const tapped = tapResponseForObservation(upstream, createTurnObservationSink(), (_, outcome) =>
+    outcomes.push(outcome)
+  );
+  await assert.rejects(tapped.text(), (error: unknown) => error === failure);
+  assert.deepEqual(outcomes, ["error"]);
+});

@@ -22,6 +22,7 @@
 - [`POST /api/providers/agy-auth/import-bulk`](#post-apiprovidersagy-authimport-bulk)
 - [`POST /api/providers/agy-auth/zip-extract`](#post-apiprovidersagy-authzip-extract)
 - [`POST /api/providers/agy-auth/apply-local`](#post-apiprovidersagy-authapply-local)
+- [`POST /api/providers/agy-acp/images`](#post-apiprovidersagy-acpimages)
 - [`GET /api/provider-nodes`](#get-apiprovider-nodes)
 - [`POST /api/provider-nodes`](#post-apiprovider-nodes)
 - [`PUT /api/provider-nodes/{id}`](#put-apiprovider-nodesid)
@@ -70,6 +71,8 @@
 - [`GET /api/providers/health-matrix`](#get-apiprovidershealth-matrix)
 - [`POST /api/providers/import`](#post-apiprovidersimport)
 - [`GET /api/providers/openrouter-stats`](#get-apiprovidersopenrouter-stats)
+- [`GET /api/providers/quarantine`](#get-apiprovidersquarantine)
+- [`POST /api/providers/quarantine`](#post-apiprovidersquarantine)
 - [`GET /api/providers/quota-windows`](#get-apiprovidersquota-windows)
 - [`POST /api/providers/volcengine-plan/connect`](#post-apiprovidersvolcengine-planconnect)
 - [`POST /api/providers/volcengine-plan/connect/{sessionId}/cancel`](#post-apiprovidersvolcengine-planconnectsessionidcancel)
@@ -273,6 +276,19 @@ Auto-detect and import the local Antigravity CLI (agy) login from disk
 
 ```bash
 curl -X POST http://localhost:20128/api/providers/agy-auth/apply-local \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### POST /api/providers/agy-acp/images
+
+Generate images with the local Antigravity CLI
+
+Requires management access from the host running OmniRoute. Uses the account already signed in to the host's agy CLI. Both model aliases select the CLI's built-in image action. The request cannot select an account or provide credentials. Each image uses a separate CLI turn.
+
+```bash
+curl -X POST http://localhost:20128/api/providers/agy-acp/images \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
@@ -792,6 +808,26 @@ GET providers › openrouter stats
 ```bash
 curl http://localhost:20128/api/providers/openrouter-stats \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### GET /api/providers/quarantine
+
+Read the quarantine status of a provider connection
+
+```bash
+curl http://localhost:20128/api/providers/quarantine \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/providers/quarantine
+
+Hold or release connections at one provider origin
+
+```bash
+curl -X POST http://localhost:20128/api/providers/quarantine \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```
 
 ### GET /api/providers/quota-windows

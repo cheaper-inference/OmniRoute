@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -22,7 +21,7 @@ const received: { headers: http.IncomingHttpHeaders; body: string }[] = [];
 const statuses: number[] = [];
 const server = http.createServer((request, response) => {
   let body = "";
-  request.on("data", (chunk) => (body += chunk));
+  request.on("data", (chunk: Buffer) => (body += chunk));
   request.on("end", () => {
     received.push({ headers: request.headers, body });
     response.writeHead(statuses.shift() ?? 200);
@@ -30,7 +29,9 @@ const server = http.createServer((request, response) => {
   });
 });
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/webhook`;
+const address = server.address();
+assert.ok(address && typeof address !== "string");
+const url = `http://127.0.0.1:${address.port}/webhook`;
 const payload = {
   event: "test.ping" as const,
   timestamp: "2026-10-10T00:00:00.000Z",
@@ -93,7 +94,9 @@ test("dispatchEvent persists the final HTTP status once after its four real atte
     assert.equal(received.length, 4);
     const bodies = received.map((request) => request.body);
     assert.equal(new Set(bodies).size, 1, "all retries reuse the same event payload");
-    assert.deepEqual(JSON.parse(bodies[0]).data, { marker: "persisted retry" });
+    const event: unknown = JSON.parse(bodies[0]);
+    assert.ok(event && typeof event === "object" && "data" in event);
+    assert.deepEqual(event.data, { marker: "persisted retry" });
     for (const request of received) {
       assert.equal(
         request.headers["x-webhook-signature"],
@@ -152,7 +155,7 @@ for (const scenario of [
     let calls = 0;
     const result = await deliverWebhook("https://webhook.example/hook", payload, null, 1, {
       lookup: async () => [{ address: "93.184.216.34", family: 4 }],
-      fetchImpl: async (_input, init) => {
+      fetchImpl: async (_input: RequestInfo | URL, init?: RequestInit) => {
         assert.equal(init?.body, JSON.stringify(payload));
         assert.ok(init?.signal instanceof AbortSignal);
         const next = scenario.attempts[calls++];

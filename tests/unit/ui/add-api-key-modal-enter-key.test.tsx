@@ -3,7 +3,7 @@
 // #10995 — Enter key in AddApiKeyModal triggers key validation without requiring a mouse click on Check.
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 // The shared Modal is a kit Dialog (Radix) since KEA-7886: its content is portaled to
 // document.body, so queries start there (the container is a child of body).
@@ -18,7 +18,7 @@ const { default: AddApiKeyModal } =
 
 const containers: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 
-function render(props: Record<string, unknown>) {
+function render(props: Partial<React.ComponentProps<typeof AddApiKeyModal>>) {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
@@ -30,7 +30,7 @@ function render(props: Record<string, unknown>) {
         providerName="OpenAI"
         onSave={async () => undefined}
         onClose={() => {}}
-        {...(props as any)}
+        {...props}
       />
     );
   });
@@ -54,14 +54,17 @@ function dispatchKeyDown(element: HTMLElement, key: string) {
 }
 
 describe("AddApiKeyModal Enter key submit (#10995)", () => {
-  let originalFetch: typeof global.fetch;
-
-  beforeEach(() => {
-    originalFetch = global.fetch;
-  });
+  function stubValidResponse() {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
+      ok: true,
+      json: async () => ({ valid: true }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    vi.unstubAllGlobals();
     for (const { root, el } of containers) {
       act(() => root.unmount());
       el.remove();
@@ -70,11 +73,7 @@ describe("AddApiKeyModal Enter key submit (#10995)", () => {
   });
 
   it("does not trigger validation on Enter when input is empty", () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ valid: true }),
-    });
-    global.fetch = fetchMock as any;
+    const fetchMock = stubValidResponse();
 
     const el = render({});
     const input = el.querySelector<HTMLInputElement>('input[type="password"]');
@@ -85,11 +84,7 @@ describe("AddApiKeyModal Enter key submit (#10995)", () => {
   });
 
   it("triggers validation on Enter key press when API key is provided", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ valid: true }),
-    });
-    global.fetch = fetchMock as any;
+    const fetchMock = stubValidResponse();
 
     const el = render({});
     const input = el.querySelector<HTMLInputElement>('input[type="password"]');

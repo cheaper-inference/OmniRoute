@@ -20,6 +20,7 @@ import {
   type ModelSupportedEndpoint,
 } from "@/shared/constants/modelSupportedEndpoints";
 import { useNotificationStore } from "@/store/notificationStore";
+import { isDiscoveryImportedCustomSource as isDiscoveryImportedSource } from "@/lib/providers/modelListingCapability";
 import {
   buildCompatMap,
   anyNormalizeCompatBadge,
@@ -37,6 +38,7 @@ import {
   type CompatByProtocolMap,
 } from "../providerPageHelpers";
 import ModelCompatPopover from "./ModelCompatPopover";
+import ModelLoggingToggle from "./ModelLoggingToggle";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -70,6 +72,7 @@ const MODEL_ENDPOINT_OPTIONS: ModelSupportedEndpoint[] = [
   "audio-speech",
   "audio-transcriptions",
   "music",
+  "decisions",
 ];
 
 // Layout shared by the add form and the inline edit form: two columns on phones (fields
@@ -85,10 +88,11 @@ function endpointLabel(endpoint: ModelSupportedEndpoint, t: (key: string) => str
     embeddings: t("supportedEndpointEmbeddings"),
     rerank: providerText(t, "rerankEndpoint", "Rerank"),
     images: t("supportedEndpointImages"),
-    videos: "Video",
+    videos: t("video"),
     "audio-speech": t("audioSpeech"),
     "audio-transcriptions": t("audioTranscriptions"),
-    music: "Music",
+    music: t("supportedEndpointMusic"),
+    decisions: t("supportedEndpointDecisions"),
   };
   return labels[endpoint] || endpoint;
 }
@@ -164,6 +168,9 @@ export default function CustomModelsSection({
   // the model as vision-capable by hand (read back by getCustomVisionCapabilityFields()).
   const [newSupportsVision, setNewSupportsVision] = useState(false);
   const [editingSupportsVision, setEditingSupportsVision] = useState(false);
+  // Opt-in manual thinking-capable flag (self-hosted reasoning models); default off.
+  const [newSupportsThinking, setNewSupportsThinking] = useState(false);
+  const [editingSupportsThinking, setEditingSupportsThinking] = useState(false);
   const [newIsFree, setNewIsFree] = useState(false);
   const [editingIsFree, setEditingIsFree] = useState(false);
 
@@ -215,6 +222,7 @@ export default function CustomModelsSection({
           supportedEndpoints: newEndpoints,
           ...(newTargetFormat ? { targetFormat: newTargetFormat } : {}),
           ...(newSupportsVision ? { supportsVision: true } : {}),
+          ...(newSupportsThinking ? { supportsThinking: true } : {}),
           ...(contextOverride.value != null
             ? { contextWindowOverride: contextOverride.value }
             : {}),
@@ -228,6 +236,7 @@ export default function CustomModelsSection({
         setNewEndpoints(["chat"]);
         setNewTargetFormat("");
         setNewSupportsVision(false);
+        setNewSupportsThinking(false);
         setNewContextWindowOverride("");
         setNewIsFree(false);
         await fetchCustomModels();
@@ -319,6 +328,10 @@ export default function CustomModelsSection({
       typeof model.maxOutputTokenOverride === "number" ? String(model.maxOutputTokenOverride) : ""
     );
     setEditingSupportsVision(model.supportsVision === true);
+    // The box is the operator's mark: a value that came from discovery does not tick it.
+    setEditingSupportsThinking(
+      model.supportsThinking === true && model.thinkingCapabilitySource === "operator"
+    );
     setEditingIsFree(model.isFree === true);
   };
 
@@ -330,13 +343,14 @@ export default function CustomModelsSection({
     setEditingContextWindowOverride("");
     setEditingMaxOutputTokenOverride("");
     setEditingSupportsVision(false);
+    setEditingSupportsThinking(false);
     setEditingIsFree(false);
     setSavingModelId(null);
   };
 
   const saveCustomCompat = async (
     modelId: string,
-    patch: { compatByProtocol?: CompatByProtocolMap }
+    patch: { compatByProtocol?: CompatByProtocolMap; noLog?: boolean | null }
   ) => {
     setSavingModelId(modelId);
     try {
@@ -387,16 +401,17 @@ export default function CustomModelsSection({
           source: model?.source || "manual",
           apiFormat: editingApiFormat,
           supportedEndpoints: editingEndpoints,
-          // #2905: send targetFormat only when set; the API treats the field
-          // as optional. Sending an empty string would fail Zod's enum check,
-          // so we omit it entirely when the user picks "Default (auto)".
-          ...(editingTargetFormat ? { targetFormat: editingTargetFormat } : {}),
+          // #2905: always send targetFormat so picking "Default (auto)" clears an
+          // existing override (null); omitting the field would leave the old value
+          // in place because PUT treats absent fields as unchanged.
+          targetFormat: editingTargetFormat || null,
           // #4125: manual context-window override — number to set, null to clear.
           contextWindowOverride,
           // Same contract as contextWindowOverride above: number to set, null to
           // clear. Persisted by persistOutputTokenOverride() on the API side.
           maxOutputTokenOverride,
           supportsVision: editingSupportsVision ? true : null,
+          supportsThinking: editingSupportsThinking ? true : null,
           isFree: editingIsFree ? true : null,
         }),
       });
@@ -502,7 +517,7 @@ export default function CustomModelsSection({
           <div className="min-w-0 lg:w-48">
             <Select
               id="custom-api-format"
-              label="API Format"
+              label={t("apiFormatLabel")}
               value={newApiFormat}
               onChange={(e) => {
                 const endpoints = endpointsForApiFormatChange(newApiFormat, e.target.value);
@@ -586,6 +601,17 @@ export default function CustomModelsSection({
             </span>
             <span
               className="text-xs text-text-main whitespace-nowrap"
+              title={t("thinkingCapableHint")}
+            >
+              <Checkbox
+                id="custom-model-supports-thinking"
+                checked={newSupportsThinking}
+                onChange={(e) => setNewSupportsThinking(e.target.checked)}
+                label={t("thinkingCapableLabel")}
+              />
+            </span>
+            <span
+              className="text-xs text-text-main whitespace-nowrap"
               title={t("markFreeTierTitle")}
             >
               <Checkbox
@@ -647,6 +673,19 @@ export default function CustomModelsSection({
                         {providerText(t, "overridesUpstreamModel", "Overrides upstream")}
                       </Badge>
                     )}
+                    {!hasSyncedBase && isDiscoveryImportedSource(model.source) && (
+                      <Badge
+                        variant="info"
+                        size="sm"
+                        title={providerText(
+                          t,
+                          "discoveredModelHint",
+                          "Imported from the provider's model list, not typed by you"
+                        )}
+                      >
+                        {providerText(t, "discoveredModel", "Discovered")}
+                      </Badge>
+                    )}
                     {model.targetFormat && (
                       <Badge variant="success" size="sm" title={t("targetFormatHint")}>
                         {`→ ${targetFormatLabel(model.targetFormat, t)}`}
@@ -705,7 +744,7 @@ export default function CustomModelsSection({
                     {(model.supportedEndpoints?.includes("videos") ||
                       model.supportedEndpoints?.includes("video")) && (
                       <CapabilityBadge icon="movie" className="bg-error/15 text-error">
-                        Video
+                        {t("video")}
                       </CapabilityBadge>
                     )}
                     {model.supportedEndpoints?.includes("audio-speech") && (
@@ -822,6 +861,17 @@ export default function CustomModelsSection({
                           </span>
                           <span
                             className="text-xs text-text-main whitespace-nowrap py-1 lg:px-2.5 lg:py-2"
+                            title={t("thinkingCapableHint")}
+                          >
+                            <Checkbox
+                              id={`custom-model-edit-thinking-${model.id}`}
+                              checked={editingSupportsThinking}
+                              onChange={(e) => setEditingSupportsThinking(e.target.checked)}
+                              label={t("thinkingCapableLabel")}
+                            />
+                          </span>
+                          <span
+                            className="text-xs text-text-main whitespace-nowrap py-1 lg:px-2.5 lg:py-2"
                             title="Mark as free-tier"
                           >
                             <Checkbox
@@ -881,6 +931,16 @@ export default function CustomModelsSection({
                     onClick={() => beginEdit(model)}
                     title={t("edit")}
                     aria-label={t("edit")}
+                  />
+                  <ModelLoggingToggle
+                    modelNoLog={model.noLog}
+                    disabled={savingModelId === model.id}
+                    t={t}
+                    onToggleLogging={(nextLoggingEnabled) =>
+                      saveCustomCompat(model.id!, {
+                        noLog: nextLoggingEnabled ? null : true,
+                      })
+                    }
                   />
                   <ModelCompatPopover
                     t={t}

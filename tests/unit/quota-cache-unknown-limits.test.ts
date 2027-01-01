@@ -80,6 +80,79 @@ test("known percentages, bounded usage and explicit 429 exhaustion remain enforc
   assert.equal(cache.isQuotaExhaustedForRequest("real-429", "vertex"), false);
 });
 
+test("display-only rows never exhaust the connection", () => {
+  cache.setQuotaCache("kilo-plans", "kilocode", {
+    codingPlan_byteplus_sub_a_monthly: {
+      used: 100,
+      total: 100,
+      remaining: 0,
+      remainingPercentage: 0,
+      resetAt: null,
+      unlimited: false,
+      displayOnly: true,
+      fractionReported: true,
+    },
+  });
+  assert.equal(cache.isAccountQuotaExhausted("kilo-plans"), false);
+  assert.equal(cache.isQuotaExhaustedForRequest("kilo-plans", "kilocode"), false);
+  assert.equal(
+    cache.getQuotaCache("kilo-plans")?.quotas.codingPlan_byteplus_sub_a_monthly,
+    undefined
+  );
+});
+
+test("display-only rows do not mask a genuinely exhausted real window", () => {
+  cache.setQuotaCache("kilo-mixed", "kilocode", {
+    balance: {
+      used: 100,
+      total: 100,
+      remaining: 0,
+      remainingPercentage: 0,
+      resetAt: null,
+      unlimited: false,
+      fractionReported: true,
+    },
+    codingPlan_byteplus_sub_a_monthly: {
+      used: 100,
+      total: 100,
+      remaining: 0,
+      remainingPercentage: 0,
+      resetAt: null,
+      unlimited: false,
+      displayOnly: true,
+      fractionReported: true,
+    },
+  });
+  // The real balance window at 0% must still exhaust — display-only rows are stripped,
+  // not the other way around.
+  assert.equal(cache.isAccountQuotaExhausted("kilo-mixed"), true);
+});
+
+test("display-only rows at 0% alongside a healthy real window do not exhaust", () => {
+  cache.setQuotaCache("kilo-mixed-ok", "kilocode", {
+    balance: {
+      used: 0,
+      total: 100,
+      remaining: 100,
+      remainingPercentage: 100,
+      resetAt: null,
+      unlimited: false,
+      fractionReported: true,
+    },
+    codingPlan_byteplus_sub_a_monthly: {
+      used: 100,
+      total: 100,
+      remaining: 0,
+      remainingPercentage: 0,
+      resetAt: null,
+      unlimited: false,
+      displayOnly: true,
+      fractionReported: true,
+    },
+  });
+  assert.equal(cache.isAccountQuotaExhausted("kilo-mixed-ok"), false);
+});
+
 test("legacy Vertex spend-only snapshots never restore a false lockout", () => {
   for (const provider of ["vertex", "vertex-partner"]) {
     snapshots.saveQuotaSnapshot({

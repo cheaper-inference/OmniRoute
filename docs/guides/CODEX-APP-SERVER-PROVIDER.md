@@ -86,6 +86,17 @@ default: the cooldown runs to its end. Turn on the `CODEX_APP_SERVER_RESET_RELEA
 feature flag to clear it, and the connection's Codex quota-family model lock, as soon as a fresh
 reading from the same daemon and account reports that ordinary usage is allowed again.
 
+### Persistent mode
+
+Send `persistent_mode: true` (or `reasoning.effort: "persistent"`) to `POST /v1/responses` to let a
+turn run for up to 24 hours. The app-server must run Codex CLI 0.178.0 or newer, be signed in, and
+list `persistent` among the model's supported efforts. Otherwise the request fails with a
+`persistent_*` error code before the turn starts.
+
+Send the request with `stream: true`. A non-streaming request with `background: true` fails with 502
+while the turn keeps running, and a running turn cannot be read, cancelled or steered by id yet. See
+[Background and Persistent responses](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
 ## 4. Deployment scenarios
 
 - **Operator with an already-authenticated Codex CLI** — mount your host
