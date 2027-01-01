@@ -9,6 +9,11 @@ import { CardSkeleton } from "@/shared/components";
 import ProviderLimits from "../usage/components/ProviderLimits";
 import DailyCreditCheckIn from "./DailyCreditCheckIn";
 
+interface QuotaRefreshSettings {
+  autoRefreshProviderQuota?: unknown;
+  autoRefreshProviderQuotaInterval?: unknown;
+}
+
 const providerQuerySchema = z.string().min(1);
 
 function QuotaProviderLimits({ autoRefreshInterval }: { autoRefreshInterval: number }) {
@@ -40,7 +45,7 @@ export default function QuotaPage() {
 
   useEffect(() => {
     fetch("/api/settings")
-      .then((r) => (r.ok ? r.json() : {}))
+      .then<QuotaRefreshSettings>((r) => (r.ok ? r.json() : {}))
       .then((data) => {
         if (typeof data.autoRefreshProviderQuota === "boolean") {
           setAutoRefreshEnabled(data.autoRefreshProviderQuota);

@@ -19,14 +19,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "it_hedging",
-      "pattern": "\\b(?:credo che|penso che|mi sembra che|mi pare che|direi che|secondo me|a mio (?:parere|avviso)|forse|magari|probabilmente|presumibilmente|verosimilmente)\\b\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
       "name": "it_filler_adverbs",
       "pattern": "(?<![\\p{L}\\p{N}_])(?:sostanzialmente|essenzialmente|fondamentalmente|praticamente|in realtà|in effetti|letteralmente|semplicemente|diciamo|insomma|comunque|appunto|ovviamente|chiaramente)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",

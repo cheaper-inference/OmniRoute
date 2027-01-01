@@ -6,9 +6,15 @@ import { filterPaidOnlyCandidates } from "./paidModelFilter";
 import { filterTosAvoidCandidates, type StrictZeroCostCandidate } from "./strictZeroCostFilter";
 import { buildAutoCandidateFilter } from "./suffixComposition";
 
+/** What a route keeps of its pool: its category and tier, or its model family and tier. */
 export function resolveAutoPoolFilter(spec?: AutoComboSpec) {
-  if (spec?.family) return buildFamilyCandidateFilter(spec.family);
-  return spec ? buildAutoCandidateFilter(spec.category, spec.tier) : null;
+  if (!spec) return null;
+  if (!spec.family) return buildAutoCandidateFilter(spec.category, spec.tier);
+  const isInFamily = buildFamilyCandidateFilter(spec.family);
+  const isInTier = buildAutoCandidateFilter(undefined, spec.tier);
+  if (!isInTier) return isInFamily;
+  return (candidate: Parameters<typeof isInTier>[0]) =>
+    isInFamily(candidate) && isInTier(candidate);
 }
 
 /** The legacy fallback applies only to category/tier filters, never model families. */

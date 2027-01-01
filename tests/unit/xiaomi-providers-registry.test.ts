@@ -143,7 +143,7 @@ test("buildUrl: sem targetFormat mantem a URL OpenAI padrao (nao-regressao)", ()
   assert.equal(url, "https://api.xiaomimimo.com/v1/chat/completions");
 });
 
-test("buildUrl: providerSpecificData.baseUrl manual continua vencendo e passa pelo caminho normal", () => {
+test("buildUrl: providerSpecificData.baseUrl manual continua vencendo, no endpoint do protocolo escolhido", () => {
   const executor = new DefaultExecutor("xiaomi-mimo");
   const url = executor.buildUrl("mimo-v2.5-pro", true, 0, {
     apiKey: "sk-x",
@@ -152,7 +152,7 @@ test("buildUrl: providerSpecificData.baseUrl manual continua vencendo e passa pe
       baseUrl: "https://manual.example.com/v1",
     },
   });
-  assert.equal(url, "https://manual.example.com/v1/chat/completions");
+  assert.equal(url, "https://manual.example.com/v1/messages");
 });
 
 test("buildUrl: xiaomi-mimo-token-plan com targetFormat claude usa o host token-plan-sgp", () => {
@@ -178,18 +178,13 @@ test("buildUrl: xiaomi-mimo-token-plan sem targetFormat mantem a URL OpenAI padr
 // ---------------------------------------------------------------------------
 
 test("xiaomi-mimo-token-plan aponta para o host token-plan-sgp", () => {
-  assert.equal(
-    xiaomi_mimo_token_planProvider.baseUrl,
-    "https://token-plan-sgp.xiaomimimo.com/v1"
-  );
+  assert.equal(xiaomi_mimo_token_planProvider.baseUrl, "https://token-plan-sgp.xiaomimimo.com/v1");
   assert.equal(xiaomi_mimo_token_planProvider.format, "openai");
   assert.equal(xiaomi_mimo_token_planProvider.authHeader, "bearer");
 });
 
 test("xiaomi-mimo-token-plan declara a variante Anthropic no host token-plan", () => {
-  const alt = xiaomi_mimo_token_planProvider.alternateFormats?.find(
-    (a) => a.format === "claude"
-  );
+  const alt = xiaomi_mimo_token_planProvider.alternateFormats?.find((a) => a.format === "claude");
   assert.ok(alt, "esperava uma alternativa claude declarada");
   assert.equal(alt.baseUrl, "https://token-plan-sgp.xiaomimimo.com/anthropic/v1/messages");
   assert.equal(alt.authHeader, "x-api-key");
@@ -197,18 +192,15 @@ test("xiaomi-mimo-token-plan declara a variante Anthropic no host token-plan", (
 
 test("xiaomi-mimo-token-plan esta registrado e nao colide de host com o normal", () => {
   assert.ok(REGISTRY["xiaomi-mimo-token-plan"], "provedor nao registrado");
-  assert.notEqual(
-    REGISTRY["xiaomi-mimo-token-plan"].baseUrl,
-    REGISTRY["xiaomi-mimo"].baseUrl
-  );
+  assert.notEqual(REGISTRY["xiaomi-mimo-token-plan"].baseUrl, REGISTRY["xiaomi-mimo"].baseUrl);
 });
 
 test("xiaomi-mimo-token-plan expoe os modelos de chat", () => {
   const ids = xiaomi_mimo_token_planProvider.models.map((m) => m.id);
   assert.ok(ids.includes("mimo-v2.6-pro"));
   assert.ok(ids.includes("mimo-v2.6-flash"));
-  assert.ok(ids.includes("mimo-v2.5-pro"));
-  assert.ok(ids.includes("mimo-v2.5"));
+  assert.ok(!ids.includes("mimo-v2.5-pro"), "mimo-v2.5-pro is retired");
+  assert.ok(!ids.includes("mimo-v2.5"), "mimo-v2.5 is retired");
 });
 
 test("xiaomi-mimo-token-plan anuncia a janela de 1M e saida de 128K da geracao v2.6", () => {

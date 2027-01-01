@@ -10,17 +10,29 @@ import assert from "node:assert/strict";
 const CORRELATION_PATH = "../../src/shared/middleware/correlationId.ts";
 const REQUEST_ID_PATH = "../../src/shared/utils/requestId.ts";
 
+function correlationCopy(
+  graph: string
+): Promise<typeof import("../../src/shared/middleware/correlationId.ts")> {
+  return import(`${CORRELATION_PATH}?graph=${graph}`);
+}
+
+function requestIdCopy(
+  graph: string
+): Promise<typeof import("../../src/shared/utils/requestId.ts")> {
+  return import(`${REQUEST_ID_PATH}?graph=${graph}`);
+}
+
 test("a read from copy A sees the correlation opened by copy B", async () => {
-  const copyA = await import(`${CORRELATION_PATH}?graph=a`);
-  const copyB = await import(`${CORRELATION_PATH}?graph=b`);
+  const copyA = await correlationCopy("a");
+  const copyB = await correlationCopy("b");
   const id = "corr-shared-1";
   const seen = copyB.runWithCorrelation(id, () => copyA.getCorrelationId());
   assert.equal(seen, id);
 });
 
 test("a read from copy A sees the request id opened by copy B", async () => {
-  const copyA = await import(`${REQUEST_ID_PATH}?graph=a`);
-  const copyB = await import(`${REQUEST_ID_PATH}?graph=b`);
+  const copyA = await requestIdCopy("a");
+  const copyB = await requestIdCopy("b");
   const id = "req-shared-1";
   const seen = await copyB.withRequestId({ headers: { get: () => id } }, () =>
     copyA.getRequestId()
@@ -29,8 +41,8 @@ test("a read from copy A sees the request id opened by copy B", async () => {
 });
 
 test("sequential contexts keep their own id, outside yields the empty value", async () => {
-  const corrA = await import(`${CORRELATION_PATH}?graph=c`);
-  const corrB = await import(`${CORRELATION_PATH}?graph=d`);
+  const corrA = await correlationCopy("c");
+  const corrB = await correlationCopy("d");
   assert.equal(
     corrB.runWithCorrelation("corr-first", () => corrA.getCorrelationId()),
     "corr-first"
@@ -41,8 +53,8 @@ test("sequential contexts keep their own id, outside yields the empty value", as
   );
   assert.equal(corrA.getCorrelationId(), undefined);
 
-  const reqA = await import(`${REQUEST_ID_PATH}?graph=c`);
-  const reqB = await import(`${REQUEST_ID_PATH}?graph=d`);
+  const reqA = await requestIdCopy("c");
+  const reqB = await requestIdCopy("d");
   const first = await reqB.withRequestId({ headers: { get: () => "req-first" } }, () =>
     reqA.getRequestId()
   );
@@ -52,4 +64,19 @@ test("sequential contexts keep their own id, outside yields the empty value", as
   );
   assert.equal(second, "req-second");
   assert.equal(reqA.getRequestId(), null);
+});
+
+test("an async callback keeps its generated correlation ID across an await", async () => {
+  const reader = await correlationCopy("reader");
+  const writer = await correlationCopy("writer");
+  const pending: Promise<string> = writer.runWithCorrelation(undefined, async () => {
+    const id = reader.getCorrelationId();
+    assert.ok(id);
+    await Promise.resolve();
+    assert.equal(reader.getCorrelationId(), id);
+    return id;
+  });
+  assert.equal(reader.getCorrelationId(), undefined);
+  assert.ok(await pending);
+  assert.equal(reader.getCorrelationId(), undefined);
 });

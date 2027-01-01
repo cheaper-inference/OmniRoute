@@ -27,6 +27,10 @@ import { CHATGPT_ISSUER, hasChatGptPlanScope } from "@omniroute/open-sse/config/
 import { errorResponse } from "@omniroute/open-sse/utils/error";
 import { DASHBOARD_SESSION_COOKIE } from "@/shared/utils/dashboardSessionToken";
 import { parseChatGptManualCallback } from "@/shared/utils/chatgptCallback";
+import {
+  CHATGPT_DASHBOARD_ORIGIN,
+  CHATGPT_ENCRYPTION_DISABLED,
+} from "@/shared/utils/chatgptSignInRefusal";
 
 export const runtime = "nodejs";
 const schema = z.discriminatedUnion("action", [
@@ -80,7 +84,9 @@ function checkDashboardOrigin(request: Request): { origin: string } | Response {
     site.host !== request.headers.get("host") ||
     !isSecureDashboardOrigin(site)
   )
-    return errorResponse(403, "Open the dashboard over HTTPS or on localhost.");
+    return errorResponse(403, "Open the dashboard over HTTPS or on localhost.", {
+      code: CHATGPT_DASHBOARD_ORIGIN,
+    });
   return { origin };
 }
 
@@ -220,11 +226,7 @@ async function persistConnection(
 }
 
 type CompletionStage =
-  | "client_id"
-  | "token_exchange"
-  | "identity_verification"
-  | "account_match"
-  | "persist_connection";
+  "client_id" | "token_exchange" | "identity_verification" | "account_match" | "persist_connection";
 
 function classifyTokenExchangeFailure(httpStatus: number | null, oauthError: string | null) {
   if (oauthError === "invalid_grant") {
@@ -293,7 +295,8 @@ function classifyCompletionFailure(stage: CompletionStage, err: unknown) {
       return {
         status: 500,
         code: "connection_persistence_failed",
-        message: "ChatGPT sign-in succeeded, but saving the connection failed. Start sign-in again.",
+        message:
+          "ChatGPT sign-in succeeded, but saving the connection failed. Start sign-in again.",
         httpStatus,
         oauthError,
       };
@@ -357,7 +360,9 @@ export async function POST(request: Request) {
     return json({ phase: entry?.phase || "expired", warning: entry?.warning });
   }
   if (!isEncryptionEnabled())
-    return errorResponse(503, "Enable credential encryption before connecting ChatGPT.");
+    return errorResponse(503, "Enable credential encryption before connecting ChatGPT.", {
+      code: CHATGPT_ENCRYPTION_DISABLED,
+    });
   if (body.action === "start") return startAttempt(body, site.origin, owner);
   const callback = resolveCallback(body, owner);
   if (callback instanceof Response) return callback;

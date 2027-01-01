@@ -293,6 +293,33 @@ test("rankAuthors: credits the maintainer and GitHub commit authors under their 
   ]);
 });
 
+test("a PR opened by a shared account credits the person who wrote it", () => {
+  const rows = [
+    { authorName: "Eamonn", authorEmail: "eamonn@example.com", prAuthor: "KeakReleaseBot" },
+    { authorName: "Eamonn", authorEmail: "eamonn@example.com", prAuthor: "ekeane" },
+    { authorName: "diegosouzapw", prAuthor: "KeakReleaseBot" },
+  ];
+  assert.deepEqual(rankAuthors(rows).counts, { ekeane: 2, diegosouzapw: 1 });
+  assert.equal(addCredit("- x (#1)", ["KeakReleaseBot"]), "- x (#1) — thanks @ekeane");
+  assert.equal(addCredit("- x (#1)", ["keakreleasebot", "ekeane"]), "- x (#1) — thanks @ekeane");
+});
+
+test("an automation account gets no credit, and people in its PRs keep theirs", () => {
+  const rows = [
+    {
+      authorName: "Some Agent",
+      authorEmail: "7+CavoruBot@users.noreply.github.com",
+      prAuthor: "CavoruBot",
+    },
+    { authorName: "CavoruBot", authorEmail: "agent@example.com", prAuthor: "CavoruBot" },
+    { authorName: "Dana", authorEmail: "dana@example.com", prAuthor: "CavoruBot" },
+    { authorName: "diegosouzapw", prAuthor: "CavoruBot" },
+  ];
+  assert.deepEqual(rankAuthors(rows).counts, { Dana: 1, diegosouzapw: 1 });
+  assert.equal(addCredit("- x (#1)", ["CavoruBot"]), "- x (#1)");
+  assert.equal(addCredit("- x (#1)", ["CavoruBot", "alice"]), "- x (#1) — thanks @alice");
+});
+
 // merge-ff (omni-queue) keeps every contributor commit; a squash leaves one per PR.
 const queueRow = (pr: number, authorName: string, prAuthor: string) => ({
   authorName,
@@ -397,6 +424,29 @@ test("renderSection: a package name in code is not a contributor", () => {
   });
   assert.match(out, /People who contributed \| \*\*2\*\*/);
   assert.match(out, /Contributors credited in entries \| \*\*1\*\*/);
+});
+
+test("renderSection: a package name outside code is not a contributor", () => {
+  // Lines of the v3.8.57 section: its totals counted `omniroute` and `opencode-ai` as people.
+  const maintenance = [
+    `- **deps:** 6 Dependabot bumps — bump @opencode-ai/plugin from 1.15.7 to 1.19.6 in /@omniroute/opencode-plugin (${link(21372)}); bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-provider (${link(21374)})`,
+    `- **docs(release):** the checklist now gives the versions in \`package.json\`: \`@atjsh/llmlingua-2\` 3.0.0 (${link(1)})`,
+    `- **chore(deps):** bump @huggingface/transformers, @grpc/grpc-js and \`@grpc/grpc-js\` (${link(2)})`,
+    `- **fix(api):** two people wrote this one (${link(3)}) — thanks @alice/@bob-dev`,
+    `- **fix(sse):** linked credit ([#4](https://x/pull/4)) — thanks [@carol_1](https://github.com/carol_1)`,
+  ];
+  const out = renderSection({
+    version: "9.9.9",
+    today: "2026-11-14",
+    baseTip: "aaa",
+    headTip: "bbb",
+    all: { features: [], fixes: [], maintenance },
+    prNumbers: new Set([1, 2, 3, 4, 21372, 21374]),
+    rows: [],
+    ranking: rankAuthors([]),
+  });
+  assert.match(out, /People who contributed \| \*\*3\*\*/);
+  assert.match(out, /Contributors credited in entries \| \*\*3\*\*/);
 });
 
 test("reconcile: folds fragments under the version section, credits by fragment origin, drops shipped twins, generates the rest", () => {

@@ -39,7 +39,7 @@ OmniRoute dodáva sofistikovaný `docker-compose.yml` s profilmi (`base`, `web`,
 
 - Docker Engine 24 + (alebo Docker Desktop 4.30 +) s doplnkom Compose v2.
 - ~ 2 GB RAM zadarmo (pozri [Dimenzovanie](#sizing-the-container) ).
-- Kľúč API poskytovateľa od ktoréhokoľvek podporovaného poskytovateľa (OpenAI, Anthropic, Google alebo jedného zo [78 poskytovateľov s voľným prístupom](./FREE-TIERS-GUIDE.md) ).
+- Kľúč API poskytovateľa od ktoréhokoľvek podporovaného poskytovateľa (OpenAI, Anthropic, Google alebo jedného zo [79 poskytovateľov s voľným prístupom](./FREE-TIERS-GUIDE.md) ).
 
 Nevyžaduje sa žiadny reťazec nástrojov na zostavovanie, žiadny uzol ani klon git: stiahnete dva súbory (súbor na zostavenie a šablónu env, krok 1) a obrázok sa stiahne.
 
@@ -128,7 +128,7 @@ Všetky tri sa viažu na** iba spätná slučka** štandardne. Redis je** nie** 
 http://127.0.0.1:20128/v1
 ```
 
-Výber poskytovateľa nájdete v príručke [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute umiestňuje 78 poskytovateľov s bezplatným prístupom za jeden koncový bod, takže môžete spustiť `model: "auto"` a vybrať si najlepšiu bezplatnú možnosť na žiadosť.
+Výber poskytovateľa nájdete v príručke [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute umiestňuje 79 poskytovateľov s bezplatným prístupom za jeden koncový bod, takže môžete spustiť `model: "auto"` a vybrať si najlepšiu bezplatnú možnosť na žiadosť.
 
 ---
 
@@ -313,6 +313,6 @@ Skôr než odkryjete slučku:
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profily, Caddy HTTPS, tunely, značky obrázkov
 - [Rýchly štart](./QUICK-START.md) — 3-minútová cesta pre začínajúcich používateľov
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 poskytovateľov s bezplatným prístupom
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 poskytovateľov s bezplatným prístupom
 - [Sprievodca poskytovateľmi](./PROVIDERS-GUIDE.md) — pripojenie a konfigurácia poskytovateľov
 - [Riešenie problémov](../guides/TROUBLESHOOTING.md) — hlbšie riešenie problémov

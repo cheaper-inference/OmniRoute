@@ -1,5 +1,6 @@
 /** Environment routing only: no feature flags, server state or DB imports. */
 import { normalizeProxyUrl } from "./proxyDispatcher.ts";
+import { withProxyScheme } from "./proxyEnvScheme.ts";
 
 /**
  * Linear glob scan for a NO_PROXY host pattern containing `*`. Same matching semantics as
@@ -79,7 +80,5 @@ export function resolveEnvProxyUrl(targetUrl: string): string | null {
         process.env.ALL_PROXY ||
         process.env.all_proxy;
   if (!proxyUrl) return null;
-  // host:port is a common way to write these variables; other clients read it as an HTTP proxy.
-  const hasScheme = /^(https?|socks5):|:\/\//i.test(proxyUrl);
-  return normalizeProxyUrl(hasScheme ? proxyUrl : `http://${proxyUrl}`, "environment proxy");
+  return normalizeProxyUrl(withProxyScheme(proxyUrl), "environment proxy");
 }

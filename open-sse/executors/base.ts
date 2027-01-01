@@ -61,6 +61,7 @@ import { applyCodexCacheSessionHeader } from "./codex/promptCacheKey.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
+  retryAfterHeaderMs,
   shouldSkipIntraRetryFor429,
   upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
@@ -184,6 +185,7 @@ import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
 import {
   applyBetaRejectionRecovery,
   stripLearnedRejectedBetas,
+  stripLearnedRejectedSafeguards,
 } from "./base/betaRejectionRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
@@ -1694,6 +1696,8 @@ export class BaseExecutor {
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
           (this.provider === "claude" && (isClaudeCodeClient || hasClaudeOAuthToken));
+        const connectionId = requestCredentials?.connectionId;
+        stripLearnedRejectedSafeguards(transformedBody, headers, this.provider, connectionId);
         let bodyString: string;
         if (shouldFingerprint) {
           // Serialize once: applyFingerprint produces the body string itself — an
@@ -1813,6 +1817,18 @@ export class BaseExecutor {
         }));
         fetchOptions.headers = finalHeaders; // later recoveries reuse fetchOptions
 
+        const serializeRetryBody = async (b: unknown) => {
+          // A retry goes out with the same body-field order as the first send: the order is part of
+          // the CLI fingerprint (see above), and the live body keeps the client's order.
+          let retryBody = shouldFingerprint
+            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>).bodyString
+            : JSON.stringify(b);
+          if (usesClaudeCodeProtocol || this.provider === "claude") {
+            retryBody = await signRequestBody(retryBody);
+          }
+          return retryBody;
+        };
+
         // 400 "Unexpected value(s) `X` for the `anthropic-beta` header": resend once without that beta.
         response = await applyBetaRejectionRecovery({
           response,
@@ -1821,6 +1837,8 @@ export class BaseExecutor {
           connectionId: requestCredentials?.connectionId,
           headers: finalHeaders,
           clientBeta: clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"],
+          body: transformedBody,
+          serializeBody: serializeRetryBody,
           fetchOptions,
           fetchFn: fetchWithStartTimeout,
           log,
@@ -1887,18 +1905,6 @@ export class BaseExecutor {
             }
           }
         }
-
-        const serializeRetryBody = async (b: unknown) => {
-          // A retry goes out with the same body-field order as the first send: the order is part of
-          // the CLI fingerprint (see above), and the live body keeps the client's order.
-          let retryBody = shouldFingerprint
-            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>).bodyString
-            : JSON.stringify(b);
-          if (usesClaudeCodeProtocol || this.provider === "claude") {
-            retryBody = await signRequestBody(retryBody);
-          }
-          return retryBody;
-        };
 
         // Reasoning-effort enum 4xx clamp-and-retry (any provider/model without a
         // declared reasoning_effort capability — custom OpenAI-compatible
@@ -2081,6 +2087,8 @@ export class BaseExecutor {
           }
         }
 
+        const answeredAt = Date.now();
+        const headerHintMs = retryAfterHeaderMs(response.headers);
         // Intra-URL retry: if 429 and we haven't exhausted per-URL retries, wait and retry the same URL.
         // Skipped when the 429 carries a retry hint longer than the retry window (Gemini free-tier
         // RetryInfo "37s", Retry-After: 60): the same-account retries cannot succeed and only burn
@@ -2099,11 +2107,14 @@ export class BaseExecutor {
           // sits inside the intra-retry window — the skip guard above already
           // dropped anything larger, so the wait is bounded by
           // INTRA_RETRY_MAX_HINT_MS. Without a hint, jitter the fixed delay.
-          const hintMs = await readRateLimitRetryHintMs(response);
-          const waitMs =
+          const hintMs = headerHintMs ?? (await readRateLimitRetryHintMs(response));
+          const fullWaitMs =
             hintMs !== null && hintMs <= INTRA_RETRY_MAX_HINT_MS
               ? hintMs
               : BaseExecutor.jitterRetryDelayMs(BaseExecutor.RETRY_CONFIG.delayMs);
+          // The guard above may have spent part of the header's wait reading the body.
+          const spentMs = headerHintMs === null ? 0 : Date.now() - answeredAt;
+          const waitMs = Math.max(0, fullWaitMs - spentMs);
           log?.debug?.(
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`

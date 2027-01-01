@@ -341,19 +341,22 @@ export function extractResponsesWebSearchEvidence(chunk: unknown): ResponsesWebS
   return { citations: [] };
 }
 
-export function normalizeUpstreamFailure(data: unknown, fallbackType = "server_error") {
-  const root = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+function selectUpstreamError(root: Record<string, unknown>): Record<string, unknown> | null {
   const response =
     root.response && typeof root.response === "object"
       ? (root.response as Record<string, unknown>)
       : null;
-  const error =
-    response?.error && typeof response.error === "object"
-      ? (response.error as Record<string, unknown>)
-      : root.error && typeof root.error === "object"
-        ? (root.error as Record<string, unknown>)
-        : null;
+  if (response?.error && typeof response.error === "object") {
+    return response.error as Record<string, unknown>;
+  }
+  return root.error && typeof root.error === "object"
+    ? (root.error as Record<string, unknown>)
+    : null;
+}
 
+export function normalizeUpstreamFailure(data: unknown, fallbackType = "server_error") {
+  const root = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const error = selectUpstreamError(root);
   const code = typeof error?.code === "string" ? error.code : "";
   const message =
     typeof error?.message === "string"
@@ -435,4 +438,13 @@ export function extractResponsesReasoningSummaryText(item: unknown): string {
 //     still arrives on `response.output_item.done`.
 export function getVisibleResponsesReasoningSummaryText(item: unknown): string {
   return extractResponsesReasoningSummaryText(item);
+}
+
+// A Responses custom tool call (Codex apply_patch) holds raw text in `input`. Chat has no such call, so
+// it goes out as a function call with the arguments {"input": <raw text>}, the shape the request side
+// already uses to replay it. Any other item stays as it is.
+export function asFunctionCallItem(item) {
+  if (item?.type !== "custom_tool_call") return item;
+  const input = typeof item.input === "string" ? item.input : "";
+  return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
 }

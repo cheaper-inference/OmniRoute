@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute skills enable`, `skills disable` and `skills get` work. The first two called an MCP tool without the API key it needs and were always refused, and `get` asked for a route that does not exist, so every skill was "Not found".

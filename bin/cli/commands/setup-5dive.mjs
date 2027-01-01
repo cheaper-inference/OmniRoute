@@ -38,8 +38,9 @@
 
 import { spawn } from "node:child_process";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
 import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
+import { toolApiKey } from "../utils/toolApiKey.mjs";
 
 const DEFAULT_PROFILE = "omniroute";
 
@@ -64,17 +65,7 @@ export function resolveFivediveTarget(opts = {}) {
     if (!baseUrl)
       baseUrl = `http://localhost:${Number(opts.port ?? process.env.PORT ?? 20128) || 20128}`;
   }
-  let apiKey = opts.apiKey ?? opts["api-key"];
-  if (!apiKey) {
-    try {
-      const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = contextCredentialFor(c, baseUrl);
-    } catch {
-      /* no context configured */
-    }
-  }
-  if (!apiKey) apiKey = process.env.OMNIROUTE_API_KEY || "";
-  return { baseUrl, apiKey };
+  return { baseUrl, apiKey: toolApiKey(opts, baseUrl) };
 }
 
 /**

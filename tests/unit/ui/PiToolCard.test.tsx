@@ -2,15 +2,14 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
-  true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const translate = (key: string) => key;
 
 vi.mock("next-intl", () => ({ useTranslations: () => translate }));
-vi.mock("next/image", () => ({ default: () => null }));
+vi.mock("next/image", () => ({ default: (): null => null }));
 vi.mock("@/app/(dashboard)/dashboard/cli-code/components/CliStatusBadge", () => ({
-  default: () => null,
+  default: (): null => null,
 }));
 vi.mock("@/shared/components", () => ({
   Card: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -29,8 +28,15 @@ vi.mock("@/shared/components", () => ({
       {children}
     </button>
   ),
-  ModelSelectModal: () => null,
-  ManualConfigModal: () => null,
+  ModelSelectModal: ({
+    isOpen,
+    onSelect,
+  }: {
+    isOpen: boolean;
+    onSelect: (model: unknown) => void;
+  }) =>
+    isOpen ? <button onClick={() => onSelect({ value: "pi/test" })}>Pick model</button> : null,
+  ManualConfigModal: (): null => null,
 }));
 
 import PiToolCard from "@/app/(dashboard)/dashboard/cli-code/components/PiToolCard";
@@ -56,7 +62,18 @@ const buttonByText = (container: HTMLElement, text: string) =>
     button.textContent?.includes(text)
   ) ?? null;
 
-const READY_STATUS = {
+const READY_STATUS: {
+  installed: boolean;
+  runnable: boolean;
+  commandPath: string;
+  modelsPath: string;
+  configError: string | null;
+  hasOmniRoute: boolean;
+  omniRouteOwned: boolean;
+  omniRouteUnowned: boolean;
+  baseUrl: string;
+  model: string;
+} = {
   installed: true,
   runnable: true,
   commandPath: "/usr/local/bin/pi",
@@ -95,7 +112,7 @@ function stubFetch(
   return calls;
 }
 
-async function renderCard(props: Record<string, unknown> = {}) {
+async function renderCard(props: Partial<React.ComponentProps<typeof PiToolCard>> = {}) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -129,6 +146,27 @@ afterEach(() => {
 });
 
 describe("PiToolCard", () => {
+  it("uses the chosen model and closes the picker", async () => {
+    stubFetch([READY_STATUS]);
+    const container = await renderCard();
+    await waitFor(() => buttonByText(container, "select") !== null);
+    await act(async () => {
+      buttonByText(container, "select")?.click();
+    });
+    await act(async () => {
+      buttonByText(container, "Pick model")?.click();
+    });
+    expect(container.querySelector<HTMLInputElement>('input[type="text"]')?.value).toBe("pi/test");
+    expect(buttonByText(container, "Pick model")).toBeNull();
+  });
+
+  it("does not fetch settings or backups while collapsed", async () => {
+    const calls = stubFetch([READY_STATUS]);
+    const container = await renderCard({ isExpanded: false });
+    expect(container.textContent).toContain("Pi");
+    expect(calls).toHaveLength(0);
+  });
+
   it("shows the install guidance and no apply action when pi is missing", async () => {
     stubFetch([{ installed: false, runnable: false, modelsPath: "/m.json", hasOmniRoute: false }]);
     const container = await renderCard();

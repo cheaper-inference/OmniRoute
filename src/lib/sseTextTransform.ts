@@ -1,6 +1,7 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
+import { withoutLogprobs } from "./responseLogprobs";
 import {
   IN_PLACE_METADATA_KEYS,
   isTelemetryMetadataPath,
@@ -22,6 +23,13 @@ const FIXED_CATEGORY_MAP: Record<string, FieldCategory> = {
   arguments: "toolArgs",
   partial_json: "partialJson",
 };
+
+// A chunk carries the refusal of the model next to its `content`. It is text for the reader, but
+// it leaves in its own field. Anywhere else (a tool argument) the name means other data.
+function fixedCategory(key: string, location: EnvelopeLocation): FieldCategory | undefined {
+  if (key === "refusal" && location === "reply") return "refusal";
+  return FIXED_CATEGORY_MAP[key];
+}
 
 // System/protocol metadata keys that must never be routed through the PII processor or
 // buffer, no matter which JSON shape they appear in. Shared by the real-time sanitizeObject
@@ -90,10 +98,12 @@ export const METADATA_KEYS = new Set([
  * - `"message"` | `"response"` | `"x_groq"`: direct top-level envelope containers that
  *   legitimately own a metering `usage` object (Claude `message_start.message`, Responses
  *   `response.completed.response`, Groq `x_groq`).
- * - `"payload"`: anywhere deeper (e.g. `choices[]`, Claude `content_block.input`,
+ * - `"choice"` | `"reply"`: a Chat Completions `choices[]` entry, and its `delta` or `message`.
+ * - `"payload"`: anywhere deeper (e.g. Claude `content_block.input`,
  *   Gemini `candidates[].content.parts[].functionCall.args`, tool outputs, user data).
  */
-export type EnvelopeLocation = "root" | "message" | "response" | "x_groq" | "payload";
+export type EnvelopeLocation =
+  "root" | "message" | "response" | "x_groq" | "choice" | "reply" | "payload";
 
 const ENVELOPE_USAGE_CONTAINERS = new Set<EnvelopeLocation>(["message", "response", "x_groq"]);
 
@@ -107,6 +117,8 @@ export function nextEnvelopeLocation(
   if (location === "root" && (key === "message" || key === "response" || key === "x_groq")) {
     return key;
   }
+  if (location === "root" && key === "choices") return "choice";
+  if (location === "choice" && (key === "delta" || key === "message")) return "reply";
   return "payload";
 }
 
@@ -283,8 +295,9 @@ export function classifyField(
   parentKey = "",
   location: EnvelopeLocation = "payload"
 ): FieldCategory | null {
-  if (FIXED_CATEGORY_MAP[key]) {
-    return FIXED_CATEGORY_MAP[key];
+  const fixed = fixedCategory(key, location);
+  if (fixed) {
+    return fixed;
   }
   if (
     parentKey === "reasoning_details" &&
@@ -637,7 +650,7 @@ function carriesReasoning(detail: unknown): boolean {
 }
 
 function channelOf(key: string, value: unknown): FieldCategory | null {
-  if (typeof value === "string") return value ? classifyField(key, "delta") : null;
+  if (typeof value === "string") return value ? classifyField(key, "delta", "reply") : null;
   if (key === "function_call") return startsToolCall({ function: value }) ? "toolArgs" : null;
   if (!Array.isArray(value)) return null;
   if (key === "tool_calls") return value.some(startsToolCall) ? "toolArgs" : null;
@@ -734,6 +747,8 @@ export function createSseTextTransform(
       active: FieldCategory,
       presentChannels: ReadonlySet<FieldCategory>
     ) => Choice | null;
+    /** Send the logprobs of the reply empty: its tokens are not the text that goes out. */
+    omitLogprobs?: boolean;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -903,7 +918,8 @@ export function createSseTextTransform(
       const trimmedSegment = segment.trim();
       if (trimmedSegment.startsWith("{") || trimmedSegment.startsWith("[")) {
         try {
-          const json = JSON.parse(trimmedSegment);
+          const parsed = JSON.parse(trimmedSegment);
+          const json = opts?.omitLogprobs ? withoutLogprobs(parsed) : parsed;
           isJsonStream = true;
 
           let matched = false;

@@ -33,3 +33,9 @@ test("globToRegex — escapes regex special characters", () => {
   assert.equal(re.test("gpt-4.1"), true);
   assert.equal(re.test("gpt-4X1"), false); // literal dot, not "any char"
 });
+
+test("globToRegex handles every wildcard and literal dot in a versioned model pattern", () => {
+  const re = globToRegex("*/model-?.?.*-preview");
+  assert.equal(re.test("vendor/model-4.1.12-preview"), true);
+  assert.equal(re.test("vendor/model-4.1x12-preview"), false);
+});

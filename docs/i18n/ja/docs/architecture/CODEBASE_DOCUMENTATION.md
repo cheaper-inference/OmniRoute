@@ -342,7 +342,7 @@ Route → CORS プリフライト → Zod ボディ検証 → オプションの
 `syncTokens.ts`、`tierConfig.ts`、`upstreamProxy.ts`、`versionManager.ts`、
 `webhooks.ts`。
 
-`migrations/` にはバージョン管理された `.sql` ファイルが 281 個（冪等かつトランザクション対応）格納されており、
+`migrations/` にはバージョン管理された `.sql` ファイルが 291 個（冪等かつトランザクション対応）格納されており、
 起動時に `migrationRunner.ts` によって実行されます。
 
 マイグレーション全体で作成されるテーブル（合計 123 個）:
@@ -495,7 +495,7 @@ open-sse/
 `antigravity`、 `azure-openai`、 `blackbox-web`、 `cliproxyapi`、 `chatgpt-web-codex`、 `cloudflare-ai`、 `codex`、 `commandCode`、 `cursor`、 `default`、 `devin-cli`、 `muse-spark-web`、 `nlpcloud`、 `opencode`、 `perplexity-web`、 `petals`、 `pollinations`、 `qoder`、 `vertex`、 `devin-desktop`、さらに`claudeIdentity.ts` (共有 ID ヘルパー) と`index.ts` (レジストリ)。
 
 > 注: ここにリストされていないプロバイダーは、汎用の`default.ts`を使用して提供されます。
-> OpenAI互換のエグゼキュータ。完全なプロバイダー カタログ (541 プロバイダー) は次の場所にあります。
+> OpenAI互換のエグゼキュータ。完全なプロバイダー カタログ (590 プロバイダー) は次の場所にあります。
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

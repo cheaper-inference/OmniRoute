@@ -38,14 +38,16 @@ type MockBreakerState = {
   retryAfterMs: number;
 } | null;
 
-function createMockDeps(overrides: {
-  providers?: string[];
-  stats?: Record<string, MockPoolStats>;
-  sessionDetails?: Record<string, MockSessionDetail[]>;
-  breakerCooldown?: Record<string, boolean>;
-  breakerRemaining?: Record<string, number | null>;
-  breakerStates?: Record<string, MockBreakerState>;
-} = {}): WebSessionPoolHealthDeps {
+function createMockDeps(
+  overrides: {
+    providers?: string[];
+    stats?: Record<string, MockPoolStats>;
+    sessionDetails?: Record<string, MockSessionDetail[]>;
+    breakerCooldown?: Record<string, boolean>;
+    breakerRemaining?: Record<string, number | null>;
+    breakerStates?: Record<string, MockBreakerState>;
+  } = {}
+): WebSessionPoolHealthDeps {
   const providers = overrides.providers ?? [];
   const stats = overrides.stats ?? {};
   const sessionDetails = overrides.sessionDetails ?? {};
@@ -258,7 +260,12 @@ describe("getWebSessionPoolHealth", () => {
       },
       sessionDetails: { pollinations: [] },
       breakerStates: {
-        pollinations: { state: "CLOSED", failureCount: 2, lastFailureTime: Date.now() - 60000, retryAfterMs: 0 },
+        pollinations: {
+          state: "CLOSED",
+          failureCount: 2,
+          lastFailureTime: Date.now() - 60000,
+          retryAfterMs: 0,
+        },
       },
     });
 
@@ -283,13 +290,22 @@ describe("getWebSessionPoolHealth", () => {
       },
       sessionDetails: { pollinations: [] },
       breakerStates: {
-        pollinations: { state: "CLOSED", failureCount: 1, lastFailureTime: Date.now() - 120000, retryAfterMs: 0 },
+        pollinations: {
+          state: "CLOSED",
+          failureCount: 1,
+          lastFailureTime: Date.now() - 120000,
+          retryAfterMs: 0,
+        },
       },
     });
 
     const report = getWebSessionPoolHealth("pollinations", deps);
     assert.equal(report.providers[0].health, "degraded");
-    assert.ok(report.providers[0].issues.some((i: string) => i.includes("sessions") && i.includes("cooldown")));
+    assert.ok(
+      report.providers[0].issues.some(
+        (i: string) => i.includes("sessions") && i.includes("cooldown")
+      )
+    );
   });
 
   it('computes health: "healthy" when all metrics good', () => {
@@ -332,6 +348,25 @@ describe("getWebSessionPoolHealth", () => {
     assert.ok(issues.some((i: string) => i.toLowerCase().includes("breaker")));
   });
 
+  it("reports low success rate before session availability when both degrade", () => {
+    const deps = healthyDeps();
+    const stats = deps.getStats("pollinations")!;
+    const report = getWebSessionPoolHealth("pollinations", {
+      ...deps,
+      getStats: () => ({
+        ...stats,
+        sessions: { total: 6, active: 2, cooldown: 3, dead: 1 },
+        requests: { total: 100, success: 75, rate429: 20, otherErrors: 5 },
+        successRate: "75.0%",
+      }),
+    });
+    assert.equal(report.providers[0].health, "degraded");
+    assert.deepEqual(report.providers[0].issues, [
+      "success rate 75.0% below 80% threshold",
+      "4/6 sessions in cooldown/dead",
+    ]);
+  });
+
   it("handles null pool gracefully (provider has breaker but no pool)", () => {
     const deps = createMockDeps({
       providers: ["ghost"],
@@ -344,6 +379,8 @@ describe("getWebSessionPoolHealth", () => {
     assert.equal(report.providers.length, 1);
     assert.equal(report.providers[0].pool, null);
     assert.ok(report.providers[0].breaker !== null);
+    assert.equal(report.providers[0].health, "healthy");
+    assert.deepEqual(report.providers[0].issues, []);
   });
 
   it("handles null breaker gracefully (provider has pool but no breaker)", () => {

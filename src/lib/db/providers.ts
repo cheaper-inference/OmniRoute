@@ -87,6 +87,7 @@ import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
 import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
+import { insertIfProviderAbsent, readCreateIfProviderAbsent } from "./providers/insertIfAbsent";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import { hasQuarantineMembership } from "./securityQuarantineStorage";
 import {
@@ -186,6 +187,7 @@ interface StatementLike<TRow = unknown> {
 interface DbLike {
   prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
   transaction: <T>(fn: () => T) => () => T;
+  immediate: (fn: () => void) => void;
 }
 
 // Real column set for provider_connections (must match the CREATE TABLE in
@@ -576,6 +578,8 @@ function preserveQuarantine(
 }
 
 export async function createProviderConnection(data: JsonRecord) {
+  const { createIfProviderAbsent, connectionData } = readCreateIfProviderAbsent(data);
+  data = connectionData;
   // Omission must remain omission through the existing-row merge (including
   // internal callers that supply an optional property with value undefined).
   if (data.proxyEnabled === undefined) {
@@ -600,7 +604,10 @@ export async function createProviderConnection(data: JsonRecord) {
   const workspaceId = toStringOrNull(providerSpecificData.workspaceId);
   const chatgptUserId = toStringOrNull(providerSpecificData.chatgptUserId);
 
-  if (data.authType === "oauth" && data.provider === "chatgpt") {
+  if (createIfProviderAbsent) {
+    // This mode never enters any identity deduplication or upsert path.
+    data = { ...data, isActive: false, testStatus: "unknown" };
+  } else if (data.authType === "oauth" && data.provider === "chatgpt") {
     existing = findChatGptConnectionByRegistration(providerSpecificData);
   } else if (data.authType === "oauth" && data.provider === "copilot-m365-web") {
     const candidates = db
@@ -938,11 +945,17 @@ export async function createProviderConnection(data: JsonRecord) {
   }
 
   const providerId = toStringOrNull(data.provider);
-  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
-  db.transaction(() => {
-    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
-    if (providerId) reorderConnections(db, providerId);
-  })();
+  if (createIfProviderAbsent) {
+    insertIfProviderAbsent(db, providerId, () =>
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }))
+    );
+  } else {
+    // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+    db.transaction(() => {
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+      if (providerId) reorderConnections(db, providerId);
+    })();
+  }
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 
@@ -1141,7 +1154,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   validateProbeState?: (current: JsonRecord | null) => void;
   disabledMediaKinds?: ConnectionMediaKind[];
   mediaServiceChange?: MediaServiceChange;
-  /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
+  /** #16190, #21725: this write records a permanent ban, so the health sweep never retests it. */
   permanentBan?: boolean;
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
@@ -1155,6 +1168,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   relogin?: boolean;
   /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
   keepRefusal?: boolean;
+  /** An operator's edit or a new sign-in: may bring back a refused account that stayed on. */
+  liftRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1240,7 +1255,7 @@ function buildMergedConnectionUpdate(
   // #16190: with CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED on, an automated switch-off is
   // marked so the health sweep can retest it; a permanent-ban switch-off is always marked
   // so that sweep never retests it, whenever the flag is turned on.
-  if (typeof data.isActive === "boolean") {
+  if (typeof data.isActive === "boolean" || opts?.permanentBan) {
     merged.providerSpecificData = applyAutomaticDisableMarker(
       merged.providerSpecificData,
       existingCamel.isActive,
@@ -1614,7 +1629,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id`
+    WHERE id = @id AND backoff_level > 0`
   ).run({
     updatedAt: now,
     id,
@@ -1637,6 +1652,10 @@ export async function getDistinctGroups(): Promise<string[]> {
   return rows.map((r) => String(r.group ?? "")).filter(Boolean);
 }
 
+export {
+  isProviderAlreadyExistsError,
+  supportsAtomicProviderCreation,
+} from "./providers/insertIfAbsent";
 export { autoMigrateLegacyEncryptedConnections, getGheCopilotHosts } from "./providers/migrations";
 export {
   deleteProviderConnection,

@@ -39,7 +39,7 @@ OmniRoute gbe `docker-compose.yml` fafa kan pẹlu awọn profaili (`base`, `web
 
 - Docker Engine 24 + (tabi Docker Ojú-iṣẹ 4.30 +) pẹlu ohun itanna Kọ v2.
 - ~ 2 GB RAM ofe (wo [Iwọn](#sizing-the-container) ).
-- Bọtini API olupese lati ọdọ olupese eyikeyi ti o ni atilẹyin (OpenAI, Anthropic, Google, tabi ọkan ninu [awọn olupese 78 pẹlu iwọle ọfẹ](./FREE-TIERS-GUIDE.md) ).
+- Bọtini API olupese lati ọdọ olupese eyikeyi ti o ni atilẹyin (OpenAI, Anthropic, Google, tabi ọkan ninu [awọn olupese 79 pẹlu iwọle ọfẹ](./FREE-TIERS-GUIDE.md) ).
 
 Ko si ohun elo irinṣẹ kọ, ko si Node, ko si git clone ti o nilo: o ṣe igbasilẹ awọn faili meji (faili ti o ṣajọ ati awoṣe env, Igbesẹ 1) ati pe a fa aworan naa.
 
@@ -128,7 +128,7 @@ Gbogbo awọn mẹta sopọ si** loopback nikan** nipa aiyipada. Redis ni** kii 
 http://127.0.0.1:20128/v1
 ```
 
-Fun yiyan olupese, wo [Itọsọna Tiers Ọfẹ](./FREE-TIERS-GUIDE.md) — OmniRoute fi awọn olupese 78 pẹlu iraye si ọfẹ lẹhin aaye ipari kan, nitorinaa o le ṣiṣe `model: "auto"` lati mu aṣayan ọfẹ ti o dara julọ fun ibeere.
+Fun yiyan olupese, wo [Itọsọna Tiers Ọfẹ](./FREE-TIERS-GUIDE.md) — OmniRoute fi awọn olupese 79 pẹlu iraye si ọfẹ lẹhin aaye ipari kan, nitorinaa o le ṣiṣe `model: "auto"` lati mu aṣayan ọfẹ ti o dara julọ fun ibeere.
 
 ---
 
@@ -313,6 +313,6 @@ Fun titobi ipese-pq / aworan / iwọn iṣayẹwo igbẹkẹle, wo [SECURITY.md]
 
 - [Docker Itọsọna](../guides/DOCKER_GUIDE.md) — profaili, Caddy HTTPS, tunnels, aworan afi
 - [Ibẹrẹ kiakia](./QUICK-START.md) — ọna iṣẹju 3 fun awọn olumulo akoko akọkọ
-- Awọn olupese [Itọsọna Tiers ọfẹ](./FREE-TIERS-GUIDE.md) — 78 pẹlu iraye si ọfẹ
+- Awọn olupese [Itọsọna Tiers ọfẹ](./FREE-TIERS-GUIDE.md) — 79 pẹlu iraye si ọfẹ
 - [Awọn olupese Itọsọna](./PROVIDERS-GUIDE.md) — sisopọ ati atunto awọn olupese
 - [Laasigbotitusita](../guides/TROUBLESHOOTING.md) — jinle oro ipinnu

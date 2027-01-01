@@ -202,6 +202,20 @@ function coerceArgValue(raw: string): unknown {
   return raw;
 }
 
+function parseToolCallBlock(block: string): ComposerToolCall[] {
+  const toolCalls: ComposerToolCall[] = [];
+  for (const innerMatch of block.matchAll(INNER_RE)) {
+    const parsed = parseInnerCall(innerMatch[1]);
+    if (!parsed) continue;
+    toolCalls.push({
+      id: generateToolCallId(toolCalls.length),
+      type: "function",
+      function: parsed,
+    });
+  }
+  return toolCalls;
+}
+
 /**
  * Parse a complete (non-streaming) Composer content string.
  *
@@ -224,20 +238,7 @@ export function parseComposerToolCalls(text: string): ParseComposerResult {
 
   const preamble = text.slice(0, match.index);
   const trailing = text.slice(match.index + match[0].length);
-  const block = match[1];
-
-  const toolCalls: ComposerToolCall[] = [];
-  let idx = 0;
-  for (const innerMatch of block.matchAll(INNER_RE)) {
-    const parsed = parseInnerCall(innerMatch[1]);
-    if (!parsed) continue;
-    toolCalls.push({
-      id: generateToolCallId(idx),
-      type: "function",
-      function: parsed,
-    });
-    idx += 1;
-  }
+  const toolCalls = parseToolCallBlock(match[1]);
 
   const residual = (preamble + trailing).trim();
   return { content: residual, toolCalls };
@@ -284,19 +285,7 @@ export function feedStreamingChunk(state: StreamingState, accumulated: string): 
   const m = accumulated.match(OUTER_RE);
   if (m && m.index !== undefined) {
     const preamble = accumulated.slice(0, m.index);
-    const block = m[1];
-    const toolCalls: ComposerToolCall[] = [];
-    let idx = 0;
-    for (const innerMatch of block.matchAll(INNER_RE)) {
-      const parsed = parseInnerCall(innerMatch[1]);
-      if (!parsed) continue;
-      toolCalls.push({
-        id: generateToolCallId(idx),
-        type: "function",
-        function: parsed,
-      });
-      idx += 1;
-    }
+    const toolCalls = parseToolCallBlock(m[1]);
     // Emit any preamble we haven't emitted yet.
     const safe = preamble;
     const safeDelta = safe.length > state.emitted ? safe.slice(state.emitted) : "";

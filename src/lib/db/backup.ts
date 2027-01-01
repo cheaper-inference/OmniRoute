@@ -7,6 +7,7 @@ import fs from "fs";
 import { createHash, randomUUID } from "crypto";
 import {
   getDbInstance,
+  resetDbInstance,
   DbRestoreInProgressError,
   swapDbFileForRestore,
   isBuildPhase,
@@ -17,6 +18,8 @@ import {
 } from "./core";
 import { listBackupIds, resolveBackupFile, verifyContentAddressedSnapshot } from "./backupPaths";
 import { waitForDbFileUsers } from "./dbFileUsers";
+import { assertDbFileReplaceable } from "./restoreFileGuard";
+import { getExistingDbInstance } from "./singleton";
 import { chmodQuiet, DB_SECRET_DIR_MODE, DB_SECRET_FILE_MODE } from "./filePermissions";
 import { resetAllDbModuleState } from "./stateReset";
 import {
@@ -622,6 +625,15 @@ export async function listDbBackups() {
 let dbRestoreInProgress = false;
 type RestoreDbBackupOptions = { allowKeyMismatch?: boolean };
 
+export async function checkBeforeDbReplacementBackup() {
+  // Keep serving requests while the existing read workers drain. Their writes must
+  // be in the safety copy. The native check itself is synchronous.
+  await waitForDbFileUsers();
+  if (SQLITE_FILE && fs.existsSync(SQLITE_FILE)) {
+    assertDbFileReplaceable(SQLITE_FILE, getExistingDbInstance());
+  }
+}
+
 /**
  * Replace the live database file with a copy of `sourcePath` (restore and import). The live
  * file is only touched by the final rename, so a failed copy leaves it as it was.
@@ -646,11 +658,22 @@ export async function replaceDbFile(sourcePath: string, sqliteFile: string) {
       fs.closeSync(fd);
     }
 
+    const liveDriver = getExistingDbInstance()?.driver;
     return await swapDbFileForRestore(async () => {
       resetAllDbModuleState();
 
       // On Windows, the file handle may be released asynchronously after close.
       await sleep(500);
+
+      // A handle registered outside the swap guard during the Windows wait
+      // belongs to this process. Drain it before testing for an external peer.
+      const reopenedHere = getExistingDbInstance();
+      if (reopenedHere) resetDbInstance();
+      // A peer could have used the WAL during the safety copy. This check is not
+      // a lock across the rename: the SQLite probe must close before replacement.
+      if ((liveDriver ?? reopenedHere?.driver) !== "sql.js" && fs.existsSync(sqliteFile)) {
+        assertDbFileReplaceable(sqliteFile, null, Boolean(liveDriver ?? reopenedHere));
+      }
 
       // Remove sidecars to avoid stale frame replay. The atomic rename leaves either the
       // old database or the new one on disk. Retry on EBUSY/EPERM for Windows handles.
@@ -744,9 +767,7 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
     );
   }
 
-  // The swap waits for other readers too. Wait here first: requests are still served meanwhile, and
-  // what they write must be in the safety copy.
-  await waitForDbFileUsers();
+  await checkBeforeDbReplacementBackup();
 
   // Force pre-restore backup (bypass throttle) and await so the DB is not closed while backup runs.
   // This copy is mandatory, not routine: DISABLE_SQLITE_AUTO_BACKUP and the dashboard toggle

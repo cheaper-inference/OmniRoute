@@ -78,9 +78,12 @@ export async function resolveConnectionProxy(
 }
 
 /** Resolve the proxy for a provider request that must fail closed on a dead assignment. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+export async function resolveAssignedConnectionProxy(
+  connectionId: string,
+  apiKeyId?: string
+): Promise<ProxyValue> {
   const settings = await loadProxySettings();
-  return settings.resolveAssignedConnectionProxy(connectionId);
+  return settings.resolveAssignedConnectionProxy(connectionId, apiKeyId);
 }
 
 /**

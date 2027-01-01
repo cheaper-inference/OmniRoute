@@ -118,7 +118,13 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Atlara adds one apikey/gateways entry (406 → 407).
 // Hengpan AI Gateway, Hopscotch, Flatkey and Pixel Router add one entry each (407 → 411).
 // ImagineArt adds one apikey/specialty-media entry (411 → 412).
-const APIKEY_PROVIDER_COUNT = 412;
+// CrowLLM (#21068), Scenepond (#24089), Voight (#24272), Sidehop (#23765), Ainestra Cloud (#24254),
+// PopNow (#24273), SparkRay (#24226), OpenKodo (#23604) and NodeHelix (#23586) (412 → 421).
+// DropRouter adds one API-key gateway (421 → 422).
+// LlamaGate is retired: its API domain is not registered anymore (422 → 421).
+// MonsterAPI is retired: the service shut down on 2026-06-30 (421 → 420).
+// Chenzk API is retired: its domain expired after the announced shutdown (420 → 419).
+const APIKEY_PROVIDER_COUNT = 419;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -160,6 +166,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
     ["flatkey", "APIKEY_PROVIDERS_FLATKEY"],
+    ["nodehelix", "APIKEY_PROVIDERS_NODEHELIX"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],

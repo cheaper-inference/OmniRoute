@@ -70,7 +70,10 @@ export async function applyResponsesWsCompression(
     if (!enabled || !settings) return responseBody;
     if (isCompressionExcluded(ctx, settings.exclusions)) return responseBody;
 
-    const adapter = adaptBodyForCompression(responseBody);
+    const adapter = adaptBodyForCompression(
+      responseBody,
+      settings.codexResponsesConfig?.preserveToolNames
+    );
     if (
       !adapter.adapted ||
       !Array.isArray(adapter.body.messages) ||
@@ -89,9 +92,18 @@ export async function applyResponsesWsCompression(
       model: ctx.model,
       connectionCacheOverride: null,
     };
+    const header = ctx.compressionHeader ?? null;
     const plan =
-      resolveKeyCompressionPlan(settings, ctx.compressionEngines, ctx.compressionHeader ?? null) ??
-      selectCompressionPlan(settings, null, estimatedTokens, adapter.body, cachingContext);
+      resolveKeyCompressionPlan(settings, ctx.compressionEngines, header) ??
+      selectCompressionPlan(
+        settings,
+        null,
+        estimatedTokens,
+        adapter.body,
+        cachingContext,
+        {},
+        header
+      );
     const mode = plan.mode as CompressionConfig["defaultMode"];
     if (mode === "off") return responseBody;
     const effectiveConfig: CompressionConfig =
@@ -102,7 +114,8 @@ export async function applyResponsesWsCompression(
           }
         : settings;
 
-    const result = await applyCompressionAsync(adapter.body, mode, {
+    // Dispatch from the wire body so a worker can derive Responses item metadata itself.
+    const result = await applyCompressionAsync(responseBody, mode, {
       model: ctx.model,
       ...resolveOmniGlyphTransport(ctx.provider),
       provider: ctx.provider,
@@ -110,7 +123,7 @@ export async function applyResponsesWsCompression(
       cachingContext,
     });
 
-    return await persistAndRestore(result, adapter, responseBody, mode, settings, ctx);
+    return persistCompression(result, responseBody, mode, settings, ctx);
   } catch (err) {
     log.warn(
       `[codex-responses-ws] compression skipped: ${err instanceof Error ? err.message : String(err)}`
@@ -119,14 +132,13 @@ export async function applyResponsesWsCompression(
   }
 }
 
-async function persistAndRestore(
+function persistCompression(
   result: CompressionResult,
-  adapter: ReturnType<typeof adaptBodyForCompression>,
   responseBody: JsonRecord,
   mode: string,
   settings: CompressionConfig,
   ctx: ResponsesWsCompressionContext
-): Promise<JsonRecord> {
+): JsonRecord {
   if (!result.stats) return responseBody;
 
   const writeOpts = {
@@ -149,5 +161,5 @@ async function persistAndRestore(
   }
 
   void writeCompressionAnalytics(writeOpts);
-  return adapter.restore(result.body) as JsonRecord;
+  return result.body as JsonRecord;
 }

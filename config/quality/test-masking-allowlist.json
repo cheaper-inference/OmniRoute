@@ -57,8 +57,13 @@
   "tests/unit/gitlawb-provider.test.ts": "PR #24596: The gitlawb-gmi duplicate is retired and its registry entry is deleted in the same PR, so its describe block (15 asserts, 35 → 20) has nothing left to check. The gitlawb cases stay, and the last one now asserts that only gitlawb remains in the catalog.",
   "tests/unit/model-discovery-reasoning-levels.test.ts": "PR #24596: CrofAI is retired because its operator (Nahcrof) announced the shutdown; its reasoning_effort mapping in src/lib/providerModels/modelDiscovery.ts is deleted in the same PR, so the case for that mapping (2 asserts, 28 → 26) has nothing left to check. The other cases keep their asserts with live providers.",
   "tests/unit/refactor-buildHeaders-default.test.ts": "PR #24596: Clarifai is retired because its API host no longer resolves; its header case in open-sse/executors/default.ts is deleted in the same PR, so its test (1 assert, 31 → 30) has nothing left to check. The maritalk test still covers the Key prefix.",
+  "tests/unit/provider-free-flags-ended-offers.test.ts": "llamagate is retired in this PR because its API domain, llamagate.ai, is not registered anymore: the two asserts that it was marked as deprecated went with its catalog entry; the naga-ai and free-offer asserts are unchanged. tests/unit/llamagate-retirement.test.ts pins the retirement. Retired provider surface removed, not weakened.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/8676-monsterapi-deprecation.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/monsterapi/index.ts"],
+      "reason": "Monster API shut down on 2026-06-30 and its domain does not resolve, so the monsterapi provider is retired in this PR. The deleted file only checked that its catalog entry was marked as deprecated, and that entry is gone. tests/unit/monsterapi-retirement.test.ts and tests/unit/migration-retire-monsterapi.test.ts pin the retirement."
+    },
     "tests/unit/renderhour-media-provider.test.ts": {
       "sourceRemoved": [
         "open-sse/config/providers/registry/renderhour/mediaModels.ts",
@@ -96,6 +101,10 @@
     "tests/unit/crof-usage-fetcher.test.ts": {
       "sourceRemoved": ["open-sse/services/crofUsageFetcher.ts"],
       "reason": "PR #24596: CrofAI is retired because its operator (Nahcrof) announced the shutdown; the quota fetcher is deleted in the same PR, so its parser, cache and registration tests have nothing left to load."
+    },
+    "tests/unit/chenzk-provider-2437.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/chenzk/index.ts"],
+      "reason": "The operator announced the retirement of Chenzk API for 2026-10-31 and its domain has expired, so the chenzk provider is retired in this PR. The deleted file only checked its catalog and registry entries, and both are gone. tests/unit/chenzk-retirement.test.ts and tests/unit/migration-retire-chenzk.test.ts pin the retirement."
     },
     "tests/unit/crof-usage.test.ts": {
       "sourceRemoved": ["open-sse/services/usage/crof.ts"],
@@ -482,5 +491,7 @@
   "tests/unit/agnes-provider.test.ts": "PR #22838 drops the retired Agnes seeds: agnes-2.0-flash and agnes-2.5-flash are retired at Agnes (free-catalog ledger reason id-retired), so they no longer ship in the agnes registry seed. The assertions that pinned the capabilities, the thinking-effort vocabulary and the effort clamps of those two retired ids were removed with them (net assertions 136 to 116); the agnes-3.0-flash assertions are unchanged and the seed test now checks that the retired ids are absent. Retired model surface removed, not weakened.",
   "tests/unit/agnes-cn-provider.test.ts": "PR #22838 drops the retired Agnes seeds: agnes-2.0-flash and agnes-2.5-flash are retired at Agnes (free-catalog ledger reason id-retired), so they no longer ship in the agnes-cn registry seed. The assertions that pinned the capabilities and the thinking-effort vocabulary of those two retired ids were removed with them (net assertions 75 to 67); the agnes-3.0-flash assertions are unchanged and the seed test now also expects both retired ids absent. Retired model surface removed, not weakened.",
   "tests/unit/cli-usage.test.ts": "PR #24160: the two mocked budget tests were removed (19 to 13 asserts). They pinned scope, limit and amount, fields the budget API neither returns nor accepts, so they passed while the commands were broken. tests/unit/cli-usage-budget.test.ts replaces them with 10 tests (43 asserts) that run the commands against the real route handlers. Replaced, not weakened. Prune after v3.8.57 merges to main.",
-  "tests/unit/ui/dashboard-structured-route-errors.test.tsx": "PR #24176: expectReason() and its one assertion moved to tests/helpers/refusedRequests.tsx, unchanged, so that the new tests/unit/ui/dashboard-refusal-text.test.tsx can share it (2 to 1 here). Every case of this file still calls it. No case, skip or tautology was added or removed."
+  "tests/unit/ui/dashboard-structured-route-errors.test.tsx": "PR #24176: expectReason() and its one assertion moved to tests/helpers/refusedRequests.tsx, unchanged, so that the new tests/unit/ui/dashboard-refusal-text.test.tsx can share it (2 to 1 here). Every case of this file still calls it. No case, skip or tautology was added or removed.",
+  "tests/unit/opencode-go-effort-aliases-6922.test.ts": "MiMo V2.5 is retired and OpenCode Go lists no effort values for MiMo, so the mimo-v2.5-high and mimo-v2.5-max aliases were removed from EFFORT_TIERS and the opencode-go registry. The three cases that pinned those aliases went with them (19 to 14 asserts); the DeepSeek and GLM cases are unchanged. opencode-go-effort-aliases-8353.test.ts now checks that MiMo V2.6 has no effort tier. Retired model surface removed, not weakened.",
+  "tests/unit/opencode-go-mimo-reasoning-effort-clamp.test.ts": "MiMo V2.5 is retired and OpenCode Go lists no effort values for MiMo, so the mimo-v2.5-high and mimo-v2.5-max aliases were removed from EFFORT_TIERS and the opencode-go registry. The one case that forwarded mimo-v2.5-max went with them (30 to 28 asserts); every flat reasoning_effort clamp case is unchanged. Retired model surface removed, not weakened."
 }

@@ -1,5 +1,6 @@
 import type { EventEmitter } from "node:events";
 import WebSocket from "ws";
+import { webSocketProxyOptions } from "../utils/webSocketProxy.ts";
 import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
@@ -248,6 +249,7 @@ class M365Turn {
       }
       const Ctor = this.options.WebSocketCtor ?? WebSocket;
       this.socket = new Ctor(this.options.url, {
+        ...webSocketProxyOptions(this.options.url),
         maxPayload: MAX_RESPONSE_BYTES,
         headers: {
           "X-RoutingParameter-SessionKey": conversationId,

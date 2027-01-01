@@ -19,6 +19,7 @@ import { getApiKeySelfServiceSettings } from "@/lib/db/apiKeySelfServiceSettings
 
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncKeysToCloudIfEnabled } from "@/lib/api/keyCloudSync";
+import { clampPageValue } from "@/lib/api/queryIntegerParam";
 import { createKeySchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
@@ -34,8 +35,8 @@ function parsePagination(request: Request) {
   const limitValue = url.searchParams.get("limit");
   const offsetValue = url.searchParams.get("offset");
 
-  const parsedLimit = limitValue ? Number.parseInt(limitValue, 10) : undefined;
-  const parsedOffset = offsetValue ? Number.parseInt(offsetValue, 10) : 0;
+  const parsedLimit = limitValue ? clampPageValue(Number.parseInt(limitValue, 10)) : undefined;
+  const parsedOffset = offsetValue ? clampPageValue(Number.parseInt(offsetValue, 10)) : 0;
 
   const limit =
     Number.isInteger(parsedLimit) && parsedLimit && parsedLimit > 0 ? parsedLimit : null;

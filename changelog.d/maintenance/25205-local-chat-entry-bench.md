@@ -1,0 +1,1 @@
+- **perf(bench):** `npm run bench:chat-local`, a tool for contributors, times non-streaming chat requests through the real handler and route on the local machine, with request logs off and on. ([#25205](https://github.com/cheaper-inference/OmniRoute/pull/25205)) — thanks @HouMinXi

@@ -642,10 +642,7 @@ async function runVideoJobGeneration({
     };
   }
 
-  const baseUrl = resolveJobBaseUrl(
-    preset.fixedBaseUrl ? null : credentials,
-    preset.baseUrlFallback
-  );
+  const baseUrl = resolveJobBaseUrl(preset, credentials);
   log?.info?.("VIDEO", `Job preset ${presetName} submitting ${model}`);
   log?.info?.("VIDEO", JSON.stringify({ baseUrl }));
 
@@ -876,7 +873,9 @@ function buildJobHeaders(preset: VideoJobPreset, credentials?: unknown): Record<
   return headers;
 }
 
-function resolveJobBaseUrl(credentials: unknown, fallback: string): string {
+/** The base URL set on the connection, without trailing slashes, or null. */
+function readConnectionBaseUrl(preset: VideoJobPreset, credentials: unknown): string | null {
+  if (preset.fixedBaseUrl) return null;
   const creds = credentials as CredentialsLike | null | undefined;
   const psdBaseUrl =
     creds?.providerSpecificData?.baseUrl != null &&
@@ -889,10 +888,37 @@ function resolveJobBaseUrl(credentials: unknown, fallback: string): string {
       ? (creds.baseUrl as string).trim()
       : null;
   const nodeBaseUrl = psdBaseUrl || topLevelBaseUrl;
-  if (!nodeBaseUrl) return fallback.replace(/\/+$/, "");
+  if (!nodeBaseUrl) return null;
   let normalized = nodeBaseUrl;
   while (normalized.endsWith("/")) normalized = normalized.slice(0, -1);
   return normalized;
+}
+
+/** Version prefix of a preset path: "/v1" in "/v1/videos", "/api/v1" in "/api/v1/{model}". */
+const JOB_PATH_VERSION = /^(?:\/api)?\/v\d+(?=\/)/;
+
+function resolveJobBaseUrl(preset: VideoJobPreset, credentials: unknown): string {
+  const configured = readConnectionBaseUrl(preset, credentials);
+  if (!configured) return preset.baseUrlFallback.replace(/\/+$/, "");
+  // Connections usually store the base URL with its version, which these paths already carry.
+  const version = JOB_PATH_VERSION.exec(preset.submit.path)?.[0];
+  // In "https://v1" the match is the host, not a path.
+  return version && configured.endsWith(version) && !configured.endsWith(`/${version}`)
+    ? configured.slice(0, -version.length)
+    : configured;
+}
+
+/**
+ * Whether a custom model of a provider can run this preset: the connection sets a base URL,
+ * or the preset's default address is the provider's own.
+ */
+export function hasVideoJobAddress(
+  preset: VideoJobPreset,
+  credentials: unknown,
+  providerBaseUrl: string | undefined
+): boolean {
+  if (readConnectionBaseUrl(preset, credentials)) return true;
+  return Boolean(providerBaseUrl) && sameOrigin(providerBaseUrl, preset.baseUrlFallback);
 }
 
 function sameOrigin(a: string, b: string): boolean {

@@ -23,6 +23,8 @@ import { executeImageWithCredentialFallback } from "@/sse/services/imageCredenti
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 
 function providerImagePolicy(rawProvider: string, providerId: string) {
   if (providerId === "qoder") {
@@ -119,6 +121,17 @@ export async function POST(request, { params }) {
       HTTP_STATUS.BAD_REQUEST,
       `Model "${body.model}" does not belong to image provider "${rawProvider}"`
     );
+  }
+  if (isMinimaxH3(parsedModel.provider, parsedModel.model)) {
+    return serveMinimaxH3({
+      request,
+      provider: parsedModel.provider,
+      model: parsedModel.model,
+      operation: "generations",
+      body,
+      startTime,
+      scope,
+    });
   }
   const requestedModel = body.model.slice(rawProvider.length + 1);
   const imagePolicy = providerImagePolicy(rawProvider, imageProvider.id);

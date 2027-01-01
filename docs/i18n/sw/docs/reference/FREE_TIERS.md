@@ -75,7 +75,7 @@ Safu mlalo huhesabiwa kuelekea tarakimu zisizolipishwa wakati yote haya yanashik
 
 Nini maana ya kila hesabu ya umma:
 
-- **Watoa huduma walio na ufikiaji wa bure** (78 leo: 75 na ufunguo wa API, 1 bila ufunguo, 2 kupitia akaunti ya zana): watoa huduma walio na angalau safu mlalo ya katalogi inayotoa ufikiaji bila malipo, kulingana na jinsi unavyoifikia.
+- **Watoa huduma walio na ufikiaji wa bure** (79 leo: 76 na ufunguo wa API, 1 bila ufunguo, 2 kupitia akaunti ya zana): watoa huduma walio na angalau safu mlalo ya katalogi inayotoa ufikiaji bila malipo, kulingana na jinsi unavyoifikia.
 - **Safu mlalo za katalogi zilizo na ufikiaji bila malipo** (214 leo): safu mlalo moja kwa kila mtoaji na modeli.
 - **Mabwawa yaliyo na mgawo uliochapishwa** (12 leo): nafasi zilizoshirikiwa nyuma ya takwimu halisi, kila moja imehesabiwa mara moja.
 - **Mifano tofauti za bure** (185 leo): safu mlalo zilizopangwa kwa mtindo ID.

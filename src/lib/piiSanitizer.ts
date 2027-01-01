@@ -15,6 +15,7 @@
 
 import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
+import { withoutLogprobs } from "@/lib/responseLogprobs";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
 import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
@@ -145,6 +146,11 @@ export interface SanitizePiiOptions {
 export const PII_STORED: SanitizePiiOptions = { stored: true };
 
 const BLOCKED_RESPONSE = "[PII] Blocked response";
+
+/** Whether the mode acts on what the client gets; `warn` and `off` leave the response as it came. */
+export function rewritesPiiResponses(): boolean {
+  return ["redact", "block"].includes(getMode());
+}
 
 /** Whether a match in a response refuses it (the filter is on, in `block` mode). */
 export function refusesPiiResponses(): boolean {
@@ -427,12 +433,15 @@ function mergeRanges(ranges: RedactRange[]): RedactRange[] {
   return merged;
 }
 
+/** Reads the text once, from left to right: `mergeRanges` gives the ranges from right to left. */
 function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
-  let sanitized = text;
-  for (const range of mergeRanges(ranges)) {
-    sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
+  let sanitized = "";
+  let copied = 0;
+  for (const range of mergeRanges(ranges).reverse()) {
+    sanitized += text.slice(copied, range.start) + range.replacement;
+    copied = range.end;
   }
-  return sanitized;
+  return sanitized + text.slice(copied);
 }
 
 function finalizeSanitizedResult(
@@ -726,6 +735,7 @@ function checkToolInput(input: unknown, depth: number, level = 0): void {
  */
 export function sanitizePIIResponse(response: any): any {
   if (!isEnabled() || !response) return response;
+  if (rewritesPiiResponses()) response = withoutLogprobs(response);
 
   try {
     const visited = new WeakSet();

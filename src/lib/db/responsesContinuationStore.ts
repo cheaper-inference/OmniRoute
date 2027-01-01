@@ -32,6 +32,7 @@
  */
 
 import { isDeepStrictEqual } from "node:util";
+import { storedContinuationInput } from "@omniroute/open-sse/utils/responsesContinuationInput.ts";
 import { getDbInstance } from "./core";
 import { readCallArtifact } from "../usage/callLogArtifacts";
 import { isEncryptedReasoningOmissionMarker } from "../logPayloads";
@@ -60,6 +61,16 @@ const TRUNCATED_ARRAY_MARKER = "_omniroute_truncated_array";
 
 function containsTruncatedArrayMarker(items: readonly unknown[]): boolean {
   return items.some((item) => isPlainRecord(item) && item[TRUNCATED_ARRAY_MARKER] === true);
+}
+
+// What truncateLogString (open-sse/utils/requestLogger.ts) leaves in a text it cut for the log.
+// With a CHAT_LOG_TEXT_LIMIT shorter than the mark, all that is left is the start of the mark.
+const CUT_LOG_TEXT_RE = /\n\[\.\.\.truncated \d{1,12} chars\.\.\.\]\n/;
+const CUT_MARK_START = "\n[...truncated ";
+
+function isCutLogText(text: string): boolean {
+  if (CUT_LOG_TEXT_RE.test(text) || text.startsWith(CUT_MARK_START)) return true;
+  return text !== "" && CUT_MARK_START.startsWith(text);
 }
 
 export type ContinuationPipeline = {
@@ -116,11 +127,10 @@ function extractContinuationState(
   // system/user message, rejected by the upstream provider). effectiveInput
   // is captured AFTER reconstruction runs (chat.ts) and is what this function
   // must chain off so a multi-hop continuation stays accurate.
-  const input = Array.isArray(clientRawRequest?.effectiveInput)
-    ? clientRawRequest.effectiveInput
-    : isPlainRecord(clientRawRequest?.body)
-      ? clientRawRequest.body.input
-      : undefined;
+  const rawInput = isPlainRecord(clientRawRequest?.body) ? clientRawRequest.body.input : undefined;
+  // A string input that the log cut is not the client's real text: fail closed, so it is resent.
+  if (typeof rawInput === "string" && isCutLogText(rawInput)) return null;
+  const input = storedContinuationInput(clientRawRequest);
   // A streaming clientResponse is clientPayloadCollector.build()'s output, which
   // always nests the caller's summary under `.summary` (see
   // createStructuredSSECollector in streamPayloadCollector.ts) -- a non-streaming

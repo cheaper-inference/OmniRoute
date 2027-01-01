@@ -43,6 +43,7 @@ test.after(() => {
 test.beforeEach(() => {
   const db = core.getDbInstance();
   db.prepare("DELETE FROM usage_history").run();
+  db.prepare("DELETE FROM daily_usage_summary").run();
   db.prepare("UPDATE api_keys SET usage_limit_enabled = 0").run();
   db.prepare("DELETE FROM key_value WHERE namespace = 'usageRollup'").run();
   for (const id of tokenLimitIds.splice(0)) tokenLimits.deleteTokenLimit(id);
@@ -132,10 +133,12 @@ test("the startup retention pass keeps the spend a weekly USD limit still sums",
   logUsage(key.id, NOW - 20 * DAY_MS, 1_000_000);
 
   const previous = process.env.CALL_LOG_RETENTION_DAYS;
-  process.env.CALL_LOG_RETENTION_DAYS = "2";
+  process.env.CALL_LOG_RETENTION_DAYS = "90";
+  updateDatabaseSettings({ retention: { usageHistory: 2 } });
   try {
     await atNow(() => cleanupExpiredLogs());
   } finally {
+    updateDatabaseSettings({ retention: { usageHistory: 30 } });
     if (previous === undefined) delete process.env.CALL_LOG_RETENTION_DAYS;
     else process.env.CALL_LOG_RETENTION_DAYS = previous;
   }

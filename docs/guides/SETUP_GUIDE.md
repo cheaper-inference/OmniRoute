@@ -16,6 +16,7 @@ lastUpdated: 2026-08-18
 - [Timeout Configuration](#timeout-configuration)
 - [Split-Port Mode](#split-port-mode)
 - [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Updating](#updating)
 - [Uninstalling](#uninstalling)
 
 ---
@@ -334,6 +335,21 @@ For third-party Claude Code-compatible reverse proxies, OmniRoute keeps the defa
 
 If you run OmniRoute behind Nginx, Caddy, Cloudflare, or another reverse proxy, make sure the proxy timeouts are also higher than your OmniRoute stream/fetch timeouts.
 
+A proxy also cuts a connection that stays silent for too long. How long an answer stays silent depends on its kind:
+
+- A **stream** is not silent. OmniRoute sends a heartbeat every 15 s (`SSE_HEARTBEAT_INTERVAL_MS`, `0` turns it off). It is an Anthropic `ping`, an OpenAI chunk with no choices (an empty chunk on the Gemini route), or a Responses `response.in_progress` event. For other stream formats the heartbeat is a `:` comment line, and it is sent only when `OMNIROUTE_SSE_COMMENTS=on`.
+- A **non-streaming** answer is silent until it is ready. OmniRoute sends nothing in that time unless you set `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. It applies to `/v1/messages`, `/v1/responses` and `/v1/chat/completions`.
+
+These signals are not added when a Bifrost sidecar, or a provider set in `OMNIROUTE_SELF_HOSTED_PROVIDERS`, answers `/v1/chat/completions`, or when Bifrost streams `/v1/messages`. There, set the proxy limit above the longest silence of the upstream.
+
+| Limit                                     | What it cuts                                                   | What to do                                                                                                                                                                                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (default 60 s) | A connection with no byte from OmniRoute for that long         | Streams stay open because of the heartbeat. For non-streaming answers, set it above your slowest answer, or set `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. The [VM guide](../ops/VM_DEPLOYMENT_GUIDE.md) uses `600s`.                                        |
+| Cloudflare (error 524)                    | A connection with no byte from OmniRoute for 125 seconds       | Set `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. After that time OmniRoute sends `200` first. A late error then arrives as a JSON error body under that `200`. Only Enterprise zones can raise the limit, up to 6,000 seconds.                           |
+| `requestTimeout` of the main server       | A request that the client has not finished sending after 300 s | Nothing. It is the Node default, and OmniRoute does not set it on the main server. It does not cut a request that is complete and waits for a slow answer. In split-port mode the API port uses `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (table above). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` is off by default. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the full text.
+
 ---
 
 ## Split-Port Mode
@@ -432,6 +448,56 @@ EOF
 post_install() {
   vlicense LICENSE
 }
+```
+
+---
+
+## Updating
+
+These steps update a global npm install (`npm install -g omniroute`). The `omniroute update` command runs `npm install -g`.
+
+1. **Back up your data.** The update makes a copy of the CLI program files only. It does not copy your database.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Check for a new version.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   The exit code is `0` when you are up to date. It is `1` when a newer version exists, or when the latest version cannot be read.
+
+3. **Apply the update.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` does not ask for confirmation. Add `--dry-run` instead to see the install command without running it. To update by hand, run the same command that the updater runs:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Restart the server.** A running server keeps the old version until it restarts.
+
+   ```bash
+   omniroute restart
+   ```
+
+   If you started the server with `--port`, give the same `--port` here. If systemd or pm2 runs the server, restart it with that tool.
+
+To get automatic recovery, add the flag to the update itself: `omniroute update --apply --rollback-on-failure`. If the new version does not start, the updater puts the previous version and its data back. The flag does not repair an update that already failed without it. It works for a global npm install on Linux with a daemon service. See [Recovering from a failed update](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+To restore a data backup, stop the server first. `omniroute restore` refuses to run while the server is up.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

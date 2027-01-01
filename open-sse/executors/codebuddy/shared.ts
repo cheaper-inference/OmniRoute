@@ -244,6 +244,50 @@ function replayAssistantReasoning(message: unknown): unknown {
   return reasoning ? { ...record, reasoning } : message;
 }
 
+function applyStreamOptions(out: Record<string, unknown>, credentials: ProviderCredentials) {
+  out.stream = true;
+  // The upstream stream is forced even for a stream:false caller, and DefaultExecutor only adds
+  // include_usage when the caller streamed. Without it the stream carries no usage or cached tokens.
+  // A connection that opts out with disableStreamOptions sends none (DefaultExecutor already
+  // stripped them).
+  if (!credentials?.providerSpecificData?.disableStreamOptions) {
+    const callerStreamOptions = out.stream_options;
+    out.stream_options = {
+      ...(callerStreamOptions && typeof callerStreamOptions === "object"
+        ? callerStreamOptions
+        : {}),
+      include_usage: true,
+    };
+  }
+}
+
+function normalizeGenerationOptions(out: Record<string, unknown>) {
+  if (Array.isArray(out.tools) && out.tools.length === 0) delete out.tools;
+
+  const eff = out.reasoning_effort;
+  if (eff === "none" || eff === "off") {
+    delete out.reasoning_effort;
+  } else if (eff) {
+    out.reasoning_summary = "auto";
+  }
+
+  if (out.max_completion_tokens !== undefined) {
+    if (out.max_tokens === undefined) out.max_tokens = out.max_completion_tokens;
+    delete out.max_completion_tokens;
+  }
+}
+
+function normalizeMessageRoles(out: Record<string, unknown>) {
+  if (Array.isArray(out.messages) && out.messages.length > 0) {
+    for (const m of out.messages as Array<Record<string, unknown>>) {
+      if (m && typeof m === "object" && m.role === "developer") {
+        m.role = "system";
+      }
+    }
+    alignTurnOrder(out.messages as Array<Record<string, unknown>>);
+  }
+}
+
 /**
  * Shared base executor for CodeBuddy gateways (Tencent CN and International).
  *
@@ -338,42 +382,9 @@ export class CodeBuddyBaseExecutor extends DefaultExecutor {
       return transformed;
     }
     const out = transformed as Record<string, unknown>;
-    out.stream = true;
-    // The upstream stream is forced even for a stream:false caller, and DefaultExecutor only adds
-    // include_usage when the caller streamed. Without it the stream carries no usage or cached tokens.
-    // A connection that opts out with disableStreamOptions sends none (DefaultExecutor already
-    // stripped them).
-    if (!credentials?.providerSpecificData?.disableStreamOptions) {
-      const callerStreamOptions = out.stream_options;
-      out.stream_options = {
-        ...(callerStreamOptions && typeof callerStreamOptions === "object"
-          ? callerStreamOptions
-          : {}),
-        include_usage: true,
-      };
-    }
-    if (Array.isArray(out.tools) && out.tools.length === 0) delete out.tools;
-
-    const eff = out.reasoning_effort;
-    if (eff === "none" || eff === "off") {
-      delete out.reasoning_effort;
-    } else if (eff) {
-      out.reasoning_summary = "auto";
-    }
-
-    if (out.max_completion_tokens !== undefined) {
-      if (out.max_tokens === undefined) out.max_tokens = out.max_completion_tokens;
-      delete out.max_completion_tokens;
-    }
-
-    if (Array.isArray(out.messages) && out.messages.length > 0) {
-      for (const m of out.messages as Array<Record<string, unknown>>) {
-        if (m && typeof m === "object" && m.role === "developer") {
-          m.role = "system";
-        }
-      }
-      alignTurnOrder(out.messages as Array<Record<string, unknown>>);
-    }
+    applyStreamOptions(out, credentials);
+    normalizeGenerationOptions(out);
+    normalizeMessageRoles(out);
 
     // Sanitize identity lines while keeping caller rules. The length cap remains opt-in.
     const maxLen = resolveSystemPromptMaxLen();

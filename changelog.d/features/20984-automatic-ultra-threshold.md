@@ -1,1 +1,0 @@
-- **feat(compression):** the adaptive context budget settings have a switch that runs Ultra compression only when a request passes a set percentage of the model's context window (80% by default). It is off until you turn it on, and the always-on Ultra engine is not affected ([#20984](https://github.com/cheaper-inference/OmniRoute/pull/20984)) — thanks @jktan0504

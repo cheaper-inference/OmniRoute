@@ -394,11 +394,11 @@ Helm:
 
 ```bash
 # Kustomize: pin a real tag rather than relying on :latest. This changes only the image
-kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.56
+kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.57
 
 # Helm (--reuse-values keeps your prior values and does NOT merge new chart defaults)
 helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
-  --set image.tag=3.8.56 \
+  --set image.tag=3.8.57 \
   --set config.requireApiKey=true \
   --set containerSecurityContext.readOnlyRootFilesystem=true
 ```

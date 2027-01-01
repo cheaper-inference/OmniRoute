@@ -1,1 +1,0 @@
-- **API keys:** the built-in `web_fetch` skill now keeps to the connections that the calling key may use, as `POST /v1/web/fetch` does. ([#24939](https://github.com/cheaper-inference/OmniRoute/pull/24939)) — thanks @serenity-X

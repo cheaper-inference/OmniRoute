@@ -126,7 +126,7 @@ export async function getGroqUsage(apiKey: string) {
     const failure = groqFailureMessage(response.status, quotas);
     if (failure) return { plan: "Groq", message: failure };
     return { plan: "Groq", quotas };
-  } catch (error) {
+  } catch (error: unknown) {
     return {
       message: `Groq error: ${sanitizeErrorMessage(
         error instanceof Error ? error.message : String(error)

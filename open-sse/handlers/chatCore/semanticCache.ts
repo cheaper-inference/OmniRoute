@@ -12,6 +12,7 @@ import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
 import { finalizePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
 import { isClaudeWebToolErrorOnly } from "../../utils/claudeServerToolUse.ts";
 import { synthesizeOpenAiSseFromJson } from "../../utils/jsonToSse.ts";
+import { withResponsesUsageAmount } from "../../utils/responsesReportedUsageAmount.ts";
 import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
@@ -24,7 +25,7 @@ import { echoModelInObject, echoModelInSseLine } from "../../services/responseMo
 import { isStoredResponseRefused } from "./postCallGuardrailContext.ts";
 
 /**
- * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
+ * A HIT serves the stored format (JSON body, or chat-completion SSE built from it). Serve it only
  * when that is the wire format this client expects; otherwise treat it as a miss. A miss
  * costs one upstream call; a wrong replay breaks the client. An empty completion, or one that
  * finished on a tool call without the call (BL-011), is never replayed, whichever path stored it.
@@ -207,7 +208,10 @@ export async function checkSemanticCache({
     if (cached) {
       log?.debug?.("CACHE", `Semantic cache HIT (${hitType}) for ${model} (stream=${stream})`);
       // What this request is served: a private copy with this request's model rewrites.
-      const served = privateCopy(cached);
+      // The hit did not call a provider. The original amount is not a new charge.
+      const replay =
+        cached.object === "response" ? withResponsesUsageAmount(cached, undefined) : cached;
+      const served = privateCopy(replay);
       if (!stream) echoModelInObject(served, model);
       echoModelInObject(served, echoModel);
       reqLogger.logConvertedResponse(served);

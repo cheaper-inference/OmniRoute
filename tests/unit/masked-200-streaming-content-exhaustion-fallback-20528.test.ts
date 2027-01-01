@@ -341,6 +341,20 @@ test("#20528 control: ordinary short output followed by an upstream error stays 
   );
 });
 
+test("#20528 follow-up: conditional billing advice in a usage-less stream stays content", async () => {
+  // Same tiering as the non-streaming path: conditional advice is the assistant helping,
+  // not the upstream declaring exhaustion. Streaming has no per-request-only rejection
+  // channel, so the stream passes as the content it is.
+  const body =
+    openAiChunk({ role: "assistant", content: "" }) +
+    openAiChunk({ content: "If you don't have enough credits, open Billing to purchase more." }) +
+    openAiChunk({}, "stop") +
+    "data: [DONE]\n\n";
+  const out = await validateResponseQuality(sseResponse(body), true, silentLog);
+
+  assert.equal(out.valid, true, `conditional advice must stay content, got: ${out.reason}`);
+});
+
 test("#20528 control: billing phrasing WITH upstream-reported usage is returned, not misclassified", async () => {
   // An agent narrating a billing error it saw — legitimate content. The
   // upstream usage tail is what keeps this valid: real prose carries real
@@ -365,7 +379,7 @@ test("#20528 control: billing phrasing WITH upstream-reported usage is returned,
 });
 
 test("#20528 control: long prose opening with a billing phrase outgrows the hold and stays valid", async () => {
-  // The suspect window is bounded (MASKED_STREAM_NOTICE_MAX = 512): a real
+  // The suspect window is bounded (MASKED_BILLING_NOTICE_MAX = 512): a real
   // answer that mentions "enough credits" and keeps going must release the
   // deferral once the assembled prefix outgrows the billing-notice window.
   const longProse =

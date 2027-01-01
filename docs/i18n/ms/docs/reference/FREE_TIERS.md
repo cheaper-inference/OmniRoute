@@ -75,7 +75,7 @@ Satu baris dikira dalam angka percuma apabila semua ini berlaku:
 
 Maksud setiap kiraan awam:
 
-- **Pembekal dengan akses percuma** (78 hari ini: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat): penyedia dengan sekurang-kurangnya satu baris katalog yang memberikan akses percuma, mengikut cara anda mencapainya.
+- **Pembekal dengan akses percuma** (79 hari ini: 76 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat): penyedia dengan sekurang-kurangnya satu baris katalog yang memberikan akses percuma, mengikut cara anda mencapainya.
 - **Baris katalog dengan akses percuma** (214 hari ini): satu baris bagi setiap pembekal dan model.
 - **Kumpulan dengan kuota yang diterbitkan** (12 hari ini): kuota yang dikongsi di belakang angka sebenar, setiap satu dikira sekali.
 - **Model percuma yang berbeza** (185 hari ini): baris yang dikumpulkan mengikut model ID.

@@ -67,12 +67,13 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { getComboOverBuiltInRoute, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import {
   createVirtualAutoCombo,
   emptyAutoRouteResponse,
   explainForKey,
   resolveAutoRoutingState,
+  resolveKeyAccounts,
   unknownAutoComboResponse,
   type RouteKey,
 } from "./autoRouting";
@@ -113,6 +114,8 @@ import { logTranslationEvent } from "../../lib/translatorEvents";
 import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountFallback.ts";
 import { recordConnectionOutcome } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import { describeConnectionRestriction } from "../services/credentialSelectionDiagnostics.ts";
+import { keyScopeRefusalMessage } from "@omniroute/open-sse/services/comboKeyScope.ts";
+import { isProviderInKeyConnections } from "@omniroute/open-sse/services/model.ts";
 
 // #14960: circuit-open 503 that also names the breaker's classified failure kind.
 function breakerOpenResponse(provider: string, breaker: CircuitBreaker, retryAfterSec: number) {
@@ -175,12 +178,12 @@ export async function resolveModelOrError(
   key?: RouteKey | null
 ) {
   const isReservedModel = isReservedComboName(modelStr);
-  if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
-    const combo = await resolveStoredAutoCombo(modelStr);
+  const saved = await resolveStoredAutoCombo(modelStr);
+  if (saved || (isReservedModel && !isBuiltInAutoRoute(modelStr))) {
     const model = modelStr.toLowerCase();
-    return combo
-      ? { combo, provider: "auto", model: model.slice("auto/".length), isVirtualAutoCombo: false }
-      : { error: unknownAutoComboResponse(model) };
+    if (!saved) return { error: unknownAutoComboResponse(model) };
+    const suffix = model.slice("auto/".length);
+    return { combo: saved, provider: "auto", model: suffix, isVirtualAutoCombo: false };
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
@@ -200,7 +203,13 @@ export async function resolveModelOrError(
   }
 
   const tierModifier = parseModelServiceTier(modelStr);
-  const modelInfo = await getModelInfoOrRetirementResponse(tierModifier?.model ?? modelStr);
+  // A key limited to some connections chooses the provider of a bare id among them. A
+  // `provider/model` id and a model alias still name their provider themselves.
+  const keyAccounts = key ? await resolveKeyAccounts(key) : null;
+  const modelInfo = await getModelInfoOrRetirementResponse(
+    tierModifier?.model ?? modelStr,
+    keyAccounts
+  );
   if ("error" in modelInfo) return modelInfo;
   const sourceFormat = detectFormatFromEndpoint(body, endpointPath);
 
@@ -209,7 +218,9 @@ export async function resolveModelOrError(
     typeof modelInfo.model === "string" &&
     CODEX_NATIVE_RESPONSES_MODELS.has(modelInfo.model) &&
     sourceFormat === "openai-responses" &&
-    isCodexNativeResponsesRequest(body, endpointPath, requestHeaders)
+    isCodexNativeResponsesRequest(body, endpointPath, requestHeaders) &&
+    // A key limited to connections keeps the provider chosen among them unless one is Codex.
+    (await isProviderInKeyConnections("codex", keyAccounts))
   ) {
     log.info("ROUTING", `${modelStr} → codex/${modelInfo.model} (Codex native responses)`);
     modelInfo.provider = "codex";
@@ -246,7 +257,7 @@ export async function resolveModelOrError(
       "ROUTING",
       `codex/${modelInfo.model} → re-resolving via native provider (codex OAuth does not serve this model)`
     );
-    const rerouted = await getModelInfo(modelInfo.model);
+    const rerouted = await getModelInfo(modelInfo.model, keyAccounts);
     if (rerouted.provider && rerouted.provider !== "codex") {
       log.info("ROUTING", `codex/${modelInfo.model} → ${rerouted.provider}/${rerouted.model}`);
       Object.assign(modelInfo, rerouted);
@@ -274,6 +285,10 @@ export async function resolveModelOrError(
     if (!isReservedModel) {
       const combo = await getComboForModel(modelStr);
       if (combo) return { combo, provider: "auto", model: suffix, isVirtualAutoCombo: false };
+      // An alias never stands for a saved combo of the auto namespace.
+      if (await getComboOverBuiltInRoute(`auto/${suffix}`)) {
+        return { error: unknownAutoComboResponse(modelStr) };
+      }
       const route = await resolveAutoAlias?.(suffix);
       if (route instanceof Response) return { error: route };
       if (route) return { combo: route, provider: "auto", model: suffix, isVirtualAutoCombo: true };
@@ -1121,11 +1136,17 @@ export function handleNoCredentials(
   if (credentials?.allExpired) return terminalCredentialResponse(credentials, provider);
   if (credentials?.blockedByKeyPolicy) {
     // #15889: the effective restriction is not necessarily an API-key policy.
-    const count = credentials.blockedCount || 1;
-    const message =
-      `[${provider}] ${count} connection(s) exist but are excluded by ` +
-      `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
-    log.warn("AUTH", message);
+    const restriction = describeConnectionRestriction(credentials.connectionRestrictionSources);
+    // The provider and the number of its connections go to the log only: the caller may
+    // hold a key that someone else scoped, and must not learn what is connected outside it.
+    log.warn(
+      "AUTH",
+      `[${provider}] ${credentials.blockedCount || 1} connection(s) exist but are excluded by ${restriction}`
+    );
+    const message = keyScopeRefusalMessage(
+      restriction,
+      "review the connection routing constraints in the dashboard"
+    );
     // The refusal is decided here, before any upstream call. The code is for the
     // caller; the local marker is what the combo executor trusts, because a
     // provider can send the same code. An unmarked 403 feeds the global model

@@ -36,7 +36,9 @@ describe("normalizeMemorySettings — plan 21 D9 new fields", () => {
   });
 
   it("reads embeddingProviderModel", () => {
-    const s = normalizeMemorySettings({ memoryEmbeddingProviderModel: "openai/text-embedding-3-small" });
+    const s = normalizeMemorySettings({
+      memoryEmbeddingProviderModel: "openai/text-embedding-3-small",
+    });
     assert.equal(s.embeddingProviderModel, "openai/text-embedding-3-small");
   });
 
@@ -94,6 +96,37 @@ describe("normalizeMemorySettings — plan 21 D9 new fields", () => {
 });
 
 describe("toMemorySettingsUpdates — plan 21 D9 new fields", () => {
+  it("writes only known, defined fields in storage order and preserves explicit clears", () => {
+    const patch = {
+      backendConfigs: { local: { enabled: false } },
+      fallbackBackends: ["local"],
+      primaryBackend: "sqlite",
+      customModelId: null,
+      customBaseUrl: null,
+      skillsEnabled: false,
+      retentionDays: undefined,
+      maxTokens: 0,
+      enabled: false,
+      extraField: "ignored",
+    };
+    assert.deepEqual(Object.entries(toMemorySettingsUpdates(patch)), [
+      ["memoryEnabled", false],
+      ["memoryMaxTokens", 0],
+      ["skillsEnabled", false],
+      ["memoryEmbeddingCustomBaseUrl", null],
+      ["memoryEmbeddingCustomModelId", null],
+      ["memoryPrimaryBackend", "sqlite"],
+      ["memoryFallbackBackends", patch.fallbackBackends],
+      ["memoryBackendConfigs", patch.backendConfigs],
+    ]);
+  });
+
+  it("round trips all persisted default fields", () => {
+    const updates = toMemorySettingsUpdates(DEFAULT_MEMORY_SETTINGS);
+    assert.equal(Object.keys(updates).length, Object.keys(DEFAULT_MEMORY_SETTINGS).length);
+    assert.deepEqual(normalizeMemorySettings(updates), DEFAULT_MEMORY_SETTINGS);
+  });
+
   it("projects rerankEnabled correctly", () => {
     const updates = toMemorySettingsUpdates({ rerankEnabled: true });
     assert.equal(updates.memoryRerankEnabled, true);

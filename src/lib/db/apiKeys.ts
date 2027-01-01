@@ -40,9 +40,8 @@ import {
 } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
-import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 import { evaluateModelAccess, type ModelAccessLookups } from "@/domain/modelAccessPolicy";
-import { getProviderNodePrefixSync } from "./providers/nodePrefix";
+import { customProviderModelForms, getPublicNodePrefix } from "./apiKeys/customProviderModelForms";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
 import {
   isLaunchSessionToken,
@@ -473,7 +472,8 @@ export async function isModelBlockedByPatterns(
   modelId: string
 ): Promise<boolean> {
   if (!blockedModels?.length) return false;
-  const candidates = await getModelPermissionCandidates(modelId);
+  const forms = [modelId, ...customProviderModelForms(modelId)];
+  const candidates = (await Promise.all(forms.map(getModelPermissionCandidates))).flat();
   return blockedModels.some((pattern) => modelPatternMatches(pattern, candidates));
 }
 
@@ -629,6 +629,23 @@ export async function getExclusiveLeaseConnectionIds(): Promise<Set<string>> {
   return new Set(rows.flatMap((row) => parseAllowedConnections(row.allowed_connections)));
 }
 
+/** Same reading of `expires_at` as key validation: a value that is not a date never expires. */
+function isPastTimestamp(value: string | null | undefined): boolean {
+  return Boolean(value) && Date.parse(String(value)) <= Date.now();
+}
+
+/** The first of `keys` whose own policy allows `model`; null without a model or a match. */
+async function findKeyAllowingModel(
+  keys: Array<{ key?: string }>,
+  model: string | null | undefined
+): Promise<string | null> {
+  if (!model) return null;
+  for (const { key } of keys) {
+    if (key && (await isModelAllowedForKey(key, model))) return key;
+  }
+  return null;
+}
+
 /**
  * Select an API key for internal OmniRoute operations (combo health checks,
  * cloud-sync verify pings, etc.).
@@ -646,21 +663,29 @@ export async function getExclusiveLeaseConnectionIds(): Promise<Set<string>> {
  *   1. Active, non-revoked key whose `scopes` includes "manage"
  *      (management keys are by policy not subject to model allowlists).
  *   2. Active, non-revoked key with empty allowedModels (allow-all).
- *   3. Active, non-revoked key with the most recent `lastUsedAt`.
+ *   3. Active, non-revoked key with the most recent `lastUsedAt`. With a
+ *      `model`, the keys that allow it come first. Not for the Agent Bridge,
+ *      which goes straight to rule 4.
  *   4. First active, non-revoked key (legacy fallback — preserves prior
  *      behavior when no key matches the better rules above).
  *
- * The selector is deliberately conservative: it never promotes a revoked,
+ * The selector is deliberately conservative: it never promotes a revoked, expired,
  * inactive, banned, or hard-lease key, and it never widens a key's allowedModels.
  */
 export async function pickApiKeyForInternalUse(
-  purpose: "combo-health-check" | "cloud-sync-verify" | "internal-probe" = "internal-probe"
+  purpose:
+    | "combo-health-check"
+    | "cloud-sync-verify"
+    | "agent-bridge"
+    | "internal-probe" = "internal-probe",
+  model?: string | null
 ): Promise<string | null> {
   try {
     const keys = (await getClientApiKeys()) as Array<{
       key?: string;
       isActive?: boolean;
       revokedAt?: string | null;
+      expiresAt?: string | null;
       isBanned?: boolean;
       scopes?: string[];
       modelAccessMode?: ModelAccessMode;
@@ -672,6 +697,7 @@ export async function pickApiKeyForInternalUse(
       Boolean(k.key) &&
       k.isActive !== false &&
       !k.revokedAt &&
+      !isPastTimestamp(k.expiresAt) &&
       k.isBanned !== true &&
       !k.scopes?.includes(EXCLUSIVE_LEASE_SCOPE);
 
@@ -691,13 +717,21 @@ export async function pickApiKeyForInternalUse(
     );
     if (allowAllKey?.key) return allowAllKey.key;
 
+    // The Agent Bridge keeps the first usable key: last use does not decide there.
+    if (purpose === "agent-bridge") return keys.find(isUsable)?.key ?? null;
+
     // 3. Most recently used (proxy for "the user actually wants this one
     //    working right now").
-    const byRecency = [...keys].filter(isUsable).sort((a, b) => {
-      const aT = typeof a.lastUsedAt === "number" ? a.lastUsedAt : 0;
-      const bT = typeof b.lastUsedAt === "number" ? b.lastUsedAt : 0;
-      return bT - aT;
-    });
+    //    `lastUsedAt` is the ISO string that markApiKeyUsed writes. A number bound to the TEXT
+    //    column comes back as "<ms>.0", so read an epoch text first and then a date string.
+    const usedAtMs = (k: (typeof keys)[number]) => {
+      const epoch = Number(k.lastUsedAt);
+      const ms = Number.isFinite(epoch) ? epoch : Date.parse(String(k.lastUsedAt));
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const byRecency = [...keys].filter(isUsable).sort((a, b) => usedAtMs(b) - usedAtMs(a));
+    const fittingKey = await findKeyAllowingModel(byRecency, model);
+    if (fittingKey) return fittingKey;
     if (byRecency[0]?.key) return byRecency[0].key;
 
     // 4. Legacy fallback: first active key. Keeps the function working
@@ -2002,12 +2036,8 @@ const MODEL_ACCESS_LOOKUPS = {
   findPublishedModel,
   isPublishedModelHidden,
   checkGroupAccess: checkKeyModelAccess,
-  // A node whose prefix shadows a built-in provider is routed to that provider,
-  // so its prefix form names a different model (cf. blockedModelForms, #12899).
-  getProviderNodePrefix: (providerId: string) => {
-    const prefix = getProviderNodePrefixSync(providerId);
-    return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
-  },
+  getProviderNodePrefix: getPublicNodePrefix,
+  getCustomProviderForms: customProviderModelForms,
   isDeniedUnderCanonicalProvider,
 };
 

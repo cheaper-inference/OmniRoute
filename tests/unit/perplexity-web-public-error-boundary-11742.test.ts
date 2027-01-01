@@ -85,3 +85,37 @@ test("an untrusted upstream error code falls back to PPLX_ERROR", () => {
   assert.equal(toPublicPerplexityErrorCode("RATE_LIMIT", true), "quota_exhausted");
   assert.equal(toPublicPerplexityErrorCode("rate_limited", false), "rate_limited");
 });
+
+for (const [event, status] of [
+  [{ error_code: "UPSTREAM", error_message: "Service unavailable" }, 502],
+  [{ status: "PENDING", upsell_information: { name: "advanced_models_quota_low" } }, 429],
+] as const) {
+  test(`non-streaming ${status} keeps the retry header and reset interval consistent`, async () => {
+    const restore = mockPplxEvents([event]);
+    try {
+      const result = await new PerplexityWebExecutor().execute({
+        model: "pplx-auto",
+        body: { messages: [{ role: "user", content: "hi" }] },
+        stream: false,
+        credentials: { apiKey: "test-cookie" },
+        signal: AbortSignal.timeout(10_000),
+        log: null,
+      } as never);
+
+      const { response } = result;
+      assert.equal(response.status, status);
+      const { error } = await response.json();
+      const retryAfter = response.headers.get("Retry-After");
+      if (status === 429) {
+        assert.ok(error.reset_seconds > 0);
+        assert.equal(retryAfter, String(error.reset_seconds));
+      } else {
+        assert.equal(error.type, "upstream_error");
+        assert.equal(error.reset_seconds, undefined);
+        assert.equal(retryAfter, null);
+      }
+    } finally {
+      restore();
+    }
+  });
+}

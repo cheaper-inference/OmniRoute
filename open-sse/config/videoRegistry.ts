@@ -180,8 +180,7 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     authHeader: "bearer",
     format: "kie-video",
     models: [
-      { id: "veo/veo-3-1", name: "Veo 3.1", isMarket: true },
-      { id: "veo/veo-3-1-fast", name: "Veo 3.1 Fast", isMarket: true },
+      { id: "veo/veo-3-1-lite", name: "Veo 3.1 Lite", isMarket: true },
       { id: "kling-3.0/video", name: "Kling 3.0", isMarket: true },
       { id: "bytedance/seedance-2", name: "Seedance v2.0", isMarket: true },
       { id: "wan/2-7-text-to-video", name: "Wan 2.7 T2V", isMarket: true },

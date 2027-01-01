@@ -15,13 +15,14 @@ export const ASSIGNED_PROXY_UNAVAILABLE = {
 export async function runWithAssignedConnectionProxy<T, F>(
   connectionId: string | null | undefined,
   execute: () => Promise<T>,
-  onUnavailable: () => F
+  onUnavailable: () => F,
+  apiKeyId?: string
 ): Promise<T | F> {
   if (!connectionId) return execute();
 
   let proxy: unknown;
   try {
-    proxy = await resolveAssignedConnectionProxy(connectionId);
+    proxy = await resolveAssignedConnectionProxy(connectionId, apiKeyId);
     if (proxy && !proxyConfigToUrl(proxy)) return onUnavailable();
   } catch {
     return onUnavailable();

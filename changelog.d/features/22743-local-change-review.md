@@ -1,1 +1,0 @@
-- **feat(cli):** The local review panel keeps drafts on their original revision and marks stale diffs before a review action. ([#22743](https://github.com/cheaper-inference/OmniRoute/pull/22743) — thanks @KiaroSama)

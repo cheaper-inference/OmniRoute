@@ -11,8 +11,9 @@ export const APIKEY_PROVIDERS_COVERAGE_N2 = {
     passthroughModels: true,
     hasFree: true,
     freeNote:
-      "Synap offers 100,000 tokens and 50 requests per day for the first seven days, then 50,000 tokens and 10 requests per day from day 8 on qwen3-coder-30b. Network and shared capacity limits also apply.",
-    apiHint: "Sign in with Google or email and create a free API key for https://synap402.com/v1.",
+      "Synap offers 100,000 tokens and 50 requests on your first day, then 30,000 tokens and 25 requests per day from day 2 on qwen3-coder-30b. Network and shared capacity limits also apply.",
+    apiHint:
+      "Sign in with Google, GitHub or email and create a free API key for https://synap402.com/v1.",
   },
   "bee-heossi": {
     id: "bee-heossi",

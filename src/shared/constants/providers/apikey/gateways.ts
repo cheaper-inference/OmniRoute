@@ -25,6 +25,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     serviceKinds: ["llm", "image"],
     passthroughModels: true,
   },
+  voight: {
+    id: "voight",
+    alias: "vgt",
+    name: "Voight",
+    icon: "hub",
+    color: "#111113",
+    textIcon: "VG",
+    website: "https://voight.xyz",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+  },
   dothoosh: {
     id: "dothoosh",
     alias: "dh",
@@ -132,6 +143,22 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://unorouter.com",
     apiHint: "Create an API key at https://unorouter.com, then paste it here as a Bearer token.",
   },
+  crowllm: {
+    id: "crowllm",
+    serviceKinds: ["llm"],
+    alias: "crowllm",
+    name: "CrowLLM",
+    icon: "crowllm",
+    color: "#F59E0B",
+    textIcon: "CL",
+    passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "Free-account ids carry a :free suffix; the public /api/pricing feed marks which of them bill at zero (most do, and the shelf rotates). No card at signup. Per-account RPM/RPD is unpublished — a 429 is account-level.",
+    website: "https://crowllm.com",
+    apiHint:
+      "Create an API key at https://crowllm.com/sign-up, then paste it here as a Bearer token.",
+  },
   ttoken: {
     id: "ttoken",
     serviceKinds: ["llm"],
@@ -160,6 +187,39 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     authHint: "Create an API key at https://lunomi.io/keys, then paste it here as a Bearer token.",
     notice: {
       apiKeyUrl: "https://lunomi.io/keys",
+    },
+  },
+  ainestra: {
+    id: "ainestra",
+    serviceKinds: ["llm"],
+    alias: "ainestra",
+    name: "Ainestra Cloud",
+    icon: "router",
+    color: "#0EA5E9",
+    textIcon: "AC",
+    website: "https://ainestracloud.com",
+    passthroughModels: true,
+    authHint:
+      "Create an API key at https://api.ainestracloud.com, then paste it here as a Bearer token.",
+    apiHint:
+      "Pay-as-you-go multi-model AI gateway at https://api.ainestracloud.com/v1 supporting /chat/completions, /responses, /messages, and authenticated /v1/models discovery (including multi-group <route_slug>/<model> IDs).",
+    notice: {
+      apiKeyUrl: "https://api.ainestracloud.com",
+    },
+  },
+  droprouter: {
+    id: "droprouter",
+    serviceKinds: ["llm"],
+    alias: "droprouter",
+    name: "DropRouter",
+    icon: "bolt",
+    color: "#111111",
+    textIcon: "DR",
+    website: "https://droprouter.com",
+    passthroughModels: true,
+    authHint: "Create an API key at https://droprouter.com, then paste it here as a Bearer token.",
+    notice: {
+      apiKeyUrl: "https://droprouter.com",
     },
   },
   "command-code": {
@@ -828,6 +888,32 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://platform.hopscotchlabs.ai/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.hopscotchlabs.ai/v1. Model ids are provider/model, for example z-ai/glm-5.3.",
   },
+  popnow: {
+    id: "popnow",
+    serviceKinds: ["llm"],
+    alias: "popnow",
+    name: "PopNow",
+    icon: "router",
+    color: "#FF5A5F",
+    textIcon: "PN",
+    passthroughModels: true,
+    website: "https://popnow.ai",
+    apiHint:
+      "Create an API key at https://popnow.ai/api/console/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.popnow.ai/v1 (pay-as-you-go USD; docs: https://popnow.ai/docs/chat).",
+  },
+  sparkray: {
+    id: "sparkray",
+    serviceKinds: ["llm"],
+    alias: "sparkray",
+    name: "SparkRay",
+    icon: "router",
+    color: "#FF5C1A",
+    textIcon: "SR",
+    passthroughModels: true,
+    website: "https://sparkray.ai",
+    apiHint:
+      "Create an API key at https://sparkray.ai/console/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.sparkray.ai/v1 (pay-as-you-go USD; docs: https://sparkray.ai/docs/openai-compatible).",
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
@@ -1089,22 +1175,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use any non-empty key (for example 'unused'). If older built-in models return model_unavailable, use Available Models → Import from /models or Auto-Sync; verified live model: gemini-3.1-flash-lite.",
     apiHint:
       "OpenAI-compatible endpoint at https://api.llm7.io/v1. Get an API key at token.llm7.io; no official free quota is published (checked 2026-11-23).",
-  },
-  llamagate: {
-    id: "llamagate",
-    serviceKinds: ["llm"],
-    alias: "llamagate",
-    name: "LlamaGate",
-    icon: "gate",
-    color: "#16A34A",
-    textIcon: "LG",
-    website: "https://llamagate.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "llamagate.ai no longer exists and llamagate.dev did not answer (checked 2026-12-25).",
   },
   gitlawb: {
     id: "gitlawb",
@@ -1475,26 +1545,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use your X5Lab API key (x5-...) in Authorization: Bearer <key>. Fully OpenAI-compatible. API base URL: https://api.x5lab.dev/v1.",
     apiHint:
       "X5Lab exposes an OpenAI-compatible chat completions endpoint at https://api.x5lab.dev/v1/chat/completions, plus a live /v1/models catalog. OmniRoute uses the OpenAI protocol and lists models via passthrough.",
-  },
-  chenzk: {
-    id: "chenzk",
-    serviceKinds: ["llm"],
-    alias: "chenzk",
-    name: "Chenzk API",
-    icon: "hub",
-    color: "#10B981",
-    textIcon: "CZ",
-    passthroughModels: true,
-    website: "https://chenzk.top",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "The chenzk.top domain expired (it now points to the registrar's expired-domain page) after the operator announced its retirement for 2026-10-31 (checked 2026-12-07).",
-    apiHint:
-      "Create an API key at https://chenzk.top/token, then paste it here as a Bearer token. " +
-      "OpenAI-compatible endpoint at https://chenzk.top/v1, with a live /v1/models catalog.",
   },
   kenari: {
     id: "kenari",
@@ -1917,5 +1967,39 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     apiHint:
       "Create an API key at cloud.atlara.ai, then paste it here as a Bearer token. Local-first, OpenAI-compatible API; base URL: https://api.atlara.ai/v1. API docs: https://cloud.atlara.ai/docs.",
+  },
+  scenepond: {
+    id: "scenepond",
+    serviceKinds: ["llm"],
+    alias: "scenepond",
+    name: "Scenepond",
+    icon: "router",
+    color: "#111827",
+    textIcon: "SP",
+    passthroughModels: true,
+    website: "https://open.scenepond.ai",
+    authHint:
+      "Create an API key at https://open.scenepond.ai/keys, then paste it here as a Bearer token. OpenAI-compatible endpoint at https://open.scenepond.ai/v1.",
+    apiHint:
+      "Create an API key at https://open.scenepond.ai/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://open.scenepond.ai/v1 (e.g. deepseek-flash, deepseek-v4-pro, gpt-6-luna, gpt-6.1-sol).",
+    notice: {
+      apiKeyUrl: "https://open.scenepond.ai/keys",
+    },
+  },
+  // Sidehop (https://sidehop.com) — open-weight and uncensored models. OpenAI-compatible /v1;
+  // /v1/models is public, so models are discovered live.
+  sidehop: {
+    id: "sidehop",
+    serviceKinds: ["llm"],
+    alias: "sidehop",
+    name: "Sidehop",
+    icon: "hub",
+    color: "#111111",
+    textIcon: "SH",
+    passthroughModels: true,
+    website: "https://sidehop.com",
+    apiKeyUrl: "https://sidehop.com/dashboard/keys/",
+    apiHint:
+      "Create an API key at https://sidehop.com/dashboard/keys/, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.sidehop.com/v1.",
   },
 };

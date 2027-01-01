@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରତ୍ୟେକର ଗୋଟିଏ କିମ୍ବା ଅଧିକ ସାରଣୀ ଅଛି): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts` `files.ts` `domainState.ts`, `encryption.ts`, `evals.ts` `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts` `webhooks.ts` `modelComboMappings.ts`, `models.ts` `upstreamProxy.ts` `oneproxy.ts`, `prompts.ts` `readCache.ts` `providers.ts` `reasoningCache.ts` `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts` `registeredKeys.ts` `syncTokens.ts`, `tierConfig.ts`, `secrets.ts`, `versionManager.ts`
 
-`migrations/` 281 ସଂସ୍କରଣିତ `.sql` ଫାଇଲଗୁଡ଼ିକୁ ଧାରଣ କରିଥାଏ (idempotent, transactional) ଏବଂ ବୁଟରେ `migrationRunner.ts` ଦ୍ୱାରା ଏକଜେକ୍ୟୁଟ୍ ହୁଏ।
+`migrations/` 291 ସଂସ୍କରଣିତ `.sql` ଫାଇଲଗୁଡ଼ିକୁ ଧାରଣ କରିଥାଏ (idempotent, transactional) ଏବଂ ବୁଟରେ `migrationRunner.ts` ଦ୍ୱାରା ଏକଜେକ୍ୟୁଟ୍ ହୁଏ।
 
 ସ୍ଥାନାନ୍ତରଣରେ ସୃଷ୍ଟି ହୋଇଥିବା ଟେବୁଲଗୁଡିକ (ସମୁଦାୟ 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `index.ts` `commandCode`, `cursor`, `default`, `devin-cli`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `muse-spark-web`, `devin-desktop`, Plus `claudeIdentity.ts`
 
-> ଟିପନ୍ତୁ: ଏଠାରେ ତାଲିକାଭୁକ୍ତ ପ୍ରଦାନକାରୀମାନେ ଜେନେରିକ୍ OpenAI- ସୁସଙ୍ଗତ ନିର୍ବାହକ ବ୍ୟବହାର କରି `default.ts` ଦ୍ୱାରା ପରିବେଷଣ କରାଯାଏ। ପୂର୍ଣ୍ଣ ପ୍ରଦାନକାରୀ ତାଲିକା (541 ପ୍ରଦାନକାରୀ) `src/shared/constants/providers.ts` ରେ ରୁହନ୍ତି।
+> ଟିପନ୍ତୁ: ଏଠାରେ ତାଲିକାଭୁକ୍ତ ପ୍ରଦାନକାରୀମାନେ ଜେନେରିକ୍ OpenAI- ସୁସଙ୍ଗତ ନିର୍ବାହକ ବ୍ୟବହାର କରି `default.ts` ଦ୍ୱାରା ପରିବେଷଣ କରାଯାଏ। ପୂର୍ଣ୍ଣ ପ୍ରଦାନକାରୀ ତାଲିକା (590 ପ୍ରଦାନକାରୀ) `src/shared/constants/providers.ts` ରେ ରୁହନ୍ତି।
 
 ### 4.3 `open-sse/translator/`
 

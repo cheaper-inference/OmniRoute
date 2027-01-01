@@ -75,7 +75,7 @@ Uma linha conta para os números livres quando tudo isso é válido:
 
 O que cada contagem pública significa:
 
-- **Provedores com acesso gratuito** (78 hoje: 75 com chave API, 1 sem chave, 2 através de conta de ferramenta): provedores com pelo menos uma linha de catálogo que dá acesso gratuito, pela forma como você a acessa.
+- **Provedores com acesso gratuito** (79 hoje: 76 com chave API, 1 sem chave, 2 através de conta de ferramenta): provedores com pelo menos uma linha de catálogo que dá acesso gratuito, pela forma como você a acessa.
 - **Linhas do catálogo com acesso gratuito** (214 hoje): uma linha por provedor e modelo.
 - **Pools com cota publicada** (12 hoje): as cotas compartilhadas atrás do valor real, cada uma contada uma vez.
 - **Modelos gratuitos distintos** (185 hoje): as linhas agrupadas pelo modelo ID.

@@ -14,9 +14,12 @@ export interface ResponsesTextPart {
 export function pickResponsesTextPart(event: unknown): ResponsesTextPart {
   const part: ResponsesTextPart = {};
   if (!event || typeof event !== "object") return part;
-  const record = event as Record<string, unknown>;
-  if (typeof record.item_id === "string" && record.item_id) part.item_id = record.item_id;
-  if (typeof record.output_index === "number") part.output_index = record.output_index;
-  if (typeof record.content_index === "number") part.content_index = record.content_index;
+
+  const itemId = "item_id" in event ? event.item_id : undefined;
+  const outputIndex = "output_index" in event ? event.output_index : undefined;
+  const contentIndex = "content_index" in event ? event.content_index : undefined;
+  if (typeof itemId === "string" && itemId) part.item_id = itemId;
+  if (typeof outputIndex === "number") part.output_index = outputIndex;
+  if (typeof contentIndex === "number") part.content_index = contentIndex;
   return part;
 }

@@ -75,7 +75,7 @@ Ang isang hilera ay binibilang sa mga libreng numero kapag ang lahat ng ito ay h
 
 Ano ang ibig sabihin ng bawat pampublikong bilang:
 
-- **Mga provider na may libreng access** (78 ngayon: 75 na may API key, 1 walang key, 2 sa pamamagitan ng tool account): mga provider na may kahit isang row ng catalog na nagbibigay ng libreng access, sa pamamagitan ng kung paano mo ito maabot.
+- **Mga provider na may libreng access** (79 ngayon: 76 na may API key, 1 walang key, 2 sa pamamagitan ng tool account): mga provider na may kahit isang row ng catalog na nagbibigay ng libreng access, sa pamamagitan ng kung paano mo ito maabot.
 - **Mga row ng catalog na may libreng access** (214 ngayon): isang row bawat provider at modelo.
 - **Mga pool na may naka-publish na quota** (12 ngayon): ang mga nakabahaging quota sa likod ng tunay na figure, bawat isa ay binibilang ng isang beses.
 - **Mga natatanging libreng modelo** (185 ngayon): ang mga row na nakapangkat ayon sa modelong ID.

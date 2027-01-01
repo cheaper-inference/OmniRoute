@@ -483,8 +483,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.5-397B-A17B",
     "Qwen/Qwen3.5-122B-A10B",
-    "XiaomiMiMo/MiMo-V2.5-Pro",
-    "XiaomiMiMo/MiMo-V2.5",
+    "XiaomiMiMo/MiMo-V2.6-Pro",
+    "XiaomiMiMo/MiMo-V2.6-Flash",
   ]),
   "vercel-ai-gateway": buildModels([
     "openai/gpt-4.1",
@@ -577,7 +577,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   ],
   "featherless-ai": buildModels(["featherless-ai/Qwerky-72B", "featherless-ai/Qwerky-QwQ-32B"]),
   friendliai: buildModels(["meta-llama-3.1-70b-instruct", "meta-llama-3.1-8b-instruct"]),
-  llamagate: buildModels(["qwen2.5-coder-7b", "deepseek-coder-6.7b", "qwen3-vl-8b"]),
   heroku: buildModels([
     "claude-opus-4-7",
     "claude-4-6-sonnet",
@@ -626,22 +625,60 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   // Sweep 2026-06-19: codestral-2405 retired 2025-06-16 (Mistral official docs) — dropped
   // from the menu; old refs auto-forward via the codestral-2405 deprecation alias.
   codestral: buildModels(["codestral-2508", "codestral-latest"]),
-  upstage: buildModels(["solar-pro3", "solar-mini"]),
+  upstage: [
+    {
+      id: "solar-pro-4",
+      name: "solar-pro-4",
+      aliases: ["solar-pro3"],
+      contextLength: 512000,
+      maxOutputTokens: 128000,
+    },
+    {
+      id: "solar-pro-4-contributor",
+      name: "solar-pro-4-contributor",
+      contextLength: 512000,
+      maxOutputTokens: 128000,
+    },
+    {
+      id: "solar-mini-4-5",
+      name: "solar-mini-4-5",
+      aliases: ["solar-mini"],
+      contextLength: 512000,
+      maxOutputTokens: 128000,
+    },
+  ],
   maritalk: buildModels(["sabia-4", "sabia-4-thinking", "sabiazinho-4"]),
   "xiaomi-mimo": [
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
-  ],
-  "xiaomi-mimo-token-plan": [
-    { id: "mimo-v2.6-pro", name: "MiMo-V2.6-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
     {
-      id: "mimo-v2.6-flash",
-      name: "MiMo-V2.6-Flash",
+      id: "mimo-v2.6-pro",
+      name: "MiMo-V2.6-Pro",
+      aliases: ["mimo-v2.5-pro"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
+    {
+      id: "mimo-v2.6-flash",
+      name: "MiMo-V2.6-Flash",
+      aliases: ["mimo-v2.5"],
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+    },
+  ],
+  "xiaomi-mimo-token-plan": [
+    {
+      id: "mimo-v2.6-pro",
+      name: "MiMo-V2.6-Pro",
+      aliases: ["mimo-v2.5-pro"],
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+    },
+    {
+      id: "mimo-v2.6-flash",
+      name: "MiMo-V2.6-Flash",
+      aliases: ["mimo-v2.5"],
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+    },
   ],
   "inference-net": buildModels([
     "meta-llama/Llama-3.3-70B-Instruct",
@@ -691,8 +728,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
       "glm-5-turbo",
       "kimi-k2.7-code",
       "kimi-k3",
-      "mimo-v2.5-pro",
-      "mimo-v2.5",
       "hy4-preview",
       "composer-2.5-fast",
     ]),
@@ -700,6 +735,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     // every seeded minimax-m3 outside promptql to carry supportsVision: true.
     { id: "minimax-m3", name: "MiniMax M3", contextLength: 1048576, supportsVision: true },
     ...buildModels(["muse-spark-1.3"]),
+    { id: "mimo-v2.6-pro", name: "mimo-v2.6-pro", aliases: ["mimo-v2.5-pro"] },
+    { id: "mimo-v2.6-flash", name: "mimo-v2.6-flash", aliases: ["mimo-v2.5"] },
   ],
   predibase: buildModels(["llama-3.3-70b"]),
   bytez: buildModels([

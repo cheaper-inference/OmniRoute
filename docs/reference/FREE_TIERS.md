@@ -22,7 +22,7 @@ These figures describe separate third-party accounts and eligibility conditions 
 | Metric                                   | Tokens / month    | Meaning                                                                                                                                                                                                                                                     |
 | ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Documented recurring grant (steady)**  | **~135M**         | Free-tier **pools** (per-model catalog), each shared pool counted **once**. The live source behind `/api/free-tier/summary` and the dashboard's Free-Tier Budget page. **Use this number.**                                                                 |
-| **+ first month with signup credits**    | **~266M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur. **Today it equals the steady figure:** no signup credit in the catalog has a public token amount, so none is added.                                           |
+| **+ first month with signup credits**    | **~266M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur.                                                                                                                                                               |
 | **+ permanently free, no published cap** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real recurring access, rate/concurrency-limited, **no token cap to count**. Listed, never summed (counting them at `RPM×24/7` is the inflation we reject).           |
 | **+ deposit-unlock boost**               | **+~24M**         | A one-time **$10** OpenRouter top-up raises its free pool from 50 → 1000 req/day. Reported separately so it never inflates the steady number.                                                                                                               |
 | **+ behind a regional identity check**   | **+~12M**         | `modelscope` (Alibaba Cloud binding + mainland-China real-name verification). Real recurring quota, exposed as `gatedRecurringTokens` / `gatedProviders` and on the dashboard. Never summed into the headline: +~12M behind regional identity verification. |
@@ -78,11 +78,11 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (78 today: 75 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
-- **Catalog rows with free access** (214 today): one row per provider and model.
-- **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
-- **Distinct free models** (185 today): the rows grouped by model ID.
-- **Flagged with a free offer** (140+ today): every provider whose registry entry carries `hasFree`, including search, voice and media providers, trials and signup credits.
+- **Providers with free access** (79 today: 76 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Catalog rows with free access** (370 today): one row per provider and model.
+- **Pools with a published quota** (34 today): the shared quotas behind the real figure, each counted once.
+- **Distinct free models** (312 today): the rows grouped by model ID.
+- **Flagged with a free offer** (210+ today): every provider whose registry entry carries `hasFree`, including search, voice and media providers, trials and signup credits.
 
 Every count is catalogued, not tested per call: it says what the catalog lists, not that each route answers right now.
 
@@ -109,6 +109,7 @@ Providers whose free offer ended or could not be confirmed. They stay in the reg
 
 | Provider         | Since      | Why                                                                  | Source                                       |
 | ---------------- | ---------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| `monsterapi`     | 2026-06-30 | Service shut down; provider removed                                  | monsterapi.ai (does not resolve)             |
 | `logfare`        | 2026-12-17 | Company shut down (site and API dark); provider fully removed        | logfare.ai                                   |
 | `mistral`        | 2026-11-23 | The free mode no longer includes API access                          | docs.mistral.ai (usage limits)               |
 | `nara`           | 2026-11-23 | The free plan lists no models                                        | `router.bynara.id/api/plans`                 |
@@ -268,7 +269,6 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `bluesminds`     | ambiguous | No explicit ToS clauses found regarding self-hosted proxying or resale; the pricing page focuses on feature/rate limits… |
 | `bytez`          | ambiguous | No explicit ToS page was accessible (404); no public evaluation-only or no-proxy clauses found in docs, but the platfor… |
 | `doubao`         | ambiguous | No explicit proxy/resale prohibition found in publicly indexed documentation; Volcengine is a developer-oriented cloud … |
-| `monsterapi`     | ambiguous | MonsterAPI's ToS page (monsterapi.ai/terms-of-service) was unreachable during research; no specific proxy/resale/person… |
 | `nous-research`  | ambiguous | Nous Portal itself is an aggregator/proxy service; using it as a backend for another self-hosted proxy creates a proxy-… |
 | `stepfun`        | ambiguous | No explicit prohibition on self-hosted personal proxy found, but the Step Plan ToS targets developers using specific co… |
 | `api-airforce`   | caution   | ToS explicitly prohibits "building competing services without permission" and "credential sharing" — a self-hosted pers… |
@@ -335,7 +335,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ---
 
-## Per-provider free-tier (catalog audited 2026-12-16)
+## Per-provider free-tier (catalog audited 2026-12-31)
 
 > Generated from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`) by the derived refresh. To change a row, change the catalog; edits here are overwritten. Rows with a public monthly token total come first, highest total first. Then come uncapped offers by highest first-month credit, recurring offers without a public monthly total by provider ID, recurring-credit offers by provider ID, signup credits by highest first-month credit, and keyless offers by provider ID. Equal amounts are ordered by provider ID, with missing credits last. `uncapped*` means recurring free access without a published token cap and contributes no monthly tokens to the public total. `not counted` means a recurring offer has no positive public monthly quota in the catalog. `not counted` followed by (`avoid`) marks recurring quotas excluded by their ToS verdict. `behind a … check` means every free record for the provider is gated, with the first applicable gate shown. `—` means the catalog has no public token amount for that cell. Providers whose offer ended are in [Removed / no free tier](#removed--no-free-tier).
 
@@ -357,7 +357,6 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `naga-ac`        | recurring     | ~2.4M                            | —                  | caution   | 13     |
 | `bee-heossi`     | recurring     | ~2M                              | —                  | caution   | 1      |
 | `lucidity`       | recurring     | ~1.9M                            | —                  | caution   | 8      |
-| `synap`          | recurring     | ~1.5M                            | —                  | caution   | 1      |
 | `bazaarlink`     | recurring     | ~1.4M                            | —                  | caution   | 1      |
 | `hanzo`          | recurring     | ~1.2M                            | —                  | caution   | 1      |
 | `inferbase`      | recurring     | ~1.2M                            | —                  | caution   | 1      |
@@ -366,6 +365,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `meganova-ai`    | recurring     | ~1.2M                            | —                  | caution   | 8      |
 | `openrouter`     | recurring     | ~1.2M                            | —                  | caution   | 10     |
 | `septor`         | recurring     | ~1.2M                            | —                  | caution   | 47     |
+| `synap`          | recurring     | ~900K                            | —                  | caution   | 1      |
 | `cohere`         | recurring     | ~800K                            | —                  | caution   | 6      |
 | `free-ai`        | recurring     | ~800K                            | —                  | ok        | 10     |
 | `sambanova`      | recurring     | ~480K                            | —                  | caution   | 2      |
@@ -406,6 +406,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `navy`           | recurring     | behind a Discord check           | —                  | caution   | 5      |
 | `t3-web`         | recurring     | not counted (`avoid`)            | —                  | avoid     | 23     |
 | `bytez`          | credit (rec.) | —                                | —                  | ambiguous | 1      |
+| `moondream`      | credit (rec.) | —                                | —                  | caution   | 1      |
 | `dahl`           | signup credit | —                                | 100M               | caution   | 3      |
 | `regolo`         | signup credit | —                                | 30M                | ok        | 1      |
 | `gonkarouter`    | signup credit | —                                | 1M                 | caution   | 3      |
@@ -477,7 +478,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 - **`logfare`** — Logfare shut down on December 17, 2026: its homepage states "Logfare has shut down" and that "on 17 December 2026 the site and the API went dark", and `GET /v1/models` now returns a single `logfare/shut-down` tombstone model. The provider has been **fully removed** from the catalog (registry, API-key entry, discovery set and free-model catalog); its prefix stays in `RUNTIME_RETIRED_PROVIDER_IDS` as a tombstone so stale pins fail closed instead of falling back to a combo by suffix or to a replacement custom node — matching the dead-service-removal precedent (`phind`). This is not an operator takedown, so there is no `REMOVED_PROVIDERS.md` entry.
 - **`longcat`** — The public preview/beta ended and the Flash models were retired; only the GA `LongCat-2.0` remains. The free tier is a **one-time 10M-token grant** unlocked after account signup + **KYC verification** — it does **not** reset daily or monthly. Beyond the grant it is pay-as-you-go.
 - **`mistral`** — The shipped freeNote ("Free Experiment tier: rate-limited access to all models") is directionally correct but understated. Current reality adds specific documented limits: 2 RPM, 500K TPM, 1B tokens/…
-- **`monsterapi`** — The shipped freeNote says "Free credits for decentralized GPU inference" which is partially accurate — there are one-time trial credits on signup. However, the recurring free tier has 0 credits/month…
+- **`monsterapi`** — Monster API shut down on 2026-06-30 and its domain does not resolve. The provider was removed in v3.8.58.
 - **`morph`** — The shipped freeNote mentions "250K credits/month" which matches the current credit allocation; however, the more significant constraint is 200 requests/month which was not captured in the original c…
 - **`muse-spark-web`** — The shipped freeNote ("Free with login — Meta AI platform with Llama models") is broadly accurate regarding login requirement and Llama model access. No tightening of the free tier was detected; it r…
 - **`nlpcloud`** — The shipped freeNote says "Trial credits for new accounts," which implies a one-time trial. In reality, NLP Cloud's free tier is a recurring monthly free plan (10,000 requests/month), not trial credi…

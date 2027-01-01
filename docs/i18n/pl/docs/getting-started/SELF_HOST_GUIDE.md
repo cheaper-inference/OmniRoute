@@ -39,7 +39,7 @@ OmniRoute dostarcza zaawansowane `docker-compose.yml` z profilami (`base`, `web`
 
 - Docker Engine 24 + (lub Docker Desktop 4.30 +) z wtyczką Compose v2.
 - ~ 2 GB RAM za darmo (patrz [Rozmiar](#sizing-the-container) ).
-- Klucz API dostawcy od dowolnego obsługiwanego dostawcy (OpenAI, Anthropic, Google lub jednego z [78 dostawców z bezpłatnym dostępem](./FREE-TIERS-GUIDE.md) ).
+- Klucz API dostawcy od dowolnego obsługiwanego dostawcy (OpenAI, Anthropic, Google lub jednego z [79 dostawców z bezpłatnym dostępem](./FREE-TIERS-GUIDE.md) ).
 
 Nie jest potrzebny żaden zestaw narzędzi do kompilacji, żaden węzeł, nie jest wymagane klonowanie gita: pobierasz dwa pliki (plik tworzenia i szablon env, krok 1), a obraz jest pobierany.
 
@@ -128,7 +128,7 @@ Wszystkie trzy wiążą się** tylko pętla zwrotna** domyślnie. Redis jest** n
 http://127.0.0.1:20128/v1
 ```
 
-Aby wybrać dostawcę, zobacz [Przewodnik po bezpłatnych poziomach.](./FREE-TIERS-GUIDE.md) — OmniRoute zapewnia 78 dostawców z bezpłatnym dostępem za jednym punktem końcowym, dzięki czemu możesz uruchomić `model: "auto"` aby wybrać najlepszą bezpłatną opcję na każde żądanie.
+Aby wybrać dostawcę, zobacz [Przewodnik po bezpłatnych poziomach.](./FREE-TIERS-GUIDE.md) — OmniRoute zapewnia 79 dostawców z bezpłatnym dostępem za jednym punktem końcowym, dzięki czemu możesz uruchomić `model: "auto"` aby wybrać najlepszą bezpłatną opcję na każde żądanie.
 
 ---
 
@@ -313,6 +313,6 @@ Aby zapoznać się z pełnym wymiarem audytu łańcucha dostaw/wizualnego/zależ
 
 - [Docker Przewodnik](../guides/DOCKER_GUIDE.md) po profilach —, Caddy HTTPS, tunele, znaczniki obrazów
 - [Szybki start](./QUICK-START.md) — 3-minutowa ścieżka dla początkujących użytkowników
-- [Bezpłatny przewodnik po poziomach](./FREE-TIERS-GUIDE.md) — 78 dostawców z bezpłatnym dostępem
+- [Bezpłatny przewodnik po poziomach](./FREE-TIERS-GUIDE.md) — 79 dostawców z bezpłatnym dostępem
 - [Przewodnik dla dostawców](./PROVIDERS-GUIDE.md) — łączenie i konfiguracja dostawców
 - [Rozwiązywanie problemów](../guides/TROUBLESHOOTING.md) — głębsze rozwiązanie problemu

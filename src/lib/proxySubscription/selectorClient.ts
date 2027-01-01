@@ -53,15 +53,15 @@ type FetchLike = (
   init?: Record<string, unknown>
 ) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
-function baseFetch(url: string, init?: Record<string, unknown>) {
+const baseFetch: FetchLike = (url, init) => {
   return safeOutboundFetch(url, {
-    ...(init as object),
+    ...init,
     bypassProxyPatch: true,
     allowRedirect: false,
     timeoutMs: SELECTOR_CONTROL_TIMEOUT_MS,
     retry: false,
-  }) as unknown as Promise<{ status: number; json: () => Promise<unknown> }>;
-}
+  });
+};
 
 export function joinUrl(base: string, path: string): string {
   const b = base.endsWith("/") ? base.slice(0, -1) : base;
@@ -79,18 +79,27 @@ function classifyStatus(status: number): SelectorSwitchReason {
   return status >= 400 && status < 500 ? "bad-request" : "http-error";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isMemberList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function readSelectorGroup(
   body: unknown,
   selector: string
 ): { members: string[]; current: string | null; reason: SelectorSwitchReason } | null {
-  const group = (
-    body as { proxies?: Record<string, { type?: string; now?: string; all?: string[] }> }
-  )?.proxies?.[selector];
+  const proxies = isRecord(body) ? body.proxies : undefined;
+  // Preserve optional property access on malformed primitive responses, including string indices.
+  const groups: unknown = proxies == null ? undefined : Object(proxies);
+  const group = isRecord(groups) ? groups[selector] : undefined;
   if (!group) return { members: [], current: null, reason: "not-found" };
-  if (group.type !== "Selector" || !Array.isArray(group.all)) {
+  if (!isRecord(group) || group.type !== "Selector" || !isMemberList(group.all)) {
     return { members: [], current: null, reason: "not-selector" };
   }
-  const members = group.all.filter((m) => typeof m === "string");
+  const members = group.all.filter((m): m is string => typeof m === "string");
   const current = typeof group.now === "string" ? group.now : null;
   return { members, current, reason: "ok" };
 }
@@ -118,7 +127,7 @@ export async function getGroupMembers(
       allowRedirect: false,
       timeoutMs: SELECTOR_CONTROL_TIMEOUT_MS,
       retry: false,
-    } as Record<string, unknown>);
+    });
     if (res.status === 401 || res.status === 403) {
       return { members: [], current: null, reason: "auth-failed" };
     }
@@ -126,11 +135,9 @@ export async function getGroupMembers(
     if (res.status < 200 || res.status >= 300) {
       return { members: [], current: null, reason: classifyStatus(res.status) };
     }
-    const body = (await res.json()) as {
-      proxies?: Record<string, { type?: string; now?: string; all?: string[] }>;
-    };
+    const body = await res.json();
     return readSelectorGroup(body, selector) ?? { members: [], current: null, reason: "not-found" };
-  } catch (e) {
+  } catch (e: unknown) {
     return { members: [], current: null, reason: isTimeout(e) ? "timeout" : "network-error" };
   }
 }
@@ -172,10 +179,10 @@ async function putSelectorChoice(
       allowRedirect: false,
       timeoutMs: SELECTOR_CONTROL_TIMEOUT_MS,
       retry: false,
-    } as Record<string, unknown>);
+    });
     if (res.status >= 200 && res.status < 300) return { switched: true, reason: "ok", target };
     return { switched: false, reason: classifyStatus(res.status) };
-  } catch (e) {
+  } catch (e: unknown) {
     return { switched: false, reason: isTimeout(e) ? "timeout" : "network-error" };
   }
 }

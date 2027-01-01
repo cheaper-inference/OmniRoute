@@ -34,3 +34,12 @@ test("unknown routing response shapes remain null", () => {
 test("missing chat finish reason falls back to Responses output", () => {
   assert.equal(routingFinishReason({ choices: [{}], output: [{ finish_reason: "stop" }] }), "stop");
 });
+
+test("only the first choice precedes the first string reason in output", () => {
+  const output = [{ finish_reason: 42 }, { finish_reason: "" }, { finish_reason: "stop" }];
+  assert.equal(routingFinishReason({ choices: [null, { finish_reason: "length" }], output }), "");
+  assert.equal(
+    routingFinishReason({ choices: [{ finish_reason: "" }], output: [{ finish_reason: "stop" }] }),
+    ""
+  );
+});

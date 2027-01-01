@@ -16,7 +16,7 @@
  *
  * Fixture note: #14117 later gave `kimi-for-coding` a MODEL_SPECS entry (Kimi K2.8
  * Preview, supportsVision: true), so it no longer exercises the UNKNOWN-capability
- * path. The cases below use `deepseek-coder-6.7b` (served by `llamagate`), which has
+ * path. The cases below use `solar-mini-4-5` (served by `upstage`), which has
  * neither a spec nor a registry vision flag; a precondition test pins that so a future
  * spec change fails here loudly instead of silently turning these cases into no-ops.
  */
@@ -101,13 +101,13 @@ test.beforeEach(() => {
   mockSettings = baseSettings();
 });
 
-const BARE_UNKNOWN = "deepseek-coder-6.7b";
-const QUALIFIED_UNKNOWN = `llamagate/${BARE_UNKNOWN}`;
+const BARE_UNKNOWN = "solar-mini-4-5";
+const QUALIFIED_UNKNOWN = `upstage/${BARE_UNKNOWN}`;
 
 test("VB-14003-FIXTURE: the bare and qualified fixture ids still have UNKNOWN vision", () => {
   assert.strictEqual(getResolvedModelCapabilities(BARE_UNKNOWN).supportsVision, null);
   const qualified = getResolvedModelCapabilities(QUALIFIED_UNKNOWN);
-  assert.strictEqual(qualified.provider, "llamagate");
+  assert.strictEqual(qualified.provider, "upstage");
   assert.strictEqual(qualified.supportsVision, null);
 });
 
@@ -189,7 +189,7 @@ test("VB-14003-QUALIFIED: a provider-qualified id with unknown capability still 
 });
 
 test("VB-14003-QUALIFIED-LEAF: the same wire id under a provider prefix still reroutes", async () => {
-  // `deepseek-coder-6.7b` and `llamagate/deepseek-coder-6.7b` are the same wire model;
+  // `solar-mini-4-5` and `upstage/solar-mini-4-5` are the same wire model;
   // only the qualified spelling keeps the existing reroute. This is the boundary
   // the gate must respect.
   credentialsMock = async () => null;

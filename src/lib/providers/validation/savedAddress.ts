@@ -6,6 +6,9 @@ import { isAlibabaRegionalProvider } from "@/shared/constants/alibabaProviderReg
 /** Executors that send the chat to `providerSpecificData.baseUrl`. The others have a fixed address. */
 const EXECUTORS_USING_SAVED_ADDRESS = new Set(["default", "inf-code"]);
 
+/** Listed as "default" in the registry, but their own executor keeps a fixed address. */
+const FIXED_ADDRESS_PROVIDERS = new Set(["oneminai"]);
+
 /** Validators that only know the provider's own server. */
 const PROVIDER_SERVER_VALIDATORS = new Set([
   "aihorde",
@@ -20,6 +23,7 @@ const PROVIDER_SERVER_VALIDATORS = new Set([
   "longcat",
   "martllm",
   "moondream",
+  "voight",
 ]);
 
 type ProviderSpecificData = { baseUrl?: unknown } | null | undefined;
@@ -32,9 +36,14 @@ function savedChatUrl(provider: string, data: ProviderSpecificData): string | nu
   const address = data?.baseUrl;
   if (typeof address !== "string" || address.trim() === "") return null;
   const entry = getRegistryEntry(provider);
-  if (entry?.format !== "openai") return null;
+  if (entry?.format !== "openai" || FIXED_ADDRESS_PROVIDERS.has(provider)) return null;
   if (!EXECUTORS_USING_SAVED_ADDRESS.has(entry.executor ?? "default")) return null;
   return isProviderSite(provider, address) ? null : normalizeOpenAIChatUrl(address);
+}
+
+/** Whether the chat of this connection goes to a server that is not the provider's. */
+export function usesOwnServer(provider: string, data: ProviderSpecificData): boolean {
+  return !isAlibabaRegionalProvider(provider) && savedChatUrl(provider, data) !== null;
 }
 
 /** Whether the provider's dedicated validator can check the key of this connection. */

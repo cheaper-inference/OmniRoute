@@ -171,33 +171,35 @@ export const findOmniRouteQwenCodeModel = (settings: unknown): JsonRecord | unde
 export const hasOmniRouteQwenCodeConfig = (settings: unknown): boolean =>
   findOmniRouteQwenCodeModel(settings) !== undefined;
 
-/** Remove only OmniRoute-owned Qwen Code entries and selection state. */
-export const removeQwenCodeSettings = (existing: unknown): JsonRecord => {
-  const next = cloneRecord(existing);
+const removeProviderModels = (next: JsonRecord): JsonRecord[] => {
   const originalProviders = next.modelProviders;
-  const removed: JsonRecord[] = [];
 
   if (Array.isArray(originalProviders)) {
     const filtered = filterManagedModels(originalProviders);
     next.modelProviders = filtered.value;
-    removed.push(...filtered.removed);
-    if ((filtered.value as unknown[]).length === 0) delete next.modelProviders;
-  } else if (isRecord(originalProviders)) {
-    const providers = { ...originalProviders };
-    for (const [providerId, rawValue] of Object.entries(providers)) {
-      const unwrapped = unwrapProviderModels(rawValue);
-      const filtered = filterManagedModels(unwrapped);
-      removed.push(...filtered.removed);
-      if (Array.isArray(filtered.value) && filtered.value.length === 0) {
-        delete providers[providerId];
-      } else {
-        providers[providerId] = filtered.value;
-      }
-    }
-    if (Object.keys(providers).length === 0) delete next.modelProviders;
-    else next.modelProviders = providers;
+    if (Array.isArray(filtered.value) && filtered.value.length === 0) delete next.modelProviders;
+    return filtered.removed;
   }
 
+  if (!isRecord(originalProviders)) return [];
+  const removed: JsonRecord[] = [];
+  const providers = { ...originalProviders };
+  for (const [providerId, rawValue] of Object.entries(providers)) {
+    const unwrapped = unwrapProviderModels(rawValue);
+    const filtered = filterManagedModels(unwrapped);
+    removed.push(...filtered.removed);
+    if (Array.isArray(filtered.value) && filtered.value.length === 0) {
+      delete providers[providerId];
+    } else {
+      providers[providerId] = filtered.value;
+    }
+  }
+  if (Object.keys(providers).length === 0) delete next.modelProviders;
+  else next.modelProviders = providers;
+  return removed;
+};
+
+const clearRemovedSelection = (next: JsonRecord, removed: JsonRecord[]): void => {
   const model = cloneRecord(next.model);
   const selectedMatchesRemoved = removed.some(
     (entry) =>
@@ -212,6 +214,13 @@ export const removeQwenCodeSettings = (existing: unknown): JsonRecord => {
     if (Object.keys(model).length === 0) delete next.model;
     else next.model = model;
   }
+};
+
+/** Remove only OmniRoute-owned Qwen Code entries and selection state. */
+export const removeQwenCodeSettings = (existing: unknown): JsonRecord => {
+  const next = cloneRecord(existing);
+  const removed = removeProviderModels(next);
+  clearRemovedSelection(next, removed);
 
   const security = cloneRecord(next.security);
   const auth = cloneRecord(security.auth);

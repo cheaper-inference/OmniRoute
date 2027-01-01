@@ -1,1 +1,0 @@
-- **fix(sse):** when a provider fails in the middle of an answer, Chat Completions and Gemini `/v1beta` clients get that error once. A second, generic error used to follow it and hide the cause, for example by turning a rate limit (429) into a server failure (502). (#24656)

@@ -6,7 +6,7 @@ lastUpdated: 2026-11-16
 
 # OmniRoute MCP Server Documentation
 
-> Model Context Protocol server with 129 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
+> Model Context Protocol server with 133 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
 >
 > Source of truth: `open-sse/mcp-server/server.ts` counts distinct tool names with `countUniqueMcpTools()`. It joins the canonical definitions in `schemas/tools.ts` with the memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression and Rosebud modules. A tool defined in more than one module counts once. For the current number, run `npm run facts -- --key=code.mcpTools` from a source checkout.
 
@@ -129,6 +129,7 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_web_search`          | `execute:search`      | Web search through the configured search providers. Not X/Twitter.                                                             |
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
+| `omniroute_web_map`             | `execute:search`      | Discover and map URLs on a website through the Firecrawl map gateway (`/v1/web/map`)                                           |
 
 ## Advanced Tools (14) — Phase 2
 
@@ -399,7 +400,9 @@ and the key lacks `manage` or `admin`, including requests made over loopback. In
 remaining flows, the global flag controls whether `evaluateToolScopes` checks the catalog.
 HTTP/SSE binds the Bearer key's `api_keys.scopes` to `authInfo` independently of that flag
 (see [Per-key HTTP scope binding](#per-key-http-scope-binding-7895)).
-When no key scopes resolve, the granted set falls through to MCP `_meta` (honored only
+An API key with an empty scope list counts as a key with no scopes: every scoped tool is
+denied until the key gets the scopes it needs.
+When no API key resolves, the granted set falls through to MCP `_meta` (honored only
 for HTTP/SSE callers, inside an HTTP auth context; a stdio caller's `_meta` is ignored
 because the client controls it and it carries no per-caller identity), then
 `OMNIROUTE_MCP_SCOPES`.
@@ -448,7 +451,7 @@ Each tool requires specific scopes:
 | `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                       |
 | `read:models`         | `list_models_catalog`                                                                                                                                                        |
 | `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`, `web_map`                                                                                                                             |
 | `generate:images`     | `generate_image`, `edit_image`                                                                                                                                               |
 | `write:budget`        | `set_budget_guard`                                                                                                                                                           |
 | `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
@@ -589,7 +592,7 @@ MCP tool, prompt, and resource registries can compress descriptions at registrat
 
 Description compression shrinks each tool's metadata; **tool-cardinality reduction** goes one step further by reducing _how many_ tools are announced at all. Advertising fewer tools in the `tools/list` manifest cuts the per-request token cost the client's model pays for the tool catalog ("layer 5" compression). The implementation is a pure, stateless filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), wired into the registration loop in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, off by default.** The filter only runs when at least one of two environment variables is set; with neither set, all 129 tools are announced unchanged.
+**Opt-in, off by default.** The filter only runs when at least one of two environment variables is set; with neither set, all 133 tools are announced unchanged.
 
 | Variable         | Mode                                                                                    |
 | :--------------- | :-------------------------------------------------------------------------------------- |

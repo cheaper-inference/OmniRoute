@@ -75,7 +75,7 @@ En række tæller mod de frie tal, når alt dette gælder:
 
 Hvad hver offentlig tælling betyder:
 
-- **Udbydere med gratis adgang** (78 i dag: 75 med en API nøgle, 1 uden nøgle, 2 via en værktøjskonto): udbydere med mindst én katalogrække, der giver gratis adgang, efter hvordan du når den.
+- **Udbydere med gratis adgang** (79 i dag: 76 med en API nøgle, 1 uden nøgle, 2 via en værktøjskonto): udbydere med mindst én katalogrække, der giver gratis adgang, efter hvordan du når den.
 - **Katalogrækker med fri adgang** (214 i dag): en række pr. udbyder og model.
 - **Puljer med en offentliggjort kvote** (12 i dag): de delte kvoter bag det reelle tal, hver talt én gang.
 - **Særskilte gratis modeller** (185 i dag): rækkerne grupperet efter model ID.

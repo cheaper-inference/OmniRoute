@@ -115,6 +115,7 @@ test("waits for a queued candidate with an empty jobs page and includes its jobs
     verdict: "wait",
     queuedRuns: 1,
     inProgressRuns: 0,
+    unlistedRuns: 0,
     candidateRuns: [
       {
         id: 1,
@@ -128,22 +129,80 @@ test("waits for a queued candidate with an empty jobs page and includes its jobs
   });
 });
 
-test("rejects run lists whose length disagrees with the total or page size", async (t) => {
+test("counts a run missing from a list as a queued run", async (t) => {
+  const go = (queued, active, unlisted) =>
+    `go: ${queued} queued runs, ${active} in progress, 0 candidate runs, 0 candidate jobs queued, ${unlisted} runs missing from the lists`;
   const cases = [
-    ["queued", queuedPath, 9, 1, 9],
-    ["in_progress", activePath, 1, 0, 1],
-    ["queued", queuedPath, 0, 10, 0],
-    ["in_progress", activePath, 150, 99, 100],
+    ["queued", queuedPath, 9, 6, 0, go(9, 0, 3)],
+    ["in_progress", activePath, 28, 27, 0, go(0, 28, 1)],
+    ["in_progress", activePath, 28, 19, 0, go(0, 28, 9)],
+    ["queued", queuedPath, 10, 6, 3, "wait: 10 queued runs (limit 10)"],
+    [
+      "in_progress",
+      activePath,
+      28,
+      18,
+      3,
+      "wait: 0 queued runs and 10 in-progress runs missing from the list (limit 10)",
+    ],
   ];
-  for (const [status, path, total, length, expected] of cases) {
+  for (const [status, path, total, length, exit, message] of cases) {
     await t.test(`${status} reports ${total} and returns ${length}`, async () => {
       const result = await invoke(repoArgs, { [path]: list(ordinaryRuns(length, status), total) });
-      assert.equal(result.exit, 3);
-      assert.deepEqual(result.out, [
-        `wait: could not read ${status} workflow runs: expected ${expected} workflow runs, received ${length}`,
-      ]);
+      assert.deepEqual(result.out, [message]);
+      assert.equal(result.exit, exit);
     });
   }
+  await t.test("queued runs and missing in-progress runs add up", async () => {
+    const result = await invoke([...repoArgs, "--json"], {
+      [queuedPath]: list(ordinaryRuns(6, "queued"), 8),
+      [activePath]: list(ordinaryRuns(20, "in_progress", 300), 22),
+    });
+    assert.equal(result.exit, 3);
+    const { queuedRuns, inProgressRuns, unlistedRuns, reason } = JSON.parse(result.out[0]);
+    assert.deepEqual([queuedRuns, inProgressRuns, unlistedRuns], [8, 22, 4]);
+    assert.equal(reason, "8 queued runs and 2 in-progress runs missing from the list (limit 10)");
+  });
+});
+
+test("uses the length of a run list that is longer than its total", async () => {
+  const below = await invoke(repoArgs, { [queuedPath]: list(ordinaryRuns(9, "queued"), 8) });
+  assert.deepEqual(below.out, [
+    "go: 9 queued runs, 0 in progress, 0 candidate runs, 0 candidate jobs queued",
+  ]);
+  const at = await invoke(repoArgs, { [queuedPath]: list(ordinaryRuns(10, "queued"), 0) });
+  assert.equal(at.exit, 3);
+  assert.deepEqual(at.out, ["wait: 10 queued runs (limit 10)"]);
+});
+
+test("still waits for a listed candidate when its list is missing a run", async () => {
+  const result = await invoke(repoArgs, {
+    [activePath]: list([candidate(1, "in_progress")], 2),
+    [jobsPath(1)]: completeJobs("queued"),
+  });
+  assert.equal(result.exit, 3);
+  assert.deepEqual(result.out, ["wait: 1 candidate jobs queued in omni-queue/candidate-1"]);
+});
+
+test("rejects run lists that are larger than the page size or cut at it", async (t) => {
+  await t.test("larger than the page size", async () => {
+    const result = await invoke(repoArgs, {
+      [activePath]: list(ordinaryRuns(101, "in_progress")),
+    });
+    assert.equal(result.exit, 3);
+    assert.deepEqual(result.out, [
+      "wait: could not read in_progress workflow runs: runs page is larger than the page size",
+    ]);
+  });
+  await t.test("cut at the page size with a run missing", async () => {
+    const result = await invoke(repoArgs, {
+      [activePath]: list(ordinaryRuns(99, "in_progress"), 150),
+    });
+    assert.equal(result.exit, 3);
+    assert.deepEqual(result.out, [
+      "wait: could not read all in_progress workflow runs: only the first 100 requested",
+    ]);
+  });
 });
 
 test("rejects jobs pages with missing, invalid or understated totals", async (t) => {
@@ -549,6 +608,7 @@ test("outputs one JSON object and deduplicates a run seen in both statuses", asy
     verdict: "go",
     queuedRuns: 1,
     inProgressRuns: 1,
+    unlistedRuns: 0,
     candidateRuns: [
       {
         id: 1,
@@ -570,6 +630,7 @@ test("outputs null for unread counts and retains the sanitized reason in JSON", 
     verdict: "wait",
     queuedRuns: 0,
     inProgressRuns: null,
+    unlistedRuns: null,
     candidateRuns: [],
     reason: "could not read in_progress workflow runs: invalid JSON",
   });

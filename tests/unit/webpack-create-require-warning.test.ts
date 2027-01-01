@@ -98,6 +98,8 @@ async function compileRuntimeRequireModules(): Promise<string[]> {
         // tlsClient.ts imports the loader as `./browserProfiles.ts`; the file is
         // compiled as its own entry above, so keep the import external here.
         "./browserProfiles.ts",
+        // tlsClient.ts reads the proxy variables through this leaf module.
+        "./proxyEnvScheme.ts",
       ],
       externalsPresets: { node: true },
       mode: "development",

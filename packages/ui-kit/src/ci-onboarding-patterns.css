@@ -286,3 +286,53 @@
   .ci-feature-flow__packet { animation:none; }
   .ci-feature-action-card { transition:none; }
 }
+
+/* Compact product and workspace rows within the editorial mobile Wizard.
+   Keep the original inputs and labels mounted when the device rotates. */
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  .ci-wizard[data-mobile-presentation="editorial"] {
+    & .ci-choice-card {
+      display:flex;
+      align-items:center;
+      min-height:5rem;
+      padding:.875rem 1rem;
+      gap:.75rem;
+      border-radius:var(--ci-radius-lg);
+      box-shadow:none;
+      background:var(--ci-color-surface);
+    }
+    & .ci-choice-card:has(input:checked) {
+      background:color-mix(in srgb, var(--ci-color-accent) 13%, var(--ci-color-surface));
+      border-color:var(--ci-color-focus);
+    }
+    & .ci-choice-visual { display:none; }
+    & .ci-choice-card :is(.ci-checkbox__control, .ci-radio__control) {
+      position:relative; inset:auto; margin:0; order:1;
+    }
+    & .ci-choice-card :is(.ci-checkbox__box, .ci-radio__box) { width:1.25rem; height:1.25rem; }
+    & .ci-choice-card :is(.ci-checkbox__text, .ci-radio__text) {
+      position:relative; flex:1; gap:.25rem;
+    }
+    & .ci-choice-card .ci-choice-card__heading {
+      position:static; padding:0; font-size:1.0625rem; line-height:1.25;
+    }
+    & .ci-choice-card .ci-choice-card__icon {
+      position:absolute; inset-inline-start:0; top:50%; transform:translateY(-50%);
+      width:2.375rem; height:2.375rem; border-radius:50%; border:none;
+      color:var(--ci-color-accent-ink); background:var(--ci-color-accent-surface-strong);
+    }
+    & .ci-choice-card__icon svg { width:1.25rem; height:1.25rem; }
+    & .ci-choice-card :is(.ci-checkbox__description, .ci-radio__description) {
+      font-size:.875rem; line-height:1.35;
+    }
+    & .ci-choice-card:has(.ci-choice-card__icon) :is(.ci-choice-card__heading, .ci-checkbox__description, .ci-radio__description) {
+      padding-inline-start:3.125rem;
+    }
+    & .ci-feature-action-card { min-height:11rem; padding:1rem; gap:.5rem; }
+    & .ci-feature-flow { height:auto; padding-inline:1rem; }
+    @media (max-height:650px) {
+      & .ci-choice-card { padding:.5rem .75rem; min-height:4rem; gap:.5rem; }
+    }
+    & .ci-feature-action-card__heading { font-size:1.0625rem; }
+  }
+}

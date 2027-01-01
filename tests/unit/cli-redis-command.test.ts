@@ -164,6 +164,9 @@ test("runRedisUpCommand: returns 1 when no podman/docker is available (no PATH)"
   try {
     const code = await runRedisUpCommand({ runtime: "/nonexistent/runtime-binary" });
     assert.equal(code, 1, "expected exit 1 when runtime is missing");
+    assert.ok(
+      captured.join("").includes("Forced runtime '/nonexistent/runtime-binary' not available")
+    );
   } finally {
     process.stderr.write = origStderr;
   }

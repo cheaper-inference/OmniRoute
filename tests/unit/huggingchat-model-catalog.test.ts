@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
 import { huggingchatProvider } from "../../open-sse/config/providers/registry/huggingchat/index.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { getResolvedModelCapabilities } from "../../src/lib/modelCapabilities.ts";
+
+test.after(() => {
+  resetDbInstance();
+});
 
 const HUGGINGCHAT_CONCRETE_MODELS = [
   "baidu/ERNIE-4.5-VL-424B-A47B-Base-PT",
@@ -27,7 +33,8 @@ const HUGGINGCHAT_CONCRETE_MODELS = [
   "Qwen/Qwen3.6-27B",
   "Qwen/Qwen3.6-35B-A3B",
   "stepfun-ai/Step-3.7-Flash",
-  "XiaomiMiMo/MiMo-V2.5-Pro",
+  "XiaomiMiMo/MiMo-V2.6-Pro-RL",
+  "XiaomiMiMo/MiMo-V2.6-Flash-RL",
   "zai-org/GLM-5.2",
 ];
 
@@ -68,7 +75,6 @@ const TOOL_CALLING_MODELS = new Set([
   "Qwen/Qwen3.6-27B",
   "Qwen/Qwen3.6-35B-A3B",
   "stepfun-ai/Step-3.7-Flash",
-  "XiaomiMiMo/MiMo-V2.5-Pro",
   "zai-org/GLM-5.2",
 ]);
 
@@ -118,12 +124,24 @@ test("huggingchat registry preserves supported boolean capabilities", () => {
   }
 });
 
-test("huggingchat free catalog tracks final concrete models without router budget duplication", () => {
+test("huggingchat MiMo V2.6 does not advertise images or tools the executor drops", () => {
+  // https://huggingface.co/chat/api/v2/models (2026-12-31) lists both with multimodal: false.
+  for (const model of ["XiaomiMiMo/MiMo-V2.6-Pro-RL", "XiaomiMiMo/MiMo-V2.6-Flash-RL"]) {
+    const capabilities = getResolvedModelCapabilities({ provider: "huggingchat", model });
+    assert.equal(capabilities.supportsVision, false, `${model} vision`);
+    assert.equal(capabilities.toolCalling, false, `${model} tools`);
+  }
+});
+
+test("huggingchat free catalog keeps its retired models without router budget duplication", () => {
   const freeModelIds = FREE_MODEL_BUDGETS.filter((budget) => budget.provider === "huggingchat").map(
     (budget) => budget.modelId
   );
 
-  assert.deepEqual(freeModelIds, HUGGINGCHAT_CONCRETE_MODELS);
+  // The free tier ended on 2026-11-23 and its rows are a frozen record, so the MiMo generation
+  // there differs from the registry. free-catalog-reaudit-2026-11.test.ts pins the full record.
+  const withoutMimo = (ids: string[]) => ids.filter((id) => !id.startsWith("XiaomiMiMo/"));
+  assert.deepEqual(withoutMimo(freeModelIds), withoutMimo(HUGGINGCHAT_CONCRETE_MODELS));
   assert.ok(!freeModelIds.includes("omni"), "omni is a router entry, not a free-model budget");
   for (const removedModel of REMOVED_HUGGINGCHAT_MODELS) {
     assert.ok(!freeModelIds.includes(removedModel), `${removedModel} should not be advertised`);

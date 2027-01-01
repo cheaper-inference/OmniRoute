@@ -110,6 +110,16 @@ export async function* streamJsonlToOpenAi(
   let totalBytes = 0;
   let exceededCap = false;
 
+  function deltaChunk(delta: Record<string, string>, finishReason: "stop" | null = null) {
+    return sseChunk({
+      id,
+      object: "chat.completion.chunk",
+      created,
+      model,
+      choices: [{ index: 0, delta, finish_reason: finishReason }],
+    });
+  }
+
   try {
     while (true) {
       if (signal?.aborted) break;
@@ -143,46 +153,20 @@ export async function* streamJsonlToOpenAi(
         if (parsed.reasoning) {
           if (!emittedRole) {
             emittedRole = true;
-            yield sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-            });
+            yield deltaChunk({ role: "assistant" });
           }
 
-          yield sseChunk({
-            id,
-            object: "chat.completion.chunk",
-            created,
-            model,
-            choices: [
-              { index: 0, delta: { reasoning_content: parsed.reasoning }, finish_reason: null },
-            ],
-          });
+          yield deltaChunk({ reasoning_content: parsed.reasoning });
         }
 
         if (parsed.token) {
           if (!emittedRole) {
             emittedRole = true;
-            yield sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-            });
+            yield deltaChunk({ role: "assistant" });
           }
 
           fullText += parsed.token;
-          yield sseChunk({
-            id,
-            object: "chat.completion.chunk",
-            created,
-            model,
-            choices: [{ index: 0, delta: { content: parsed.token }, finish_reason: null }],
-          });
+          yield deltaChunk({ content: parsed.token });
         }
 
         if (parsed.text) {
@@ -190,21 +174,9 @@ export async function* streamJsonlToOpenAi(
           if (remaining) {
             if (!emittedRole) {
               emittedRole = true;
-              yield sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-              });
+              yield deltaChunk({ role: "assistant" });
             }
-            yield sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [{ index: 0, delta: { content: remaining }, finish_reason: null }],
-            });
+            yield deltaChunk({ content: remaining });
           }
           finished = true;
           break;
@@ -229,21 +201,9 @@ export async function* streamJsonlToOpenAi(
       if (content && !signal?.aborted) {
         if (!emittedRole) {
           emittedRole = true;
-          yield sseChunk({
-            id,
-            object: "chat.completion.chunk",
-            created,
-            model,
-            choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-          });
+          yield deltaChunk({ role: "assistant" });
         }
-        yield sseChunk({
-          id,
-          object: "chat.completion.chunk",
-          created,
-          model,
-          choices: [{ index: 0, delta: { content }, finish_reason: null }],
-        });
+        yield deltaChunk({ content });
       }
     }
   } finally {
@@ -270,13 +230,7 @@ export async function* streamJsonlToOpenAi(
 
   if (!signal?.aborted && !cancellationSignal?.aborted) {
     if (!finished) throw new HuggingChatStreamError(STREAM_CUT_MESSAGE);
-    yield sseChunk({
-      id,
-      object: "chat.completion.chunk",
-      created,
-      model,
-      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
-    });
+    yield deltaChunk({}, "stop");
     if (!signal?.aborted && !cancellationSignal?.aborted) {
       yield "data: [DONE]\n\n";
     }

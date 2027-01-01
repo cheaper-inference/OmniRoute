@@ -40,12 +40,8 @@ function buildUpstreamHeaders(
   const reqId = request.headers.get("x-request-id") || request.headers.get("x-correlation-id");
   if (reqId) headers["x-request-id"] = reqId;
 
-  if (config.apiKey) {
-    headers["Authorization"] = `Bearer ${config.apiKey}`;
-  } else {
-    const clientAuth = request.headers.get("authorization");
-    if (clientAuth) headers["Authorization"] = clientAuth;
-  }
+  // The gateway authenticates with its own key.
+  if (config.apiKey) headers["Authorization"] = `Bearer ${config.apiKey}`;
   return headers;
 }
 
@@ -83,10 +79,10 @@ export async function dispatchToBifrost({
     throw error;
   }
 
-  // Never relay the sidecar's headers wholesale: it receives BIFROST_API_KEY (or the
-  // client's Authorization) and could echo it back, or set its own session cookie that
-  // the browser would store against OUR origin (GHSA-9m72-44hg-w32g). The strip also
-  // drops the stale content-encoding/length that fetch() has already decoded.
+  // Never relay the sidecar's headers wholesale: it receives BIFROST_API_KEY and could echo
+  // it back, or set its own session cookie that the browser would store against OUR origin
+  // (GHSA-9m72-44hg-w32g). The strip also drops the stale content-encoding/length that
+  // fetch() has already decoded.
   const responseHeaders = stripSensitiveResponseHeaders(upstream.headers);
   responseHeaders.set("X-Routed-By", "bifrost");
 

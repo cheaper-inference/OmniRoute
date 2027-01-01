@@ -98,6 +98,15 @@ describe("resolveWorkerFile (runtime anchors)", () => {
       resolveWorkerFile()
     );
     assert.equal(resolved, join(installRoot, WORKER_TS_REL));
+
+    writeFileSync(
+      join(installRoot, "open-sse", "services", "compression", "package.json"),
+      '{"type":"module"}'
+    );
+    const bundled = withRuntime(installRoot, join(elsewhere, "server.js"), () =>
+      resolveWorkerFile()
+    );
+    assert.equal(bundled, join(installRoot, WORKER_JS_REL));
   });
 
   it("falls back to the .ts source when no .js exists (dev loader path)", () => {

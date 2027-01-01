@@ -118,3 +118,51 @@ test("the requesting key's anthropic header policy decides the strip flag", () =
     assert.equal(calls[0].meta.stripAnthropicAccountHeaders, expected, name);
   }
 });
+test("stream metadata overlays a fresh copy without mutating upstream fields", () => {
+  const built = Object.freeze({
+    "x-omniroute-request-id": "upstream",
+    "X-OmniRoute-Compression": "original",
+    "x-kept": "yes",
+  });
+  const result = assembleStreamingResponseHeaders(
+    baseArgs({
+      provider: "chatgpt-web",
+      providerHeaders: new Headers({ "x-omniroute-prompt-compacted": "true" }),
+      compressionResponseMeta: "compressed",
+      effectiveEffortMeta: "high",
+      droppedFields: "temperature",
+    }),
+    () => built
+  );
+  assert.deepEqual(result, {
+    "x-omniroute-request-id": "preq-1",
+    "X-OmniRoute-Compression": "compressed",
+    "x-kept": "yes",
+    "X-OmniRoute-Prompt-Compacted": "true",
+    "X-OmniRoute-Effort-Applied": "high",
+    "X-OmniRoute-Dropped-Fields": "temperature",
+  });
+});
+
+test("only chatgpt-web reads the exact compaction marker and empty metadata preserves values", () => {
+  const build = () => ({ "X-OmniRoute-Effort-Applied": "existing" });
+  for (const [provider, marker] of [
+    ["openai", "true"],
+    ["chatgpt-web", "TRUE"],
+  ]) {
+    const result = assembleStreamingResponseHeaders(
+      baseArgs({
+        provider,
+        providerHeaders: new Headers({ "X-OmniRoute-Prompt-Compacted": marker }),
+        compressionResponseMeta: "",
+        effectiveEffortMeta: "",
+        droppedFields: null,
+      }),
+      build
+    );
+    assert.deepEqual(result, {
+      "x-omniroute-request-id": "preq-1",
+      "X-OmniRoute-Effort-Applied": "existing",
+    });
+  }
+});

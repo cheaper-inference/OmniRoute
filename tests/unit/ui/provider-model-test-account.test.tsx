@@ -31,7 +31,7 @@ vi.mock("@/shared/constants/models", async (importOriginal) => {
 
 const modelId = "fixture-chat";
 const model = `openai/${modelId}`;
-const testAccountLabel = "Model test account";
+const testAccountLabel = "Account for model tests";
 const privateEmail = "a@b.test";
 
 interface ModelProbe {

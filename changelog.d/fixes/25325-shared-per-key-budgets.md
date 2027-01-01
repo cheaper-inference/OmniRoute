@@ -1,0 +1,1 @@
+- **fix(domain):** Per-key budget edits take effect on the next check when two OmniRoute processes share the same local SQLite database. Resets and warnings no longer replace a newer budget or restore a deleted one. ([#25325](https://github.com/cheaper-inference/OmniRoute/pull/25325))

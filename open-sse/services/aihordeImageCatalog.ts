@@ -64,6 +64,31 @@ const defaultHordeFetch: HordeFetch = (input, init) => {
   });
 };
 
+type HordeGenerationCall = { apiKey: string; timeoutMs: number } & (
+  | { action: "submit"; body: string; signal?: AbortSignal }
+  | { action: "check" | "status"; jobId: string; signal?: AbortSignal }
+  | { action: "cancel"; jobId: string }
+);
+
+// Keep generation on the trusted API host even when the catalog uses an injected transport.
+export function fetchHordeGeneration(call: HordeGenerationCall): Promise<Response> {
+  const path =
+    call.action === "submit"
+      ? "async"
+      : `${call.action === "check" ? "check" : "status"}/${call.jobId}`;
+  return defaultHordeFetch(`${AI_HORDE_API_BASE}/v2/generate/${path}`, {
+    headers: {
+      apikey: call.apiKey,
+      "Client-Agent": AI_HORDE_CLIENT_AGENT,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    timeoutMs: call.timeoutMs,
+    ...(call.action === "cancel" ? { method: "DELETE" } : { signal: call.signal }),
+    ...(call.action === "submit" ? { method: "POST", body: call.body } : {}),
+  });
+}
+
 function asNumber(value: unknown): number | null {
   if (value === null || value === undefined) return null;
   const parsed = Number(value);

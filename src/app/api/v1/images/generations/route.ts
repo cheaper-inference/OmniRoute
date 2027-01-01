@@ -36,6 +36,7 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -53,6 +54,8 @@ import { getAllCustomModels } from "@/lib/db/models";
 import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
 import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
@@ -253,6 +256,17 @@ async function postHandler(request, _context) {
 
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
+  if (isMinimaxH3(provider, requestedModel)) {
+    return serveMinimaxH3({
+      request,
+      provider,
+      model: requestedModel,
+      operation: "generations",
+      body,
+      startTime,
+      scope: { policy, allowedConnections },
+    });
+  }
   let isCustomModel = false;
   let syncedEndpointRoute: LocalSyncedEndpointRoute | null = null;
 
@@ -624,7 +638,7 @@ async function postHandler(request, _context) {
   return response;
 }
 
-const guardedPost = withInjectionGuard(postHandler);
+const guardedPost = withEndUserAttribution(withInjectionGuard(postHandler));
 
 export function POST(request: Request, context?: unknown) {
   // #16260 — the Playground SSE keepalive wrapper is honoured only with

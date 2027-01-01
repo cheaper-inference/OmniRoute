@@ -7,8 +7,6 @@ import { APIKEY_PROVIDERS, getProviderById } from "@/shared/constants/providers.
 const E6_OFF = ["freetheai", "grokified"];
 const R1_DEPRECATED = [
   "yi", // https://api.lingyiwanwu.com/v1/models — checked 2026-12-07
-  "chenzk", // https://chenzk.top/ — checked 2026-12-07
-  "llamagate", // https://llamagate.ai/ — checked 2026-12-25
   "v0-vercel", // https://api.v0.dev/v1/chat/completions answers 404 — checked 2026-12-30
   "v0-vercel-web", // https://v0.dev/api/chat answers 404 — checked 2026-12-30
 ];

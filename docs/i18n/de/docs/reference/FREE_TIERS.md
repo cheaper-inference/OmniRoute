@@ -75,7 +75,7 @@ Eine Reihe zählt zu den freien Figuren, wenn alles zutrifft:
 
 Was jede öffentliche Zählung bedeutet:
 
-- **Anbieter mit kostenlosem Zugang** (78 heute: 75 mit einem API Schlüssel, 1 ohne Schlüssel, 2 über ein Tool-Konto): Anbieter mit mindestens einer Katalogzeile, die freien Zugriff ermöglicht, je nachdem, wie Sie diese erreichen.
+- **Anbieter mit kostenlosem Zugang** (79 heute: 76 mit einem API Schlüssel, 1 ohne Schlüssel, 2 über ein Tool-Konto): Anbieter mit mindestens einer Katalogzeile, die freien Zugriff ermöglicht, je nachdem, wie Sie diese erreichen.
 - **Katalogzeilen mit freiem Zugriff** (heute 214): eine Zeile pro Anbieter und Modell.
 - **Pools mit einem veröffentlichten Kontingent** (heute 12): Die geteilten Quoten hinter der tatsächlichen Zahl werden jeweils einmal gezählt.
 - **Verschiedene kostenlose Modelle** (heute 185): die nach Modell ID gruppierten Zeilen.

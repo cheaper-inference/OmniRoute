@@ -7,7 +7,10 @@
 import path from "path";
 
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
-import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
+import {
+  getEffectiveUsageHistoryCutoff,
+  usageHistoryCutoffDay,
+} from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
@@ -152,13 +155,6 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
   return result;
 }
 
-/** First day (YYYY-MM-DD) kept by usage_history retention; older rows are removed. */
-function usageHistoryCutoffDay(retentionDays: number): string {
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  return cutoffDate.toISOString().split("T")[0];
-}
-
 /**
  * Clean up old agent_session_messages with the same day boundary as usage_history.
  */
@@ -199,8 +195,7 @@ export async function cleanupUsageHistory(): Promise<CleanupResult> {
   const retention = getRetentionSettings();
 
   // Never inside a running usage limit window (see usageHistoryRetention.ts).
-  const retentionDays = getEffectiveUsageHistoryRetentionDays(retention.usageHistory);
-  const cutoffDateStr = usageHistoryCutoffDay(retentionDays);
+  const { retentionDays, cutoffDay } = getEffectiveUsageHistoryCutoff(retention.usageHistory);
 
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
@@ -214,7 +209,7 @@ export async function cleanupUsageHistory(): Promise<CleanupResult> {
   // If the rollup failed, abort the DELETE to avoid permanently losing raw usage data
   // that was never aggregated.
   try {
-    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDateStr, result);
+    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDay, result);
     if (rollupErrors > 0) {
       result.errors += rollupErrors;
       return result;

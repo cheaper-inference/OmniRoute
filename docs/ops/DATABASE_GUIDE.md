@@ -439,13 +439,23 @@ The backup file includes:
 omniroute restore pre-migration
 
 # Via API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Warning**: Restore overwrites the entire DB. Stop all clients first.
+> **Warning**: Restore overwrites the entire DB. Stop clients and any other processes using
+> this data directory, including standby instances, before starting a restore or a SQLite
+> backup import. Keep those processes stopped until the operation is complete.
+
+The online restore (`POST /api/db-backups`) and SQLite import (`POST /api/db-backups/import`)
+return HTTP 409 if they detect another connection using the native SQLite database in WAL
+(write-ahead log) mode. This is a best-effort check, not an exclusive lock across the file
+replacement. It can miss a process that has opened the file but has not run its first SQL
+statement, or one that opens the file after the final check. It is not available for non-WAL
+files or the `sql.js` driver. A successful restore or import is not proof that other processes
+were stopped.
 
 ### Automated Backups
 

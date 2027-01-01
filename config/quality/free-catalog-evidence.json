@@ -34,7 +34,7 @@
     {
       "provider": "gemini",
       "modelId": "gemini-3-flash-preview",
-      "catalogHash": "1cd3a64608f7dda0fe18bf0eac2cc63a9d3c0b7054284e040f293f4f9c1a7750",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
       "sourceType": "public-page",
       "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
       "checkedAt": "2026-10-19",
@@ -46,7 +46,7 @@
     {
       "provider": "gemini",
       "modelId": "gemini-3.1-flash-lite",
-      "catalogHash": "1cd3a64608f7dda0fe18bf0eac2cc63a9d3c0b7054284e040f293f4f9c1a7750",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
       "sourceType": "public-page",
       "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
       "checkedAt": "2026-10-19",
@@ -58,7 +58,7 @@
     {
       "provider": "gemini",
       "modelId": "gemini-2.5-flash",
-      "catalogHash": "1cd3a64608f7dda0fe18bf0eac2cc63a9d3c0b7054284e040f293f4f9c1a7750",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
       "sourceType": "public-page",
       "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
       "checkedAt": "2026-10-27",
@@ -70,7 +70,7 @@
     {
       "provider": "gemini",
       "modelId": "gemini-2.5-flash-lite",
-      "catalogHash": "1cd3a64608f7dda0fe18bf0eac2cc63a9d3c0b7054284e040f293f4f9c1a7750",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
       "sourceType": "public-page",
       "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
       "checkedAt": "2026-10-27",
@@ -183,7 +183,7 @@
     {
       "provider": "cohere",
       "modelId": "command-a-reasoning-08-2025",
-      "catalogHash": "9c7b2e5af02ee7b0aab463abfccf0fe837ca8bc38ced50c2ef6da19f13c39420",
+      "catalogHash": "f97e5c5ad6243f1084d9c51299826216d1a9d7885a29179c7bbade450d3d328a",
       "sourceType": "public-page",
       "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
       "checkedAt": "2026-11-23",
@@ -197,7 +197,7 @@
     {
       "provider": "cohere",
       "modelId": "command-a-vision-07-2025",
-      "catalogHash": "9c7b2e5af02ee7b0aab463abfccf0fe837ca8bc38ced50c2ef6da19f13c39420",
+      "catalogHash": "f97e5c5ad6243f1084d9c51299826216d1a9d7885a29179c7bbade450d3d328a",
       "sourceType": "public-page",
       "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
       "checkedAt": "2026-11-23",
@@ -211,7 +211,7 @@
     {
       "provider": "cohere",
       "modelId": "command-a-03-2025",
-      "catalogHash": "9c7b2e5af02ee7b0aab463abfccf0fe837ca8bc38ced50c2ef6da19f13c39420",
+      "catalogHash": "f97e5c5ad6243f1084d9c51299826216d1a9d7885a29179c7bbade450d3d328a",
       "sourceType": "public-page",
       "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
       "checkedAt": "2026-11-23",
@@ -225,7 +225,7 @@
     {
       "provider": "cohere",
       "modelId": "command-r7b-12-2024",
-      "catalogHash": "9c7b2e5af02ee7b0aab463abfccf0fe837ca8bc38ced50c2ef6da19f13c39420",
+      "catalogHash": "f97e5c5ad6243f1084d9c51299826216d1a9d7885a29179c7bbade450d3d328a",
       "sourceType": "public-page",
       "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
       "checkedAt": "2026-11-23",
@@ -239,7 +239,7 @@
     {
       "provider": "cohere",
       "modelId": "command-r-plus-08-2024",
-      "catalogHash": "9c7b2e5af02ee7b0aab463abfccf0fe837ca8bc38ced50c2ef6da19f13c39420",
+      "catalogHash": "f97e5c5ad6243f1084d9c51299826216d1a9d7885a29179c7bbade450d3d328a",
       "sourceType": "public-page",
       "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
       "checkedAt": "2026-11-23",
@@ -253,7 +253,7 @@
     {
       "provider": "cohere",
       "modelId": "command-r-08-2024",
-      "catalogHash": "9c7b2e5af02ee7b0aab463abfccf0fe837ca8bc38ced50c2ef6da19f13c39420",
+      "catalogHash": "f97e5c5ad6243f1084d9c51299826216d1a9d7885a29179c7bbade450d3d328a",
       "sourceType": "public-page",
       "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
       "checkedAt": "2026-11-23",
@@ -4171,16 +4171,16 @@
     {
       "provider": "synap",
       "modelId": "qwen3-coder-30b",
-      "catalogHash": "7e89579f505990a0bd70581c9d3faf07f2c6a7e6e665888c3ee10bade4ac13b7",
+      "catalogHash": "f57a94c1b78c88e80082be5a17d0fdc3a7e6c7836f8280c06a796113f46ecc3b",
       "sourceType": "api-public",
       "sourceUrl": "https://synap402.com/api/account/free-tier",
-      "checkedAt": "2026-12-06",
+      "checkedAt": "2026-12-31",
       "claim": "recurring-quota",
       "quotaUnit": "tokens",
-      "excerpt": "\"reduced\":{\"dailyTokens\":50000,\"dailyRequests\":10}",
+      "excerpt": "\"allowanceRule\":{\"kind\":\"full-then-reduced\",\"fullDays\":1,\"full\":{\"dailyTokens\":100000,\"dailyRequests\":50},\"reduced\":{\"dailyTokens\":30000,\"dailyRequests\":25}}",
       "verifiedBy": "OmniRoute maintainers",
-      "summary": "The live configuration lists qwen3-coder-30b and a daily quota of 50,000 tokens and 10 requests from day eight.",
-      "limitations": "Requires a Google or email sign-in and an API key. The first seven days have a higher allowance. The account, network address, and shared capacity can each limit usage."
+      "summary": "The live configuration lists qwen3-coder-30b and a daily quota of 30,000 tokens and 25 requests from day two.",
+      "limitations": "Requires a Google, GitHub or email sign-in and an API key. The first day has a higher allowance (100,000 tokens and 50 requests). The account, network address, and shared capacity can each limit usage."
     },
     {
       "provider": "bee-heossi",

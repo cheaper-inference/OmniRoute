@@ -87,7 +87,6 @@ const LOCAL_PNG_IDS_WITHOUT_PROVENANCE = [
   "lemonade",
   "linkup-search",
   "llamafile",
-  "llamagate",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -338,10 +337,11 @@ function assertCleanAudit(findings) {
   );
 }
 
-test("provider bundle retires exactly the 77 unresolved assets and keeps the generic icon", () => {
-  // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78.
-  assert.equal(retiredAssetNames.length, 77);
-  assert.equal(new Set(retiredAssetNames).size, 77);
+test("provider bundle retires exactly the 76 unresolved assets and keeps the generic icon", () => {
+  // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78, and LlamaGate
+  // (removed because its API domain is not registered anymore) was one of the 77.
+  assert.equal(retiredAssetNames.length, 76);
+  assert.equal(new Set(retiredAssetNames).size, 76);
 
   for (const assetName of retiredAssetNames) {
     assert.equal(
@@ -382,6 +382,9 @@ test("provider bundle retires exactly the 77 unresolved assets and keeps the gen
   // (unresolved status, non-blocking) ships in the bundle (#24225) — 152 → 153.
   // CrofAI, Galadriel, Lambda AI and the Gitlawb GMI Cloud route are retired and their
   // icons leave the bundle — 153 → 149.
+  // NodeHelix: official team-supplied logomark with a provenance record (unresolved status,
+  // non-blocking) ships in the bundle: 149 → 150.
+  // MonsterAPI is retired and its icon leaves the bundle — 150 → 149.
   assert.equal(distributedAssets.length, 149, "all 149 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });

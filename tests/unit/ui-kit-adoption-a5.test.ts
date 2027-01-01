@@ -314,10 +314,19 @@ test("E: an activatable row leaves the pointer and the selected state to the kit
 });
 
 test("E: the audit pagers are the kit pagination, not a pair of Buttons", () => {
-  for (const rel of ["audit/A2aAuditTab.tsx", "audit/McpAuditTab.tsx", "audit/ComplianceTab.tsx"]) {
+  for (const rel of [
+    "audit/A2aAuditTab.tsx",
+    "audit/McpAuditTab.tsx",
+    "audit/ComplianceTab.tsx",
+    "audit/AuditPagination.tsx",
+  ]) {
     const text = fs.readFileSync(path.join(DASHBOARD, rel), "utf8");
     assert.doesNotMatch(text, /\{t\("previous"\)\}|\{t\("next"\)\}/, `${rel}: hand-made pager`);
-    assert.match(text, /<Pager\b|<PaginationPrevious\b/, `${rel}: kit pager`);
+    if (rel.endsWith("AuditTab.tsx")) {
+      assert.match(text, /<AuditPagination\b/, `${rel}: shared audit pager`);
+    } else {
+      assert.match(text, /<Pager\b|<PaginationPrevious\b/, `${rel}: kit pager`);
+    }
   }
 });
 

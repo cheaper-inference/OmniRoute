@@ -1,4 +1,5 @@
 import {
+  isXiaomiTokenPlanPresetUrl,
   isXiaomiTokenPlanProvider,
   resolveXiaomiTokenPlanBaseUrl,
   resolveXiaomiTokenPlanRegion,
@@ -7,6 +8,11 @@ import {
 import { normalizeXiaomiMimoChatUrl } from "./urlNormalizers.ts";
 
 type CredentialsLike = { providerSpecificData?: unknown } | null | undefined;
+
+/** Whether a saved address is a Token Plan regional preset, which follows the region selector. */
+export function isXiaomiRegionalPreset(providerId: string, address: string): boolean {
+  return isXiaomiTokenPlanProvider(providerId) && isXiaomiTokenPlanPresetUrl(address);
+}
 
 /**
  * Alternate-protocol endpoints are registered against the Singapore cluster

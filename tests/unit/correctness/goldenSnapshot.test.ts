@@ -9,6 +9,7 @@ import { goldenSnapshot } from "../../helpers/goldenSnapshot.ts";
 let tmpDir: string;
 
 test.beforeEach((t) => {
+  assert.ok("after" in t);
   const previous = process.env.UPDATE_GOLDEN;
   delete process.env.UPDATE_GOLDEN;
   t.after(() => {
@@ -50,4 +51,20 @@ test("goldenSnapshot fails closed when an expected snapshot is missing", () => {
   } finally {
     fs.rmSync(td, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
+});
+
+test("goldenSnapshot sorts nested objects but preserves array order and JSON omissions", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "golden-nested-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const expected = { a: false, z: [{ a: null, b: 2 }, null, "last"] };
+  fs.writeFileSync(path.join(dir, "nested.json"), JSON.stringify(expected, null, 2) + "\n");
+  goldenSnapshot(
+    "nested",
+    { z: [{ b: 2, a: null }, undefined, "last"], omitted: undefined, a: false },
+    dir
+  );
+  assert.throws(
+    () => goldenSnapshot("nested", { ...expected, z: [...expected.z].reverse() }, dir),
+    /golden mismatch/
+  );
 });

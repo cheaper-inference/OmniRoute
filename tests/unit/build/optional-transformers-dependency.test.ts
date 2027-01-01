@@ -34,8 +34,8 @@ test("ONNX chain (@huggingface/transformers + onnxruntime-node) stays optional s
   );
   assert.equal(
     pkg.optionalDependencies?.["@huggingface/transformers"],
-    "^4.3.2",
-    "transformers must be an optionalDependency"
+    "4.3.2",
+    "transformers must be an optionalDependency pinned to an exact version"
   );
   assert.equal(
     pkg.dependencies?.["onnxruntime-node"],
@@ -54,6 +54,31 @@ test("ONNX chain (@huggingface/transformers + onnxruntime-node) stays optional s
   );
 });
 
+test("the ONNX chain is pinned so an npm install gets one onnxruntime-node", () => {
+  // npm ignores our lockfile and our overrides when omniroute is installed as a
+  // dependency. transformers pins an exact onnxruntime-node, so an open range let
+  // a newer transformers bring a second native runtime, and the two fail to load
+  // in the same process (ERR_DLOPEN_FAILED).
+  const pkg = readJson<{ optionalDependencies: Record<string, string> }>("package.json");
+  const lock = readJson<{
+    packages: Record<string, { version?: string; dependencies?: Record<string, string> }>;
+  }>("package-lock.json");
+  const exact = /^\d+\.\d+\.\d+$/;
+  const transformers = pkg.optionalDependencies["@huggingface/transformers"];
+  const runtime = pkg.optionalDependencies["onnxruntime-node"];
+
+  assert.match(transformers, exact, "@huggingface/transformers must not use a version range");
+  assert.match(runtime, exact, "onnxruntime-node must not use a version range");
+
+  const locked = lock.packages["node_modules/@huggingface/transformers"];
+  assert.equal(locked?.version, transformers, "the lockfile must hold the pinned transformers");
+  assert.equal(
+    locked?.dependencies?.["onnxruntime-node"],
+    runtime,
+    "the pinned transformers must ask for the same onnxruntime-node that we pin"
+  );
+});
+
 test("lockfile marks the whole ONNX chain optional", () => {
   const lock = readJson<{
     packages: Record<
@@ -68,7 +93,7 @@ test("lockfile marks the whole ONNX chain optional", () => {
 
   assert.equal(
     lock.packages[""]?.optionalDependencies?.["@huggingface/transformers"],
-    "^4.3.2",
+    "4.3.2",
     "root lock optionalDependencies must hold transformers"
   );
   assert.equal(

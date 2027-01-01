@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
 import { bookResponsesWsTurn } from "./turnLimits";
 
 const CODEX_RESPONSES_WS_URL = "wss://chatgpt.com/backend-api/codex/responses";
@@ -14,6 +15,11 @@ function isRecord(value: unknown): value is JsonRecord {
 
 function toStringOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+/** For a field read from an original body: it skips the masked log copy, so mask it here. */
+function toMaskedStringOrNull(value: unknown): string | null {
+  return redactCredentialsForLog(toStringOrNull(value));
 }
 
 function toFiniteNumber(value: unknown, fallback = 0): number {
@@ -70,7 +76,9 @@ function getRequestPath(body: JsonRecord): string {
 }
 
 function getServiceTier(requestBody: JsonRecord): string | null {
-  return toStringOrNull(requestBody.service_tier) || toStringOrNull(requestBody.serviceTier);
+  return (
+    toMaskedStringOrNull(requestBody.service_tier) || toMaskedStringOrNull(requestBody.serviceTier)
+  );
 }
 
 /** The tier sent to the provider: a key or an account can set another one than the client asked. */
@@ -150,10 +158,17 @@ function resolveOutcome(
 
 async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
-  const requestBody = getResponseCreateBody(body);
-  const terminalMessage = getTerminalMessage(body);
-  const responseBody = getTerminalResponseBody(body);
-  const usage = isRecord(responseBody?.usage) ? responseBody.usage : {};
+  const originalRequestBody = getResponseCreateBody(body);
+  // These three bodies are persisted; mask credential shapes before they leave the request.
+  const requestBody = redactCredentialsForLog(originalRequestBody);
+  const terminalMessage = redactCredentialsForLog(getTerminalMessage(body));
+  const originalResponseBody = getTerminalResponseBody(body);
+  const responseBody = redactCredentialsForLog(originalResponseBody);
+  // Accounting reads usage, model and service tier from the originals: the log copies are cut
+  // at the redaction budget, and a field after a long input or output would be lost.
+  const usage = isRecord(originalResponseBody?.usage)
+    ? redactCredentialsForLog(originalResponseBody.usage)
+    : {};
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
   const durationMs = Math.max(0, Math.round(toFiniteNumber(body.durationMs, 0)));
@@ -165,12 +180,13 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
       ? Math.max(0, Math.round(rawFirstOutputMs))
       : null;
   const provider = toStringOrNull(body.provider) || "codex";
+  const requestModel = toMaskedStringOrNull(originalRequestBody.model);
   const model =
     toStringOrNull(body.model) ||
-    toStringOrNull(responseBody?.model) ||
-    toStringOrNull(requestBody.model) ||
+    toMaskedStringOrNull(originalResponseBody?.model) ||
+    requestModel ||
     "-";
-  const requestedModel = toStringOrNull(body.requestedModel) || toStringOrNull(requestBody.model);
+  const requestedModel = toStringOrNull(body.requestedModel) || requestModel;
   const connectionId = toStringOrNull(body.connectionId);
   const path = getRequestPath(body);
   return {
@@ -224,7 +240,9 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
     pipelinePayloads: {
       ...(isRecord(body.reasoningRouting) ? { routeDecision: body.reasoningRouting } : {}),
       clientRequest: context.requestBody,
-      providerRequest: isRecord(body.providerRequest) ? body.providerRequest : context.requestBody,
+      providerRequest: isRecord(body.providerRequest)
+        ? redactCredentialsForLog(body.providerRequest)
+        : context.requestBody,
       providerResponse: context.responseBody,
       clientResponse: context.terminalMessage,
     },

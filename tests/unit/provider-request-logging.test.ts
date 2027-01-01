@@ -47,8 +47,9 @@ test("runWithCapture captures the actual JSON provider fetch body", async () => 
     },
   };
 
-  globalThis.fetch = async (_url, init = {}) => {
-    sentBodies.push(JSON.parse(String(init.body)));
+  globalThis.fetch = async (_url: RequestInfo | URL, init: RequestInit = {}) => {
+    assert.ok(typeof init.body === "string");
+    sentBodies.push(JSON.parse(init.body));
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -72,7 +73,9 @@ test("runWithCapture captures the actual JSON provider fetch body", async () => 
     assert.deepEqual(prepared[0].body, sentBodies[0]);
     assert.equal(prepared[0].url, "https://provider.example/v1/chat/completions");
     assert.equal(prepared[0].headers.authorization, "Bearer provider-key");
-    assert.equal((capture.body(null) as Record<string, unknown>).reasoning_effort, "high");
+    const body = capture.body(null);
+    assert.ok(body !== null && typeof body === "object" && "reasoning_effort" in body);
+    assert.equal(body.reasoning_effort, "high");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -116,7 +119,9 @@ test("runWithCapture ignores auth fetch bodies in the same executor scope", asyn
     });
 
     assert.equal(prepared.length, 1);
-    assert.equal((prepared[0].body as Record<string, unknown>).model, "gpt-5");
+    const body = prepared[0].body;
+    assert.ok(body !== null && typeof body === "object" && "model" in body);
+    assert.equal(body.model, "gpt-5");
   } finally {
     globalThis.fetch = originalFetch;
   }
