@@ -140,7 +140,7 @@ export async function selectModelIdsServedByAnotherProvider(
     if (providers.length === 0) continue;
     // Listing the name is not enough: a request for it must reach a connected provider.
     // A name OpenAI's catalog lists goes to OpenAI even when OpenAI has no connection.
-    const { provider } = await resolveModelByProviderInference(bareName, false, reads);
+    const { provider } = await resolveModelByProviderInference(bareName, false, { reads });
     if (provider && active.has(resolveProviderAlias(provider) ?? provider)) served.push(modelId);
   }
   return served;
@@ -228,6 +228,13 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-5.3-codex-spark",
 ]);
 
+/**
+ * The connections a request may use when its API key is limited to some; null when it may
+ * use any. Provider inference then counts a provider as connected only through one of them,
+ * so the key gets the same answer as if no other connection existed.
+ */
+export type AllowedConnections = readonly string[] | null;
+
 // OpenAI served these bare ids before the Codex plan was preferred for them, so it stays the
 // next provider: a plan without quota or with an ended login must not fail a request that the
 // OpenAI key can still serve.
@@ -245,6 +252,7 @@ function openAiFailoverTargets(
 }
 
 interface ProviderConnectionLike {
+  id?: unknown;
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
@@ -480,11 +488,18 @@ function getProviderIdFromConnection(connection: unknown) {
   return resolveProviderAlias(record.provider);
 }
 
-async function getActiveProviderSet() {
+/** The active connections a request may use: every one, or those its key is limited to. */
+async function getConnectionsInScope(allowedConnections: AllowedConnections) {
+  const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+  const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
+  if (!allowedConnections) return connections;
+  const allowed = new Set(allowedConnections);
+  return connections.filter((connection) => allowed.has(String(connection?.id)));
+}
+
+async function getActiveProviderSet(allowedConnections: AllowedConnections = null) {
   try {
-    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
-    const conns = (await getCachedProviderConnections()) as unknown[];
-    const providers = conns
+    const providers = (await getConnectionsInScope(allowedConnections))
       .map(getProviderIdFromConnection)
       .filter((provider): provider is string => Boolean(provider));
     return new Set(providers);
@@ -493,12 +508,25 @@ async function getActiveProviderSet() {
   }
 }
 
-/** False when every active Codex connection is expired, banned or out of credits. */
-async function hasUsableCodexConnection(): Promise<boolean> {
+/**
+ * Whether a key limited to `allowedConnections` has an active connection of `provider`.
+ * A preference for one provider asks this before it replaces the provider chosen for the
+ * key. True for a key that may use any connection, and when the connections cannot be read:
+ * the preference then applies as it does without a key.
+ */
+export async function isProviderInKeyConnections(
+  provider: string,
+  allowedConnections: AllowedConnections
+): Promise<boolean> {
+  if (!allowedConnections) return true;
+  const providers = await getActiveProviderSet(allowedConnections);
+  return !providers || providers.has(provider);
+}
+
+/** False when every active Codex connection in scope is expired, banned or out of credits. */
+async function hasUsableCodexConnection(allowedConnections: AllowedConnections): Promise<boolean> {
   try {
-    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
-    const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
-    return connections.some(
+    return (await getConnectionsInScope(allowedConnections)).some(
       (connection) =>
         getProviderIdFromConnection(connection) === "codex" &&
         !TERMINAL_TEST_STATUSES.has(String(connection.testStatus).toLowerCase())
@@ -858,15 +886,24 @@ function parseAliasTarget(target: string): ResolvedModelTarget | null {
 async function resolveModelByProviderInference(
   modelId: string,
   extendedContext: boolean,
-  reads?: CatalogReads
+  {
+    reads,
+    allowedConnections = null,
+  }: { reads?: CatalogReads; allowedConnections?: AllowedConnections } = {}
 ) {
   const inferenceModelId = splitCodexGptReasoningSelector(modelId)?.baseModel ?? modelId;
-  const [activeProviders, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
+  const [activeProviders, listingProviders = [], preferClaudeCodeForUnprefixedClaudeModels] =
     await Promise.all([
-      getActiveProviderSet(),
+      getActiveProviderSet(allowedConnections),
       reads ? reads.syncedProviders.get(modelId) : getActiveSyncedProvidersForModel(modelId),
       getPreferClaudeCodeForUnprefixedClaudeModels(),
     ]);
+  // A provider the key has no connection for is not connected for this request: it neither
+  // lists the model through its synced catalog nor counts as active in the choices below.
+  const activeSyncedProviders =
+    allowedConnections && activeProviders
+      ? listingProviders.filter((provider) => activeProviders.has(provider))
+      : listingProviders;
 
   // Codex-native bare ids prefer the ChatGPT subscription, but the preference is only
   // allowed to PREEMPT another provider when a codex connection is actually active.
@@ -899,7 +936,7 @@ async function resolveModelByProviderInference(
     if (
       codexNativeAlternatives.length === 0 ||
       (activeProviders?.has("codex") &&
-        (failoverTargets.length === 0 || (await hasUsableCodexConnection())) &&
+        (failoverTargets.length === 0 || (await hasUsableCodexConnection(allowedConnections))) &&
         (await codexServesModel()))
     ) {
       return {
@@ -924,11 +961,22 @@ async function resolveModelByProviderInference(
     }
   }
 
-  const { providers, excludedProviders } = await reconcileInferredProvidersWithActiveCatalog(
+  // A provider the key has no connection for cannot serve this request. When one of the key's
+  // providers offers the model, the live catalogs decide as they do without a key. Otherwise a
+  // provider outside keeps its static entry, as with no connection, and no answer names it.
+  const outsideKey =
+    allowedConnections && activeProviders
+      ? candidateProviders.filter((p) => !activeProviders.has(resolveProviderAlias(p) ?? p))
+      : [];
+  const reconciled = await reconcileInferredProvidersWithActiveCatalog(
     candidateProviders,
     inferenceModelId,
     reads?.catalogCache
   );
+  const excludedProviders = reconciled.excludedProviders.filter((p) => !outsideKey.includes(p));
+  const providers = reconciled.providers.some((p) => !outsideKey.includes(p))
+    ? reconciled.providers
+    : candidateProviders.filter((p) => outsideKey.includes(p) || reconciled.providers.includes(p));
 
   if (providers.length === 0 && excludedProviders.length > 0) {
     return {
@@ -1138,10 +1186,14 @@ async function resolveModelByProviderInference(
  * Get full model info (parse or resolve)
  * @param {string} modelStr - Model string
  * @param {object|function} aliasesOrGetter - Aliases object or async function to get aliases
+ * @param {string[]|null} allowedConnections - The connections a key limited to some may use.
+ *   Only provider inference reads it: a `provider/model` id and a model alias name their
+ *   provider themselves.
  */
 export async function getModelInfoCore(
   modelStr: string,
-  aliasesOrGetter: ModelAliasMap | (() => Promise<ModelAliasMap>) | null
+  aliasesOrGetter: ModelAliasMap | (() => Promise<ModelAliasMap>) | null,
+  allowedConnections: AllowedConnections = null
 ) {
   const parsed = parseModel(modelStr);
   const { extendedContext } = parsed;
@@ -1197,7 +1249,9 @@ export async function getModelInfoCore(
     };
   }
   if (resolved?.model) {
-    return await resolveModelByProviderInference(resolved.model, extendedContext);
+    return await resolveModelByProviderInference(resolved.model, extendedContext, {
+      allowedConnections,
+    });
   }
 
   // T13: Try wildcard alias (glob patterns like "claude-sonnet-*" → "anthropic/claude-sonnet-4-...")
@@ -1229,5 +1283,7 @@ export async function getModelInfoCore(
   if (!normalizedModelId) {
     return { provider: null, model: null, extendedContext };
   }
-  return await resolveModelByProviderInference(normalizedModelId, extendedContext);
+  return await resolveModelByProviderInference(normalizedModelId, extendedContext, {
+    allowedConnections,
+  });
 }
