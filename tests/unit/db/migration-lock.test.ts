@@ -5,14 +5,19 @@ import path from "node:path";
 import test from "node:test";
 
 import { tryOpenSync } from "../../../src/lib/db/adapters/driverFactory.ts";
-import { closeDbInstance, getDbInstance, resetDbInstance } from "../../../src/lib/db/core.ts";
-import { hasPendingMigrations } from "../../../src/lib/db/migrationRunner.ts";
 import {
   acquireMigrationLock,
   migrationLockPath,
 } from "../../../src/lib/db/migrationRunner/migrationLock.ts";
 
+// Set before core.ts loads. With a DATA_DIR of your own in the environment, the last test would
+// otherwise delete a row from the migration ledger of that database.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-migration-lock-"));
+process.env.DATA_DIR = dir;
+
+const { closeDbInstance, getDbInstance, resetDbInstance } =
+  await import("../../../src/lib/db/core.ts");
+const { hasPendingMigrations } = await import("../../../src/lib/db/migrationRunner.ts");
 
 test.after(() => {
   resetDbInstance();
