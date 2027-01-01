@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Αποθήκευση ρυθμίσεων διατήρησης",
     "storageAutoVacuumMode": "Λειτουργία αυτόματου VACUUM",
-    "storageAutoVacuumPending": "{configured} αποθηκεύτηκε, αλλά το αρχείο βάσης δεδομένων εξακολουθεί να χρησιμοποιεί {live}. Εφαρμόζεται την επόμενη φορά που εκτελείται ένα πλήρες VACUUM. Σε μια μεγάλη βάση δεδομένων, ξεκινήστε την με το κουμπί Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} αποθηκεύτηκε, αλλά το αρχείο βάσης δεδομένων εξακολουθεί να χρησιμοποιεί {live}. Εφαρμόζεται την επόμενη φορά που εκτελείται ένα πλήρες VACUUM. Σε μια μεγάλη βάση δεδομένων, ξεκινήστε την με το κουμπί «Χειροκίνητο VACUUM».",
     "storageScheduledVacuum": "Προγραμματισμένο VACUUM",
     "storageVacuumHour": "Ώρα VACUUM (0-23)",
     "storagePageSize": "Μέγεθος Σελίδας (bytes)",

@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "已保存的生成媒体的总大小。先删除最旧的文件。设置环境变量 MEDIA_STORE_MAX_MB 时以它为准。默认 2048。",
     "saveRetentionSettings": "保存保留设置",
     "storageAutoVacuumMode": "自动 VACUUM 模式",
-    "storageAutoVacuumPending": "{configured}已保存，但数据库文件仍使用{live}。它会在下次完整的VACUUM运行时应用。在大型数据库上，使用“手动VACUUM按钮启动它。",
+    "storageAutoVacuumPending": "{configured}已保存，但数据库文件仍使用{live}。它会在下次完整的VACUUM运行时应用。在大型数据库上，使用“手动 VACUUM”按钮启动它。",
     "storageScheduledVacuum": "定时执行 VACUUM",
     "storageVacuumHour": "VACUUM 执行时间（0-23）",
     "storagePageSize": "页面大小（字节）",

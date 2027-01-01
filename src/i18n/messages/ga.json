@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Sábháil socruithe coinneála",
     "storageAutoVacuumMode": "Mód Uathfholúsaithe",
-    "storageAutoVacuumPending": "{configured} a shábháil, ach úsáideann an comhad bunachar sonraí fós {live}. Cuirtear i bhfeidhm é an chéad uair eile a ritheann VACUUM iomlán. Ar bhunachar sonraí mór, cuir tús leis an gcnaipe Lámhleabhar VACUUM.",
+    "storageAutoVacuumPending": "{configured} a shábháil, ach úsáideann an comhad bunachar sonraí fós {live}. Cuirtear i bhfeidhm é an chéad uair eile a ritheann VACUUM iomlán. Ar bhunachar sonraí mór, cuir tús leis an gcnaipe “VACUUM láimhe”.",
     "storageScheduledVacuum": "Folúsú Sceidealaithe",
     "storageVacuumHour": "Uair an Fholúsaithe (0-23)",
     "storagePageSize": "Méid an Leathanaigh (bearta)",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "Cuntas Claude",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "Fíordheimhnigh Dario le do shíntiús Claude Pro/Max. Gearrtar costas an tráchta ar chomhthiomsú do shíntiúis. Tá cuntas amháin ar a laghad ag teastáil sular féidir le Dario iarratais a ródú (go dtí sin, tuairiscíonn /health go bhfuil sé degraded).",
     "noAccounts": "Níl aon chuntas socrútha fós.",
     "importTitle": "Iompórtáil ó OmniRoute",
     "importDescription": "Úsáid ceangal Claude OmniRoute atá ann cheana sin as a tháscanna OAuth in ionad logáil istigh arís eile — laghdaíonn sé an céim mhaigeann an bhrabhsáraigh go hiomlán.",

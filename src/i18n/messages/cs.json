@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Uložit nastavení uchovávání",
     "storageAutoVacuumMode": "Režim Auto Vacuum",
-    "storageAutoVacuumPending": "{configured} je uložen, ale databázový soubor stále používá {live}. Použije se při příštím spuštění plného VACUUM. U velké databáze ji spusťte tlačítkem Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} je uložen, ale databázový soubor stále používá {live}. Použije se při příštím spuštění plného VACUUM. U velké databáze ji spusťte tlačítkem „Ruční VACUUM“.",
     "storageScheduledVacuum": "Plánované vakuum",
     "storageVacuumHour": "Hodina vakua (0–23)",
     "storagePageSize": "Velikost stránky (bajty)",

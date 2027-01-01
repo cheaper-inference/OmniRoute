@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Saglabāt glabāšanas iestatījumus",
     "storageAutoVacuumMode": "Automātiskais VACUUM režīms",
-    "storageAutoVacuumPending": "{configured} ir saglabāts, bet datu bāzes fails joprojām izmanto {live}. Tas tiek lietots nākamreiz, kad tiek palaists pilns VACUUM. Lielā datu bāzē sāciet to ar pogu Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} ir saglabāts, bet datu bāzes fails joprojām izmanto {live}. Tas tiek lietots nākamreiz, kad tiek palaists pilns VACUUM. Lielā datu bāzē sāciet to ar pogu “Manuāla VACUUM izpilde”.",
     "storageScheduledVacuum": "Plānotā VACUUM darbība",
     "storageVacuumHour": "VACUUM izpildes stunda (0-23)",
     "storagePageSize": "Lapas izmērs (baiti)",
@@ -10314,13 +10314,13 @@
     "codexAutoPingWarning": "Katrā pinga reizē patērē nelielu daļu faktiskās Codex kvotas. Pēc noklusējuma izslēgts — iespējojiet tikai tiem savienojumiem, kurus aktīvi izmantojat.",
     "codexQuotaAlertsTitle": "Kvotas brīdinājumi",
     "codexQuotaAlertsDesc": "Pieteikšanās: paziņojums lapā Lietošana, kad kvotas logs nokrītas zem 35% vai 15% un kad Codex atiestatīšanas kredīts ir 24 stundu laikā pēc derīguma termiņa beigām.",
-    "codexQuotaAlertsHint": "Kamēr tas ir ieslēgts, atvērtajā lietojuma lapā ir norādīti katra Codex konta kredīti, ne biežāk kā reizi stundā, lai izlasītu to derīguma termiņus. Saraksts nepatērē ne kvotas, ne kredītus.",
+    "codexQuotaAlertsHint": "Kamēr tas ir ieslēgts, atvērtā lietojuma lapa ne biežāk kā reizi stundā ielasa uzkrātos kredītus katram Codex kontam, kuram tādi ir, lai nolasītu to derīguma termiņus. Šī ielasīšana nepatērē ne kvotu, ne kredītus.",
     "codexQuotaAlertsLoadError": "Nevarēja nolasīt kvotas brīdinājumu iestatījumu. Atkārtoti ielādējiet lapu, lai mēģinātu vēlreiz.",
     "codexQuotaAlertsSaveError": "Nevarēja saglabāt kvotas brīdinājumu iestatījumu",
     "codexAutoPingSaveError": "Neizdevās atjaunināt Codex automātiskā pinga iestatījumu",
     "codexAutoPingToggleAria": "Pārslēgt Codex kvotas automātiskā pinga sūtīšanu savienojumam {connection}",
     "antigravityAutoPingTitle": "Antigravity Quota Auto-Ping",
-    "antigravityAutoPingDesc": "Pēc sesijas kvotas atiestatīšanas nosūtiet nelielu Dvīņu pieprasījumu. Iespējojiet to katram savienojumam.",
+    "antigravityAutoPingDesc": "Pēc sesijas kvotas atiestatīšanas nosūtiet nelielu Gemini pieprasījumu. Iespējojiet to katram savienojumam.",
     "antigravityAutoPingWarning": "Katrs ping patērē nelielu daudzumu Gemini kvotas. Pēc noklusējuma izslēgts.",
     "antigravityAutoPingSaveError": "Neizdevās atjaunināt Antigravity Auto-Ping iestatījumu",
     "antigravityAutoPingToggleAria": "Pārslēgt {connection} Antigravitācijas kvotas automātisko ping",
@@ -16698,7 +16698,7 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "Saglabājiet augšupvērsto atiestatīšanas bloķēšanu pēc panākumiem",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "Pēc veiksmīgas tērzēšanas atbildes saglabā modeļu bloķējumus, kuru nogaidīšanas periods iegūts no pārbaudīta atiestatīšanas laika, ko norādījis augšupējais pakalpojumu sniedzējs (Retry-After, X-RateLimit-Reset vai RetryInfo), līdz norādītajam brīdim; iekšējās tiešās pārbaudes neatceļ nevienu bloķējumu un neatzīmē, ka kvota ir kārtībā. Pēc noklusējuma izslēgts: tāpat kā iepriekš, katra veiksmīga atbilde atceļ modeļa bloķējumu un atzīmē, ka kvota ir kārtībā."
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Atbildes: neveiksmes pagriezieni, kas beidzas ar pārtraukšanu, iemesls",

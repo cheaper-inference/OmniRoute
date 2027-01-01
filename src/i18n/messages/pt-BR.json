@@ -7260,7 +7260,7 @@
     "targetFormatLabel": "Formato Alvo",
     "targetFormatHint": "Substitua o formato de wire upstream. Use 'Mensagens Anthropic' para direcionar provedores compatíveis com OpenAI (por exemplo, opencode-go) através do endpoint /v1/messages.",
     "targetFormatAuto": "Padrão (automático)",
-    "targetFormatGemini": "Gêmeos",
+    "targetFormatGemini": "Gemini",
     "targetFormatAntigravity": "Antigravidade",
     "maxOutputTokenOverrideLabel": "Máximo de tokens de saída",
     "maxOutputTokenOverrideHint": "Informe um número inteiro positivo de tokens. Deixe em branco para usar o valor padrão.",

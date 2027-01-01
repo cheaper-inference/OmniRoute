@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Сачувај подешавања периода чувања",
     "storageAutoVacuumMode": "Режим аутоматског чишћења (Vacuum)",
-    "storageAutoVacuumPending": "{configured} је сачуван, али датотека базе података и даље користи {live}. Примењује се следећи пут када се покрене пун VACUUM. На великој бази података, покрените је помоћу дугмета Мануал VACUUM.",
+    "storageAutoVacuumPending": "{configured} је сачуван, али датотека базе података и даље користи {live}. Примењује се следећи пут када се покрене пун VACUUM. На великој бази података, покрените је помоћу дугмета „Ручни VACUUM“.",
     "storageScheduledVacuum": "Заказани Vacuum",
     "storageVacuumHour": "Сат за Vacuum (0-23)",
     "storagePageSize": "Величина странице (бајтова)",
@@ -10320,8 +10320,8 @@
     "codexAutoPingSaveError": "Неуспешно ажурирање подешавања Codex аутоматског пингања",
     "codexAutoPingToggleAria": "Укључи/искључи Codex аутоматско пингање квоте за {connection}",
     "antigravityAutoPingTitle": "Антигравитација квота Ауто-Пинг",
-    "antigravityAutoPingDesc": "Пошаљите мали захтев Близанцима након што се квота сесије ресетира. Омогућите га по вези.",
-    "antigravityAutoPingWarning": "Сваки пинг троши малу количину квоте Близанаца. Подразумевано искључено.",
+    "antigravityAutoPingDesc": "Пошаљите мали Gemini захтев након што се квота сесије ресетира. Омогућите га по вези.",
+    "antigravityAutoPingWarning": "Сваки пинг троши малу количину Gemini квоте. Подразумевано искључено.",
     "antigravityAutoPingSaveError": "Ажурирање поставке аутоматског пинга против гравитације није успело",
     "antigravityAutoPingToggleAria": "Укључи аутоматски пинг квоте антигравитације за {connection}",
     "bankedResetAutoApplyTitle": "Аутоматска примена банковних ресетовања",
@@ -10655,7 +10655,7 @@
     "disableSessionStickinessDesc": "Round-robin и random комбинације прелазе на другу везу при сваком захтеву, уместо да цео разговор везују за једну везу на основу хеша прве поруке. Оставите искључено да бисте очували поготке у prompt-cache-у за разговоре у више корака. Подешавања за појединачне комбинације имају приоритет.",
     "promptCacheAffinity": "Рутирање према локалности prompt-cache-а",
     "promptCacheAffinityDesc": "Дајте предност истом налогу провајдера за одговарајуће prompt-cache кључеве, уз задржавање пребацивања у случају проблема са доступношћу или квотом.",
-    "geminiPromptCacheMode": "Близанци имплицитна промпт-цацхе заштита",
+    "geminiPromptCacheMode": "Gemini имплицитна промпт-цацхе заштита",
     "geminiPromptCacheModeDesc": "Подразумевано искључено. Када је омогућена, компресија штити кеширани префикс за Гемини, Вертек AI Гемини и Антигравити Гемини захтеве. Компресија у живој зони чува ранија окретања нетакнута у случају промашаја кеша.",
     "reasoningTokenBuffer": "Бафер токена за резоновање",
     "reasoningTokenBufferDesc": "Дозволи рутирању комбинација да дода резервни простор у max_tokens само за познате моделе за резоновање када цео бафер може да стане у познато ограничење излаза.",
@@ -16698,7 +16698,7 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "Задржите упстреам-ресет блокаде након успеха",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "После успешног одговора у ћаскању задржава закључавања модела чији период чекања потиче од потврђеног ресетовања код провајдера (Retry-After, X-RateLimit-Reset или RetryInfo) до објављеног тренутка; интерне пробе уживо не уклањају ниједно закључавање и не означавају квоту као исправну. Подразумевано искључено: као и раније, сваки успешан одговор уклања закључавање модела и означава квоту као исправну."
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Одговори: Неуспех доводи до краја са разлогом за прекид завршетка",

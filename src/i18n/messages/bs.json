@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Sačuvaj postavke zadržavanja",
     "storageAutoVacuumMode": "Auto Vacuum režim",
-    "storageAutoVacuumPending": "{configured} je sačuvan, ali datoteka baze podataka i dalje koristi {live}. Primjenjuje se sljedeći put kada se puni VACUUM pokrene. Na velikoj bazi podataka, pokrenite je pomoću dugmeta Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} je sačuvan, ali datoteka baze podataka i dalje koristi {live}. Primjenjuje se sljedeći put kada se puni VACUUM pokrene. Na velikoj bazi podataka, pokrenite je pomoću dugmeta „Ručni VACUUM“.",
     "storageScheduledVacuum": "Zakazano Vacuum",
     "storageVacuumHour": "Sat Vacuum-a (0-23)",
     "storagePageSize": "Veličina stranice (bajtovi)",
@@ -10320,8 +10320,8 @@
     "codexAutoPingSaveError": "Neuspjelo ažuriranje postavke Codex Auto-Ping",
     "codexAutoPingToggleAria": "Uključi/isključi Codex quota auto-ping za {connection}",
     "antigravityAutoPingTitle": "Auto-Ping antigravitacijske kvote",
-    "antigravityAutoPingDesc": "Pošaljite mali zahtjev za Blizancima nakon što se kvota sesije resetira. Omogućite ga po vezi.",
-    "antigravityAutoPingWarning": "Svaki ping troši malu količinu kvote Blizanaca. Podrazumevano isključeno.",
+    "antigravityAutoPingDesc": "Pošaljite mali Gemini zahtjev nakon što se kvota sesije resetira. Omogućite ga po vezi.",
+    "antigravityAutoPingWarning": "Svaki ping troši malu količinu Gemini kvote. Podrazumevano isključeno.",
     "antigravityAutoPingSaveError": "Ažuriranje postavke automatskog pinga za antigravitaciju nije uspjelo",
     "antigravityAutoPingToggleAria": "Uključi automatski ping kvote antigravitacije za {connection}",
     "bankedResetAutoApplyTitle": "Automatska primjena bankovnih reseta",
@@ -16474,7 +16474,7 @@
       },
       "GEMINI_SIGNATURE_SENTINEL_ENABLED": {
         "label": "Gemini: Replay Tool Calls sa Signature Sentinel",
-        "description": "Na direktnoj API putanji Blizanaca (ne Vertex, ne Antigravitacija), pošaljite povijesni poziv alata koji nema pohranjeni misaoni potpis kao izvorni functionCall koji nosi Google ov dokumentovani `skip_thought_signature_validator` sentinel pri prvom pozivu svakog okreta modela, s rezultatom kao izvorni functionResponse. Gemini CLI, opencode i Vercel AI SDK rade isto kada nemaju potpis. Podrazumevano isključeno: takav poziv se odbacuje i njegov rezultat se šalje kao kontekstni tekst. Pravi pohranjeni potpis uvijek pobjeđuje, a `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` također ovdje isključuje stražara."
+        "description": "Na direktnoj Gemini API putanji (ne Vertex, ne Antigravitacija), pošaljite povijesni poziv alata koji nema pohranjeni misaoni potpis kao izvorni functionCall koji nosi Google ov dokumentovani `skip_thought_signature_validator` sentinel pri prvom pozivu svakog okreta modela, s rezultatom kao izvorni functionResponse. Gemini CLI, opencode i Vercel AI SDK rade isto kada nemaju potpis. Podrazumevano isključeno: takav poziv se odbacuje i njegov rezultat se šalje kao kontekstni tekst. Pravi pohranjeni potpis uvijek pobjeđuje, a `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` također ovdje isključuje stražara."
       },
       "FLUSH_EMPTY_RETRY_ENABLED": {
         "label": "Ponovni pokušaj za prazan krug pri slanju",

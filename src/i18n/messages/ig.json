@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Chekwaa ntọala njigide",
     "storageAutoVacuumMode": "Ụdị Vacuum Akpaka",
-    "storageAutoVacuumPending": "echekwara {configured}, mana faịlụ nchekwa data ka na-eji {live}. A na-etinye ya n'ọrụ oge ọzọ VACUUM zuru ezu na-agba ọsọ. Na nnukwu nchekwa data, jiri bọtịnụ akwụkwọ ntuziaka VACUUM bido ya.",
+    "storageAutoVacuumPending": "echekwara {configured}, mana faịlụ nchekwa data ka na-eji {live}. A na-etinye ya n'ọrụ oge ọzọ VACUUM zuru ezu na-agba ọsọ. Na nnukwu nchekwa data, jiri bọtịnụ “Jiri aka mee VACUUM” bido ya.",
     "storageScheduledVacuum": "Vacuum Ahaziri Oge",
     "storageVacuumHour": "Awa Vacuum (0-23)",
     "storagePageSize": "Nha Peeji (bytes)",

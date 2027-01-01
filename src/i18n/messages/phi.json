@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Kabuuang laki ng nakaimbak na nabuong media. Pinakamatatandang file ang unang inaalis. Masusunod ang env MEDIA_STORE_MAX_MB kapag nakatakda ito. Default ay 2048.",
     "saveRetentionSettings": "I-save ang mga setting ng pagpapanatili",
     "storageAutoVacuumMode": "Mode ng Awtomatikong Vacuum",
-    "storageAutoVacuumPending": "{configured} ay nai-save, ngunit ang database file ay gumagamit pa rin {live}. Inilapat ito sa susunod na tatakbo ang buong VACUUM. Sa isang malaking database, simulan ito gamit ang Manual VACUUM button.",
+    "storageAutoVacuumPending": "{configured} ay nai-save, ngunit ang database file ay gumagamit pa rin {live}. Inilapat ito sa susunod na tatakbo ang buong VACUUM. Sa isang malaking database, simulan ito gamit ang “Manwal na VACUUM” button.",
     "storageScheduledVacuum": "Naka-iskedyul na Vacuum",
     "storageVacuumHour": "Oras ng Vacuum (0-23)",
     "storagePageSize": "Laki ng Pahina (bytes)",

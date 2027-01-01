@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Saqlash muddati sozlamalarini saqlash",
     "storageAutoVacuumMode": "Avtomatik vakuum rejimi",
-    "storageAutoVacuumPending": "{configured} saqlanadi, lekin ma'lumotlar bazasi fayli hali ham {live} foydalanadi. U keyingi safar to'liq VACUUM ishlaganda qo'llaniladi. Katta ma'lumotlar bazasida uni Manual VACUUM tugmasi bilan boshlang.",
+    "storageAutoVacuumPending": "{configured} saqlanadi, lekin ma'lumotlar bazasi fayli hali ham {live} foydalanadi. U keyingi safar to'liq VACUUM ishlaganda qo'llaniladi. Katta ma'lumotlar bazasida uni “VACUUM’ni qo‘lda ishga tushirish” tugmasi bilan boshlang.",
     "storageScheduledVacuum": "Rejalashtirilgan vakuum",
     "storageVacuumHour": "Vakuum vaqti (0–23)",
     "storagePageSize": "Sahifa hajmi (bayt)",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "Claude hisoblari",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "Dario’ni Claude Pro/Max obunangiz bilan autentifikatsiya qiling. Trafik xarajati obunangiz hisobidan yechiladi. Dario so‘rovlarni yo‘naltira olishi uchun kamida bitta hisob kerak (ungacha /health degraded holatini ko‘rsatadi).",
     "noAccounts": "Hozircha hisoblar sozlanmagan.",
     "importTitle": "OmniRoute’ga import qilish",
     "importDescription": "Mavjud OmniRoute Claude ulanishining OAuth tokenlarini qayta ishlata olish mumkin — qayta kirish shart emas, brauzer tasdiqlash qadamasini butunlay tashlab yuboradi.",

@@ -861,7 +861,7 @@
     "output": "Tsarin fitarwa (table, json, jsonl, csv)",
     "quiet": "Ɗakile fitarwar da ba ta da muhimmanci",
     "no_color": "Kashe fitarwa mai launuka",
-    "timeout": "HTTP request timeout in milliseconds. Unless this or OMNIROUTE_HTTP_TIMEOUT_MS is set, chat and repl wait 21 minutes, chat --stream 30 seconds for the response headers, and eval run has no limit",
+    "timeout": "Iyakar lokacin buƙatar HTTP a millisecond. Idan ba a saita wannan ko OMNIROUTE_HTTP_TIMEOUT_MS ba, chat da repl suna jira minti 21, chat --stream yana jira daƙiƙa 30 don kanun amsa, eval run kuma ba shi da iyaka",
     "api_key": "Maɓallin API na sabar OmniRoute",
     "base_url": "URL na asalin sabar OmniRoute",
     "context": "Mahallin/fayil ɗin saitin sabar da za a yi amfani da shi don wannan umarni",

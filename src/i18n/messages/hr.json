@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Spremi postavke zadržavanja",
     "storageAutoVacuumMode": "Način automatskog VACUUM-a",
-    "storageAutoVacuumPending": "{configured} je spremljen, ali datoteka baze podataka još uvijek koristi {live}. Primjenjuje se sljedeći put kad se pokrene puni VACUUM. Na velikoj bazi podataka pokrenite je s gumbom Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} je spremljen, ali datoteka baze podataka još uvijek koristi {live}. Primjenjuje se sljedeći put kad se pokrene puni VACUUM. Na velikoj bazi podataka pokrenite je s gumbom „Ručni VACUUM“.",
     "storageScheduledVacuum": "Zakazani VACUUM",
     "storageVacuumHour": "Vrijeme VACUUM-a (0-23)",
     "storagePageSize": "Veličina stranice (bajtovi)",

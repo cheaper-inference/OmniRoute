@@ -7571,7 +7571,7 @@
     "geminiImportNameLabel": "Numele conexiunii (opțional)",
     "geminiImportOverwriteLabel": "Înlocuiți conexiunea existentă dacă contul există deja",
     "geminiImportSubmit": "Importă",
-    "geminiImportSuccess": "Conexiunea Gemeni a fost importată cu succes",
+    "geminiImportSuccess": "Conexiunea Gemini a fost importată cu succes",
     "geminiImportInvalidJson": "Nu s-a putut analiza fișierul ca JSON",
     "geminiImportInvalidShape": "Fișierul nu este un oauth_creds.json valid",
     "geminiImportDuplicate": "Contul există deja — activați „Înlocuire existent” pentru a suprascrie",
@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Salvează setările de retenție",
     "storageAutoVacuumMode": "Modul de aspirare automată",
-    "storageAutoVacuumPending": "{configured} este salvat, dar fișierul bazei de date încă folosește {live}. Se aplică data viitoare când rulează un VACUUM complet. Pe o bază de date mare, porniți-o cu butonul Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} este salvat, dar fișierul bazei de date încă folosește {live}. Se aplică data viitoare când rulează un VACUUM complet. Pe o bază de date mare, porniți-o cu butonul „VACUUM manual”.",
     "storageScheduledVacuum": "Vacuum programat",
     "storageVacuumHour": "Ora de vid (0-23)",
     "storagePageSize": "Dimensiunea paginii (octeți)",
@@ -10321,7 +10321,7 @@
     "codexAutoPingToggleAria": "Comutați pingul automat pentru cota Codex pentru {connection}",
     "antigravityAutoPingTitle": "Cotă antigravitațională Auto-Ping",
     "antigravityAutoPingDesc": "Trimiteți o cerere minuscul Gemini după resetarea cotei de sesiune. Activați-l pentru fiecare conexiune.",
-    "antigravityAutoPingWarning": "Fiecare ping consumă o cantitate mică de cotă Gemeni. Oprit implicit.",
+    "antigravityAutoPingWarning": "Fiecare ping consumă o cantitate mică de cotă Gemini. Oprit implicit.",
     "antigravityAutoPingSaveError": "Nu s-a putut actualiza setarea Antigravity Auto-Ping",
     "antigravityAutoPingToggleAria": "Comutați ping-ul automat al cotei antigravitație pentru {connection}",
     "bankedResetAutoApplyTitle": "Aplicați automat resetările bancare",
@@ -12803,7 +12803,7 @@
     "flowToolCursor": "Cursorul",
     "flowProviderOpenAI": "OpenAI",
     "flowProviderAnthropic": "antropică",
-    "flowProviderGemini": "Gemeni",
+    "flowProviderGemini": "Gemini",
     "flowProviderGithubCopilot": "Copilotul GitHub",
     "interactiveDiagram": "Diagrama interactivă vizibilă pe desktop",
     "ctaTitle": "Sunteți gata să vă simplificați infrastructura AI?",
@@ -16474,7 +16474,7 @@
       },
       "GEMINI_SIGNATURE_SENTINEL_ENABLED": {
         "label": "Gemini: retrimiterea apelurilor de instrumente cu santinela de semnătură",
-        "description": "Pe calea directă Gemeni API (nu Vertex, nu Antigravity), trimiteți un apel istoric al instrumentului care nu are semnătură de gândire stocată ca un functionCall nativ care poartă sentinelul `skip_thought_signature_validator` documentat al lui Google la primul apel al fiecărei viraj de model, cu rezultatul său ca functionResponse nativ. Gemini CLI, opencode și Vercel AI SDK fac același lucru atunci când nu au semnătură. Dezactivat în mod implicit: un astfel de apel este renunțat și rezultatul său este trimis ca text context. O semnătură adevărată stocată câștigă întotdeauna, iar `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` oprește și santinelul aici."
+        "description": "Pe calea directă Gemini API (nu Vertex, nu Antigravity), trimiteți un apel istoric al instrumentului care nu are semnătură de gândire stocată ca un functionCall nativ care poartă sentinelul `skip_thought_signature_validator` documentat al lui Google la primul apel al fiecărei viraj de model, cu rezultatul său ca functionResponse nativ. Gemini CLI, opencode și Vercel AI SDK fac același lucru atunci când nu au semnătură. Dezactivat în mod implicit: un astfel de apel este renunțat și rezultatul său este trimis ca text context. O semnătură adevărată stocată câștigă întotdeauna, iar `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` oprește și santinelul aici."
       },
       "FLUSH_EMPTY_RETRY_ENABLED": {
         "label": "Reîncercare la golire pentru tur gol",

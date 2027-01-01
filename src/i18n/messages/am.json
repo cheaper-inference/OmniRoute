@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "የማቆያ ቅንብሮችን አስቀምጥ",
     "storageAutoVacuumMode": "ራስ-ሰር Vacuum ሁነታ",
-    "storageAutoVacuumPending": "{configured} ተቀምጧል፣ ነገር ግን የውሂብ ጎታ ፋይሉ አሁንም {live} ይጠቀማል። ሙሉ VACUUM ሲሮጥ በሚቀጥለው ጊዜ ይተገበራል። በትልቅ ዳታቤዝ ላይ በእጅ VACUUM ቁልፍ ያስጀምሩት።",
+    "storageAutoVacuumPending": "{configured} ተቀምጧል፣ ነገር ግን የውሂብ ጎታ ፋይሉ አሁንም {live} ይጠቀማል። ሙሉ VACUUM ሲሮጥ በሚቀጥለው ጊዜ ይተገበራል። በትልቅ ዳታቤዝ ላይ “VACUUM በእጅ አስኪድ” በሚለው ቁልፍ ያስጀምሩት።",
     "storageScheduledVacuum": "መርሐግብር የተያዘለት Vacuum",
     "storageVacuumHour": "የVacuum ሰዓት (0-23)",
     "storagePageSize": "የገጽ መጠን (ባይቶች)",
@@ -16654,7 +16654,7 @@
       },
       "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
         "label": "MiniMax M3.1 ፍላሽ የግዳጅ መላመድ አስተሳሰብ",
-        "description": "For MiniMax-M3.1-Flash requests, enforce the model's adaptive-only thinking: drop thinking.type \"disabled\" so the model's adaptive default applies, rewrite \"enabled\" to \"adaptive\", drop budget_tokens and max_tokens from thinking, and raise reasoning_effort none, off or minimal to low. The request then produces reasoning even when the client asked for none, which adds output tokens, latency and cost. Off by default: the request reaches MiniMax with the thinking and reasoning_effort the client sent (ultra is still clamped to max either way)."
+        "description": "ለ MiniMax-M3.1-Flash ጥያቄዎች የሞዴሉን adaptive ብቻ የሆነ አስተሳሰብ ያስገድዳል፦ የሞዴሉ ነባሪ adaptive እንዲሠራ thinking.type \"disabled\" ን ያስወግዳል፣ \"enabled\" ን ወደ \"adaptive\" ይቀይራል፣ budget_tokens እና max_tokens ን ከ thinking ያስወግዳል፣ እንዲሁም reasoning_effort none, off ወይም minimal ን ወደ low ያሳድጋል። ስለዚህ ደንበኛው ማመዛዘን አያስፈልግም ቢልም ጥያቄው ማመዛዘን ያመነጫል፤ ይህም የውጤት ቶከኖችን፣ መዘግየትንና ወጪን ይጨምራል። በነባሪነት ጠፍቷል፦ ጥያቄው ደንበኛው በላከው thinking እና reasoning_effort ወደ MiniMax ይደርሳል (በሁለቱም ሁኔታ ultra አሁንም ወደ max ይገደባል)።"
       },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "የፕሮክሲ ጤና፦ እምቢታ ተከታታይ ውድቀትን ዳግም ያስጀምራል",
@@ -16702,7 +16702,7 @@
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ምላሾች፡- ውርጃን በማቆም ምክንያት የሚያልቁ አለመሳካቶች",
-        "description": "End a Responses stream with response.failed (502 upstream_aborted) when the upstream turn ends with an abort finish reason such as Gemini FINISH_REASON_UNSPECIFIED or OTHER, instead of response.completed with partial text (#22154). A client may retry those turns. Off by default: such turns still end as completed, as before."
+        "description": "የ upstream ዙር እንደ Gemini FINISH_REASON_UNSPECIFIED ወይም OTHER ባለ የማቋረጥ ምክንያት ሲያበቃ፣ የ Responses ዥረቱን በከፊል ጽሑፍ በ response.completed ከመጨረስ ይልቅ በ response.failed (502 upstream_aborted) ይጨርሳል (#22154)። ደንበኛው እነዚህን ዙሮች እንደገና ሊሞክር ይችላል። በነባሪነት ጠፍቷል፦ እንደ ቀድሞው እንዲህ ያሉ ዙሮች completed ሆነው ያበቃሉ።"
       },
       "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
         "label": "Codex መተግበሪያ አገልጋይ ዳግም ማስጀመር ቅዝቃዜን ይለቃል",
@@ -18531,7 +18531,7 @@
     "drillRecentSessions": "የቅርብ ጊዜ ክፍለ ጊዜዎች"
   },
   "featureFlagAgentSessionMessagesEnabledDescription": "ለኮዲንግ-ወኪል ክፍለ ጊዜዎች ቀለል ያሉ ምልልሶችን (የተጠቃሚ መጠየቂያ፣ የረዳት ምላሽ፣ መሳሪያዎች ተብለው ይጠራሉ) ይቅረጹ እና በ GET /v1/me/sessions/{id}/messages ለክፍለ-ጊዜው ባለቤት ያጋልጧቸው። በነባሪ ጠፍቷል፡ ይህ ጥቆማ ካልነቃ በስተቀር ማዞሪያዎች አይያዙም። ለ noLog API ቁልፎች በጭራሽ አልተያዙም።",
-  "featureFlagStreamLengthContinuationEnabledDescription": "When a single-choice Chat Completions stream that already delivered text ends with an upstream finish_reason of length, hold that terminal and make ONE extra request to the same provider connection, prefilled with the delivered text, so the answer can continue. The extra request is bounded: at most 2048 extra output tokens, 30 seconds and 64 KiB of held frames. The client still receives a single terminal and a single [DONE], and the usage it receives adds up both executions (the extra one costs a full prompt again). A limit the client set itself (max_tokens, max_completion_tokens, max_output_tokens) is never extended: when it was consumed, or its remainder is unknown, there is no extra request. Turns with tool calls, refusals, several choices, audio or a linked session are never continued. If the extension fails, stalls, or does not echo the end of the delivered text, the original length terminal is delivered unchanged. Off by default: with the flag off the stream frames are byte-for-byte unchanged and no extra request is made.",
+  "featureFlagStreamLengthContinuationEnabledDescription": "ጽሑፍ ማቅረብ የጀመረ ባለ አንድ ምርጫ የ Chat Completions ዥረት ከ upstream በመጣ finish_reason length ሲያበቃ፣ ያንን ማብቂያ ይዞ መልሱ እንዲቀጥል እስካሁን የቀረበውን ጽሑፍ መነሻ በማድረግ ለዚያው የአቅራቢ ግንኙነት አንድ ተጨማሪ ጥያቄ ብቻ ይልካል። ተጨማሪው ጥያቄ ገደብ አለው፦ ቢበዛ 2048 ተጨማሪ የውጤት ቶከኖች፣ 30 ሰከንድ እና 64 KiB የተያዙ ፍሬሞች። ደንበኛው አሁንም አንድ ማብቂያ እና አንድ [DONE] ብቻ ይቀበላል፤ የሚደርሰው የአጠቃቀም መጠንም የሁለቱ ጥያቄዎች ድምር ነው (ተጨማሪው ጥያቄ ሙሉውን ፕሮምፕት እንደገና ያስከፍላል)። ደንበኛው ራሱ ያስቀመጠው ገደብ (max_tokens, max_completion_tokens, max_output_tokens) ፈጽሞ አይራዘምም፦ ካለቀ ወይም ቀሪው ካልታወቀ ተጨማሪ ጥያቄ አይላክም። የመሣሪያ ጥሪ፣ እምቢታ፣ በርካታ ምርጫዎች፣ ድምፅ ወይም የተገናኘ ክፍለ ጊዜ ያላቸው ዙሮች ፈጽሞ አይቀጥሉም። ተጨማሪው ጥያቄ ካልተሳካ፣ ከቆመ ወይም የቀረበውን ጽሑፍ መጨረሻ ካልደገመ፣ የመጀመሪያው length ማብቂያ ሳይለወጥ ይቀርባል። በነባሪነት ጠፍቷል፦ ሲጠፋ የዥረቱ ፍሬሞች በአንድ ባይት እንኳ አይለወጡም፣ ተጨማሪ ጥያቄም አይላክም።",
   "featureFlagComboReasoningHoldbackEnabledDescription": "ተከታታይ ጥምር ዥረት የሚለቀቅ የውይይት ማጠናቀቂያ ዒላማ ማመዛዘን የመጀመሪያ የመልስ ማስመሰያው እስኪመጣ ድረስ ይመልስ፣ ዥረቱን ከመፈፀም ይልቅ ማመዛዘን የሚጀምረው። በራሳቸው ውቅር ከ `retainReasoningBeforeAnswer: true` ጋር መርጠው የገቡ ጥንብሮች ብቻ ናቸው የሚነኩት። የአለምአቀፍ ጥምር ነባሪዎች በጭራሽ አይሰጡትም። በመያዝ ላይ፣ ቢበዛ 64 KiB ይቀመጣል እና የዒላማው ቀሪ የመጀመሪያ-ውጤት ባጀት አሁንም ተፈጻሚ ነው። በምክንያት ወቅት ኢላማው ከተቆረጠ ወይም ጊዜው ካለፈ፣ ጥምርው ወደ ቀጣዩ ኢላማው ይሄዳል። የተያዘው የማመዛዘን ጽሑፍ ወደ ዒላማው ይተላለፋል፣ በዋና የስርዓት መልእክት ውስጥ እንደ ታማኝ ያልሆነ መረጃ ተጠቅሷል፣ የዒላማው አቅራቢ በኮምቦ `reasoningCheckpointProviders` ውስጥ ሲዘረዝር ብቻ ነው። አለበለዚያ ቀጣዩ ኢላማ ዋናውን ጥያቄ ይቀበላል. የተፈረመ፣ የተመሰጠረ ወይም የተደበቀ ምክንያት በጭራሽ አይተላለፍም። የነጠላ ምርጫ ጥያቄዎች ያለመሳሪያዎች፣ የመሳሪያ ታሪክ ወይም የታሰረ ክፍለ ጊዜ ብቻ። በነባሪነት ጠፍቷል፡ ባንዲራ ከጠፋ፣ ወይም ያለ ጥምር መርጦ መግባት፣ ምክንያታዊነት ለደንበኛው በደረሰ ጊዜ ይደርሳል።",
   "featureFlagComboStreamCheckpointEnabledDescription": "ተከታታይ ጥምር ዥረቱን በውድቀት ከማብቃት ይልቅ ዥረቱ ሲቆረጥ የውጽአት ማጠናቀቂያ በሚቀጥለው ኢላማው ላይ ይመልስ። በራሳቸው ውቅር ከ `resumeStreamFromCheckpoint: true` ጋር መርጠው የገቡ ጥንብሮች ብቻ ናቸው የሚነኩት፣ እና በኮምቦው `reasoningCheckpointProviders` ውስጥ የተዘረዘሩት አቅራቢዎች ብቻ ስራውን ሊረከቡ ይችላሉ። የአለምአቀፍ ጥምር ነባሪዎች ሁለቱንም አይሰጡም። ቀደም ሲል የቀረበው ጽሑፍ እና ግልጽ ምክንያት (ቢበዛ 64 KiB) ለተተኪው እንደ ታማኝ ያልሆነ መረጃ ከተጠቀሰው ትክክለኛ መልህቅ ጋር ማስተጋባት አለበት ። ደንበኛው የሚቀበለው መልህቁን ተከትሎ የሚመጣውን ብቻ ነው, በተመሳሳይ የዥረት መታወቂያ, እና ተተኪው ሙሉ በሙሉ ይነበባል (ቢበዛ 64 KiB, 30 s) እና አንዳቸውም ከመላካቸው በፊት ምልክት ይደረግበታል. የተዘረዘረ ዒላማ ከሌለ ማሚቱ አይዛመድም ፣ መተኪያው አልተሳካም ወይም የፍተሻ ነጥቡ አልተጠናቀቀም ፣ ደንበኛው የተቀበለውን ይይዝ እና ዋናውን ውድቀት ያገኛል። የነጠላ ምርጫ ጥያቄዎች ያለመሳሪያዎች፣ የመሳሪያ ታሪክ ወይም የታሰረ ክፍለ ጊዜ ብቻ። ለጥያቄው ተፈጻሚ ቢሆንም፣ ከተቆረጠ በኋላ ያው ዒላማው መቀጠሉ ለእሱ ምርት ይሰጣል። በነባሪነት ጠፍቷል፡ ባንዲራ ከጠፋ፣ ወይም ያለ ጥምር መርጦ መግባት፣ መቁረጥ ዥረቱን እንደበፊቱ ያበቃል።",
   "featureFlagCrashStormBreakerEnabledDescription": "ከመላኩ በፊት የአቅራቢውን ጥምር ኢላማዎች ዝለል (ምክንያት crash_storm) አንዴ ተመሳሳይ ራስን አለመሳካት (5xx ይህ ሂደት ከተጣለ የአካባቢ ማስፈጸሚያ ስህተት ወይም የአስፈፃሚ ውል ጥሰት የተገነባ) በተንሸራታች መስኮት ውስጥ ይደገማል OMNIROUTE_CRASH_STORM_THRESHOLD (10) እና OMNIROUTE_CRASH_STORM_WINDOW_MS (5 ደቂቃ)። ቀዝቀዝ ወይም መቆለፊያን ፈጽሞ አይጽፍም, እና እውነተኛ የላይ ዥረት 5xx በጭራሽ አይመገብም, ምንም ይሁን ምን. ክብ-ሮቢን ጥንብሮች አልተሸፈኑም. በነባሪ ጠፍቷል፡ ምንም አልተመዘገበም እና ምንም ዒላማ አልተዘለለም።",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "የClaude መጠለያዎች",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "Dario ን በ Claude Pro/Max ምዝገባዎ ያረጋግጡ። የትራፊኩ ወጪ ከምዝገባዎ ድርሻ ላይ ይቆጠራል። Dario ጥያቄዎችን ማስተላለፍ ከመቻሉ በፊት ቢያንስ አንድ መለያ ያስፈልጋል (እስከዚያ ድረስ /health ሁኔታውን degraded ብሎ ያሳያል)።",
     "noAccounts": "እስካሁን የቀመጡ መጠለያዎች የሉም።",
     "importTitle": "ከOmniRoute ውስጥ ግባ",
     "importDescription": "የኦምኒሮፒይት Claude ገበያ ናሙናን OAuth ቶከኖችን ዳግም አብራ መጠቀም ያስቀምጣል — ብራውዘር ፈቃድ ደረጃን ሙሉ በሙሉ ይጠፋል።",

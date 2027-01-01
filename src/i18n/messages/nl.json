@@ -12803,7 +12803,7 @@
     "flowToolCursor": "Cursor",
     "flowProviderOpenAI": "OpenAI",
     "flowProviderAnthropic": "Antropisch",
-    "flowProviderGemini": "Tweeling",
+    "flowProviderGemini": "Gemini",
     "flowProviderGithubCopilot": "GitHub-copiloot",
     "interactiveDiagram": "Interactief diagram zichtbaar op het bureaublad",
     "ctaTitle": "Klaar om uw AI-infrastructuur te vereenvoudigen?",

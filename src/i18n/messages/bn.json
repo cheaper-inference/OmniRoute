@@ -7571,7 +7571,7 @@
     "geminiImportNameLabel": "সংযোগের নাম (ঐচ্ছিক)",
     "geminiImportOverwriteLabel": "যদি অ্যাকাউন্ট ইতিমধ্যে বিদ্যমান থাকে তাহলে বিদ্যমান সংযোগ প্রতিস্থাপন করুন",
     "geminiImportSubmit": "আমদানি",
-    "geminiImportSuccess": "মিথুন সংযোগ সফলভাবে আমদানি করা হয়েছে৷",
+    "geminiImportSuccess": "Gemini সংযোগ সফলভাবে আমদানি করা হয়েছে৷",
     "geminiImportInvalidJson": "JSON হিসাবে ফাইল পার্স করা যায়নি",
     "geminiImportInvalidShape": "ফাইলটি একটি বৈধ oauth_creds.json নয়",
     "geminiImportDuplicate": "অ্যাকাউন্ট ইতিমধ্যেই বিদ্যমান — ওভাররাইট করতে \"বিদ্যমান প্রতিস্থাপন\" সক্ষম করুন৷",
@@ -7584,7 +7584,7 @@
     "geminiImportBulkPasteHint": "বস্তুর একটি অ্যারে আটকান: ['{ json, name?, email? }'...]",
     "geminiImportBulkZipHint": "ZIP-এ oauth_creds.json এন্ট্রি রয়েছে। সর্বোচ্চ 50টি এন্ট্রি, 10MB আনপ্যাক করা।",
     "geminiImportBulkSubmit": "সব আমদানি করুন",
-    "geminiImportBulkSuccess": "আমদানি করা {count} মিথুন সংযোগ",
+    "geminiImportBulkSuccess": "আমদানি করা {count} Gemini সংযোগ",
     "geminiImportBulkFailed": "কিছু এন্ট্রি আমদানি করতে ব্যর্থ হয়েছে৷",
     "geminiImportBulkZipExtracting": "জিপ বের করা হচ্ছে...",
     "geminiImportBulkZipError": "ZIP এক্সট্র্যাক্ট করা যায়নি",
@@ -10320,8 +10320,8 @@
     "codexAutoPingSaveError": "Codex অটো-পিং সেটিং আপডেট করা যায়নি",
     "codexAutoPingToggleAria": "{connection}-এর জন্য Codex কোটা অটো-পিং টগল করুন",
     "antigravityAutoPingTitle": "অ্যান্টিগ্র্যাভিটি কোটা অটো-পিং",
-    "antigravityAutoPingDesc": "সেশন কোটা রিসেট হওয়ার পরে একটি ছোট মিথুন অনুরোধ পাঠান। সংযোগ প্রতি এটি সক্রিয় করুন.",
-    "antigravityAutoPingWarning": "প্রতিটি পিং অল্প পরিমাণে মিথুন কোটা খায়। ডিফল্টরূপে বন্ধ।",
+    "antigravityAutoPingDesc": "সেশন কোটা রিসেট হওয়ার পরে একটি ছোট Gemini অনুরোধ পাঠান। সংযোগ প্রতি এটি সক্রিয় করুন.",
+    "antigravityAutoPingWarning": "প্রতিটি পিং অল্প পরিমাণে Gemini কোটা খায়। ডিফল্টরূপে বন্ধ।",
     "antigravityAutoPingSaveError": "অ্যান্টিগ্র্যাভিটি অটো-পিং সেটিং আপডেট করতে ব্যর্থ হয়েছে৷",
     "antigravityAutoPingToggleAria": "{connection} এর জন্য অ্যান্টিগ্রাভিটি কোটা অটো-পিং টগল করুন",
     "bankedResetAutoApplyTitle": "ব্যাঙ্কড রিসেট স্বয়ংক্রিয়ভাবে প্রয়োগ করুন",
@@ -10655,7 +10655,7 @@
     "disableSessionStickinessDesc": "রাউন্ড-রবিন এবং র‍্যান্ডম কম্বোগুলি প্রথম বার্তার হ্যাশ দ্বারা একটি সম্পূর্ণ কথোপকথনকে একটি সংযোগে পিন করার পরিবর্তে প্রতিটি অনুরোধে একটি ভিন্ন সংযোগে রোটেট করে। মাল্টি-টার্ন চ্যাটের জন্য প্রম্পট-ক্যাশ হিট সংরক্ষণ করতে এটি বন্ধ রাখুন। প্রতি-কম্বো ওভাররাইড অগ্রাধিকার পাবে।",
     "promptCacheAffinity": "প্রম্পট-ক্যাশ লোক্যালিটি রাউটিং",
     "promptCacheAffinityDesc": "স্বাস্থ্য ও কোটা ফেইলওভার বজায় রেখে মিলে যাওয়া প্রম্পট-ক্যাশ কিগুলোর জন্য একই প্রোভাইডার অ্যাকাউন্টকে অগ্রাধিকার দিন।",
-    "geminiPromptCacheMode": "মিথুন অন্তর্নিহিত প্রম্পট-ক্যাশে সুরক্ষা",
+    "geminiPromptCacheMode": "Gemini অন্তর্নিহিত প্রম্পট-ক্যাশে সুরক্ষা",
     "geminiPromptCacheModeDesc": "ডিফল্টরূপে বন্ধ। সক্রিয় করা হলে, কম্প্রেশন জেমিনি, Vertex AI Gemini, এবং Antigravity Gemini অনুরোধের জন্য ক্যাশেযোগ্য উপসর্গকে রক্ষা করে। লাইভ-জোন কম্প্রেশন ক্যাশে মিস-এ আগের বাঁকগুলি অক্ষত রাখে।",
     "reasoningTokenBuffer": "রিজনিং টোকেন বাফার",
     "reasoningTokenBufferDesc": "শুধু পরিচিত রিজনিং মডেলগুলোর জন্য কম্বো রাউটিংকে max_tokens হেডরুম যোগ করার অনুমতি দিন, যখন সম্পূর্ণ বাফারটি একটি পরিচিত আউটপুট সীমার মধ্যে মানানসই হয়।",
@@ -11666,7 +11666,7 @@
     "featureDirectPaths": "সরাসরি অনুবাদের পথ",
     "featureDirectPathsDesc": "কিছু ফরম্যাট জোড়ার (Claude→Jemini) সরাসরি অনুবাদক আছে যা OpenAI হাবকে বাইপাস করে, আরও সঠিক আউটপুট তৈরি করে।",
     "featureImageMapping": "ইমেজ সাইজ ম্যাপিং",
-    "featureImageMappingDesc": "API ফরম্যাটের মধ্যে চিত্রের মাত্রা কনভেনশন অনুবাদ করে (যেমন, OpenAI বিস্তারিত মাত্রা → মিথুন মাত্রা)।",
+    "featureImageMappingDesc": "API ফরম্যাটের মধ্যে চিত্রের মাত্রা কনভেনশন অনুবাদ করে (যেমন, OpenAI বিস্তারিত মাত্রা → Gemini মাত্রা)।",
     "input": "ইনপুট",
     "output": "আউটপুট",
     "auto": "Auto",
@@ -16698,7 +16698,7 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "সাফল্যের পরে আপস্ট্রিম-রিসেট লকআউটগুলি রাখুন",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "চ্যাটের সফল উত্তরের পরেও, যেসব মডেল লকআউটের অপেক্ষার সময় আপস্ট্রিমের যাচাইকৃত রিসেট (Retry-After, X-RateLimit-Reset বা RetryInfo) থেকে এসেছে, সেগুলো ঘোষিত মুহূর্ত পর্যন্ত বহাল রাখে; আর অভ্যন্তরীণ লাইভ-টেস্ট প্রোব কোনো লকআউট তোলে না এবং কোটাকে সুস্থ বলে চিহ্নিতও করে না। ডিফল্টভাবে বন্ধ: আগের মতোই প্রতিটি সফল উত্তর মডেল লকআউট তুলে দেয় এবং কোটাকে সুস্থ বলে চিহ্নিত করে।"
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "প্রতিক্রিয়া: ব্যর্থতার পরিণতি যেটি একটি বর্জন শেষ কারণের সাথে শেষ হয়",
@@ -16709,7 +16709,7 @@
         "description": "একটি নিশ্চিত Codex অ্যাপ সার্ভার রিসেট-ক্রেডিট রিডেম্পশন সংযোগের স্থানীয় Codex কোটা কুলডাউন এবং এর কোটা-ফ্যামিলি মডেল লকটি তাড়াতাড়ি সাফ করে দিন, একই ডেমন এবং অ্যাকাউন্ট থেকে নতুন করে পড়ার পরে আবার সাধারণ ব্যবহারের অনুমতি দেওয়া হয়। বন্ধ: ব্যবহারের ডিসপ্লে এবং রিডেম্পশন এখনও কাজ করে এবং কুলডাউনটি নিজে থেকেই শেষ হয়ে যায়।"
       },
       "GEMINI_WEB_STRICT_TOOL_BINDING": {
-        "label": "মিথুন ওয়েব কঠোর টুল বাঁধাই",
+        "label": "Gemini Web কঠোর টুল বাঁধাই",
         "description": "একটি জেমিনি ওয়েব টুল কলকে শুধুমাত্র তার নিজস্ব লাইনে একটি টুল খাম হিসাবে গ্রহণ করুন, কোড ব্লকের বাইরে, বর্তমান টার্নের বাইন্ডিং বহন করে, একটি অনুরোধ করা টুলের নামকরণ এবং টুলের ঘোষিত JSON স্কিমা পাস করে এমন আর্গুমেন্ট সহ। অন্য কিছু প্লেইন টেক্সট হিসাবে ফেরত দেওয়া হয়. বন্ধ: পূর্ববর্তী টুল-কল পার্সার ব্যবহার করা হয়। কল আইডি এবং টেক্সট ফিক্স উভয় উপায়ে প্রযোজ্য।"
       },
       "SYNTX_STRICT_EOF": {

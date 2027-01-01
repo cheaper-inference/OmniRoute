@@ -12803,7 +12803,7 @@
     "flowToolCursor": "Курсор",
     "flowProviderOpenAI": "ОпенАИ",
     "flowProviderAnthropic": "антропный",
-    "flowProviderGemini": "Близнецы",
+    "flowProviderGemini": "Gemini",
     "flowProviderGithubCopilot": "GitHub второй пилот",
     "interactiveDiagram": "Интерактивная диаграмма видна на рабочем столе",
     "ctaTitle": "Готовы упростить свою инфраструктуру искусственного интеллекта?",

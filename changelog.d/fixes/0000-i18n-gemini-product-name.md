@@ -1,0 +1,1 @@
+- **fix(i18n):** The dashboard shows the name Gemini in 37 languages that had translated it, mostly as the zodiac sign. In 43 languages, the storage settings text names the Manual VACUUM button exactly as the button does. Another 40 messages that were still in English are translated, and 6 translations are corrected.

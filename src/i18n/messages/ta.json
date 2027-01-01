@@ -8456,7 +8456,7 @@
     "codexAccountBusiness": "வணிகம்",
     "codexAccountRole": "பங்கு: {role}",
     "anonymousFallbackTitle": "அறியப்படாத மாற்று",
-    "anonymousFallbackDesc": "When all configured connections are exhausted (quota, credits, or expiry), temporarily use this provider's keyless tier. Turn off to skip this provider instead of sending anonymous requests — recommended when the keyless tier rejects them (401).",
+    "anonymousFallbackDesc": "உள்ளமைக்கப்பட்ட அனைத்து இணைப்புகளும் தீர்ந்துவிட்டால் (ஒதுக்கீடு, கிரெடிட்கள் அல்லது காலாவதி), இந்த வழங்குநரின் விசை தேவையில்லாத அடுக்கைத் தற்காலிகமாகப் பயன்படுத்தும். அநாமதேயக் கோரிக்கைகளை அனுப்புவதற்குப் பதிலாக இந்த வழங்குநரைத் தவிர்க்க இதை முடக்கவும் — விசை தேவையில்லாத அடுக்கு அவற்றை நிராகரிக்கும்போது (401) இது பரிந்துரைக்கப்படுகிறது.",
     "anonymousFallbackEnabled": "{provider} க்கான அங்கீகாரம் இல்லாத மாற்று செயல்படுத்தப்பட்டது",
     "anonymousFallbackDisabled": "{provider} க்கான அங்கீகாரம் இல்லாத மாற்று முடக்கப்பட்டுள்ளது — பூர்த்தியான இணைப்புகள் இந்த வழங்குநரை தவிர்க்கும்",
     "anonymousFallbackUpdateFailed": "அறிக்கையற்ற மாற்று அமைப்பை புதுப்பிக்க முடியவில்லை",
@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "தக்கவைப்பு அமைப்புகளைச் சேமிக்கவும்",
     "storageAutoVacuumMode": "தானியங்கு வெற்றிட பயன்முறை",
-    "storageAutoVacuumPending": "{configured} சேமிக்கப்பட்டது, ஆனால் தரவுத்தள கோப்பு இன்னும் {live} பயன்படுத்துகிறது. அடுத்த முறை முழு VACUUM இயங்கும் போது இது பயன்படுத்தப்படும். ஒரு பெரிய தரவுத்தளத்தில், கையேடு VACUUM பொத்தானைக் கொண்டு அதைத் தொடங்கவும்.",
+    "storageAutoVacuumPending": "{configured} சேமிக்கப்பட்டது, ஆனால் தரவுத்தள கோப்பு இன்னும் {live} பயன்படுத்துகிறது. அடுத்த முறை முழு VACUUM இயங்கும் போது இது பயன்படுத்தப்படும். ஒரு பெரிய தரவுத்தளத்தில், “கைமுறை VACUUM” பொத்தானைக் கொண்டு அதைத் தொடங்கவும்.",
     "storageScheduledVacuum": "திட்டமிடப்பட்ட வெற்றிடம்",
     "storageVacuumHour": "வெற்றிட நேரம் (0-23)",
     "storagePageSize": "பக்க அளவு (பைட்டுகள்)",
@@ -16538,7 +16538,7 @@
       },
       "MODEL_ENDPOINT_CAPABILITY_GATE_ENABLED": {
         "label": "மாதிரி எப்பாண்டு திறன் கதவு",
-        "description": "Enforce trusted model endpoint tags (declared by the provider catalog, inferred from a specialty model id, or set by the operator): reject a request sent to an endpoint the model does not serve with HTTP 400 before dispatch on /v1/chat/completions, /v1/embeddings, /v1/rerank, /v1/images/generations, /v1/videos/generations, /v1/music/generations and /v1/audio/*; hide models whose tagged endpoints have no OmniRoute adapter from /v1/models; and answer the dashboard model test with 422 for such models. Off by default: endpoint tags stay informational and requests are dispatched exactly as before."
+        "description": "நம்பகமான மாதிரி எண்ட்பாயிண்ட் குறிச்சொற்களை (வழங்குநர் பட்டியல் அறிவித்தவை, சிறப்பு மாதிரி id இலிருந்து ஊகிக்கப்பட்டவை அல்லது இயக்குபவர் அமைத்தவை) அமல்படுத்துகிறது: /v1/chat/completions, /v1/embeddings, /v1/rerank, /v1/images/generations, /v1/videos/generations, /v1/music/generations மற்றும் /v1/audio/* ஆகியவற்றில், மாதிரி ஆதரிக்காத எண்ட்பாயிண்டிற்கு வரும் கோரிக்கையை அனுப்புவதற்கு முன்பே HTTP 400 உடன் நிராகரிக்கிறது; குறிச்சொல்லிடப்பட்ட எண்ட்பாயிண்டுகளுக்கு OmniRoute அடாப்டர் இல்லாத மாதிரிகளை /v1/models இலிருந்து மறைக்கிறது; அத்தகைய மாதிரிகளுக்கான டாஷ்போர்டு மாதிரிச் சோதனைக்கு 422 எனப் பதிலளிக்கிறது. இயல்புநிலையாக முடக்கப்பட்டுள்ளது: எண்ட்பாயிண்ட் குறிச்சொற்கள் தகவலுக்கு மட்டுமே, கோரிக்கைகள் முன்பு போலவே அனுப்பப்படும்."
       },
       "UNIVERSAL_CONTEXT_HANDOFF_ENABLED": {
         "label": "வெவ்வேறான சூழல் பரிமாற்றம்",

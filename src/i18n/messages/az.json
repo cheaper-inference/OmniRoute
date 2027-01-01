@@ -7556,11 +7556,11 @@
     "claudeImportBulkFailed": "Bəzi girişləri idxal etmək alınmadı",
     "claudeImportBulkZipExtracting": "ZIP çıxarılır...",
     "claudeImportBulkZipError": "ZIP çıxarmaq alınmadı",
-    "geminiAuthAppliedLocal": "Əkizlər identifikasiyası yerli olaraq tətbiq edildi",
-    "geminiAuthApplyFailed": "Lokal olaraq Əkizlər auth tətbiq etmək alınmadı",
-    "geminiAuthExported": "Əkizlər doğrulama faylı ixrac edildi",
+    "geminiAuthAppliedLocal": "Gemini identifikasiyası yerli olaraq tətbiq edildi",
+    "geminiAuthApplyFailed": "Lokal olaraq Gemini auth tətbiq etmək alınmadı",
+    "geminiAuthExported": "Gemini doğrulama faylı ixrac edildi",
     "geminiAuthExportFailed": "Gemini doğrulama faylını ixrac etmək alınmadı",
-    "geminiImportModalTitle": "Əkizlər Aut. Import",
+    "geminiImportModalTitle": "Gemini Aut. Import",
     "geminiImportTabSingle": "Subay",
     "geminiImportTabBulk": "Toplu",
     "geminiImportTabUpload": "Fayl yükləyin",
@@ -7571,12 +7571,12 @@
     "geminiImportNameLabel": "Bağlantı adı (istəyə görə)",
     "geminiImportOverwriteLabel": "Hesab artıq varsa, mövcud əlaqəni dəyişdirin",
     "geminiImportSubmit": "İdxal",
-    "geminiImportSuccess": "Əkizlər bağlantısı uğurla idxal edildi",
+    "geminiImportSuccess": "Gemini bağlantısı uğurla idxal edildi",
     "geminiImportInvalidJson": "Faylı JSON olaraq təhlil etmək mümkün olmadı",
     "geminiImportInvalidShape": "Fayl etibarlı oauth_creds.json deyil",
     "geminiImportDuplicate": "Hesab artıq mövcuddur — üzərinə yazmaq üçün \"Mövcud olanı əvəz et\" funksiyasını aktivləşdirin",
     "geminiImportIdentityUnverified": "id_token-dən şəxsiyyəti yoxlamaq mümkün olmadı. \"Mövcud dəyişdirin\" funksiyasını aktivləşdirin və ya e-poçt göndərin.",
-    "geminiImportFailed": "Əkizlərin doğruluğunu idxal etmək alınmadı",
+    "geminiImportFailed": "Gemini identifikasiyasını idxal etmək alınmadı",
     "geminiImportBulkModeUpload": "Faylları yükləyin",
     "geminiImportBulkModePaste": "JSON massivini yapışdırın",
     "geminiImportBulkModeZip": "ZIP yükləyin",
@@ -7584,7 +7584,7 @@
     "geminiImportBulkPasteHint": "Obyektlər massivi yerləşdirin: ['{ json, name?, email? }'...]",
     "geminiImportBulkZipHint": "oauth_creds.json qeydlərini ehtiva edən ZIP. Maksimum 50 giriş, 10 MB açılmamış.",
     "geminiImportBulkSubmit": "Hamısını idxal edin",
-    "geminiImportBulkSuccess": "Import edilmiş {count} Əkizlər əlaqələri",
+    "geminiImportBulkSuccess": "Import edilmiş {count} Gemini əlaqələri",
     "geminiImportBulkFailed": "Bəzi girişləri idxal etmək alınmadı",
     "geminiImportBulkZipExtracting": "ZIP çıxarılır...",
     "geminiImportBulkZipError": "ZIP çıxarmaq alınmadı",
@@ -7805,7 +7805,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code sorğuları üçün istəyə bağlı dəyişdirmə. Google OAuth zamanı aşkarlanmış layihədən istifadə etmək üçün boş saxlayın.",
     "antigravityClientProfileLabel": "Müştəri profili",
     "antigravityClientProfileHint": "OmniRoute-un API-yə hansı Antigravity müştəri kimliyini təqdim edəcəyini seçin.",
-    "antigravityIdeModelAvailabilityHint": "Əkizlər 4 Arqon, Karbon və ya Neon yoxdursa və ya 404 qaytarırsa, müştəri profilini CLI-ya dəyişin. Modelin mövcudluğu hesabınızdan da asılıdır.",
+    "antigravityIdeModelAvailabilityHint": "Gemini 4 Argon, Carbon və ya Neon yoxdursa və ya 404 qaytarırsa, müştəri profilini CLI-ya dəyişin. Modelin mövcudluğu hesabınızdan da asılıdır.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexTransportLabel": "Ötürmə üsulu",
@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Saxlama müddəti parametrlərini yadda saxlayın",
     "storageAutoVacuumMode": "Avtomatik vakuum rejimi",
-    "storageAutoVacuumPending": "{configured} saxlanılır, lakin verilənlər bazası faylı hələ də {live} istifadə edir. Tam VACUUM növbəti dəfə işə salındıqda tətbiq edilir. Böyük verilənlər bazasında onu Manual VACUUM düyməsi ilə başlayın.",
+    "storageAutoVacuumPending": "{configured} saxlanılır, lakin verilənlər bazası faylı hələ də {live} istifadə edir. Tam VACUUM növbəti dəfə işə salındıqda tətbiq edilir. Böyük verilənlər bazasında onu “Əl ilə VACUUM” düyməsi ilə başlayın.",
     "storageScheduledVacuum": "Planlaşdırılmış vakuum",
     "storageVacuumHour": "Vakuum Saatı (0-23)",
     "storagePageSize": "Səhifə ölçüsü (bayt)",
@@ -10320,8 +10320,8 @@
     "codexAutoPingSaveError": "Codex avtomatik ping ayarını yeniləmək alınmadı",
     "codexAutoPingToggleAria": "{connection} üçün Codex kvotasının avtomatik pingini aktiv və ya deaktiv edin",
     "antigravityAutoPingTitle": "Antiqravitasiya Kvota Avtomatik Ping",
-    "antigravityAutoPingDesc": "Sessiya kvotası sıfırlandıqdan sonra kiçik Əkizlər sorğusu göndərin. Hər bir əlaqə üçün onu aktivləşdirin.",
-    "antigravityAutoPingWarning": "Hər bir ping kiçik miqdarda Əkizlər kvotasını istehlak edir. Defolt olaraq söndürülür.",
+    "antigravityAutoPingDesc": "Sessiya kvotası sıfırlandıqdan sonra kiçik Gemini sorğusu göndərin. Hər bir əlaqə üçün onu aktivləşdirin.",
+    "antigravityAutoPingWarning": "Hər bir ping kiçik miqdarda Gemini kvotasını istehlak edir. Defolt olaraq söndürülür.",
     "antigravityAutoPingSaveError": "Antigravity Auto-Ping ayarını yeniləmək alınmadı",
     "antigravityAutoPingToggleAria": "{connection} üçün Antiqravitasiya kvotasını avtomatik dəyişdirin",
     "bankedResetAutoApplyTitle": "Banklaşdırılmış Sıfırlamaları Avtomatik Tətbiq edin",
@@ -10655,8 +10655,8 @@
     "disableSessionStickinessDesc": "Round-robin və təsadüfi kombinasiyalar, bütün söhbəti ilk mesajın heşinə görə bir bağlantıya bağlamaq əvəzinə, hər sorğuda fərqli bir bağlantıya keçid edir. Çoxmərhələli söhbətlər üçün prompt-cache hitlərini qorumaq üçün bunu söndürülmüş saxlayın. Hər kombinasiya üçün üstünlüklər prioritet təşkil edir.",
     "promptCacheAffinity": "Prompt keşinin lokallığına əsaslanan marşrutlaşdırma",
     "promptCacheAffinityDesc": "Sağlamlıq və kvota üzrə alternativə keçidi qorumaqla uyğun prompt keşi açarları üçün eyni provayder hesabına üstünlük verin.",
-    "geminiPromptCacheMode": "Əkizlər gizli operativ önbellek qorunması",
-    "geminiPromptCacheModeDesc": "Defolt olaraq söndürülür. Aktivləşdirildikdə, sıxılma Əkizlər, Vertex AI Gemini və Antigravity Gemini sorğuları üçün keş edilə bilən prefiksi qoruyur. Canlı zonanın sıxılması, əvvəlki növbələri bir keş buraxılışında toxunulmaz saxlayır.",
+    "geminiPromptCacheMode": "Gemini gizli operativ önbellek qorunması",
+    "geminiPromptCacheModeDesc": "Defolt olaraq söndürülür. Aktivləşdirildikdə, sıxılma Gemini, Vertex AI Gemini və Antigravity Gemini sorğuları üçün keş edilə bilən prefiksi qoruyur. Canlı zonanın sıxılması, əvvəlki növbələri bir keş buraxılışında toxunulmaz saxlayır.",
     "reasoningTokenBuffer": "Əsaslandırma tokeni buferi",
     "reasoningTokenBufferDesc": "Tam bufer məlum çıxış limitinə sığdıqda, kombinə edilmiş marşrutlaşdırmaya yalnız məlum əsaslandırma modelləri üçün max_tokens ehtiyatı əlavə etməyə icazə verin.",
     "comboLoggingToggle": "Jurnal yazma",
@@ -16698,19 +16698,19 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "Uğurdan sonra Upstream-Lokautları Sıfırlayın",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "Uğurlu çat cavabından sonra, gözləmə müddəti upstream tərəfindən təsdiqlənmiş sıfırlama vaxtına (Retry-After, X-RateLimit-Reset və ya RetryInfo) əsaslanan model kilidlənmələrini elan olunmuş ana qədər saxlayır; daxili canlı test yoxlamaları isə heç bir kilidi açmır və kvotanı sağlam kimi işarələmir. Defolt olaraq söndürülüb: əvvəlki kimi, hər uğurlu cavab model kilidini açır və kvotanı sağlam kimi işarələyir."
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Cavablar: Uğursuzluq Sona Kəsmə Səbəbi ilə Dönür",
-        "description": "Cavab axınını cavab.failed (502 upstream_aborted) ilə bitirin. Upstream dönüş cavab əvəzinə Əkizlər FINISH_REASON_UNSPECIFIED və ya OTHER kimi dayandırılma səbəbi ilə bitdikdə. qismən mətnlə tamamlandı (#22154). Müştəri bu növbələri yenidən sınaya bilər. Defolt olaraq söndürülür: belə növbələr əvvəllər olduğu kimi hələ də başa çatır."
+        "description": "Cavab axınını cavab.failed (502 upstream_aborted) ilə bitirin. Upstream dönüş cavab əvəzinə Gemini FINISH_REASON_UNSPECIFIED və ya OTHER kimi dayandırılma səbəbi ilə bitdikdə. qismən mətnlə tamamlandı (#22154). Müştəri bu növbələri yenidən sınaya bilər. Defolt olaraq söndürülür: belə növbələr əvvəllər olduğu kimi hələ də başa çatır."
       },
       "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
         "label": "Codex Tətbiq Serverinin sıfırlanması soyuma müddətini buraxır",
         "description": "Təsdiqlənmiş Codex Tətbiq Serverinin sıfırlanması-kreditin ödənilməsi ilə əlaqənin yerli Codex kvotasının soyudulması və onun kvota ailəsi modelinin erkən bağlanmasına icazə verin, eyni demon və hesabdan təzə oxunuşda adi istifadəyə yenidən icazə verildiyi bildirilir. Söndürülmüş: istifadə ekranı və ödəniş hələ də işləyir və soyutma müddəti öz-özünə bitir."
       },
       "GEMINI_WEB_STRICT_TOOL_BINDING": {
-        "label": "Əkizlər Web ciddi alət məcburi",
-        "description": "Əkizlər Veb aləti çağırışını yalnız öz xəttində, kod bloklarından kənarda, cari növbənin bağlanmasını daşıyan, tələb olunan aləti adlandıran və alətin elan edilmiş JSON sxemini keçən arqumentlərlə alət zərfi kimi qəbul edin. Başqa hər şey düz mətn kimi qaytarılır. Off: əvvəlki alət çağırış analizatoru istifadə olunur. Zəng id və mətn düzəlişləri hər iki şəkildə tətbiq olunur."
+        "label": "Gemini Web ciddi alət məcburi",
+        "description": "Gemini Web aləti çağırışını yalnız öz xəttində, kod bloklarından kənarda, cari növbənin bağlanmasını daşıyan, tələb olunan aləti adlandıran və alətin elan edilmiş JSON sxemini keçən arqumentlərlə alət zərfi kimi qəbul edin. Başqa hər şey düz mətn kimi qaytarılır. Off: əvvəlki alət çağırış analizatoru istifadə olunur. Zəng id və mətn düzəlişləri hər iki şəkildə tətbiq olunur."
       },
       "SYNTX_STRICT_EOF": {
         "label": "SYNTX: Uğursuz cavablar Son Çərçivədən əvvəl kəsilir",
