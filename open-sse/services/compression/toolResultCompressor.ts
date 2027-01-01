@@ -18,6 +18,34 @@ const PYTHON_ASSIGNMENT_RE =
   /^[A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*\s*(?::\s*[A-Za-z_][\w.[\], |]*)?(?:\+|-|\*|\/|\/\/|%|\*\*|>>|<<|&|\||\^)?=\s*[^=]/;
 const PYTHON_CALL_RE = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(.*\)\s*;?\s*$/;
 
+function stripTrailingHashComment(line: string): string {
+  const match = /\s#/.exec(line);
+  return (match ? line.slice(0, match.index) : line).trimEnd();
+}
+
+function isPythonWithHeader(line: string): boolean {
+  if (!line.startsWith("with ")) return false;
+  const header = stripTrailingHashComment(line);
+  if (!header.endsWith(":")) return false;
+  const clause = header.slice(0, -1).trimEnd();
+  if (clause.includes(" as ")) return true;
+  return /^[A-Za-z_][\w.]*$/.test(clause.slice(5).trim());
+}
+
+function isPythonForHeader(line: string): boolean {
+  if (!line.startsWith("for ")) return false;
+  const header = stripTrailingHashComment(line);
+  return header.endsWith(":") && header.includes(" in ");
+}
+
+function isPythonIfHeader(line: string): boolean {
+  if (!line.startsWith("if ")) return false;
+  const header = stripTrailingHashComment(line);
+  if (!header.endsWith(":")) return false;
+  const condition = header.slice(3, -1).trim();
+  return /^(?:not\s+)?[A-Za-z_][\w.]*\s*(?:==|!=|<=|>=|[<>]|\bis\b|\bin\b)\s*\S/.test(condition);
+}
+
 export function isCodeLikeLine(rawLine: string): boolean {
   const line = rawLine.trimStart();
   return (
@@ -47,9 +75,9 @@ export function isCodeLikeLine(rawLine: string): boolean {
     /^try\s*:/.test(line) ||
     /^except(?:\s|:|$)/.test(line) ||
     /^finally\s*:/.test(line) ||
-    /^with\s+(?:.+\s+as\s+[A-Za-z_]\w*|[A-Za-z_][\w.]*)\s*:\s*$/.test(line) ||
-    /^for\s+.+\s+in\s+.+:\s*(?:#.*)?$/.test(line) ||
-    /^if\s+(?:not\s+)?[A-Za-z_][\w.]*\s*(?:==|!=|<=|>=|[<>]|\bis\b|\bin\b)\s*.+:\s*$/.test(line) ||
+    isPythonWithHeader(line) ||
+    isPythonForHeader(line) ||
+    isPythonIfHeader(line) ||
     /^@[A-Za-z_][\w.]*(?:\([^)]*\))?\s*$/.test(line) ||
     /^(?:pass|break|continue)(?:\s+#.*)?$/.test(line) ||
     /^(?:del|global|nonlocal)\s+/.test(line) ||
@@ -88,6 +116,14 @@ function hasErrorLikeOutput(content: string): boolean {
   );
 }
 
+function hasTracebackStructure(content: string): boolean {
+  return (
+    /^Traceback \(most recent call last\):/m.test(content) ||
+    /^\s+File .+, line \d+\b/m.test(content) ||
+    /^\s+at\s+\S/m.test(content)
+  );
+}
+
 function compressFileContent(content: string): string | null {
   const lines = content.split("\n");
   if (lines.length < 3) return null;
@@ -96,7 +132,9 @@ function compressFileContent(content: string): string | null {
   const tail = 5;
   // A short error traceback can contain a code-like line (e.g. a Python assignment)
   // without anything to elide; let the dedicated errorMessage strategy handle it.
-  if (lines.length <= keep + tail && hasErrorLikeOutput(content)) return null;
+  // Only real traceback/stack structure yields — plain source containing words like
+  // "error:" must stay a short fileContent passthrough.
+  if (lines.length <= keep + tail && hasTracebackStructure(content)) return null;
   if (lines.length <= keep + tail) return content;
   const head = lines.slice(0, keep).join("\n");
   const tailLines = lines.slice(-tail).join("\n");

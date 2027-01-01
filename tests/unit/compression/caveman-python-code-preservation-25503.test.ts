@@ -1,7 +1,19 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { cavemanCompress } from "../../../open-sse/services/compression/caveman.ts";
-import { isCodeLikeLine } from "../../../open-sse/services/compression/toolResultCompressor.ts";
+import {
+  compressToolResult,
+  isCodeLikeLine,
+} from "../../../open-sse/services/compression/toolResultCompressor.ts";
+import type { ToolStrategiesConfig } from "../../../open-sse/services/compression/types.ts";
+
+const ALL_ON: ToolStrategiesConfig = {
+  fileContent: true,
+  grepSearch: true,
+  shellOutput: true,
+  json: true,
+  errorMessage: true,
+};
 
 // #25503: unfenced Python pasted into a prompt was treated as prose by Caveman
 // normalization because isCodeLikeLine() only knew JavaScript keywords. The
@@ -95,7 +107,35 @@ describe("Caveman — #25503 unfenced Python code preservation", () => {
   it("keeps plain prose below 0.3 and still normalizes it", () => {
     assert.ok(codeLikeRatio(PROSE_SAMPLE) < 0.3);
     const output = compressedText(PROSE_SAMPLE);
-    assert.match(output, /\. This is a plain|^This is/, "prose should still be normalized");
+    assert.notEqual(output, PROSE_SAMPLE, "prose compression must still change the fixture");
+    assert.match(output, /^For taking a look at the details\.$/m);
+    assert.doesNotMatch(output, /Thanks/);
+  });
+
+  it("rejects very long nonmatching Python-like lines in linear time", () => {
+    const forLine = `for ${"x in ".repeat(16000)}!`;
+    const withLine = `with ${"x as ".repeat(16000)}!`;
+    const ifLine = `if x == ${"a ".repeat(30000)}!`;
+    const startedAt = performance.now();
+    assert.equal(isCodeLikeLine(forLine), false);
+    assert.equal(isCodeLikeLine(withLine), false);
+    assert.equal(isCodeLikeLine(ifLine), false);
+    assert.ok(
+      performance.now() - startedAt < 250,
+      "long nonmatching lines must not trigger quadratic regex backtracking"
+    );
+  });
+
+  it("keeps a short Python source containing 'error:' as fileContent, not errorMessage", () => {
+    const source = [
+      "import os",
+      ...Array.from({ length: 18 }, (_, i) => `value_${i} = ${i}`),
+      'print("error:")',
+    ].join("\n");
+    const result = compressToolResult(source, ALL_ON);
+    assert.equal(result.strategy, "fileContent");
+    assert.equal(result.compressed, source);
+    assert.equal(result.saved, 0);
   });
 
   it("recognizes common Python constructs as code", () => {
