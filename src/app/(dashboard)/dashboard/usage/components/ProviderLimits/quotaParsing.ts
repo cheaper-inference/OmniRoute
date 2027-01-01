@@ -390,6 +390,33 @@ function parseAgentrouter(data: any) {
   return quotaEntries(data).map(([quotaKey, quota]) => parseAgentrouterQuota(quotaKey, quota));
 }
 
+// RunComputer's `quotas.balance` is a prepaid IDR wallet (usage/runcomputer.ts).
+// The generic path only synthesises a credits row when `total <= 0`, so a
+// funded wallet (total > 0) fell into the usage-meter renderer ("0 / 375,000",
+// "100% left"). Route the balance row through buildCreditsQuota() so the
+// credits renderer shows the IDR figure; an unfunded wallet carries the
+// unfunded message, so drop the row and let the card render that sentence
+// (same as Vercel AI Gateway).
+function parseRuncomputerQuota(quotaKey: string, quota: any) {
+  if (quotaKey !== "balance") return normalizeQuotaEntry(quotaKey, quota);
+  const remaining = Math.max(0, Number(quota?.remaining ?? 0) || 0);
+  const currency = quota?.currency || "IDR";
+  const remainingPercentage =
+    safePercentage(quota?.remainingPercentage) ?? (remaining > 0 ? 100 : 0);
+  return buildCreditsQuota(currency, remaining, remainingPercentage, {
+    currency,
+    ...(quota?.displayName ? { displayName: String(quota.displayName) } : {}),
+  });
+}
+
+function parseRuncomputer(data: any) {
+  const entries = quotaEntries(data);
+  const message = typeof data?.message === "string" ? data.message : "";
+  const hasCredit = entries.some(([, quota]) => Number(quota?.remaining) > 0);
+  if (message && !hasCredit) return [];
+  return entries.map(([quotaKey, quota]) => parseRuncomputerQuota(quotaKey, quota));
+}
+
 // Ollama Cloud `/api/balance` (open-sse/services/ollamaCloudBalance.ts) reports purchased
 // credits as a `credits` USD balance next to the monthly/session/weekly percent windows. Route
 // that row through buildCreditsQuota() so it renders as "$X.XX", not as a percentage bar.
@@ -610,20 +637,29 @@ function parseDefaultProviderQuotas(providerId: string, data: any) {
   return parseGeneric(data);
 }
 
+const PROVIDER_PARSERS: Record<string, (data: any) => any[]> = {
+  github: parseGithub,
+  antigravity: parseAntigravity,
+  agy: parseAntigravity,
+  codex: parseCodex,
+  "codex-app-server": parseCodex,
+  claude: parseClaude,
+  deepseek: parseDeepseek,
+  kilocode: parseKilocode,
+  // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).
+  agentrouter: parseAgentrouter,
+  tokenrouter: parseAgentrouter,
+  runcomputer: parseRuncomputer,
+  "ollama-cloud": parseOllamaCloud,
+  openrouter: parseOpenrouter,
+  "vercel-ai-gateway": parseVercelAiGateway,
+};
+
 function parseProviderQuotas(providerId: string, data: any) {
   if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
-  if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
-  if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
-  if (["codex", "codex-app-server"].includes(providerId)) return parseCodex(data);
-  if (providerId === "claude") return parseClaude(data);
-  if (providerId === "deepseek") return parseDeepseek(data);
-  if (providerId === "kilocode") return parseKilocode(data);
-  // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).
-  if (providerId === "agentrouter" || providerId === "tokenrouter") return parseAgentrouter(data);
-  if (providerId === "ollama-cloud") return parseOllamaCloud(data);
-  if (providerId === "openrouter") return parseOpenrouter(data);
-  if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
+  const parser = PROVIDER_PARSERS[providerId];
+  if (parser) return parser(data);
   return parseDefaultProviderQuotas(providerId, data);
 }
 

@@ -79,4 +79,14 @@ export const APIKEY_PROVIDERS_COVERAGE_N5 = {
     "Coding-agent subscription plans (Lite $4.99, Go $9.9, Pro $19.9) plus a 1:1 Wallet bundle prepaid usage at vendor list price. No free tier or free catalog rows (checked 2026-12-19).",
     "Use https://api.openkodo.ai/v1 with an ok_live_ key. GET /v1/models is public. Plans meter usage at vendor list price; the 5h/7d windows are shares of the plan, not dollar balances."
   ),
+  runcomputer: coverageN5Provider(
+    "runcomputer",
+    "RunComputer",
+    "#166534",
+    "RU",
+    "https://runcomputer.id",
+    false,
+    "Pay-as-you-go wallet topped up with QRIS or crypto; the balance never expires. No free tier or free catalog row (checked 2026-12-19).",
+    "Use https://api.runcomputer.id/v1 with an rc_live_ key. GET /v1/models is public. The wallet balance from GET /v1/credits is IDR; model prices are listed in USD per 1M tokens."
+  ),
 };

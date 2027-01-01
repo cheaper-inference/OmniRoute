@@ -328,8 +328,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // CrowLLM, Scenepond, Sidehop, Ainestra Cloud, PopNow, SparkRay, OpenKodo and NodeHelix register
   // id == alias; Voight reserves its id and the alias "vgt" (623 → 633).
   // DropRouter uses the same provider ID and alias (633 → 634).
-  assert.equal(RESERVED_PREFIX_COUNT, 634);
+  // RunComputer (#25217) registers id == alias (634 → 635).
+  assert.equal(RESERVED_PREFIX_COUNT, 635);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("droprouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("runcomputer"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("popnow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("sparkray"), true);
@@ -357,6 +359,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("openkodo"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("runcomputer"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("nodehelix"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);

@@ -8671,6 +8671,32 @@
       "stream": "https://inference.runanywhere.ai/v1/chat/completions"
     }
   },
+  "runcomputer": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "OmniRoute/1.0 (+https://omniroute.online)"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "OmniRoute/1.0 (+https://omniroute.online)"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "OmniRoute/1.0 (+https://omniroute.online)"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.runcomputer.id/v1/chat/completions",
+      "stream": "https://api.runcomputer.id/v1/chat/completions"
+    }
+  },
   "runcrate": {
     "format": "openai",
     "headers": {
