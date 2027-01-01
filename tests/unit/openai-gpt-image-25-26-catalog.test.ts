@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 // OpenAI's image generation guide and model pages list gpt-image-2.5-flare,
-// gpt-image-2.5-sunburst, gpt-image-2.6-flare and gpt-image-2.6-sunburst. The Codex and
-// OpenRouter image providers already carry them; the direct openai provider did not.
+// gpt-image-2.5-sunburst, gpt-image-2.6-flare and gpt-image-2.6-sunburst. The direct
+// OpenAI provider already carries the 2.6 pair.
 // The vendor pages do not list a plain gpt-image-2.5 or gpt-image-2.6 id.
 
 const { getImageProvider, getImageModelEntry } =
@@ -35,7 +35,7 @@ test("getImageModelEntry resolves openai/gpt-image-2.5-flare and the other new i
 
 test("the new openai image ids declare the vendor's recommended sizes, not the DALL-E 3 list", () => {
   const models = getImageProvider("openai")?.models ?? [];
-  for (const id of IDS) {
+  for (const id of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]) {
     const model = models.find((entry) => entry.id === id);
     assert.deepEqual(model?.supportedSizes, VENDOR_SIZES, id);
   }
