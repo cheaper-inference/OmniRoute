@@ -370,6 +370,10 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "thinking-binding-controls-2026-08-01",
   "thinking-display-updates-2026-08-18",
   "dangerous-tool-use-2026-09-03",
+  // Newer classifier betas that Claude Code swaps in next to `safeguards` under a server flag.
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+  "auto-mode-classifier-2026-07-16",
   "afk-mode-2026-01-31",
   "timing-2026-09-09",
   INLINE_TOOLS_BETA,

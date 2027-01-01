@@ -1,0 +1,1 @@
+- **fix(claude):** keep the `safeguards` field and forward the newer classifier betas (`dangerous-tool-use-2026-10-15`, `dangerous-tool-use-classifier-tool-calls-2026-11-23`, `auto-mode-classifier-2026-07-16`) when Claude Code sends one of them, so auto mode keeps using the server classifier

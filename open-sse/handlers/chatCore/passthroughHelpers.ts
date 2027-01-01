@@ -16,14 +16,20 @@ export { isResponsesEndpointPath };
 
 export const XAI_API_PROVIDERS = new Set(["xai", "xai-oauth", "xao"]);
 
-const SAFEGUARDS_PAIRED_BETA = "dangerous-tool-use-2026-09-03";
+const SAFEGUARDS_PAIRED_BETAS = [
+  "dangerous-tool-use-2026-09-03",
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+  "auto-mode-classifier-2026-07-16",
+];
 
 /**
  * Top-level fields Claude Code sends that Anthropic accepts only next to their
  * paired beta. `safeguards` is the auto mode classifier request
  * (https://code.claude.com/docs/en/auto-mode-classifier-billing); without
- * `dangerous-tool-use-2026-09-03` on the outbound request, Anthropic rejects
- * the whole request:
+ * `dangerous-tool-use-2026-09-03` (or one of the newer classifier betas that
+ * Claude Code swaps in under a server flag) on the outbound request, Anthropic
+ * rejects the whole request:
  *
  *   400 safeguards: Extra inputs are not permitted
  *
@@ -33,7 +39,7 @@ const SAFEGUARDS_PAIRED_BETA = "dangerous-tool-use-2026-09-03";
  */
 export function unpairedClaudeClientFields(clientAnthropicBeta: string | null | undefined) {
   const forwarded = mergeClientAnthropicBeta("", clientAnthropicBeta).toLowerCase().split(",");
-  return forwarded.includes(SAFEGUARDS_PAIRED_BETA) ? [] : ["safeguards"];
+  return forwarded.some((beta) => SAFEGUARDS_PAIRED_BETAS.includes(beta)) ? [] : ["safeguards"];
 }
 
 /**
