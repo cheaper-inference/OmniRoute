@@ -114,6 +114,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "command-code",
   // OpenKodo plan allowance + 5h/7d windows (GET /api/plugin/usage)
   "openkodo",
+  // Runcrate prepaid USD balance (GET https://www.runcrate.ai/api/v1/billing/balance)
+  "runcrate",
   "conol-web",
   "cnl",
   "synthetic",

@@ -99,6 +99,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "command-code",
   // OpenKodo plan allowance + 5h/7d rolling windows
   "openkodo",
+  // Runcrate prepaid USD balance (infrastructure host /api/v1)
+  "runcrate",
   "conol-web",
   "cnl",
   "synthetic",

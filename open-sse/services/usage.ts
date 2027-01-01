@@ -100,6 +100,7 @@ import { getJinaUsage } from "./usage/jina.ts";
 import { getVolcenginePlanUsage } from "./usage/volcenginePlan.ts";
 import { getCommandCodeUsage } from "./usage/command-code.ts";
 import { getOpenkodoUsage } from "./usage/openkodo.ts";
+import { getRuncrateUsage } from "./usage/runcrate.ts";
 import { getQwenTokenPlanUsage } from "./usage/qwen-token-plan.ts";
 import { getConolUsage } from "./conolUsage.ts";
 import { getSyntheticUsage } from "./usage/synthetic.ts";
@@ -351,6 +352,8 @@ export async function getUsageForProvider(
       return await getCommandCodeUsage(apiKey || accessToken || "", id || "");
     case "openkodo":
       return await getOpenkodoUsage(apiKey || "");
+    case "runcrate":
+      return await getRuncrateUsage(apiKey || "");
     case "conol-web":
     case "cnl":
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
@@ -428,6 +431,7 @@ export const __testing = {
   getJinaUsage,
   getCommandCodeUsage,
   getOpenkodoUsage,
+  getRuncrateUsage,
   getVertexUsage,
   getMiniMaxAuthErrorMessage,
   getMiniMaxErrorSummary,
