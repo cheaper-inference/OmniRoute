@@ -1,0 +1,1 @@
+- **fix(dashboard):** the live dashboard connection treats a session cookie it cannot read as not signed in, and answers a message that is not a JSON object with `PARSE_ERROR`. ([#25246](https://github.com/cheaper-inference/OmniRoute/pull/25246))
