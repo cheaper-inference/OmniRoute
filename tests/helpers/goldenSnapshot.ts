@@ -4,18 +4,22 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../snapshots");
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /** Stable JSON serialization: object keys sorted recursively. */
 function stable(v: unknown): string {
   return JSON.stringify(
     v,
-    (_k, val) =>
-      val && typeof val === "object" && !Array.isArray(val)
-        ? Object.fromEntries(
-            Object.keys(val as Record<string, unknown>)
-              .sort()
-              .map((k) => [k, (val as Record<string, unknown>)[k]])
-          )
-        : val,
+    (_key, value: unknown) => {
+      if (!isRecord(value)) return value;
+      return Object.fromEntries(
+        Object.keys(value)
+          .sort()
+          .map((key) => [key, value[key]])
+      );
+    },
     2
   );
 }
