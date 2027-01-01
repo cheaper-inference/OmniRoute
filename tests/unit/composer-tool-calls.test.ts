@@ -238,3 +238,29 @@ test("parseComposerToolCalls: parses args separated by a space instead of a newl
     contents: 22,
   });
 });
+
+test("streaming and buffered blocks skip unnamed calls without consuming an index", () => {
+  const block =
+    "<|tool_calls_begin|>" +
+    "<|tool_call_begin|>first<|tool_sep|>count 2<|tool_call_end|>" +
+    "<|tool_call_begin|>  <|tool_sep|>unused 1<|tool_call_end|>" +
+    "<|tool_call_begin|>last<|tool_sep|>enabled true<|tool_call_end|>" +
+    "<|tool_calls_end|>";
+  const text = "before " + block + " after";
+  const buffered = parseComposerToolCalls(text);
+  const streamed = feedStreamingChunk(createStreamingState(), text);
+  assert.equal(buffered.content, "before  after");
+  assert.equal(streamed.safeDelta, "before ");
+  assert.equal(streamed.ready, true);
+  for (const calls of [buffered.toolCalls, streamed.toolCalls]) {
+    assert.deepEqual(
+      calls.map((call) => call.function),
+      [
+        { name: "first", arguments: '{"count":2}' },
+        { name: "last", arguments: '{"enabled":true}' },
+      ]
+    );
+    assert.match(calls[0].id, /^call_[0-9a-f]{10}0$/);
+    assert.match(calls[1].id, /^call_[0-9a-f]{10}1$/);
+  }
+});
