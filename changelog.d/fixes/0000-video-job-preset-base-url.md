@@ -1,1 +1,0 @@
-- **fix(api):** a custom video model with a job preset (`sora-job`, `agnes-video-job`, `muapi-video-job`) now works with a base URL that already ends in its version, such as `https://host/v1`. The path used to be built as `/v1/v1/videos`. When the connection has no base URL and the preset belongs to another provider, the request now returns 501 and asks for the base URL.
