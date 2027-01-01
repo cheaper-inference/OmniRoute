@@ -4,7 +4,9 @@ import { PROVIDERS } from "../config/constants.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
 import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { normalizeResponsesToolChoice } from "../translator/request/openai-responses/helpers.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
+import { mapChatResponseFormatToResponsesText } from "../translator/request/openai-responses/toResponses.ts";
 import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
 import { sanitizeXaiToolSchemas } from "../services/toolSchemaSanitizer.ts";
@@ -160,7 +162,8 @@ function toXaiCustomFunctionTool(tool: JsonRecord): JsonRecord | null {
  *     know, e.g. Codex's MCP `namespace` groups -> 422 `tools[N].type: unknown variant`);
  *   - drop `tool_choice` / `parallel_tool_calls` when no tools remain (Codex side
  *     requests send `tool_choice` with no tools; xAI rejects that with 400
- *     "A tool_choice was set on the request but no tools were specified");
+ *     "A tool_choice was set on the request but no tools were specified"), and flatten
+ *     a Chat-shaped named choice otherwise;
  *   - map Chat-style content parts in `input` to Responses part types.
  */
 function normalizeXaiResponsesBodyShape(out: JsonRecord): void {
@@ -172,8 +175,12 @@ function normalizeXaiResponsesBodyShape(out: JsonRecord): void {
   if (!Array.isArray(out.tools) || out.tools.length === 0) {
     delete out.tool_choice;
     delete out.parallel_tool_calls;
+  } else if (out.tool_choice !== undefined) {
+    out.tool_choice = normalizeResponsesToolChoice(out.tool_choice);
   }
   delete out.stream_options;
+  // xAI answers 400 "Argument not supported: metadata".
+  delete out.metadata;
   if (Array.isArray(out.input)) out.input = normalizeXaiResponsesInput(out.input);
 }
 
@@ -315,6 +322,9 @@ export class XaiExecutor extends BaseExecutor {
     if (fromChat) {
       out.stream = record.stream === false ? false : stream;
       out.store = false;
+      // The adapter drops "none" and keeps the Chat nesting of `json_schema`.
+      if (record.reasoning_effort === "none") out.reasoning_effort = "none";
+      mapChatResponseFormatToResponsesText(record, out);
     }
     delete out._nativeXaiResponsesPassthrough;
     delete out._nativeCodexPassthrough;

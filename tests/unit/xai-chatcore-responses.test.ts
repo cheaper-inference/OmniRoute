@@ -52,6 +52,13 @@ function upstreamReply(stream: boolean) {
   );
 }
 
+/** The Responses upstream reports usage in `response.completed`; no `stream_options` is sent. */
+function assertClientUsage(usage: Record<string, unknown>) {
+  assert.equal(usage.prompt_tokens, 7);
+  assert.equal(usage.completion_tokens, 1);
+  assert.equal(usage.total_tokens, 8);
+}
+
 for (const stream of [false, true]) {
   const provider = stream ? "xai-oauth" : "xai";
   test(
@@ -67,6 +74,10 @@ for (const stream of [false, true]) {
         model: provider + "/grok-4.3",
         messages: [{ role: "user", content: "Reply OK " + provider }],
         max_tokens: 64,
+        user: "end-user-1",
+        seed: 7,
+        stop: ["END"],
+        metadata: { trace: "t1" },
         stream,
       };
       const result = await handleChatCore({
@@ -97,15 +108,26 @@ for (const stream of [false, true]) {
       assert.equal(wire.max_output_tokens, 64);
       assert.equal(wire.stream_options, undefined);
       assert.equal(wire.store, false);
+      assert.equal(wire.user, "end-user-1");
+      assert.equal(wire.seed, 7);
+      assert.equal(wire.metadata, undefined, "xAI answers 400 to metadata");
       if (stream) {
         assert.equal(wire.stream, true);
         assert.match(reply, /"chat\.completion\.chunk"/);
         assert.match(reply, /"content":"OK"/);
         assert.match(reply, /data: \[DONE\]/);
+        const usages = reply
+          .split("\n")
+          .filter((line) => line.startsWith("data: {"))
+          .map((line) => JSON.parse(line.slice("data: ".length)).usage)
+          .filter(Boolean);
+        assert.equal(usages.length, 1, "the client receives usage once");
+        assertClientUsage(usages[0]);
       } else {
         const json = JSON.parse(reply);
         assert.equal(json.object, "chat.completion");
         assert.equal(json.choices[0].message.content, "OK");
+        assertClientUsage(json.usage);
       }
     }
   );

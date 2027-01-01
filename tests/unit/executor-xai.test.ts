@@ -173,6 +173,54 @@ test("direct Chat calls use Responses without dropping token limits or enabling 
   assert.ok(Array.isArray(out.input));
 });
 
+test("direct Chat calls convert tool_choice, json_schema and effort none to the Responses shape", () => {
+  const schema = { type: "object", properties: { ok: { type: "boolean" } } };
+  const out = new XaiExecutor().transformRequest(
+    "grok-4.3",
+    {
+      model: "grok-4.3",
+      messages: [{ role: "user", content: "hi" }],
+      reasoning_effort: "none",
+      tools: [{ type: "function", function: { name: "lookup", parameters: schema } }],
+      tool_choice: { type: "function", function: { name: "lookup" } },
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "result", strict: true, schema },
+      },
+    },
+    false,
+    credentials
+  ) as Record<string, unknown>;
+  assert.deepEqual(out.tool_choice, { type: "function", name: "lookup" });
+  assert.deepEqual(out.text, {
+    format: { type: "json_schema", name: "result", strict: true, schema },
+  });
+  assert.deepEqual(out.reasoning, { effort: "none" });
+  assert.equal(out.response_format, undefined);
+  assert.equal(out.reasoning_effort, undefined);
+});
+
+test("Responses-shaped tool_choice and text.format pass through unchanged", () => {
+  const toolChoice = { type: "function", name: "lookup" };
+  const text = { format: { type: "json_schema", name: "result", schema: { type: "object" } } };
+  const out = new XaiExecutor().transformRequest(
+    "grok-4.3",
+    {
+      model: "grok-4.3",
+      input: "hi",
+      metadata: { trace: "t1" },
+      tools: [{ type: "function", name: "lookup", parameters: { type: "object" } }],
+      tool_choice: toolChoice,
+      text,
+    },
+    false,
+    credentials
+  ) as Record<string, unknown>;
+  assert.deepEqual(out.tool_choice, toolChoice);
+  assert.deepEqual(out.text, text);
+  assert.equal(out.metadata, undefined, "xAI answers 400 to metadata");
+});
+
 test("parallel xAI OAuth refreshes of one login send its single-use token once", async () => {
   const originalFetch = globalThis.fetch;
   let posts = 0;
