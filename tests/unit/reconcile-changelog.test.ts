@@ -955,3 +955,256 @@ test("collectExtraPrs: fetches foreign-squash subjects, keeping only MERGED PRs"
   assert.deepEqual(calls, [77]);
   assert.deepEqual([...extra3.keys()], [77]);
 });
+
+// ── credit check on the finished entries ──
+const withEntries = (...entries: string[]) =>
+  MERGE_FF_CHANGELOG.replace(
+    "### 🐛 Bug Fixes\n",
+    () => `### 🐛 Bug Fixes\n\n${entries.join("\n")}\n`
+  );
+const creditCheckOf = (entries: string[], opts: Record<string, unknown>) =>
+  mergeFfSection({ changelog: withEntries(...entries), rows: [], ...opts }).report.creditCheck;
+const ALL_NAMED = { missing: [], noEntry: [], noAuthor: [] };
+
+test("credit check: an entry that names its author passes, with or without a profile link", () => {
+  const check = creditCheckOf(
+    [
+      `- **fix(a):** one (${link(61)}) — thanks @alice`,
+      `- **fix(b):** two (${link(62)}) — thanks [@Bob](https://github.com/Bob)`,
+    ],
+    { prs: [ghPr(61, "alice"), ghPr(62, "bob")] }
+  );
+  assert.deepEqual(check, { checked: 2, ...ALL_NAMED });
+});
+
+test("credit check: an existing entry without its author is listed and left as it is", () => {
+  const entry = `- **fix(a):** written by hand (${link(61)})`;
+  const { section, report } = mergeFfSection({
+    changelog: withEntries(entry),
+    rows: [],
+    prs: [ghPr(61, "alice")],
+  });
+  assert.deepEqual(report.creditCheck, {
+    checked: 1,
+    missing: [{ pr: 61, login: "alice", entry }],
+    noEntry: [],
+    noAuthor: [],
+  });
+  assert.ok(section.includes(`${entry}\n`), section);
+});
+
+test("credit check: accounts without credit are out, and a shared account counts as its person", () => {
+  const prs = [
+    ghPr(61, "app/dependabot"),
+    ghPr(62, "CavoruBot"),
+    ghPr(63, "KeakReleaseBot"),
+    ghPr(64, "KeakReleaseBot"),
+  ];
+  const entries = [
+    `- **deps:** bump x (${link(61)})`,
+    `- **docs:** translations (${link(62)})`,
+    `- **fix(a):** one (${link(63)}) — thanks @ekeane`,
+    `- **fix(b):** two (${link(64)})`,
+  ];
+  assert.deepEqual(creditCheckOf(entries, { prs }), {
+    ...ALL_NAMED,
+    checked: 2,
+    missing: [{ pr: 64, login: "ekeane", entry: entries[3] }],
+  });
+});
+
+test("credit check: maintainer PRs are out", () => {
+  const check = creditCheckOf([`- **fix(a):** ours (${link(61)})`], {
+    prs: [ghPr(61, "diegosouzapw")],
+  });
+  assert.deepEqual(check, { checked: 0, ...ALL_NAMED });
+});
+
+test("credit check: with two people thanked, the author has to be one of them", () => {
+  const prs = [ghPr(61, "alice"), ghPr(62, "alice")];
+  const entries = [
+    `- **fix(a):** one (${link(61)}) — thanks @bob / @alice`,
+    `- **fix(b):** two (${link(62)}) — thanks @bob / @alice-dev`,
+  ];
+  assert.deepEqual(creditCheckOf(entries, { prs }), {
+    ...ALL_NAMED,
+    checked: 2,
+    missing: [{ pr: 62, login: "alice", entry: entries[1] }],
+  });
+});
+
+test("credit check: an entry that names only a package of the author's scope is listed", () => {
+  const entries = [
+    `- **chore(deps):** bump @alice/plugin and \`@alice/core\` (${link(61)})`,
+    `- **chore(deps):** bump @alice/plugin (${link(62)}) — thanks @alice/@bob`,
+  ];
+  assert.deepEqual(creditCheckOf(entries, { prs: [ghPr(61, "alice"), ghPr(62, "alice")] }), {
+    ...ALL_NAMED,
+    checked: 2,
+    missing: [{ pr: 61, login: "alice", entry: entries[0] }],
+  });
+});
+
+test("credit check: a train member is credited to its author, not to who carried the train", () => {
+  const member = (hash: string, pr: number, author: string) =>
+    mergeFfRow(hash, "2026-11-01", "fix(a): member work", {
+      pr,
+      queue: { pr, author, title: null, mergeSha: "m".repeat(40), train: 40 },
+    });
+  const entry = `- **fix(a):** first member (${link(41)}) — thanks @conductor`;
+  const { section, report } = mergeFfSection({
+    changelog: withEntries(entry),
+    // gh does not know #41: its author comes from the train trailers
+    rows: [member("aaaaaaaaa1", 41, "alice"), member("bbbbbbbbb2", 42, "bob")],
+    prs: [ghPr(40, "conductor"), ghPr(42, "bob", { title: "fix(b): second member" })],
+    carrierPrs: new Set([40]),
+  });
+  // a member without a note gets an entry from its title, already with its author
+  assert.ok(section.includes(`- **fix(b):** second member (${link(42)}) — thanks @bob`), section);
+  assert.deepEqual(report.creditCheck, {
+    ...ALL_NAMED,
+    checked: 2,
+    missing: [{ pr: 41, login: "alice", entry }],
+  });
+});
+
+test("credit check: twin notes by two people keep one thanks, so the other person is listed", () => {
+  // the twins differ in one capital: notes with the very same text take another path
+  const note = (pr: number, hash: string, words: string) => ({
+    path: `changelog.d/fixes/${pr}-same.md`,
+    section: "fixes",
+    text: `- **fix(a):** ${words}`,
+    originHash: hash,
+    originPr: pr,
+    prefixPr: pr,
+  });
+  const { report } = mergeFfSection({
+    rows: [
+      mergeFfRow("aaaaaaaaa1", "2026-11-01", "fix(a): same (#61)", { pr: 61 }),
+      mergeFfRow("bbbbbbbbb2", "2026-11-02", "fix(a): same (#62)", { pr: 62 }),
+    ],
+    prs: [ghPr(61, "alice"), ghPr(62, "bob")],
+    fragments: [
+      note(61, "aaaaaaaaa", "The same words in two notes"),
+      note(62, "bbbbbbbbb", "the same words in two notes"),
+    ],
+  });
+  assert.equal(report.dedupDropped.length, 1);
+  assert.equal(report.creditCheck.checked, 2);
+  assert.deepEqual(
+    report.creditCheck.missing.map(({ pr, login }: { pr: number; login: string }) => [pr, login]),
+    [[62, "bob"]]
+  );
+});
+
+test("credit check: every PR of an entry is checked, and a passing mention is not a missing credit", () => {
+  const prs = [ghPr(61, "alice"), ghPr(62, "bob"), ghPr(63, "carol")];
+  const entries = [
+    `- **fix(a):** one change, two PRs (${link(61)}, ${link(62)}) — thanks @alice`,
+    `- **fix(b):** follows ${link(63)} (${link(61)}) — thanks @alice`,
+    `- **fix(c):** the change that the line above follows (${link(63)}) — thanks @carol`,
+  ];
+  assert.deepEqual(creditCheckOf(entries, { prs }), {
+    ...ALL_NAMED,
+    checked: 3,
+    missing: [{ pr: 62, login: "bob", entry: entries[0] }],
+  });
+
+  // one entry for a whole train: 96 links, one author, the thanks inside the parentheses
+  const train = Array.from({ length: 96 }, (_, i) => 101 + i);
+  const trainPrs = train.map((n) => ghPr(n, "dana"));
+  const trainEntry = (thanks: string) =>
+    `- **fix(d):** one entry for the train (${train.map((n) => link(n)).join(", ")}${thanks})`;
+  assert.deepEqual(creditCheckOf([trainEntry(" — thanks @dana")], { prs: trainPrs }), {
+    checked: 96,
+    ...ALL_NAMED,
+  });
+  const unnamed = trainEntry("");
+  assert.deepEqual(creditCheckOf([unnamed], { prs: trainPrs }), {
+    ...ALL_NAMED,
+    checked: 96,
+    missing: train.map((pr) => ({ pr, login: "dana", entry: unnamed })),
+  });
+});
+
+test("credit check: a landed PR without an entry and a deleted account are kept apart", () => {
+  const entry = `- **fix(a):** one (${link(61)})`;
+  const check = mod.checkCredits({
+    bullets: [entry, `- **fix(b):** two (${link(62)})`, `- **fix(c):** issue only (#9)`],
+    // a deleted account has no login: gh prints it as a bare "app/"
+    authors: new Map([
+      [61, null],
+      [62, "app/"],
+      [63, "carol"],
+      [64, "dave"],
+    ]),
+    landed: [61, 63, null],
+  });
+  assert.deepEqual(check, {
+    checked: 1,
+    missing: [],
+    noEntry: [{ pr: 63, login: "carol" }],
+    noAuthor: [61, 62],
+  });
+
+  // a note that names its own PR only in passing: no entry of the section belongs to #61
+  const { report } = mergeFfSection({
+    rows: [mergeFfRow("aaaaaaaaa1", "2026-11-01", "fix(a): one (#61)", { pr: 61 })],
+    prs: [ghPr(61, "alice")],
+    fragments: [
+      {
+        path: "changelog.d/fixes/61-one.md",
+        section: "fixes",
+        text: "- **fix(a):** after #61, closes #9",
+        originHash: "aaaaaaaaa",
+        originPr: 61,
+        prefixPr: 61,
+      },
+    ],
+  });
+  assert.deepEqual(report.creditCheck, {
+    ...ALL_NAMED,
+    checked: 1,
+    noEntry: [{ pr: 61, login: "alice" }],
+  });
+});
+
+test("credit check: a landed PR whose author nobody knows is listed, a bare (#N) subject is not", () => {
+  const landing = { author: null, title: "fix(a): one", mergeSha: "m".repeat(40) };
+  const { report } = mergeFfSection({
+    rows: [
+      mergeFfRow("aaaaaaaaa1", "2026-11-01", "fix(a): one", {
+        pr: 61,
+        queue: { pr: 61, ...landing },
+      }),
+      mergeFfRow("bbbbbbbbb2", "2026-11-02", "fix(b): two", {
+        pr: 62,
+        merge: { pr: 62, ...landing },
+      }),
+      // #63 may be an issue number: nothing says that it is a PR
+      mergeFfRow("ccccccccc3", "2026-11-03", "fix(c): three (#63)", { pr: 63 }),
+    ],
+    prs: [],
+  });
+  assert.deepEqual(report.creditCheck, { ...ALL_NAMED, checked: 0, noAuthor: [61, 62] });
+});
+
+test("credit check: the output says how many PRs were checked, also when nothing is missing", () => {
+  assert.deepEqual(mod.creditCheckLines({ checked: 519, ...ALL_NAMED }), [
+    "[reconcile-changelog] credits: 519 outside PRs checked, 0 without their author in the entry",
+  ]);
+  assert.deepEqual(
+    mod.creditCheckLines({
+      checked: 3,
+      missing: [{ pr: 61, login: "alice", entry: `- **fix(a):** ${"x".repeat(200)}\n  more` }],
+      noEntry: [{ pr: 62, login: "bob" }],
+      noAuthor: [63],
+    }),
+    [
+      "[reconcile-changelog] credits: 3 outside PRs checked, 1 without their author in the entry",
+      `  no credit: #61 @alice: - **fix(a):** ${"x".repeat(76)}`,
+      "  no entry: #62 @bob",
+      "  no author found: #63",
+    ]
+  );
+});

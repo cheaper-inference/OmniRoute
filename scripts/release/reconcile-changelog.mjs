@@ -43,6 +43,9 @@
 // After generating entries, any in-cycle merged PR still lacking a primary reference gets an
 // entry from its title. Train carriers are excluded from this fallback for stacked PRs.
 //
+// The run ends with a credit check: the outside PRs whose finished entry does not name their
+// author. It only prints them. Add the missing `— thanks @login` to the entry by hand.
+//
 // Usage:
 //   node scripts/release/reconcile-changelog.mjs [--version 3.8.51] [--base <ref>] [--head <ref>]
 //        [--release-branch release/v3.8.51] [--credit 12255=backryun] [--carrier 11938]
@@ -206,6 +209,51 @@ export function appendLink(bullet, repo, n) {
   lines[lines.length - 1] = last;
   return lines.join("\n");
 }
+
+/**
+ * Check the finished entries against the people who opened the PRs, and report without editing.
+ * A PR passes when one of the entries that cite it as a primary ref names its author, so a passing
+ * mention in the entry of another PR is not a missing credit. Maintainer PRs and accounts that get
+ * no credit are out.
+ *
+ * `authors` maps a PR number to its GitHub login, or to null when nobody knows it. `landed` holds
+ * the PRs that must have an entry.
+ */
+export function checkCredits({ bullets, authors, landed }) {
+  const entriesOf = new Map();
+  for (const b of bullets) {
+    for (const n of primaryRefs(b)) entriesOf.set(n, [...(entriesOf.get(n) || []), b]);
+  }
+  const check = { checked: 0, missing: [], noEntry: [], noAuthor: [] };
+  const numbers = [...new Set([...landed, ...entriesOf.keys()])].filter((n) => authors.has(n));
+  for (const pr of numbers.sort((a, b) => a - b)) {
+    const account = authors.get(pr);
+    // a deleted account has no login: gh prints it as a bare `app/`
+    if (!account || account === "app/") {
+      check.noAuthor.push(pr);
+      continue;
+    }
+    const login = BOT_RE.test(account) ? null : creditLogin(account);
+    if (!login || login === MAINTAINER) continue;
+    check.checked++;
+    const entries = entriesOf.get(pr);
+    if (!entries) check.noEntry.push({ pr, login });
+    else if (!entries.some((b) => mentions(b, login))) {
+      check.missing.push({ pr, login, entry: entries[0] });
+    }
+  }
+  return check;
+}
+
+/** What the run prints for checkCredits(): the count always, then one line per PR to look at. */
+export const creditCheckLines = ({ checked, missing, noEntry, noAuthor }) => [
+  `[reconcile-changelog] credits: ${checked} outside PRs checked, ${missing.length} without their author in the entry`,
+  ...missing.map(
+    ({ pr, login, entry }) => `  no credit: #${pr} @${login}: ${entry.split("\n")[0].slice(0, 90)}`
+  ),
+  ...noEntry.map(({ pr, login }) => `  no entry: #${pr} @${login}`),
+  ...noAuthor.map((pr) => `  no author found: #${pr}`),
+];
 
 /** Conventional-commit subject → { type, text } with the type prefix bolded (repo format). */
 export function bulletFromSubject(subject, special = {}) {
@@ -923,6 +971,16 @@ export function reconcile({
     stackedPrs.push(number);
   }
 
+  const creditCheck = checkCredits({
+    bullets: Object.values(all).flat(),
+    authors: new Map([
+      ...[...prBy.keys()].map((n) => [n, prAuthor(n)]),
+      // a merge proves the PR, even with no author; a bare (#N) subject may cite an issue
+      ...rows.filter((r) => r.prAuthor || r.queue || r.merge).map((r) => [r.pr, r.prAuthor]),
+    ]),
+    landed: rows.map((r) => r.pr),
+  });
+
   const ranking = rankAuthors(rows);
   const section = renderSection({
     version,
@@ -954,6 +1012,7 @@ export function reconcile({
     depsRolled: deps.length,
     stacked: stackedPrs.length,
     stackedPrs,
+    creditCheck,
     ranking: ranking.top,
   };
   return { changelog: next, report };
@@ -1053,12 +1112,14 @@ export function main(argv = process.argv.slice(2)) {
     }
   }
   if (o.report) fs.writeFileSync(o.report, JSON.stringify(report, null, 1));
-  const { dropped, mismatches, dedupDropped, ranking, stackedPrs, ...summary } = report;
+  const { dropped, mismatches, dedupDropped, ranking, stackedPrs, creditCheck, ...summary } =
+    report;
   console.log(`[reconcile-changelog] ${o.dryRun ? "(dry-run) " : ""}${JSON.stringify(summary)}`);
   for (const d of dropped) console.log(`  dropped: ${d.why} — ${d.first.slice(0, 90)}`);
   for (const m of mismatches) console.log(`  review: ${m}`);
   for (const d of dedupDropped) console.log(`  deduped: ${d.slice(0, 90)}`);
   if (stackedPrs.length) console.log(`  stacked: ${stackedPrs.map((n) => `#${n}`).join(" ")}`);
+  for (const line of creditCheckLines(creditCheck)) console.log(line);
   console.log(
     `[reconcile-changelog] next: npm run release:contributors -- ${version} --inject && npx prettier --write CHANGELOG.md && npm run release:sync-changelog-i18n -- ${version} <prev> && npm run check:changelog-integrity`
   );
