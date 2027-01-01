@@ -224,6 +224,15 @@ test("priority: a hedge-cancelled attempt settles as cancelled, never as failed"
   assert.equal(seen.cancelled?.[0]?.connectionId, "conn-hedged");
 });
 
+test("priority: a client disconnect settles as cancelled, never as failed", async () => {
+  const seen = await runAndCapture(comboOf("priority", "conn-client-gone"), () =>
+    json(499, { error: { message: "Client disconnected" } })
+  );
+  assert.equal(seen.failed, undefined, "the account did not fail");
+  assert.equal(seen.cancelled?.length, 1);
+  assert.equal(seen.cancelled?.[0]?.connectionId, "conn-client-gone");
+});
+
 test("WS frame mapping keeps connectionId on all four event kinds", () => {
   const data = {
     comboName: "c",

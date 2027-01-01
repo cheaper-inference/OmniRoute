@@ -54,12 +54,12 @@ import { targetSupportsEndpoint } from "./endpointCapabilities.ts";
 import { isModelScopedAccessDenial } from "../accountFallback/modelScopedAccessDenial.ts";
 import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
 import type { ProviderProfile } from "../accountFallback.ts";
+import type { ResponseQualityResult } from "./validateQuality.ts";
 import { readAttemptFailure } from "./attemptFailure.ts";
 import {
   isQuotaExhaustionFailure,
   recordQuotaExhaustionClassification,
 } from "./quotaExhaustion.ts";
-import { markAccountExhaustedFromCredits } from "../../../src/domain/quotaCache.ts";
 
 // Connection-level failure statuses: the provider connection itself is likely bad (upstream
 // unreachable, proxy/gateway error), so remaining same-connection targets are skipped.
@@ -727,47 +727,40 @@ export function markChatGPTSubscriptionSharingQuotaExhaustion(
 }
 
 /**
- * Quality-path quota parity with the priority loop: beyond the ChatGPT Subscription
- * Sharing frame, a masked-billing `credits_exhausted` quality rejection carries terminal
- * quota metadata. Classify the terminal envelope with the same machinery the priority
- * loop uses and park the connection for later draws, skipping the remaining
- * in-request legs on it.
+ * Classify the quota refusal carried by an HTTP-200 response that failed quality validation,
+ * for the priority and the round-robin loop alike: the ChatGPT Subscription Sharing frame
+ * (#23854) and a `credits_exhausted` billing notice masked as assistant content (#25215).
+ *
+ * A masked notice skips the account for the current request only: the next one may use it again.
  */
 export async function markQualityPathQuotaExhaustion(
   target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
   opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag"> & {
-    status: number;
-    errorText: unknown;
-    structuredError?: { code?: string | null; type?: string | null; message?: string | null };
-    upstreamErrorBody?: unknown;
+    quality: ResponseQualityResult;
+    /** The envelope the client would receive for this failure; it keeps the classification. */
     terminal: Response;
     rawModel: string | null;
-    profile: ProviderProfile | null;
+    profile?: ProviderProfile | null;
     modelStr: string;
   }
-): Promise<boolean> {
-  const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(target, opts);
-  const failure = await readAttemptFailure(opts.terminal, {
-    log: opts.log,
-    modelStr: opts.modelStr,
+): Promise<{ chatGptQuotaFailure: boolean; quotaExhausted: boolean }> {
+  const { quality, terminal } = opts;
+  const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(target, {
+    ...opts,
+    status: quality.upstreamFailure?.status ?? 502,
+    errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
+    structuredError: quality.upstreamFailure,
   });
-  const creditExhausted = isQuotaExhaustionFailure(
-    failure,
-    target.provider ?? null,
-    opts.rawModel,
-    opts.profile
-  );
-  recordQuotaExhaustionClassification(opts.terminal, creditExhausted);
-  if (
-    creditExhausted &&
-    (opts.terminal.status === 402 || opts.terminal.status === 403) &&
-    target.connectionId &&
-    target.provider
-  ) {
-    markAccountExhaustedFromCredits(target.connectionId, target.provider);
-    opts.sets.exhaustedConnections.add(`${target.provider}:${target.connectionId}`);
+  const failure = await readAttemptFailure(terminal, opts);
+  const quotaExhausted =
+    chatGptQuotaFailure ||
+    isQuotaExhaustionFailure(failure, target.provider, opts.rawModel, opts.profile);
+  recordQuotaExhaustionClassification(terminal, quotaExhausted);
+  const outOfCredits = terminal.status === 402 || terminal.status === 403;
+  if (quotaExhausted && !chatGptQuotaFailure && outOfCredits && target.connectionId) {
+    markConnectionScopedQuotaExhaustion(target, opts);
   }
-  return chatGptQuotaFailure || creditExhausted;
+  return { chatGptQuotaFailure, quotaExhausted };
 }
 
 /**

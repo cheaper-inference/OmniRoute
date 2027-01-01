@@ -161,8 +161,8 @@ export function reduceComboEvent(run: ComboRunModel | null, ev: ComboEventInput)
 
     case "failed":
     case "cancelled": {
-      // A cancelled target was superseded (hedge loser): settle it as skipped, not as
-      // an error — but still settle it, or the graph shows it attempting forever.
+      // A cancelled target was superseded (hedge loser) or lost its client: settle it as
+      // skipped, not as an error — but still settle it, or it shows as attempting forever.
       const cancelled = ev.type === "cancelled";
       const state = (cancelled ? "skipped" : "failed") as TargetState;
       const failKind = cancelled ? undefined : classifyFailKind(ev.error);

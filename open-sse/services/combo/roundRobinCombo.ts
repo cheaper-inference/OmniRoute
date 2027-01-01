@@ -1082,21 +1082,18 @@ export async function handleRoundRobinCombo({
               // Fix #1707: Set terminal state so the fallback doesn't emit
               // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
               const qualityFailure = classifyQualityFailure(quality);
-              // #23854/#25216: a quota error frame in a 200 response — ChatGPT Subscription
-              // Sharing or masked-billing credits_exhausted — exhausts the connection for the
-              // remaining legs with the same classification and parking as the priority loop.
-              const qualityQuotaFailure = await markQualityPathQuotaExhaustion(
+              // #23854/#25215: a ChatGPT Subscription Sharing quota frame or a masked billing
+              // notice in a 200 response exhausts the connection for the remaining legs.
+              const { quotaExhausted } = await markQualityPathQuotaExhaustion(
                 { provider, connectionId: selectedConnectionIdOf(result) || target.connectionId },
                 {
-                  status: quality.upstreamFailure?.status ?? qualityFailure.status,
-                  errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
-                  structuredError: quality.upstreamFailure,
+                  quality,
                   terminal: qualityValidationFailure(quality).response,
                   rawModel: parseModel(modelStr).model || modelStr,
                   profile,
+                  modelStr,
                   sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
                   log,
-                  modelStr,
                   tag: "COMBO-RR",
                 }
               );
@@ -1116,7 +1113,7 @@ export async function handleRoundRobinCombo({
                   retry,
                   { maxRetries, signal, log },
                   modelStr,
-                  qualityQuotaFailure
+                  quotaExhausted
                 )
               )
                 continue;

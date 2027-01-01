@@ -12,9 +12,9 @@
 //
 // Incident record: 8 contributor commits reached release/v3.8.51 with such trailers through squash
 // merges that copied the PR commit bodies (#14436). This gate runs:
-//   • in CI on every PR commit of the range base..head plus the PR title/body — in the
-//     quality.yml merge-integrity job for non-draft PRs (including docs-only diffs) and as a
-//     lint step in ci.yml;
+//   • in CI on every PR commit of the range base..head plus the PR title/body — inside the
+//     quality.yml fast-gates loop for PR→release/** (reads the event payload) and as a lint step
+//     in ci.yml for PR→main;
 //   • locally as the husky `commit-msg` hook on the message being committed.
 //
 // Usage:
@@ -81,22 +81,15 @@ const DEPENDABOT_TRAILER_RE =
 
 /** Footers / trailers that advertise AI generation. */
 const AI_FOOTER_RE =
-  /(generated (?:with|by)\s+\[?(?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf|an? ai)|🤖 generated with|^\s*claude-session:|^\s*codex-session:|^\s*(?:ai|llm)-generated\s*:)/i;
+  /(generated (?:with|by)\s+\[?(?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf|an? ai)|made with (?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf)|🤖 generated with|^\s*claude-session:|^\s*codex-session:|^\s*(?:ai|llm)-generated\s*:)/i;
+
 /**
- * "Made with <tool>" is attribution only when the tool is the object of the phrase,
- * not when a technical term follows it ("table made with cursor pagination").
- * Version suffixes ("Made with GPT-4") and decorations — a trailing URL, emoji or
- * parenthesis — keep the tool as the object, so they still count; only a lowercase
- * ASCII word continuing the sentence (a common noun, as in prose) clears the match.
- * Closing quotes or brackets are skipped before that check, so prose that merely
- * quotes the phrase to discuss it ("Made with Cursor" footers, say) stays clean
- * while a quoted standalone footer is still attribution. The lookahead-capture
- * (?=(…))\\1 keeps the tool name atomic: without it the optional version group can
- * retreat ("GPT-4" → "GPT") to an earlier position where the clearing check no
- * longer sees the prose continuation, and the mention would be flagged anyway.
+ * Prose removed from a line before the footer test: "table made with cursor pagination", and the
+ * phrase quoted to talk about it (`a "Made with Cursor" footer still fails`). Whatever else is on
+ * the line stays scanned. Case-sensitive on purpose: "Made with Claude Opus 5" is a footer.
  */
-const AI_MADE_WITH_RE =
-  /\bmade\s+with\s+(?=(claude(?:\s+code)?|chatgpt|gpt(?:-?\d+(?:\.\d+)*)?|copilot|codex|gemini|cursor(?:\s+(?:ai|editor|ide))?|devin|aider|windsurf))\1(?!["'”’)\]]*[\s\-–—][a-z])/i;
+const MADE_WITH_PROSE_RE =
+  /\bmade with cursor (?:pagination|position|movement|events?|styles?)\b|["“][Mm]ade with [^"”]{1,40}["”] [a-z]/g;
 
 /** `git commit -v` appends a diff below this scissors line; it is not commit metadata. */
 const GIT_VERBOSE_SCISSORS_RE = /^#?\s*-{24} >8 -{24}$/;
@@ -141,7 +134,7 @@ export function findAiAttribution(text, { stripGitVerboseScissors: stripScissors
         continue;
       }
     }
-    if (AI_FOOTER_RE.test(line) || AI_MADE_WITH_RE.test(line)) hits.push(line);
+    if (AI_FOOTER_RE.test(line.replace(MADE_WITH_PROSE_RE, ""))) hits.push(line);
   }
   return hits;
 }

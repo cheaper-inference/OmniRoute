@@ -83,10 +83,7 @@ import {
   isReadinessDeadlineFailure,
 } from "./comboPredicates.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
-import {
-  applyComboTargetExhaustion,
-  markChatGPTSubscriptionSharingQuotaExhaustion,
-} from "./targetExhaustion.ts";
+import { applyComboTargetExhaustion, markQualityPathQuotaExhaustion } from "./targetExhaustion.ts";
 import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
@@ -520,37 +517,23 @@ export async function executeTargetAttempt(
         // #23854: a ChatGPT Subscription Sharing quota error frame in a 200
         // stream is a connection-scoped account refusal, not a model-quality
         // failure: skip remaining same-connection legs and do not model-lock it.
-        const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
-          { provider, connectionId: effectiveConnectionId || target.connectionId },
-          {
-            status: quality.upstreamFailure?.status ?? qualityFailure.status,
-            errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
-            structuredError: quality.upstreamFailure,
-            sets: state,
-            log: deps.log,
-            tag: "COMBO",
-          }
-        );
-        // Build the terminal envelope once so quota accounting observes the same
-        // structured failure the client would receive. Quality validation used
-        // to flatten a masked-billing 402 into an unstructured generic body.
+        // #25215: a masked billing notice skips them too, for this request only. Build the
+        // terminal envelope once, so quota accounting sees the failure the client would get.
         const qualityTerminal = qualityValidationFailure(quality);
-        const qualityTerminalFailure = await readAttemptFailure(qualityTerminal.response, {
-          log: deps.log,
-          modelStr,
-        });
-        const qualityQuotaExhausted =
-          chatGptQuotaFailure ||
-          isQuotaExhaustionFailure(qualityTerminalFailure, provider, rawModel, profile);
-        recordQuotaExhaustionClassification(qualityTerminal.response, qualityQuotaExhausted);
-        if (
-          qualityQuotaExhausted &&
-          (qualityTerminal.response.status === 402 || qualityTerminal.response.status === 403) &&
-          effectiveConnectionId &&
-          provider
-        ) {
-          markAccountExhaustedFromCredits(effectiveConnectionId, provider);
-        }
+        const { chatGptQuotaFailure, quotaExhausted: qualityQuotaExhausted } =
+          await markQualityPathQuotaExhaustion(
+            { provider, connectionId: effectiveConnectionId || target.connectionId },
+            {
+              quality,
+              terminal: qualityTerminal.response,
+              rawModel,
+              profile,
+              modelStr,
+              sets: state,
+              log: deps.log,
+              tag: "COMBO",
+            }
+          );
         state.lastError = `Upstream response failed quality validation: ${quality.reason}`;
         state.lastStatus = qualityFailure.status;
         // #10314: record quality failures as a FIRST-CLASS per-target outcome
@@ -570,7 +553,7 @@ export async function executeTargetAttempt(
           provider &&
           rawModel &&
           !qualityFailure.requestScoped &&
-          !qualityQuotaExhausted &&
+          !chatGptQuotaFailure &&
           !(emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent)
         ) {
           const mlSettings = resolveModelLockoutSettings(deps.settings);
@@ -916,25 +899,22 @@ export async function executeTargetAttempt(
     if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
     const { errorText, errorBody, structuredError } = failure;
 
-    // #18374 follow-up: a non-OK response is a failed attempt on this target whether
-    // the loop retries it in place, fails over, or returns it terminally — publish it
-    // per occurrence, mirroring the quality-failure emitter above (a retried target
-    // emits a fresh combo.target.attempt on the next iteration). Without this event
-    // the live dashboard leaves the target spinning forever and, for a pooled target,
-    // never learns which account failed.
-    const ordinaryFailureConnectionId = selectedConnectionIdOf(result) || target.connectionId;
-    // A hedge loser superseded by a sibling (599 `hedge_cancelled`) is not a failure —
-    // the sibling that won already resolved this execution — but it still needs a
-    // settlement event so the live graph does not leave the target attempting forever.
-    const hedgeCancelled = isHedgeCancelledSentinel(result.status, structuredError);
-    emit(hedgeCancelled ? "combo.target.cancelled" : "combo.target.failed", {
+    // #18374 follow-up: publish one settlement event per non-OK attempt, whether the loop
+    // retries it in place, fails over, or returns it terminally (a retried target emits a fresh
+    // combo.target.attempt). Without it the live dashboard leaves the target spinning and, for a
+    // pooled target, never learns which account failed. A hedge loser superseded by a sibling
+    // (599 `hedge_cancelled`) and a client disconnect (499) are not the account's failure.
+    const failedConnectionId = selectedConnectionIdOf(result) || target.connectionId;
+    const cancelled =
+      result.status === 499 || isHedgeCancelledSentinel(result.status, structuredError);
+    emit(cancelled ? "combo.target.cancelled" : "combo.target.failed", {
       comboName: deps.combo.name,
       targetIndex: i,
       provider,
       model: modelStr,
       error: errorText || String(result.status),
       latencyMs: Date.now() - deps.startTime,
-      ...(ordinaryFailureConnectionId ? { connectionId: ordinaryFailureConnectionId } : {}),
+      ...(failedConnectionId ? { connectionId: failedConnectionId } : {}),
     });
 
     // Let the opt-in caller decide whether to try its second target, without

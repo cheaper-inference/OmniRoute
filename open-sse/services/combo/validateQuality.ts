@@ -198,7 +198,7 @@ const MASKED_BILLING_CONTENT_REASON = "upstream exhaustion marker in assistant c
 // assistant giving advice, not the upstream declaring the account empty: an upstream
 // that has already decided the account is exhausted does not hedge. Usage-less
 // conditional advice is still rejected per-request (non-streaming), but it must never
-// carry the account-level quota metadata that parks the connection for later draws.
+// carry the quota metadata that skips the account for the rest of the request.
 const CONDITIONAL_INTRODUCER_RE =
   /\b(?:if|when|whenever|unless|in\s+case|assuming|suppose|should)\b/i;
 

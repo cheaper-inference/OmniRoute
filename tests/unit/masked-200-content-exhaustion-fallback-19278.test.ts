@@ -291,81 +291,78 @@ test("#19278 control: action-only billing guidance without usage is legitimate c
   assert.equal(out.valid, true, `action-only billing guidance must stay valid, got: ${out.reason}`);
 });
 
-test("#19278 follow-up: round-robin parks a masked-billing connection and skips its remaining legs", async () => {
-  const conn = "rr-masked-conn";
-  const calls: string[] = [];
-  const notice = {
-    id: "chatcmpl-masked",
-    object: "chat.completion",
-    choices: [
-      {
-        message: {
-          role: "assistant",
-          content:
-            "The account behind this API key doesn't have enough credits. Please top up to continue.",
+for (const strategy of ["priority", "round-robin"]) {
+  test(`#25215 ${strategy}: a masked notice skips the account in this request and the next request uses it again`, async () => {
+    const conn = `masked-conn-${strategy}`;
+    const calls: string[] = [];
+    let notice = true;
+    const ask = async () => {
+      calls.length = 0;
+      const result = await handleComboChat({
+        body: {},
+        combo: {
+          name: `masked-request-scope-${strategy}`,
+          strategy,
+          models: ["m-a", "m-b"].map((model, index) => ({
+            kind: "model",
+            provider: "deadprovider",
+            providerId: "deadprovider",
+            model,
+            connectionId: conn,
+            id: `masked-${strategy}-${index}`,
+          })),
+          config: {
+            maxRetries: 0,
+            retryDelayMs: 0,
+            fallbackDelayMs: 0,
+            disableSessionStickiness: true,
+          },
         },
-        finish_reason: "stop",
-      },
-    ],
-  };
-  const result = await handleComboChat({
-    body: {},
-    combo: {
-      name: "rr-masked-parking",
-      strategy: "round-robin",
-      models: [
-        {
-          kind: "model",
-          provider: "deadprovider",
-          providerId: "deadprovider",
-          model: "m-a",
-          connectionId: conn,
-          id: "rr-masked-0",
+        handleSingleModel: async (_body: unknown, modelStr: string) => {
+          calls.push(modelStr);
+          const body = notice
+            ? maskedCompletion(
+                "The account behind this API key doesn't have enough credits. Please top up to continue."
+              )
+            : { ...maskedCompletion("real answer"), usage: { completion_tokens: 2 } };
+          return new Response(JSON.stringify(body), {
+            status: 200,
+            headers: {
+              "content-type": "application/json",
+              "X-OmniRoute-Selected-Connection-Id": conn,
+            },
+          });
         },
-        {
-          kind: "model",
-          provider: "deadprovider",
-          providerId: "deadprovider",
-          model: "m-b",
-          connectionId: conn,
-          id: "rr-masked-1",
-        },
-      ],
-      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
-    },
-    handleSingleModel: async (_body: unknown, modelStr: string) => {
-      calls.push(modelStr);
-      return new Response(JSON.stringify(notice), {
-        status: 200,
-        headers: {
-          "content-type": "application/json",
-          "X-OmniRoute-Selected-Connection-Id": conn,
-        },
+        isModelAvailable: async () => true,
+        log: createLog(),
+        settings: null,
+        allCombos: null,
       });
-    },
-    isModelAvailable: async () => true,
-    log: createLog(),
-    settings: null,
-    allCombos: null,
-  });
-  await result.body?.cancel();
+      const text = await result.text();
+      return { ok: result.ok, text };
+    };
 
-  assert.equal(
-    isQuotaRefusalMarked(conn),
-    true,
-    "round-robin must park the masked-billing connection for later draws, like the priority loop"
-  );
-  assert.deepEqual(
-    calls,
-    ["deadprovider/m-a"],
-    "the remaining leg on the exhausted connection must be skipped in-request"
-  );
-});
+    const first = await ask();
+    assert.equal(first.ok, false);
+    assert.equal(calls.length, 1, "the other model of the same account is skipped in this request");
+    assert.equal(
+      isQuotaRefusalMarked(conn),
+      false,
+      "the account stays available to other requests"
+    );
+
+    notice = false;
+    const second = await ask();
+    assert.equal(second.ok, true, "the next request still uses the same account");
+    assert.match(second.text, /real answer/);
+    assert.equal(calls.length, 1);
+  });
+}
 
 test("#19278 follow-up: conditional billing advice rejects per-request but carries no quota metadata", async () => {
   // "If you don't have enough credits…" is the assistant giving conditional advice, not the
   // upstream declaring the account empty. The rejection stays per-request; the structured
-  // upstreamFailure that parks the connection must NOT be attached.
+  // upstreamFailure that skips the account must NOT be attached.
   const out = await validateResponseQuality(
     jsonResponse(
       maskedCompletion("If you don't have enough credits, open Billing to purchase more.")

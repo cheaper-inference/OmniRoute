@@ -35,6 +35,16 @@ test("findAiAttribution: rejects AI-generation footers and session trailers", ()
     "Made with Cursor (https://cursor.com)",
     "Made with Cursor 🤖",
     "Made with Claude Code — https://claude.com",
+    "Made with Claude Opus 5",
+    "Made with Claude Sonnet",
+    "Made with Codex CLI",
+    "Made with Gemini CLI",
+    "Made with Copilot Chat",
+    "Made with GPT-5 Codex",
+    "Made with claude-code",
+    "Made with Cursor Agent",
+    "This page was made with Claude for speed",
+    "table made with cursor pagination. Made with Cursor",
     "Claude-Session: https://claude.ai/code/session_01CJf2dxEpiwZqyZujWk57T2",
   ];
   for (const c of cases) assert.deepEqual(findAiAttribution(`subject\n\nbody\n${c}\n`), [c], c);

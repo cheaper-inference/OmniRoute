@@ -270,7 +270,7 @@ test("quality-rejected 200 calls releaseStickyPinOnFailure and records kind qual
   assert.equal(result, null);
 });
 
-test("quality-masked billing failure marks the connection credit-exhausted", async () => {
+test("quality-masked billing failure skips the connection in this request only", async () => {
   const { executeTargetAttempt } =
     await import("../../../open-sse/services/combo/executeTargetAttempt.ts");
   clearQuotaCache();
@@ -330,10 +330,11 @@ test("quality-masked billing failure marks the connection credit-exhausted", asy
     [[true, target.executionKey]],
     "the quality terminal must count as quota exhaustion"
   );
+  assert.deepEqual([...state.exhaustedConnections], [`pollinations:${connectionId}`]);
   assert.equal(
     isQuotaRefusalMarked(connectionId),
-    true,
-    "the connection must stay out of later quota-weighted draws"
+    false,
+    "the account stays available to other requests"
   );
 });
 
@@ -400,6 +401,63 @@ test("quality: conditional billing advice fails over per-request without parking
     false,
     "the connection must NOT be parked for conditional billing advice"
   );
+});
+
+test("an in-stream 429 insufficient_quota still locks only its model when lockouts are on", async () => {
+  const { executeTargetAttempt } =
+    await import("../../../open-sse/services/combo/executeTargetAttempt.ts");
+  clearAllModelLockouts();
+  clearQuotaCache();
+  const connectionId = "stream-quota-conn";
+  const observed: unknown[][] = [];
+  const target = modelTarget({
+    provider: "pollinations",
+    modelStr: "pollinations/community-model",
+    connectionId,
+  });
+  const frame = { error: { message: "quota", type: "insufficient_quota", code: "429" } };
+  const deps = baseDeps({
+    clientRequestedStream: true,
+    resilienceSettings: {
+      providerCooldown: { enabled: false },
+      streamRecovery: { enabled: false },
+    } as AttemptLoopDeps["resilienceSettings"],
+    settings: { modelLockout: { enabled: true, errorCodes: [429], baseCooldownMs: 60_000 } },
+    handleSingleModelWithTimeout: async () =>
+      new Response(`data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`, {
+        headers: {
+          "content-type": "text/event-stream",
+          "x-omniroute-selected-connection-id": connectionId,
+        },
+      }),
+  });
+  const state = emptyState({
+    orderedTargets: [target],
+    observeFailure(...args) {
+      observed.push(args);
+    },
+  });
+  try {
+    await executeTargetAttempt({
+      index: 0,
+      state,
+      deps,
+      targetForAttempt: target,
+      profile: {},
+      protectedPriorityTarget: false,
+    });
+
+    assert.equal(state.lastStatus, 429);
+    assert.deepEqual(observed, [[true, target.executionKey]], "the frame counts as quota");
+    assert.ok(
+      getModelLockoutInfo("pollinations", connectionId, "community-model"),
+      "the model that answered 429 keeps its own lockout"
+    );
+    assert.equal(state.exhaustedConnections.size, 0, "a 429 on one model keeps the account in");
+    assert.equal(isQuotaRefusalMarked(connectionId), false);
+  } finally {
+    clearAllModelLockouts();
+  }
 });
 
 test("injection: missing releaseStickyPinOnFailure forwarding goes red on quality fail", async () => {
