@@ -11,7 +11,10 @@ type UseAuthFileHandlersParams = {
   parseApiErrorMessage: (res: Response, fallback: string) => Promise<string>;
   getAttachmentFilename: (res: Response, fallback: string) => string;
   notify: Notify;
-  t: (key: string) => string;
+  t: {
+    (key: string): string;
+    has?: (key: string) => boolean;
+  };
 };
 
 export function useAuthFileHandlers({
@@ -41,11 +44,11 @@ export function useAuthFileHandlers({
     setApplyingCodexAuthId(connectionId);
 
     const defaultSuccess =
-      typeof (t as any).has === "function" && (t as any).has("codexAuthAppliedLocal")
+      typeof t.has === "function" && t.has("codexAuthAppliedLocal")
         ? t("codexAuthAppliedLocal")
         : "Codex auth.json applied locally";
     const defaultError =
-      typeof (t as any).has === "function" && (t as any).has("codexAuthApplyFailed")
+      typeof t.has === "function" && t.has("codexAuthApplyFailed")
         ? t("codexAuthApplyFailed")
         : "Failed to apply Codex auth.json locally";
 
@@ -74,11 +77,11 @@ export function useAuthFileHandlers({
     setExportingCodexAuthId(connectionId);
 
     const defaultSuccess =
-      typeof (t as any).has === "function" && (t as any).has("codexAuthExported")
+      typeof t.has === "function" && t.has("codexAuthExported")
         ? t("codexAuthExported")
         : "Codex auth.json exported";
     const defaultError =
-      typeof (t as any).has === "function" && (t as any).has("codexAuthExportFailed")
+      typeof t.has === "function" && t.has("codexAuthExportFailed")
         ? t("codexAuthExportFailed")
         : "Failed to export Codex auth.json";
 
@@ -118,11 +121,11 @@ export function useAuthFileHandlers({
     setApplyingClaudeAuthId(connectionId);
 
     const defaultSuccess =
-      typeof (t as any).has === "function" && (t as any).has("claudeAuthAppliedLocal")
+      typeof t.has === "function" && t.has("claudeAuthAppliedLocal")
         ? t("claudeAuthAppliedLocal")
         : "Claude auth applied locally";
     const defaultError =
-      typeof (t as any).has === "function" && (t as any).has("claudeAuthApplyFailed")
+      typeof t.has === "function" && t.has("claudeAuthApplyFailed")
         ? t("claudeAuthApplyFailed")
         : "Failed to apply Claude auth locally";
 
@@ -151,11 +154,11 @@ export function useAuthFileHandlers({
     setExportingClaudeAuthId(connectionId);
 
     const defaultSuccess =
-      typeof (t as any).has === "function" && (t as any).has("claudeAuthExported")
+      typeof t.has === "function" && t.has("claudeAuthExported")
         ? t("claudeAuthExported")
         : "Claude auth file exported";
     const defaultError =
-      typeof (t as any).has === "function" && (t as any).has("claudeAuthExportFailed")
+      typeof t.has === "function" && t.has("claudeAuthExportFailed")
         ? t("claudeAuthExportFailed")
         : "Failed to export Claude auth file";
 
