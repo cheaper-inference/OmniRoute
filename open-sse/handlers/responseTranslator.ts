@@ -17,6 +17,7 @@ import {
   pickCacheCreationInPrompt,
 } from "../utils/pickCacheCreationTokens.ts";
 import {
+  isIncompleteFinishReason,
   normalizeOpenAICompatibleFinishReasonString,
   openAIFinishReasonToClaudeStopReason,
 } from "../utils/finishReason.ts";
@@ -959,6 +960,11 @@ function convertOpenAINonStreamingToClaude(
     });
   }
 
+  // A reply cut by the token limit or the content filter can end inside a tool call. That call is
+  // dropped and the stop reason stays, as in the stream. After a normal finish it is still an error.
+  const cutByLimit = isIncompleteFinishReason(
+    normalizeOpenAICompatibleFinishReasonString(choiceObj.finish_reason)
+  );
   if (Array.isArray(messageObj.tool_calls)) {
     for (const tool of messageObj.tool_calls) {
       const toolObj = toRecord(tool);
@@ -967,12 +973,14 @@ function convertOpenAINonStreamingToClaude(
       const rawId = toString(toolObj.id) || undefined;
       const name = restoreDeclaredToolName(toString(fn.name), toolNameMap ?? null, clientTools);
       const schema = findToolCallSchema(name, toolSchemas);
-      content.push({
-        type: "tool_use",
-        id: sanitizeToolId(rawId),
-        name,
-        input: parseToolUseInput(name, fn.arguments, schema),
-      });
+      let input: Record<string, unknown>;
+      try {
+        input = parseToolUseInput(name, fn.arguments, schema);
+      } catch (error) {
+        if (cutByLimit && error instanceof MalformedToolCallArgumentsError) continue;
+        throw error;
+      }
+      content.push({ type: "tool_use", id: sanitizeToolId(rawId), name, input });
     }
   }
 

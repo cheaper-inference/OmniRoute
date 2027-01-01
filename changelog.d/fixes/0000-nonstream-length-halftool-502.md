@@ -1,0 +1,1 @@
+- **fix(translator):** a Claude (`/v1/messages`) non-stream call whose Chat upstream is cut by the token limit or the content filter inside a tool call now returns the reply with `stop_reason` `max_tokens` (or `refusal`) and without the cut call. Before, it returned 502 and the text of the reply was lost. After a normal finish, unusable arguments still return 502.
