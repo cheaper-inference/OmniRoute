@@ -6,7 +6,7 @@ import {
 } from "@/shared/constants/dailyCheckIn";
 import { getDbInstance } from "./core";
 
-/** CodeBuddy CN and Qoder use the UTC+8 calendar day for rewards. */
+/** CodeBuddy CN, Qoder and WorkBuddy use the UTC+8 calendar day for rewards. */
 export function dailyCheckInDay() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }

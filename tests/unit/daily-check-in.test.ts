@@ -301,7 +301,7 @@ test("WorkBuddy maps an already-claimed Growth Buddy response to already-claimed
     email: "workbuddy-claimed@example.test",
     accessToken: "test-workbuddy-claimed-token",
   });
-  t.mock.timers.enable({ apis: ["Date"], now: beforeReset });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset + 2 * 86_401_000 });
   t.mock.method(globalThis, "fetch", async (input) => {
     const url = new URL(String(input));
     if (url.pathname === "/v2/activity/growth/buddy/info") {
