@@ -125,16 +125,31 @@ function projectStringContent(
   pushText(projection, projectedRole, content, message, "content", toolCallId);
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isSidecarBody(value: unknown): value is SidecarBody {
+  return isObject(value) && isUnknownArray(value.messages);
+}
+
+function isBlockRecord(value: unknown): value is Record<string, unknown> {
+  return isObject(value) && !Array.isArray(value);
+}
+
 function projectToolResult(projection: Projection, block: Record<string, unknown>): void {
   const toolCallId = typeof block.tool_use_id === "string" ? block.tool_use_id : undefined;
   if (typeof block.content === "string") {
     pushText(projection, "tool", block.content, block, "content", toolCallId);
     return;
   }
-  if (!Array.isArray(block.content)) return;
-  for (const part of block.content) {
-    if (!part || typeof part !== "object" || Array.isArray(part)) continue;
-    const record = part as Record<string, unknown>;
+  if (!isUnknownArray(block.content)) return;
+  for (const record of block.content) {
+    if (!isBlockRecord(record)) continue;
     if (record.type === "text" && typeof record.text === "string") {
       pushText(projection, "tool", record.text, record, "text", toolCallId);
     }
@@ -154,8 +169,8 @@ function projectBlock(projection: Projection, role: string, block: Record<string
 
 function projectBlocks(projection: Projection, role: string, blocks: unknown[]): void {
   for (const block of blocks) {
-    if (!block || typeof block !== "object" || Array.isArray(block)) continue;
-    projectBlock(projection, role, block as Record<string, unknown>);
+    if (!isBlockRecord(block)) continue;
+    projectBlock(projection, role, block);
   }
 }
 
@@ -164,7 +179,7 @@ function projectSystem(projection: Projection, body: Record<string, unknown>): v
     pushText(projection, "system", body.system, body, "system");
     return;
   }
-  if (Array.isArray(body.system)) projectBlocks(projection, "system", body.system);
+  if (isUnknownArray(body.system)) projectBlocks(projection, "system", body.system);
 }
 
 function projectMessage(
@@ -178,34 +193,30 @@ function projectMessage(
     projectStringContent(projection, message, role, message.content);
     return;
   }
-  if (Array.isArray(message.content)) projectBlocks(projection, role, message.content);
+  if (isUnknownArray(message.content)) projectBlocks(projection, role, message.content);
 }
 
 function projectBody(body: Record<string, unknown>, preserveSystem: boolean): Projection {
   const projection: Projection = { messages: [], slots: [] };
   if (!preserveSystem) projectSystem(projection, body);
-  if (!Array.isArray(body.messages)) return projection;
+  if (!isUnknownArray(body.messages)) return projection;
   for (const message of body.messages) {
-    if (!message || typeof message !== "object" || Array.isArray(message)) continue;
-    projectMessage(projection, message as Record<string, unknown>, preserveSystem);
+    if (!isBlockRecord(message)) continue;
+    projectMessage(projection, message, preserveSystem);
   }
   return projection;
 }
 
 function textFromMessage(message: unknown): string | null {
-  if (!message || typeof message !== "object") return null;
-  const content = (message as Record<string, unknown>).content;
+  if (!isObject(message)) return null;
+  const content = message.content;
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return null;
+  if (!isUnknownArray(content)) return null;
   const parts: string[] = [];
   for (const part of content) {
     if (typeof part === "string") parts.push(part);
-    else if (
-      part &&
-      typeof part === "object" &&
-      typeof (part as { text?: unknown }).text === "string"
-    ) {
-      parts.push((part as { text: string }).text);
+    else if (isObject(part) && typeof part.text === "string") {
+      parts.push(part.text);
     }
   }
   return parts.length > 0 ? parts.join("\n") : null;
@@ -213,15 +224,14 @@ function textFromMessage(message: unknown): string | null {
 
 function acceptedReplacement(
   expected: ProjectedMessage,
-  actual: unknown
+  record: unknown
 ): string | undefined | null {
-  if (!actual || typeof actual !== "object") return null;
-  const record = actual as Record<string, unknown>;
+  if (!isObject(record)) return null;
   if (record.role !== expected.role) return null;
   if (expected.tool_call_id !== undefined && record.tool_call_id !== expected.tool_call_id) {
     return null;
   }
-  const text = textFromMessage(actual);
+  const text = textFromMessage(record);
   if (text === null) return null;
   if (text.length < expected.content.length && text.trim().length > 0) return text;
   return undefined;
@@ -247,8 +257,7 @@ function finiteCount(value: unknown): number | null {
 function readLeanCtxTokenCounts(
   data: Record<string, unknown>
 ): { before: number; after: number } | null {
-  const stats =
-    data.stats && typeof data.stats === "object" ? (data.stats as Record<string, unknown>) : {};
+  const stats = isObject(data.stats) ? data.stats : {};
   const before =
     finiteCount(data.tokens_before) ??
     finiteCount(stats.original_tokens) ??
@@ -297,9 +306,8 @@ async function postCompress(
       redirect: "error",
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as Partial<SidecarBody> | null;
-    if (!data || typeof data !== "object" || !Array.isArray(data.messages)) return null;
-    return data as SidecarBody;
+    const data: unknown = await res.json();
+    return isSidecarBody(data) ? data : null;
   } catch {
     return null;
   }
@@ -437,7 +445,7 @@ export const leanCtxEngine: CompressionEngine = {
   ): Promise<CompressionResult> {
     const stepConfig = options?.stepConfig ?? {};
     if (stepConfig.enabled === false) return passthrough(body);
-    if (!Array.isArray(body.messages) || body.messages.length === 0) return passthrough(body);
+    if (!isUnknownArray(body.messages) || body.messages.length === 0) return passthrough(body);
     const endpoint = buildLeanCtxEndpoint(readBaseUrl(stepConfig));
     if (!endpoint) return passthrough(body);
     const preserveSystem = options?.config?.preserveSystemPrompt !== false;
@@ -458,7 +466,11 @@ export const leanCtxEngine: CompressionEngine = {
     return commitSidecarResult(body, projection, data, started);
   },
 
-  compress(body: Record<string, unknown>, config?: Record<string, unknown>): CompressionResult {
+  compress(
+    this: CompressionEngine,
+    body: Record<string, unknown>,
+    config?: Record<string, unknown>
+  ): CompressionResult {
     return this.apply(body, { stepConfig: config ?? {} });
   },
 

@@ -1,14 +1,17 @@
-import { describe, it } from "node:test";
+import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 describe("processManager", () => {
-  let mod;
-  it("should load module", async () => {
-    const loadPromise = import("../../src/lib/versionManager/processManager.ts");
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("Module load timeout")), 5000)
-    );
-    mod = await Promise.race([loadPromise, timeoutPromise]);
+  let mod: typeof import("../../src/lib/versionManager/processManager.ts");
+
+  before(
+    async () => {
+      mod = await import("../../src/lib/versionManager/processManager.ts");
+    },
+    { timeout: 5000 }
+  );
+
+  it("should load module", () => {
     assert.ok(mod);
   });
 

@@ -10,6 +10,7 @@ import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 
 import { getVideoProvider, parseVideoModel } from "../config/videoRegistry.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import { buildKieVideoInput } from "./kieMedia/video.ts";
 import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
@@ -986,23 +987,14 @@ async function handleKieVideoGeneration({
     return { success: false, status: 401, error: "KIE API key is required" };
   }
 
-  const payload = {
-    model,
-    input: {
-      prompt,
-      duration: body.duration ? String(body.duration) : "5",
-      aspect_ratio: typeof body.aspect_ratio === "string" ? body.aspect_ratio : "16:9",
-      sound: body.sound === true,
-    },
-  };
-
   if (log) {
     const promptPreview = String(body.prompt ?? "").slice(0, 60);
     log.info("VIDEO", `${provider}/${model} (kie-video) | prompt: "${promptPreview}..."`);
   }
 
   try {
-    const createData = await kieExecutor.createTask({ baseUrl, token, payload });
+    const input = await buildKieVideoInput({ model, prompt, body, token, signal });
+    const createData = await kieExecutor.createTask({ baseUrl, token, payload: { model, input } });
     const taskId = getKieTaskId(createData);
     if (!taskId) {
       const errorMessage =

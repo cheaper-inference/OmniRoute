@@ -340,7 +340,7 @@ describe("Team Reports sessions list columns", () => {
       "Member",
       "Project",
       "Client",
-      "Branch",
+      "Git branch",
       "Requests",
       "Errors",
       "Active time",
@@ -429,7 +429,7 @@ describe("Team Reports session detail", () => {
     await openDetail();
 
     const facts = definitions(document.body);
-    expect(facts.get("Wall time")).toBe("2h 0m");
+    expect(facts.get("Elapsed time")).toBe("2h 0m");
     expect(facts.get("Active time")).toBe("1h 2m");
     expect(facts.get("Model time")).toBe("1m 30s");
     expect(facts.get("Avg latency")).toBe("2.0s");

@@ -161,6 +161,7 @@ const KNOWN_SVGS = new Set([
   "morph",
   "nebius",
   "nlpcloud",
+  "nodehelix",
   "nomic",
   "notrack-web",
   "novita",

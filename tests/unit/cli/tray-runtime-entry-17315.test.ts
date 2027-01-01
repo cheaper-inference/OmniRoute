@@ -29,6 +29,8 @@ function runProbe(mode: string) {
     "plain-cjs": `module.exports = ${constructor};`,
     "esm-default": `export default ${constructor};`,
     "esm-named": `export ${constructor};`,
+    "esm-null-default": `export default null; export ${constructor};`,
+    "import-failure": 'throw "tray import failed";',
     invalid: "exports.default = { notAConstructor: true };",
     arrow: 'exports.default = () => ({ marker: "fixture" });',
     "no-invocation":
@@ -81,7 +83,7 @@ function runProbe(mode: string) {
             assert.ok(mod, "resolved package entry must import with native Node ESM");
           } else {
             const ctor = await loadSystray();
-            if (mode === "invalid" || mode === "arrow") {
+            if (mode === "invalid" || mode === "arrow" || mode === "import-failure") {
               assert.equal(ctor, null, "invalid exports must not escape as constructors");
               process.exit(0);
             }
@@ -118,6 +120,8 @@ for (const [mode, description] of [
   ["plain-cjs", "plain CommonJS constructor exports remain supported"],
   ["esm-default", "ESM default constructor exports remain supported"],
   ["esm-named", "ESM named SysTray constructor exports remain supported"],
+  ["esm-null-default", "a null default falls back to the named constructor"],
+  ["import-failure", "a non-Error import failure leaves the tray unavailable"],
   ["invalid", "nonfunction exports are rejected"],
   ["arrow", "nonconstructible function exports are rejected"],
   ["no-invocation", "constructor validation never runs the native tray constructor"],

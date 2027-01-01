@@ -23,10 +23,15 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "..", "..");
 const FIXTURE = join(__dirname, "_fixtures", "tsx-runtime-modern-syntax.ts");
+
+function readPackage(name: string): unknown {
+  return JSON.parse(readFileSync(join(REPO_ROOT, "node_modules", name, "package.json"), "utf8"));
+}
 
 test("#5757: runtime tsx/esm loader transforms modern syntax (esbuild functional guard)", () => {
   // Exactly the mechanism bin/omniroute.mjs uses. cwd = package root so `tsx`
@@ -37,20 +42,25 @@ test("#5757: runtime tsx/esm loader transforms modern syntax (esbuild functional
     timeout: 60_000,
   });
 
+  assert.ifError(res.error);
   assert.equal(res.status, 0, `tsx/esm failed to run the fixture:\n${res.stderr}`);
-  const line = (res.stdout || "").split("\n").find((l) => l.startsWith("TSX_TRANSFORM_OK"));
+  const stdout: string = res.stdout || "";
+  const marker = "TSX_TRANSFORM_OK";
+  const line = stdout.split("\n").find((entry) => entry.startsWith(marker));
   assert.ok(
     line,
     `missing TSX_TRANSFORM_OK marker.\nstdout:\n${res.stdout}\nstderr:\n${res.stderr}`
   );
 
-  const payload = JSON.parse(line!.slice("TSX_TRANSFORM_OK ".length)) as {
-    rest: Record<string, number>;
-    arr: number[];
-    bumped: number;
-    opt: number;
-    total: number;
-  };
+  const payload = z
+    .object({
+      rest: z.record(z.string(), z.number()),
+      arr: z.array(z.number()),
+      bumped: z.number(),
+      opt: z.number(),
+      total: z.number(),
+    })
+    .parse(JSON.parse(line.slice(marker.length + 1)));
   assert.equal(payload.bumped, 42); // class field + private field lowering
   assert.equal(payload.opt, 99); // optional chaining + nullish coalescing
   assert.equal(payload.total, 154); // destructuring/spread/async/logical-assign
@@ -59,14 +69,12 @@ test("#5757: runtime tsx/esm loader transforms modern syntax (esbuild functional
 });
 
 test("#5757: resolved esbuild stays within tsx's declared range (blocks the out-of-range override)", () => {
-  const tsxPkg = JSON.parse(
-    readFileSync(join(REPO_ROOT, "node_modules", "tsx", "package.json"), "utf8")
-  ) as { dependencies?: Record<string, string> };
-  const esbuildPkg = JSON.parse(
-    readFileSync(join(REPO_ROOT, "node_modules", "esbuild", "package.json"), "utf8")
-  ) as { version: string };
+  const tsxPkg = z
+    .object({ dependencies: z.object({ esbuild: z.string() }) })
+    .parse(readPackage("tsx"));
+  const esbuildPkg = z.object({ version: z.string() }).parse(readPackage("esbuild"));
 
-  const declared = tsxPkg.dependencies?.esbuild ?? "";
+  const declared = tsxPkg.dependencies.esbuild;
   // e.g. "~0.28.0" → base minor "0.28". Self-maintaining: when tsx bumps its
   // esbuild range, this guard follows it automatically.
   const baseMinor = declared.replace(/^[~^]/, "").split(".").slice(0, 2).join(".");

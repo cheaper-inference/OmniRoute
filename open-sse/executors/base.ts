@@ -61,6 +61,7 @@ import { applyCodexCacheSessionHeader } from "./codex/promptCacheKey.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
+  retryAfterHeaderMs,
   shouldSkipIntraRetryFor429,
   upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
@@ -2081,6 +2082,8 @@ export class BaseExecutor {
           }
         }
 
+        const answeredAt = Date.now();
+        const headerHintMs = retryAfterHeaderMs(response.headers);
         // Intra-URL retry: if 429 and we haven't exhausted per-URL retries, wait and retry the same URL.
         // Skipped when the 429 carries a retry hint longer than the retry window (Gemini free-tier
         // RetryInfo "37s", Retry-After: 60): the same-account retries cannot succeed and only burn
@@ -2099,11 +2102,14 @@ export class BaseExecutor {
           // sits inside the intra-retry window — the skip guard above already
           // dropped anything larger, so the wait is bounded by
           // INTRA_RETRY_MAX_HINT_MS. Without a hint, jitter the fixed delay.
-          const hintMs = await readRateLimitRetryHintMs(response);
-          const waitMs =
+          const hintMs = headerHintMs ?? (await readRateLimitRetryHintMs(response));
+          const fullWaitMs =
             hintMs !== null && hintMs <= INTRA_RETRY_MAX_HINT_MS
               ? hintMs
               : BaseExecutor.jitterRetryDelayMs(BaseExecutor.RETRY_CONFIG.delayMs);
+          // The guard above may have spent part of the header's wait reading the body.
+          const spentMs = headerHintMs === null ? 0 : Date.now() - answeredAt;
+          const waitMs = Math.max(0, fullWaitMs - spentMs);
           log?.debug?.(
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`

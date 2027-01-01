@@ -114,10 +114,11 @@ function render(props: ProviderModelsSectionProps) {
   roots.push({ root, el });
 }
 
-function gridWrapper(): HTMLElement | null {
-  const row = document.querySelector('[data-testid="model-row"]');
-  // ModelRow → AutoGrid → wrapper that is hidden while the panel is open.
-  return row?.parentElement?.parentElement ?? null;
+function isGridHidden(): boolean {
+  const grid = document.querySelector('[data-testid="model-row"]')?.parentElement;
+  expect(grid).toBeTruthy();
+  // ModelRow → AutoGrid → … → the wrapper around the whole list, hidden while the panel is open.
+  return Boolean(grid?.parentElement?.closest("[hidden]"));
 }
 
 function click(testId: string) {
@@ -145,7 +146,7 @@ describe("ProviderModelsSection intelligence panel", () => {
     render(buildProps());
 
     expect(document.querySelector('[data-testid="intelligence-panel"]')).toBeNull();
-    expect(gridWrapper()?.hidden).toBe(false);
+    expect(isGridHidden()).toBe(false);
 
     click("compare");
     const panel = document.querySelector('[data-testid="intelligence-panel"]');
@@ -153,10 +154,10 @@ describe("ProviderModelsSection intelligence panel", () => {
     expect(panel?.textContent).toContain("OpenAI");
     // The grid stays mounted (per-row state survives) but is hidden while the panel is open.
     expect(document.querySelector('[data-testid="model-row"]')).not.toBeNull();
-    expect(gridWrapper()?.hidden).toBe(true);
+    expect(isGridHidden()).toBe(true);
 
     click("close-panel");
     expect(document.querySelector('[data-testid="intelligence-panel"]')).toBeNull();
-    expect(gridWrapper()?.hidden).toBe(false);
+    expect(isGridHidden()).toBe(false);
   });
 });

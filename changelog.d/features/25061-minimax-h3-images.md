@@ -1,0 +1,1 @@
+- **feat(providers):** Generate and edit images with MiniMax H3 Image and H3 Image Highspeed on international and China-region connections, including streaming results and partial batch failures ([#25061](https://github.com/cheaper-inference/OmniRoute/pull/25061)) — thanks @gorquan

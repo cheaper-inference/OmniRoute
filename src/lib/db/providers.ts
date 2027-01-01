@@ -1141,7 +1141,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   validateProbeState?: (current: JsonRecord | null) => void;
   disabledMediaKinds?: ConnectionMediaKind[];
   mediaServiceChange?: MediaServiceChange;
-  /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
+  /** #16190, #21725: this write records a permanent ban, so the health sweep never retests it. */
   permanentBan?: boolean;
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
@@ -1155,6 +1155,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   relogin?: boolean;
   /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
   keepRefusal?: boolean;
+  /** An operator's edit or a new sign-in: may bring back a refused account that stayed on. */
+  liftRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1240,7 +1242,7 @@ function buildMergedConnectionUpdate(
   // #16190: with CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED on, an automated switch-off is
   // marked so the health sweep can retest it; a permanent-ban switch-off is always marked
   // so that sweep never retests it, whenever the flag is turned on.
-  if (typeof data.isActive === "boolean") {
+  if (typeof data.isActive === "boolean" || opts?.permanentBan) {
     merged.providerSpecificData = applyAutomaticDisableMarker(
       merged.providerSpecificData,
       existingCamel.isActive,
@@ -1614,7 +1616,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id`
+    WHERE id = @id AND backoff_level > 0`
   ).run({
     updatedAt: now,
     id,

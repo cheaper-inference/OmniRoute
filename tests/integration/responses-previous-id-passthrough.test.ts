@@ -88,6 +88,49 @@ test("an unresolved id goes to the opted-in connection, and only that one is use
   assert.equal(JSON.stringify(calls[0].body.input).includes("capital of France?"), false);
 });
 
+for (const input of ["and Spain?", [userTurn("and Spain?")]]) {
+  test(`an upstream-only ${typeof input === "string" ? "string" : "array"} turn stays upstream on the next request`, async (t) => {
+    const store = "RESPONSES_CONTINUATION_STORE_ENABLED";
+    flagsDb.setFeatureFlagOverride(store, "true");
+    t.after(() => flagsDb.removeFeatureFlagOverride(store));
+    await seedConnection("codex", {
+      name: "stateful",
+      providerSpecificData: { openaiStoreEnabled: true },
+    });
+    const key = await seedApiKey();
+    const first = await post(key.key, { previous_response_id: "resp_remote", input });
+    assert.equal(first.status, 200, first.text);
+    assert.equal(calls[0].body.previous_response_id, "resp_remote");
+    const next = await post(key.key, { previous_response_id: "resp_up_1", input: "and Italy?" });
+    assert.equal(next.status, 200, next.text);
+    assert.equal(calls[1].body.previous_response_id, "resp_up_1");
+    assert.doesNotMatch(JSON.stringify(calls[1].body.input), /Spain|Madrid/);
+  });
+}
+
+test("a string first turn and two string follow-ups stay in local history exactly once", async (t) => {
+  const store = "RESPONSES_CONTINUATION_STORE_ENABLED";
+  flagsDb.setFeatureFlagOverride(store, "true");
+  t.after(() => flagsDb.removeFeatureFlagOverride(store));
+  await seedConnection("codex", { name: "stateless" });
+  const key = await seedApiKey();
+  const questions = ["capital of Spain?", "and Italy?", "and France?"];
+  const history: string[] = [];
+  let previousId: string | undefined;
+  for (const [i, input] of questions.entries()) {
+    const result = await post(key.key, { input, previous_response_id: previousId });
+    assert.equal(result.status, 200, result.text);
+    previousId = JSON.parse(result.text).id;
+    assert.ok(previousId);
+    assert.equal(calls.length, i + 1);
+    assert.equal(calls[i].body.previous_response_id, undefined);
+    const sent = JSON.stringify(calls[i].body.input);
+    history.push(input);
+    assert.deepEqual(sent.match(/capital of Spain\?|and Italy\?|and France\?|Madrid\./g), history);
+    history.push("Madrid.");
+  }
+});
+
 test("off by default: an unresolved id fails as before, even with an opted-in connection", async () => {
   flagsDb.removeFeatureFlagOverride(FLAG);
   await seedConnection("codex", {

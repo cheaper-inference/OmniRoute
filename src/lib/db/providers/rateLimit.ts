@@ -265,7 +265,8 @@ function parseCooldownUntilMs(value: string | number | null | undefined): number
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   const raw = String(value).trim();
   if (raw === "") return null;
-  if (/^\d+$/.test(raw)) {
+  // The epoch number bound to the TEXT column is stored as "<ms>.0".
+  if (/^\d+(\.\d+)?$/.test(raw)) {
     const numeric = Number(raw);
     return Number.isFinite(numeric) ? numeric : null;
   }
