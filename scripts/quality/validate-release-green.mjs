@@ -698,6 +698,26 @@ export function classifyRunError(err, timeoutMs) {
   };
 }
 
+/**
+ * The Release-Green item of check:fresh-install-natives. A native package in several versions is
+ * HARD: whoever installs today gets both, and one process may not be able to load them. When npm
+ * did not resolve (exit 2), or the gate died without a verdict, it stays DRIFT, reported as not
+ * measured, so a registry outage never opens a base-red.
+ *
+ * @param {{code: number, out: string}} run
+ * @returns {{kind: "hard"|"drift", ok: boolean, detail: string}}
+ */
+export function freshInstallRecord({ code, out }) {
+  const lines = String(out ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("[fresh-install] "))
+    .map((line) => line.slice("[fresh-install] ".length));
+  if (code === 0) return { kind: "hard", ok: true, detail: lines.at(-1) ?? "pass" };
+  const reason = lines[0] ?? firstFailureLine(out);
+  if (code === 1 && lines.length > 0) return { kind: "hard", ok: false, detail: reason };
+  return { kind: "drift", ok: false, detail: `not measured: ${reason}` };
+}
+
 // --hermetic: scrub the live-test trigger vars so the pre-flight behaves like CI
 // (a dev machine with OMNIROUTE_API_KEY set runs 17+ live tests that CI skips —
 // every one a false-positive red against the release branch).
@@ -1078,6 +1098,16 @@ async function main() {
     ["run", "check:pricing-freshness"],
     "touched within 90 days"
   );
+
+  // Native packages of a fresh npm install. The registry moves without a commit here, so the
+  // scheduled sweeps ask it; --quick (every push) does not.
+  if (!QUICK) {
+    const label = "Fresh install resolves each native package to one version";
+    announce(label);
+    const result = await run(npmCmd, ["run", "check:fresh-install-natives"]);
+    saveGateLog("fresh-install-natives", result.out);
+    record({ id: "fresh-install-natives", label, ...freshInstallRecord(result) });
+  }
 
   // Derived numbers vs the live code — the strict view the HARD items no longer take (they run
   // in pr mode, see the header). Between releases the base is behind the code by design, so a
