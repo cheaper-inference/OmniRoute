@@ -189,7 +189,7 @@ curl -X POST http://localhost:20128/a2a \
 ```
 
 The A2A 1.0 name is `GetTask`, with the task in `params.id`. Its result is the task itself, without a
-`task` wrapper: the state is in `status.state` (`TASK_STATE_COMPLETED`), the text of a completed task
+`task` wrapper: the state is in `status.state` (`"TASK_STATE_COMPLETED"`), the text of a completed task
 is in `artifacts` and in `status.message`, and a failed task says why in `status.message`.
 
 ### `tasks/cancel` — Cancel a Task
@@ -202,7 +202,7 @@ curl -X POST http://localhost:20128/a2a \
 ```
 
 The A2A 1.0 name is `CancelTask`. It returns the task the way `GetTask` does, with the state
-`TASK_STATE_CANCELED`.
+`"TASK_STATE_CANCELED"`.
 
 ---
 
