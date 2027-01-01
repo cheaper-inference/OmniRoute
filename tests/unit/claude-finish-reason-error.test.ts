@@ -10,6 +10,7 @@ const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const harness = await createChatPipelineHarness("claude-finish-error");
 const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const { getProviderConnectionById } = await import("../../src/lib/db/providers.ts");
 const originalFetch = globalThis.fetch;
 
 type Event = Record<string, unknown> & { type?: string; delta?: Record<string, unknown> };
@@ -121,7 +122,7 @@ test("Claude stream through the pipeline: finish_reason error is one error and a
   assert.equal(types.filter((type) => type === "error").length, 1, JSON.stringify(types));
   assert.equal(types.includes("message_stop"), false, JSON.stringify(types));
   assert.deepEqual(statuses, [502]);
-  assert.deepEqual(failures, ["upstream_error"]);
+  assert.deepEqual(failures, ["upstream_response_failed"]);
 });
 
 test("Claude stream through the pipeline: finish_reason stop is a complete turn", async () => {
@@ -148,11 +149,16 @@ const completion = (finish: string) => ({
 
 async function postMessages(finish: string) {
   await harness.resetStorage();
-  await harness.seedConnection("openai", { apiKey: ["sk", "test", "0000"].join("-") });
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify(completion(finish)), {
+  const { id } = await harness.seedConnection("openai", {
+    apiKey: ["sk", "test", "0000"].join("-"),
+  });
+  let sends = 0;
+  globalThis.fetch = (async () => {
+    sends += 1;
+    return new Response(JSON.stringify(completion(finish)), {
       headers: { "Content-Type": "application/json" },
-    })) as typeof fetch;
+    });
+  }) as typeof fetch;
   const response = await messagesRoute.POST(
     harness.buildRequest({
       url: "http://localhost/v1/messages",
@@ -165,7 +171,9 @@ async function postMessages(finish: string) {
       },
     })
   );
-  return { status: response.status, body: await response.json() };
+  const body = await response.json();
+  const connection = await getProviderConnectionById(id);
+  return { status: response.status, body, sends, connection };
 }
 
 test.after(async () => {
@@ -178,6 +186,14 @@ test("Claude non-stream: a Chat finish_reason error fails the call with a 502", 
   assert.equal(status, 502, JSON.stringify(body));
   assert.equal(body.stop_reason, undefined);
   assert.equal(body.content, undefined);
+});
+
+test("Claude non-stream: a finish_reason error is sent once and keeps the connection in use", async () => {
+  const { sends, connection } = await postMessages("error");
+  assert.equal(sends, 1);
+  assert.equal(connection?.testStatus, "active");
+  assert.ok(!connection?.rateLimitedUntil);
+  assert.ok(!connection?.lastError);
 });
 
 for (const [finish, stopReason] of [

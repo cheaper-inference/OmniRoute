@@ -11,6 +11,7 @@ import type {
 import { parseRetryFromErrorText } from "../../services/accountFallback.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
+import { UPSTREAM_RESPONDED_ERROR_TYPE } from "../../utils/diagnostics.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { isJsonRecord } from "./nonStreamingResponseParse.ts";
 
@@ -105,6 +106,14 @@ function readQuotaRetryAfterMs(body: Record<string, unknown>, provider: string, 
   );
 }
 
+// The provider answered, so this is a failed answer and not a broken connection: the same call is
+// not sent again and the connection is not put on cooldown. A combo still tries its next target.
+const ERROR_FINISH_FAILURE = {
+  message: "Upstream finished with an error",
+  code: "upstream_response_failed",
+  type: UPSTREAM_RESPONDED_ERROR_TYPE,
+};
+
 /** A Chat body whose choice ends with finish_reason "error", for a Claude client. */
 function isChatErrorFinishForClaude(responseBody: Record<string, unknown>, clientFormat?: string) {
   return (
@@ -127,7 +136,7 @@ function resolveBufferedFailure(
 
   const failure = failedResponses
     ? normalizeStreamFailurePayload({ response: responseBody })
-    : (quota ?? normalizeStreamFailurePayload({ error: "Upstream finished with an error" }));
+    : (quota ?? normalizeStreamFailurePayload({ error: ERROR_FINISH_FAILURE }));
   const message = failure?.message ?? "Upstream failure";
   const status = failure?.status ?? 502;
   const retryAfterMs =

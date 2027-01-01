@@ -301,7 +301,13 @@ function emitToolUseStart(state, toolInfo, results): void {
 }
 
 const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
-const UPSTREAM_ERROR_FINISH_MESSAGE = "Upstream finished with an error";
+const EARLY_EOF = { type: "server_error", code: "stream_early_eof", message: EARLY_EOF_MESSAGE };
+// The code and type of a provider that answered: the connection is not put on cooldown.
+const ERROR_FINISH = {
+  type: "upstream_response_error",
+  code: "upstream_response_failed",
+  message: "Upstream finished with an error",
+};
 
 // EOF without any finish_reason is a truncated turn, not a success: close the
 // open blocks and end with an Anthropic `error` event instead of fabricating an
@@ -317,17 +323,17 @@ function closeClaudeBlocksForError(state, results) {
   flushDeferredThinking(state, results);
 }
 
-function failClaudeStream(state, results, code: string, message: string) {
+function failClaudeStream(state, results, failure: typeof ERROR_FINISH) {
   state.claudeFinishEmitted = true;
   closeClaudeBlocksForError(state, results);
-  state.upstreamError = { status: 502, type: "server_error", code, message };
-  results.push({ type: "error", error: { type: "api_error", message } });
+  state.upstreamError = { status: 502, ...failure };
+  results.push({ type: "error", error: { type: "api_error", message: failure.message } });
 }
 
 function flushTruncatedClaudeStream(state) {
   if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
   const results = [];
-  failClaudeStream(state, results, "stream_early_eof", EARLY_EOF_MESSAGE);
+  failClaudeStream(state, results, EARLY_EOF);
   return results;
 }
 
@@ -857,7 +863,7 @@ export function openaiToClaudeResponse(chunk, state) {
   if (choice.finish_reason && !state.claudeFinishEmitted) {
     // A Chat finish_reason "error" is a failed turn, not a clean end: no usage is awaited.
     if (choice.finish_reason === "error") {
-      failClaudeStream(state, results, "upstream_error", UPSTREAM_ERROR_FINISH_MESSAGE);
+      failClaudeStream(state, results, ERROR_FINISH);
       return results;
     }
     if (!hasChunkUsage && !flushingPendingFinish) {
