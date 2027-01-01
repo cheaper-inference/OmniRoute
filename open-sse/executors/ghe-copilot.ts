@@ -53,6 +53,11 @@ export class GheCopilotExecutor extends GithubExecutor {
       .replace(/\/+$/, "");
   }
 
+  private getChatCompletionsUrl(credentials: ProviderCredentials | null): string {
+    const base = this.getOpenAIBase(credentials);
+    return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
+  }
+
   /**
    * Derive the base URL for the Anthropic-native /v1/messages shim from the GHE
    * host in providerSpecificData. Claude models use this endpoint (prompt-cache
@@ -117,8 +122,7 @@ export class GheCopilotExecutor extends GithubExecutor {
     ) {
       return `${this.getOpenAIBase(credentials)}/responses`;
     }
-    const base = this.getOpenAIBase(credentials);
-    return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
+    return this.getChatCompletionsUrl(credentials);
   }
 
   /**
