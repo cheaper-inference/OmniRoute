@@ -3,13 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b26",
+    "batchId": "b27",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b26-eb9520e88dcb",
-    "candidateSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
-    "baseSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-    "treeSha": "621c6ae0586d6cc1a850363f68dad071bc0494a6",
+    "candidateRef": "omni-queue/release-v3.8.58/b27-8b8275b94bb7",
+    "candidateSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+    "baseSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
+    "treeSha": "36f952722435f3e685b2562beadf67923526bb4e",
     "prs": [
+      {
+        "n": 25461,
+        "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
+        "title": "docs(setup): add an Updating section to the setup guide",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:38:47Z"
+      },
+      {
+        "n": 25119,
+        "head": "7149866579f3c5235267e5be542fe9896cff0c99",
+        "title": "fix(chat): compressed request bodies are decoded a few at a time",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:38:59Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-01T22:40:26.350Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
+    "chainPrs": [
       {
         "n": 25510,
         "head": "1946f838a7f7d5866b1f0b205519ecb5b2aca9fc",
@@ -24,14 +45,16 @@
         "author": "backryun",
         "labeledAt": "2027-01-01T22:06:02Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T22:15:24.763Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
+      "ref": "omni-queue/release-v3.8.58/b26-eb9520e88dcb",
+      "status": "green",
+      "startedAt": "2027-01-01T22:15:24.763Z",
+      "signatures": []
+    },
     {
       "baseSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
       "ref": "omni-queue/release-v3.8.58/b25-d8f2dcea76c7",
@@ -94,23 +117,16 @@
       "status": "green",
       "startedAt": "2027-01-01T18:51:50.762Z",
       "signatures": []
-    },
-    {
-      "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
-      "ref": "omni-queue/release-v3.8.58/b14-47ddd6861661",
-      "status": "green",
-      "startedAt": "2027-01-01T18:47:32.977Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 27,
-    "ciRuns": 27,
-    "landedPrs": 54,
-    "landedBatches": 21,
+    "batchSeq": 28,
+    "ciRuns": 28,
+    "landedPrs": 56,
+    "landedBatches": 22,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1465,33 +1481,74 @@
       ],
       "sha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53211259051"
+    },
+    {
+      "at": "2027-01-01T22:44:57.254Z",
+      "type": "land-blessed",
+      "batchId": "b26",
+      "prs": [
+        25510,
+        25512
+      ],
+      "sha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53211259051"
+    },
+    {
+      "at": "2027-01-01T22:45:00.225Z",
+      "type": "landed",
+      "batchId": "b26",
+      "prs": [
+        25510,
+        25512
+      ],
+      "sha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53211259051"
+    },
+    {
+      "at": "2027-01-01T22:45:54.406Z",
+      "type": "batch-started",
+      "batchId": "b28",
+      "prs": [
+        25504,
+        25105
+      ],
+      "sha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+      "detail": "2 PR(s) on 8b8275b94bb7; window 7; stacked on b27, compared with d8f2dcea76c7",
+      "labeledAt": {
+        "25105": "2027-01-01T22:41:15Z",
+        "25504": "2027-01-01T22:40:51Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53211259051"
     }
   ],
-  "updatedAt": "2027-01-01T22:44:55.175Z",
+  "updatedAt": "2027-01-01T22:45:55.801Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T22:39:35.301Z",
+  "lastFullReadAt": "2027-01-01T22:45:06.317Z",
   "stack": [
     {
-      "batchId": "b27",
-      "candidateRef": "omni-queue/release-v3.8.58/b27-8b8275b94bb7",
-      "candidateSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
-      "baseSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
+      "batchId": "b28",
+      "candidateRef": "omni-queue/release-v3.8.58/b28-2e363b45ec12",
+      "candidateSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+      "baseSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
       "compareSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-      "treeSha": "36f952722435f3e685b2562beadf67923526bb4e",
+      "treeSha": "b59f787320e524fd458d909c514aa655876c5c51",
       "prs": [
         {
-          "n": 25461,
-          "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
-          "title": "docs(setup): add an Updating section to the setup guide",
+          "n": 25504,
+          "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
+          "title": "fix(claude): keep the account when one model is refused",
           "author": "serenity-X",
-          "labeledAt": "2027-01-01T22:38:47Z"
+          "labeledAt": "2027-01-01T22:40:51Z"
         },
         {
-          "n": 25119,
-          "head": "7149866579f3c5235267e5be542fe9896cff0c99",
-          "title": "fix(chat): compressed request bodies are decoded a few at a time",
+          "n": 25105,
+          "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
+          "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
           "author": "serenity-X",
-          "labeledAt": "2027-01-01T22:38:59Z"
+          "labeledAt": "2027-01-01T22:41:15Z"
         }
       ],
       "chainPrs": [
@@ -1508,14 +1565,24 @@
           "title": "fix(providers): retire Chenzk API",
           "author": "backryun",
           "labeledAt": "2027-01-01T22:06:02Z"
+        },
+        {
+          "n": 25461,
+          "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
+          "title": "docs(setup): add an Updating section to the setup guide",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:38:47Z"
+        },
+        {
+          "n": 25119,
+          "head": "7149866579f3c5235267e5be542fe9896cff0c99",
+          "title": "fix(chat): compressed request bodies are decoded a few at a time",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:38:59Z"
         }
       ],
-      "startedAt": "2027-01-01T22:40:26.350Z",
+      "startedAt": "2027-01-01T22:45:49.614Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T22:44:55.175Z"
-  }
+  ]
 }
