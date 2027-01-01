@@ -1428,6 +1428,13 @@ With `PII_RESPONSE_SANITIZATION`, the call log leaves them out too.
   `/v1/rerank`, `/v1/search`, `/v1/moderations`) never reach the registry. No
   PII masking, credential masking or modality bridge runs there. Their only
   check is the legacy injection-guard middleware.
+- **Requests served by the Bifrost sidecar** never reach the registry: the sidecar
+  answers in place of `handleChat`. While a redaction switch is on
+  (`PII_REDACTION_ENABLED`, `PII_RESPONSE_SANITIZATION` or
+  `CREDENTIAL_REDACTION_ENABLED`, or credential redaction in the settings), the
+  chat, messages and relay routes serve every request themselves, and
+  `POST /v1/relay/chat/completions/bifrost` answers with a 503 and the
+  `X-Bifrost-Fallback` header.
 - **Streamed responses** get no post-call guardrails: no `pii-masker` or
   `credential-masker` post-call, and no post-call block. Only the streaming PII
   transform applies (when `PII_RESPONSE_SANITIZATION` is on). A credential
