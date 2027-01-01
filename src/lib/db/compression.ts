@@ -40,7 +40,6 @@ import {
   type UltraConfig,
 } from "@omniroute/open-sse/services/compression/types.ts";
 import { normalizeCompressionExclusions } from "@omniroute/open-sse/services/compression/exclusions.ts";
-import { DEFAULT_CONTEXT_BUDGET } from "@omniroute/open-sse/services/compression/adaptiveCompression/types.ts";
 import { normalizeContextBudgetConfig } from "./compressionContextBudget";
 import {
   isPreserveSystemPromptMode,
@@ -885,6 +884,10 @@ export async function getCompressionSettings(): Promise<CompressionConfig> {
         break;
       case "sessionDedup":
       case "ccr":
+      case "grevCachingEnabled":
+        config.grevCachingEnabled = parsed === true;
+        break;
+      case "contextRollover":
         applyDetailConfigUpdate(config, key, parsed);
         break;
       case "contextBudget":

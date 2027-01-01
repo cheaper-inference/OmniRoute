@@ -1485,6 +1485,7 @@
     "contextAggressive": "Aggressive",
     "contextUltra": "Ultra",
     "contextOmniglyph": "OmniGlyph",
+    "grevCaching": "GrevCaching",
     "contextSettings": "Compression Settings",
     "contextHeadroom": "Headroom",
     "contextSessionDedup": "Session Dedup",

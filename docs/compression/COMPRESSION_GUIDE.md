@@ -8,6 +8,8 @@ lastUpdated: 2026-06-28
 
 > Save 15-95% on eligible context automatically. For a quick overview, see the [README Compression section](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
 
+For long conversations, see [Context rollover](CONTEXT_ROLLOVER.md) for configuration, prefix reuse and retrieval costs.
+
 ## Overview
 
 OmniRoute implements a modular prompt compression pipeline that runs **proactively** before requests hit upstream providers. This means your token savings happen transparently — no changes needed to your workflow.
