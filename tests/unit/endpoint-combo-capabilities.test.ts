@@ -5,6 +5,7 @@ import {
   targetSupportsEndpoint,
 } from "../../open-sse/services/combo/endpointCapabilities.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
+import { VIDEO_PROVIDERS } from "../../open-sse/config/videoRegistry.ts";
 
 test("a mixed combo exposes only candidates for the requested endpoint", () => {
   const combo = {
@@ -48,6 +49,32 @@ test("capability matching uses registries rather than a model name containing se
   assert.equal(targetSupportsEndpoint("vertex/gemini-2.5-flash", "chat"), true);
   assert.equal(targetSupportsEndpoint("vertex/gemini-2.5-pro", "chat"), true);
   assert.equal(targetSupportsEndpoint("codex/gpt-5.6-sol", "chat"), true);
+});
+
+test("a video model its provider closed is still skipped by a chat combo", () => {
+  for (const closed of ["veo/veo-3-1", "veo/veo-3-1-fast"]) {
+    assert.equal(targetSupportsEndpoint(`kie/${closed}`, "chat"), false, closed);
+    assert.equal(targetSupportsEndpoint(closed, "chat", "kie"), false, `${closed} with a hint`);
+    assert.equal(targetSupportsEndpoint(`kie/${closed}`, "videos"), false, closed);
+
+    const combo = { name: "mixed", models: [`kie/${closed}`, "kie/gpt-5-6-sol"] };
+    const chat = projectComboForEndpoint(combo, [combo], "chat");
+    assert.deepEqual(
+      chat.combo.models.map((m) => m.kind === "model" && m.model),
+      ["kie/gpt-5-6-sol"]
+    );
+  }
+});
+
+test("a closed video model names a replacement its provider still lists", () => {
+  const closed = Object.entries(VIDEO_PROVIDERS).flatMap(([provider, { models, retiredModels }]) =>
+    (retiredModels ?? []).map((entry) => ({ provider, entry, listed: models.map((m) => m.id) }))
+  );
+  assert.ok(closed.length > 0);
+  for (const { provider, entry, listed } of closed) {
+    assert.ok(!listed.includes(entry.id), `${provider}/${entry.id} is closed and still listed`);
+    assert.ok(listed.includes(entry.replacement), `${provider}/${entry.replacement} is not listed`);
+  }
 });
 
 test("nested combo projection preserves step identity, account pins and priority", () => {

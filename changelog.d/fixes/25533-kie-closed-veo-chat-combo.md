@@ -1,0 +1,1 @@
+- **fix(combo):** a chat combo that still lists `kie/veo/veo-3-1` or `kie/veo/veo-3-1-fast` skips it again. When KIE closed those two video tiers and they left the catalog, the combo started to count them as chat models and could send the chat to KIE before the next target. ([#25533](https://github.com/cheaper-inference/OmniRoute/pull/25533))
