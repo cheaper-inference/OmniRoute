@@ -884,6 +884,17 @@ function rememberRejectedRefresh(key: string, provider: string, result) {
   rejectedRefreshTokens.set(key, { result, until: Date.now() + REJECTED_REFRESH_TTL_MS });
 }
 
+/** True when the server already rejected this refresh token: nothing is left to wait for. */
+export function isRejectedRefreshToken(
+  provider: string,
+  refreshToken: string | null | undefined,
+  credentials: { providerSpecificData?: Record<string, unknown> }
+): boolean {
+  if (!refreshToken) return false;
+  const key = getRefreshCacheKey(refreshIdentity(provider, credentials), refreshToken);
+  return skipRejectedRefresh(key, provider, null) !== null;
+}
+
 /** QwenWork Enterprise cannot refresh until its tenant host is known. */
 function lacksQwenworkEnterpriseHost(
   provider: string,

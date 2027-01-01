@@ -111,8 +111,8 @@ test("vertex default rows price Flash and 2.5 tiers at their own rates", async (
 test("getPricingForModel resolves vertex gemini-4-argon default and synced prices", async () => {
   const defaultPricing = await getPricingForModel("vertex", "gemini-4-argon");
   assert.ok(defaultPricing);
-  assert.equal(defaultPricing.input, 2);
-  assert.equal(defaultPricing.output, 10);
+  assert.equal(defaultPricing.input, 4);
+  assert.equal(defaultPricing.output, 20);
 
   saveSyncedPricing(transformToOmniRoute(RAW_LITELLM_VERTEX));
 

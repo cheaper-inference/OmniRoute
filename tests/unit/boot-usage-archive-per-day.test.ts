@@ -20,10 +20,10 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = "boot-usage-archive-per-day-secret";
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.APP_LOG_RETENTION_DAYS = "10";
-process.env.CALL_LOG_RETENTION_DAYS = "5";
 
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 const teams = await import("../../src/lib/db/teams.ts");
 const { rollupUsageHistoryBeforeDate } = await import("../../src/lib/usage/aggregateHistory.ts");
 const { getUsagePurgeMark, recordUsagePurgedBefore } =
@@ -56,6 +56,7 @@ function resetDb() {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
   compliance.initAuditLog();
+  updateDatabaseSettings({ retention: { usageHistory: RETENTION_DAYS } });
 }
 
 test.beforeEach(() => {
@@ -484,7 +485,7 @@ test("a row between a raised cutoff and the purge mark is counted once, not lost
   ).run(`${between}T09:00:00.000Z`);
 
   // Retention is raised to 8 days: the mark is later than that cutoff and nothing is expired.
-  process.env.CALL_LOG_RETENTION_DAYS = "8";
+  updateDatabaseSettings({ retention: { usageHistory: 8 } });
   try {
     const raised = await compliance.cleanupExpiredLogs();
     assert.equal(raised.deletedUsage, 0);
@@ -495,7 +496,7 @@ test("a row between a raised cutoff and the purge mark is counted once, not lost
       "the late row is counted on this boot, although nothing is expired"
     );
   } finally {
-    process.env.CALL_LOG_RETENTION_DAYS = String(RETENTION_DAYS);
+    updateDatabaseSettings({ retention: { usageHistory: RETENTION_DAYS } });
   }
 
   // Back at 5 days the row is expired and goes through the boot rollup.

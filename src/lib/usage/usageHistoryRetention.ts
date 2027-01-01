@@ -62,3 +62,16 @@ export function getEffectiveUsageHistoryRetentionDays(
   if (oldestStart === null) return configuredDays;
   return Math.max(configuredDays, Math.ceil((now - oldestStart) / DAY_MS) + 1);
 }
+
+/** First whole day kept at the existing retention boundary. */
+export function usageHistoryCutoffDay(retentionDays: number, now = Date.now()): string {
+  const cutoffDate = new Date(now);
+  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+  return cutoffDate.toISOString().slice(0, 10);
+}
+
+/** The same usage policy and day boundary for startup and scheduled archiving. */
+export function getEffectiveUsageHistoryCutoff(configuredDays: number, now = Date.now()) {
+  const retentionDays = getEffectiveUsageHistoryRetentionDays(configuredDays, now);
+  return { retentionDays, cutoffDay: usageHistoryCutoffDay(retentionDays, now) };
+}

@@ -438,6 +438,7 @@ function getAuthHeaders(requestUrl, requestHeaders, forwarding) {
     "x-codex-window-id",
     "x-codex-turn-metadata",
     "x-codex-beta-features",
+    "x-omniroute-compression",
     "originator",
     "user-agent",
   ]) {

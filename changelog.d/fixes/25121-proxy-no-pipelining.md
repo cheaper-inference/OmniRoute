@@ -1,0 +1,1 @@
+- Proxy and relay connections: a second request to an HTTP/1.1 upstream no longer waits until the stream before it ends. If your HTTP proxy refuses connections above a limit, set `OMNIROUTE_PROXY_DISPATCHER_CONNECTIONS` to that limit, so the extra requests wait instead of failing. ([#25121](https://github.com/cheaper-inference/OmniRoute/pull/25121)) — thanks @serenity-X.

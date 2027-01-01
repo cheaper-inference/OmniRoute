@@ -27,6 +27,7 @@ test.after(async () => {
 test("Responses WS uses the scoped safe Lite plan instead of the stored clipping step", async () => {
   await compressionDb.updateCompressionSettings({
     enabled: true,
+    allowLossyByDefault: false,
     defaultMode: "lite",
     autoTriggerTokens: 0,
     activeComboId: null,
@@ -68,4 +69,43 @@ test("Responses WS uses the scoped safe Lite plan instead of the stored clipping
   const stored = await compressionDb.getCompressionSettings();
   assert.equal(stored.lite?.compressToolResults, true);
   assert.equal(stored.stackedPipeline?.[0].config?.compressToolResults, true);
+});
+
+test("Responses WS runs configured lossy engines when the operator opts in", async () => {
+  await compressionDb.updateCompressionSettings({
+    enabled: true,
+    allowLossyByDefault: true,
+    engines: { lite: { enabled: false }, "codex-responses": { enabled: true } },
+    stackedPipeline: [{ engine: "codex-responses" }],
+  });
+  const rows = Array.from({ length: 30 }, (_, i) => ({ name: `fixture-${i}`, status: "ok" }));
+  const output = JSON.stringify(rows, null, 2);
+  const body = {
+    input: [
+      { type: "function_call", call_id: "fixture", name: "run_command", arguments: "{}" },
+      { type: "function_call_output", call_id: "fixture", output },
+    ],
+  };
+  const ctx = { provider: "codex", model: "gpt-5.4", requestId: "ws-operator-opt-in" };
+  const result = await applyResponsesWsCompression(body, ctx);
+  const expected = [body.input[0], { ...body.input[1], output: JSON.stringify(rows) }];
+  assert.deepEqual(result.input, expected);
+  const selected = await applyResponsesWsCompression(body, {
+    ...ctx,
+    compressionEngines: ["codex-responses"],
+  });
+  assert.deepEqual(selected.input, expected);
+  for (const compressionHeader of ["safe", "default", "off"]) {
+    assert.deepEqual(await applyResponsesWsCompression(body, { ...ctx, compressionHeader }), body);
+  }
+  assert.deepEqual(
+    await applyResponsesWsCompression(body, { ...ctx, compressionEnabled: false }),
+    body
+  );
+  await compressionDb.updateCompressionSettings({ allowLossyByDefault: false });
+  assert.deepEqual(await applyResponsesWsCompression(body, ctx), body);
+  assert.deepEqual(
+    (await applyResponsesWsCompression(body, { ...ctx, compressionHeader: "allow-lossy" })).input,
+    expected
+  );
 });
