@@ -9,19 +9,15 @@ import {
 import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { DEFAULT_THINKING_CLAUDE_SIGNATURE } from "../../config/defaultThinkingSignature.ts";
 import { isResponsesEndpointPath } from "../../utils/responsesEndpoint.ts";
-import { mergeClientAnthropicBeta } from "../../config/anthropicHeaders.ts";
+import {
+  mergeClientAnthropicBeta,
+  SAFEGUARDS_PAIRED_BETAS,
+} from "../../config/anthropicHeaders.ts";
 import { getHeaderValueCaseInsensitive } from "./headers.ts";
 
 export { isResponsesEndpointPath };
 
 export const XAI_API_PROVIDERS = new Set(["xai", "xai-oauth", "xao"]);
-
-const SAFEGUARDS_PAIRED_BETAS = [
-  "dangerous-tool-use-2026-09-03",
-  "dangerous-tool-use-2026-10-15",
-  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
-  "auto-mode-classifier-2026-07-16",
-];
 
 /**
  * Top-level fields Claude Code sends that Anthropic accepts only next to their

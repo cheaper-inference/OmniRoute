@@ -403,6 +403,14 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "task-budgets-2026-03-13",
 ]);
 
+/** The betas that let the top-level `safeguards` field through; upstream 400s the field without one. */
+export const SAFEGUARDS_PAIRED_BETAS: readonly string[] = Object.freeze([
+  "dangerous-tool-use-2026-09-03",
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+  "auto-mode-classifier-2026-07-16",
+]);
+
 /**
  * Union an `anthropic-beta` comma-list with the allowlisted client-negotiated
  * betas, preserving base order and appending only NEW tokens (deduped,

@@ -32,6 +32,12 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 
 const AUTO_MODE_BETA = "dangerous-tool-use-2026-09-03";
 const AFK_MODE_BETA = "afk-mode-2026-01-31";
+// What newer Claude Code versions send in place of AUTO_MODE_BETA.
+const NEWER_BETAS = [
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+];
+const PAIRED_BETAS = [AUTO_MODE_BETA, ...NEWER_BETAS];
 // Shape of the header Claude Code sends in auto mode (#14186 capture).
 const CLIENT_BETA_HEADER = [
   "claude-code-20250219",
@@ -143,13 +149,30 @@ function upstreamJson(): Record<string, unknown> {
   };
 }
 
+function refusal(message: string): Response {
+  const error = { type: "invalid_request_error", message };
+  return Response.json({ type: "error", error }, { status: 400 });
+}
+
 // Answers in the shape the upstream request asked for: OmniRoute may stream upstream even
 // when the client asked for JSON (Claude-Code-compatible relays), then fold the SSE back.
-function installFakeAnthropicUpstream(): Captured[] {
+// It answers 400 to a beta in `refused`, and to `safeguards` without a beta it is paired with.
+function installFakeAnthropicUpstream(refused: string[] = []): Captured[] {
   const calls: Captured[] = [];
   globalThis.fetch = async (url: string | URL | Request, init: RequestInit = {}) => {
     const body = init.body ? JSON.parse(String(init.body)) : {};
-    calls.push({ url: String(url), headers: toPlainHeaders(init.headers), body });
+    const headers = toPlainHeaders(init.headers);
+    calls.push({ url: String(url), headers, body });
+    const betas = betaTokens(headers);
+    const unexpected = betas.filter((beta) => refused.includes(beta)).map((beta) => `\`${beta}\``);
+    if (unexpected.length > 0) {
+      return refusal(
+        `Unexpected value(s) ${unexpected.join(", ")} for the \`anthropic-beta\` header.`
+      );
+    }
+    if (body.safeguards && !betas.some((beta) => PAIRED_BETAS.includes(beta))) {
+      return refusal("safeguards: Extra inputs are not permitted");
+    }
     if (body.stream === true) {
       return new Response(upstreamSse(), {
         status: 200,
@@ -316,6 +339,76 @@ for (const target of TARGETS) {
       SAFEGUARD_RESULTS,
       "top-level safeguard_results dropped or rewritten"
     );
+  });
+}
+
+const LOGIN: Target = {
+  label: "native claude login",
+  model: `claude/${UPSTREAM_MODEL}`,
+  seed: () =>
+    providersDb.createProviderConnection({
+      provider: "claude",
+      authType: "oauth",
+      name: "auto-mode-login",
+      accessToken: "sk-ant-oat01-auto-mode",
+      refreshToken: "auto-mode-refresh",
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      isActive: true,
+    }),
+};
+const NEWER_BETA_HEADER = CLIENT_BETA_HEADER.replace(AUTO_MODE_BETA, NEWER_BETAS.join(","));
+
+for (const target of [...TARGETS, LOGIN]) {
+  const ask = async () => {
+    const response = await postMessages(clientBody(false, target.model), NEWER_BETA_HEADER);
+    const text = await response.text();
+    assert.equal(response.status, 200, text);
+    return JSON.parse(text);
+  };
+
+  test(`${target.label}: the newer classifier betas travel with safeguards`, async () => {
+    await target.seed();
+    const calls = installFakeAnthropicUpstream();
+
+    const json = await ask();
+
+    const sent = messagesCalls(calls);
+    assert.equal(sent.length, 1);
+    for (const beta of NEWER_BETAS) assert.ok(betaTokens(sent[0].headers).includes(beta), beta);
+    assert.deepEqual(sent[0].body.safeguards, CLIENT_SAFEGUARDS);
+    assert.deepEqual(json.safeguard_results, SAFEGUARD_RESULTS);
+  });
+
+  test(`${target.label}: refused classifier betas take safeguards out with them, and stay out`, async () => {
+    await target.seed();
+    const calls = installFakeAnthropicUpstream(NEWER_BETAS);
+
+    await ask();
+    await ask();
+
+    // The refused send, its resend, and the next request, which goes right the first time.
+    const sent = messagesCalls(calls);
+    assert.equal(sent.length, 3);
+    for (const call of sent.slice(1)) {
+      assert.ok(!betaTokens(call.headers).some((beta) => NEWER_BETAS.includes(beta)));
+      assert.equal(call.body.safeguards, undefined);
+      assert.deepEqual(call.body.messages, sent[0].body.messages);
+    }
+  });
+
+  test(`${target.label}: one classifier beta left is enough for safeguards`, async () => {
+    await target.seed();
+    const calls = installFakeAnthropicUpstream([NEWER_BETAS[1]]);
+
+    await ask();
+    await ask();
+
+    const sent = messagesCalls(calls);
+    assert.equal(sent.length, 3);
+    for (const call of sent.slice(1)) {
+      assert.ok(betaTokens(call.headers).includes(NEWER_BETAS[0]));
+      assert.deepEqual(call.body.safeguards, CLIENT_SAFEGUARDS);
+    }
   });
 }
 
