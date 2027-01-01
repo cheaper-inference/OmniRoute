@@ -160,6 +160,30 @@ export function conversationKey(
   return `session:${connectionId ? `${connectionId}:${raw}` : raw}`;
 }
 
+function applyWorkbuddyUaHeaders(headers: Record<string, string> | Headers): void {
+  const version = getWorkbuddyUaVersion();
+  const existingUa = readHeader(headers, "User-Agent");
+  if (existingUa && !existingUa.startsWith("WorkBuddy/")) return;
+  writeHeader(headers, "User-Agent", `WorkBuddy/${version}`);
+  writeHeader(headers, "X-IDE-Version", version);
+}
+
+function adoptClientConversationHeaders(
+  headers: Record<string, string> | Headers,
+  clientHeaders?: Record<string, string> | Headers | null
+): void {
+  for (const name of CONVERSATION_HEADERS) {
+    const supplied = readHeader(clientHeaders, name);
+    if (supplied && !readHeader(headers, name)) writeHeader(headers, name, supplied);
+  }
+}
+
+function scopedTurnScope(conv: string, suppliedConvId: string, connectionId: string): string {
+  if (conv) return conv;
+  if (!suppliedConvId) return "";
+  return `header:${connectionId ? `${connectionId}:` : ""}${suppliedConvId}`;
+}
+
 /**
  * Attach conversation-tracking headers to pass Tencent's gateway attribution.
  */
@@ -173,24 +197,13 @@ export function withWorkbuddyHeaders<T extends Record<string, string> | Headers>
 
   // Keep dynamic WORKBUDDY_CLIENT_VERSION overrides in lockstep across routes even
   // when registry defaults were captured at module load time.
-  const version = getWorkbuddyUaVersion();
-  const existingUa = readHeader(headers, "User-Agent");
-  if (!existingUa || existingUa.startsWith("WorkBuddy/")) {
-    writeHeader(headers, "User-Agent", `WorkBuddy/${version}`);
-    writeHeader(headers, "X-IDE-Version", version);
-  }
-
-  for (const name of CONVERSATION_HEADERS) {
-    const supplied = readHeader(opts.clientHeaders, name);
-    if (supplied && !readHeader(headers, name)) writeHeader(headers, name, supplied);
-  }
+  applyWorkbuddyUaHeaders(headers);
+  adoptClientConversationHeaders(headers, opts.clientHeaders);
 
   const conv = conversationKey(b, session, opts);
   const suppliedConvId = readHeader(headers, "X-Conversation-ID");
   const connectionId = typeof opts.connectionId === "string" ? opts.connectionId.trim() : "";
-  const turnScope =
-    conv ||
-    (suppliedConvId ? `header:${connectionId ? `${connectionId}:` : ""}${suppliedConvId}` : "");
+  const turnScope = scopedTurnScope(conv, suppliedConvId, connectionId);
   const msg = readHeader(headers, "X-Conversation-Message-ID") || hex32();
 
   writeHeader(headers, "X-Conversation-Message-ID", msg);
