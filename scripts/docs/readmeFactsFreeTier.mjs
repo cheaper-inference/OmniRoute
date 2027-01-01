@@ -80,6 +80,7 @@ export function summarizeFreeTierBudget(t, displayName) {
     steady: t.steadyRecurringTokens,
     first: t.firstMonthRealisticTokens,
     boost: t.boostMonthlyTokens,
+    openrouterBoost: t.openrouterBoostTokens,
     gated: t.gatedRecurringTokens,
     poolCount: t.poolCount,
     modelCount: t.modelCount,

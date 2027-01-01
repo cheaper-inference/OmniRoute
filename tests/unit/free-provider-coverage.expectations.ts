@@ -1506,7 +1506,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     "caution",
     /50 requests.*250,000 tokens.*independent upstreams/i,
-    { boost: 4_800_000, lastWave: "N1" }
+    { boost: 3_600_000, lastWave: "N1" }
   ),
   // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-inference-quota (2026-12-07)
   byteplus: {
@@ -1602,7 +1602,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       ],
       "caution",
       /50 requests per day.*1,000/i,
-      { boost: 24_000_000, lastWave: "E1c" }
+      { boost: 22_800_000, lastWave: "E1c" }
     ),
     discontinued: ["auto", "liquid/lfm-2.5-2.6b:free", "stealth/ox-alpha"],
   },
@@ -1805,7 +1805,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ["dgridai/free"],
     "caution",
     /100 requests a day.*\$5.*1,000/i,
-    { boost: 24_000_000 }
+    { boost: 21_600_000 }
   ),
   // https://docs.naga.ac/build/rate-limits.md, https://api.naga.ac/v1/models and https://naga.ac/security (2026-11-27)
   "naga-ac": daily(

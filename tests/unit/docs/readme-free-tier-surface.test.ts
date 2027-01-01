@@ -149,7 +149,7 @@ const section = (name: string) => {
 
 // Figures that are legitimately not claims, with the reason. A new one needs an entry here.
 const NOT_A_CLAIM: Record<string, string> = {
-  "+~24M": "the one-time deposit boost (OpenRouter $10), reported apart from every headline",
+  "+~23M": "the one-time deposit boost (OpenRouter $10), reported apart from every headline",
   [GATED]:
     "the TL;DR cell of the regional-identity row; the gate reads the same figure in that row's sentence",
 };

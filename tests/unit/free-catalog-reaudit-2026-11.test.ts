@@ -327,9 +327,51 @@ test("public free-token figures after the re-audit", () => {
   // on 2026-12-17 when the service shut down and the provider was removed.
   // W23 adds Gonka Broker's phone-gated 1M monthly grant.
   assert.equal(pub.socialGatedRecurringTokens, 230_500_000);
-  // E1a adds the 24M DGrid deposit allowance to the previous 24M.
-  // W04 adds the 4.8M Septor deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
-  assert.equal(pub.boostMonthlyTokens, 52_800_000);
+  assert.equal(pub.boostMonthlyTokens, sumOf(depositGains()));
+});
+
+// Monthly total each pool reaches once unlocked, at the limits its source documents (requests a
+// day × 800 tokens × 30 days; xKiro publishes tokens). Sources are cited next to each boost.
+const UNLOCKED_TOTAL: Record<string, number> = {
+  "openrouter-free": 1_000 * 800 * 30,
+  dgrid: 1_000 * 800 * 30,
+  "septor-free": 200 * 800 * 30,
+  "xkiro-free": 1_000_000 * 30,
+};
+
+/** What each deposit unlock adds, by provider: the unlocked total minus the free pool. */
+function depositGains(): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(FREE_TIER_BOOSTS)
+      .filter(([, boost]) => (boost.gate ?? "deposit") === "deposit")
+      .map(([pool, boost]) => [boost.provider, UNLOCKED_TOTAL[pool] - freePoolTokens(pool)])
+  );
+}
+
+const freePoolTokens = (pool: string) =>
+  Math.max(...FREE_MODEL_BUDGETS.filter((m) => m.poolKey === pool).map((m) => m.monthlyTokens));
+const sumOf = (gains: Record<string, number>) => Object.values(gains).reduce((a, b) => a + b, 0);
+
+test("every boost is what the unlock adds on top of the free pool", () => {
+  // A new boost needs its unlocked total above, so it cannot be stored as a total by mistake.
+  assert.deepEqual(Object.keys(FREE_TIER_BOOSTS).sort(), Object.keys(UNLOCKED_TOTAL).sort());
+  for (const [pool, total] of Object.entries(UNLOCKED_TOTAL)) {
+    assert.ok(freePoolTokens(pool) > 0, pool);
+    assert.equal(FREE_TIER_BOOSTS[pool].boostMonthlyTokens, total - freePoolTokens(pool), pool);
+  }
+});
+
+test("the OpenRouter boost is its own gain, never the sum of the three deposit boosts", () => {
+  const gains = depositGains();
+  assert.deepEqual(Object.keys(gains).sort(), ["dgrid", "openrouter", "septor"]);
+  const pub = computePublicFreeHeadline();
+  assert.equal(pub.openrouterBoostTokens, gains.openrouter);
+  assert.ok(pub.openrouterBoostTokens < pub.boostMonthlyTokens);
+  // No live OpenRouter pool in the served catalog, nothing to unlock.
+  const without = FREE_MODEL_BUDGETS.filter((m) => m.provider !== "openrouter");
+  const rest = computePublicFreeHeadline({ entries: without });
+  assert.equal(rest.openrouterBoostTokens, 0);
+  assert.equal(rest.boostMonthlyTokens, gains.dgrid + gains.septor);
 });
 
 test("row-sum reading and retired ledger after the re-audit", () => {
@@ -730,8 +772,7 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
   );
   assert.match(FREE_TIER_BOOSTS["xkiro-free"].note, /Telegram/);
   const pub = computePublicFreeHeadline();
-  // Includes Septor's 4.8M deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
-  assert.equal(pub.boostMonthlyTokens, 52_800_000);
+  assert.equal(pub.boostMonthlyTokens, sumOf(depositGains()));
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
   // W23 adds Gonka Broker's phone-gated 1M monthly grant.
   // Logfare's 60M social-gated estimate left on 2026-12-17 with the provider removal.

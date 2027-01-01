@@ -140,7 +140,9 @@ export function buildFreeTierBudgetModel() {
   const hasFirstMonthCredits = oneTime.length > 0 && first > steady;
 
   const uncappedNames = t.uncappedNames;
-  const boost = t.boost;
+  // The line names OpenRouter, so it prints that gain alone. A snapshot older than the field keeps
+  // the sum it was drawn with, until the next refresh.
+  const boost = t.openrouterBoost ?? t.boost;
   const numberWord = (n) => NUMBER_WORDS[n] ?? String(n);
 
   // Layout rows derived from the data.

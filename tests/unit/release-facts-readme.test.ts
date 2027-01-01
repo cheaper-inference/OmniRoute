@@ -296,6 +296,7 @@ describe("summarizeFreeTierBudget (the probe's reduction of the catalog)", () =>
       steadyRecurringTokens: 10,
       firstMonthRealisticTokens: 20,
       boostMonthlyTokens: 3,
+      openrouterBoostTokens: 2,
       gatedRecurringTokens: 4,
       poolCount: 2,
       modelCount: 6,
@@ -322,6 +323,8 @@ describe("summarizeFreeTierBudget (the probe's reduction of the catalog)", () =>
       { provider: "b", name: "Bravo", tokens: 110, caps: 2 },
     ]);
     assert.deepEqual(s.oneTime, [{ provider: "c", v: 7 }]);
+    assert.equal(s.boost, 3);
+    assert.equal(s.openrouterBoost, 2);
     assert.equal(s.discontinued, 1);
     assert.equal(s.avoidProviders, 1);
     assert.deepEqual(s.uncappedNames, ["Uni"]);
