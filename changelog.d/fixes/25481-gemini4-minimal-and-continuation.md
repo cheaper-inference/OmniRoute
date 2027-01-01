@@ -1,0 +1,1 @@
+- **fix(gemini):** An explicit `thinkingLevel` of `minimal` is sent as `low` to Gemini 4 models. Before, Argon got `minimal` unchanged, which Gemini answers with 400 `THINKING_LEVEL_MINIMAL`, and Carbon, Hydrogen and Neon got `medium` or `high`. Gemini Helium keeps `minimal`. A Gemini `CONTINUATION` finish is reported as `length` (`max_tokens` on `/v1/messages`)
