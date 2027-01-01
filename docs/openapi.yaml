@@ -5140,9 +5140,23 @@ paths:
             configured API key, from one grouped query. The API Manager key list uses it.
             `combos` returns only `byCombo`: requests, tokens and catalog-priced cost of each
             combo in the range, read from the call log.
+            `endUserCosts` returns recorded costs grouped by verified end user for configured
+            keys. It requires the designated read-scope CLI token.
           schema:
             type: string
-            enum: [apiKeys, combos]
+            enum: [apiKeys, combos, endUserCosts]
+        - name: startDate
+          in: query
+          description: Inclusive UTC timestamp with milliseconds, required for endUserCosts.
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          description: For endUserCosts, a required exclusive UTC timestamp with milliseconds. For ordinary analytics, the upper bound is inclusive.
+          schema:
+            type: string
+            format: date-time
         - name: billingType
           in: query
           description: >-
