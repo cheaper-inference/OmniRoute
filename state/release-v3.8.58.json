@@ -3,58 +3,30 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b9",
+    "batchId": "b10",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b9-9183d3b1ebc9",
-    "candidateSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
-    "baseSha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
-    "treeSha": "4738d31ee66dd8018f3708b21ab96794dcd0b6bb",
+    "candidateRef": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
+    "candidateSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+    "baseSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
+    "treeSha": "72d37cbfd572cb99668f986cb53728d7d009ee2c",
     "prs": [
       {
-        "n": 25151,
-        "head": "a27c9f6ed1d7835f2289764f39355a756865a46e",
-        "title": "fix(sse): replay a message refusal as a delta.refusal chunk",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T16:53:24Z"
-      },
-      {
-        "n": 25111,
-        "head": "2fd520c4f00fc88bb3906155bec5d860f0b4c694",
-        "title": "fix(usage): preserve archived summaries in getRawDataCutoffDate for /api/usage/history",
-        "author": "krishna-bairagi",
-        "labeledAt": "2027-01-01T16:57:56Z"
-      },
-      {
-        "n": 25216,
-        "head": "b902882251c227a2416babbacff300183d37ded3",
-        "title": "fix(combo): audit follow-ups — masked billing false positives, failure telemetry and attribution gate coverage",
-        "author": "afonsoft",
-        "labeledAt": "2027-01-01T17:03:18Z"
-      },
-      {
-        "n": 25253,
-        "head": "9d5d906a5633841810657055d5f9b0ebaad1d290",
-        "title": "feat(providers): add BeatAPI Responses and Anthropic Messages alternate formats",
-        "author": "erickkkyt",
-        "labeledAt": "2027-01-01T17:03:40Z"
-      },
-      {
-        "n": 25485,
-        "head": "c83757ed27517b78beac0d1f327d570d0bdacdce",
-        "title": "docs: give the Cloudflare read timeout as 125 s",
+        "n": 25487,
+        "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
+        "title": "fix(release): skip package scopes outside code in the changelog totals",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:04:51Z"
+        "labeledAt": "2027-01-01T17:17:37Z"
       },
       {
-        "n": 25486,
-        "head": "ad042ded87e2481b0b6611b02b40b7c996dfa2db",
-        "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
+        "n": 25489,
+        "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
+        "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:09:09Z"
+        "labeledAt": "2027-01-01T17:18:56Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T17:15:39.494Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T17:22:29.033Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
@@ -177,11 +149,59 @@
         "title": "perf(bench): add reproducible local chat-entry baseline",
         "author": "HouMinXi",
         "labeledAt": "2027-01-01T16:51:26Z"
+      },
+      {
+        "n": 25151,
+        "head": "a27c9f6ed1d7835f2289764f39355a756865a46e",
+        "title": "fix(sse): replay a message refusal as a delta.refusal chunk",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T16:53:24Z"
+      },
+      {
+        "n": 25111,
+        "head": "2fd520c4f00fc88bb3906155bec5d860f0b4c694",
+        "title": "fix(usage): preserve archived summaries in getRawDataCutoffDate for /api/usage/history",
+        "author": "krishna-bairagi",
+        "labeledAt": "2027-01-01T16:57:56Z"
+      },
+      {
+        "n": 25216,
+        "head": "b902882251c227a2416babbacff300183d37ded3",
+        "title": "fix(combo): audit follow-ups — masked billing false positives, failure telemetry and attribution gate coverage",
+        "author": "afonsoft",
+        "labeledAt": "2027-01-01T17:03:18Z"
+      },
+      {
+        "n": 25253,
+        "head": "9d5d906a5633841810657055d5f9b0ebaad1d290",
+        "title": "feat(providers): add BeatAPI Responses and Anthropic Messages alternate formats",
+        "author": "erickkkyt",
+        "labeledAt": "2027-01-01T17:03:40Z"
+      },
+      {
+        "n": 25485,
+        "head": "c83757ed27517b78beac0d1f327d570d0bdacdce",
+        "title": "docs: give the Cloudflare read timeout as 125 s",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:04:51Z"
+      },
+      {
+        "n": 25486,
+        "head": "ad042ded87e2481b0b6611b02b40b7c996dfa2db",
+        "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:09:09Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
+      "ref": "omni-queue/release-v3.8.58/b9-9183d3b1ebc9",
+      "status": "green",
+      "startedAt": "2027-01-01T17:15:39.494Z",
+      "signatures": []
+    },
     {
       "baseSha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
       "ref": "omni-queue/release-v3.8.58/b8-3f22505497cf",
@@ -236,10 +256,10 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 10,
-    "ciRuns": 10,
-    "landedPrs": 23,
-    "landedBatches": 7,
+    "batchSeq": 11,
+    "ciRuns": 11,
+    "landedPrs": 29,
+    "landedBatches": 8,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -753,33 +773,82 @@
       ],
       "sha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53175296112"
+    },
+    {
+      "at": "2027-01-01T17:45:36.429Z",
+      "type": "land-blessed",
+      "batchId": "b9",
+      "prs": [
+        25151,
+        25111,
+        25216,
+        25253,
+        25485,
+        25486
+      ],
+      "sha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53175296112"
+    },
+    {
+      "at": "2027-01-01T17:45:40.045Z",
+      "type": "landed",
+      "batchId": "b9",
+      "prs": [
+        25151,
+        25111,
+        25216,
+        25253,
+        25485,
+        25486
+      ],
+      "sha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53175296112"
+    },
+    {
+      "at": "2027-01-01T17:46:43.708Z",
+      "type": "batch-started",
+      "batchId": "b11",
+      "prs": [
+        25492,
+        25496
+      ],
+      "sha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+      "detail": "2 PR(s) on a5d117d3ebe7; window 7; stacked on b10, compared with cca4562deb8b",
+      "labeledAt": {
+        "25492": "2027-01-01T17:27:05Z",
+        "25496": "2027-01-01T17:45:28Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53175296112"
     }
   ],
-  "updatedAt": "2027-01-01T17:45:34.410Z",
-  "lastFullReadAt": "2027-01-01T17:21:39.845Z",
+  "updatedAt": "2027-01-01T17:46:45.353Z",
+  "lastFullReadAt": "2027-01-01T17:45:56.862Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b10",
-      "candidateRef": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
-      "candidateSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
-      "baseSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
+      "batchId": "b11",
+      "candidateRef": "omni-queue/release-v3.8.58/b11-70347ddb1f99",
+      "candidateSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+      "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
       "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "treeSha": "72d37cbfd572cb99668f986cb53728d7d009ee2c",
+      "treeSha": "c42afde0fe25a6ffe458c93e35843f83f17b41f3",
       "prs": [
         {
-          "n": 25487,
-          "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
-          "title": "fix(release): skip package scopes outside code in the changelog totals",
+          "n": 25492,
+          "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
+          "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:17:37Z"
+          "labeledAt": "2027-01-01T17:27:05Z"
         },
         {
-          "n": 25489,
-          "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
-          "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
+          "n": 25496,
+          "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
+          "title": "test(memory): order the late Qdrant answers with a manual clock",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:18:56Z"
+          "labeledAt": "2027-01-01T17:45:28Z"
         }
       ],
       "chainPrs": [
@@ -943,14 +1012,24 @@
           "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-01T17:09:09Z"
+        },
+        {
+          "n": 25487,
+          "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
+          "title": "fix(release): skip package scopes outside code in the changelog totals",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:17:37Z"
+        },
+        {
+          "n": 25489,
+          "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
+          "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:18:56Z"
         }
       ],
-      "startedAt": "2027-01-01T17:22:29.033Z",
+      "startedAt": "2027-01-01T17:46:39.372Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T17:45:34.410Z"
-  }
+  ]
 }
