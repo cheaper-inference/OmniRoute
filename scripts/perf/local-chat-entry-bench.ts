@@ -708,6 +708,7 @@ export async function runBench(options: Options) {
     "OMNIROUTE_DISABLE_BACKGROUND_SERVICES",
     "MODELS_DEV_SYNC_ENABLED",
     "OMNIROUTE_NO_UPDATE_NOTIFIER",
+    "OMNIROUTE_PROXY_ECHO_URL",
     "CLAUDE_CODE_CLIENT_VERSION",
     "CODEX_CLIENT_VERSION",
     "GITHUB_COPILOT_CLI_VERSION",
@@ -765,6 +766,9 @@ export async function runBench(options: Options) {
     process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES = "true";
     process.env.MODELS_DEV_SYNC_ENABLED = "false";
     process.env.OMNIROUTE_NO_UPDATE_NOTIFIER = "1";
+    // Requests look up the public IP in the background, on a transport the fetch guard below
+    // does not see. Send that lookup to a loopback port where nothing listens.
+    process.env.OMNIROUTE_PROXY_ECHO_URL = `http://${LOOPBACK_HOST}:9/`;
     const [claudeVer, codexVer, copilot] = await Promise.all([
       import("../../src/shared/constants/claudeCodeClient.ts"),
       import("../../src/shared/constants/codexClient.ts"),
@@ -1255,7 +1259,7 @@ export async function runBench(options: Options) {
       stream: false,
       pacing: "disabled (requestQueue minTimeBetweenRequestsMs=0, requestsPerMinute=0)",
       offlineConfig:
-        "OMNIROUTE_DISABLE_BACKGROUND_SERVICES=true, MODELS_DEV_SYNC_ENABLED=false, OMNIROUTE_NO_UPDATE_NOTIFIER=1",
+        "OMNIROUTE_DISABLE_BACKGROUND_SERVICES=true, MODELS_DEV_SYNC_ENABLED=false, OMNIROUTE_NO_UPDATE_NOTIFIER=1, OMNIROUTE_PROXY_ECHO_URL=loopback",
     },
     boundary: {
       handler: "direct handleChat(request) from src/sse/handlers/chat.ts",
@@ -1307,6 +1311,10 @@ async function mainCli(): Promise<void> {
     });
     return;
   }
+  // Log writers can outlive runBench (the proxy log is flushed once a second). Keep them on
+  // stderr until the process ends, so stdout carries only the report.
+  const writeStdout = process.stdout.write.bind(process.stdout);
+  process.stdout.write = process.stderr.write.bind(process.stderr);
   const report = await runBench(options);
   const json = JSON.stringify(report, null, 2) + "\n";
   if (options.out) {
@@ -1315,7 +1323,7 @@ async function mainCli(): Promise<void> {
   }
   process.exitCode = report.ok ? 0 : 1;
   await new Promise<void>((resolve) => {
-    process.stdout.write(json, () => resolve());
+    writeStdout(json, () => resolve());
   });
 }
 

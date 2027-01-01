@@ -693,13 +693,35 @@ function runChild(outDir: string, wrapperSource: string | null, args: string[]) 
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 
+/** Lists every TCP destination of the child, on any transport, and passes them all through. */
+function recordConnectionsWrapper(outFile: string): string {
+  return `
+import fs from "node:fs";
+import net from "node:net";
+const hosts = [];
+const connect = net.Socket.prototype.connect;
+net.Socket.prototype.connect = function (...args) {
+  const [first, second] = Array.isArray(args[0]) ? args[0] : args;
+  if (typeof first === "object" && first) {
+    if (!first.path) hosts.push(first.host || "localhost");
+  } else if (!Number.isNaN(Number(first))) {
+    hosts.push(typeof second === "string" ? second : "localhost");
+  }
+  return connect.apply(this, args);
+};
+process.on("exit", () => fs.writeFileSync(${JSON.stringify(outFile)}, JSON.stringify(hosts)));
+`;
+}
+
 test(
   "real benchmark child runs offline, asserts exact 1-call/1-row/content checks and cleans up",
   { timeout: 180_000 },
   () => {
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "local-chat-bench-pos-"));
     try {
-      const { res, report } = runChild(outDir, null, ["--runs", "2", "--warmup", "1"]);
+      const hostsFile = path.join(outDir, "hosts.json");
+      const wrapper = recordConnectionsWrapper(hostsFile);
+      const { res, report } = runChild(outDir, wrapper, ["--runs", "2", "--warmup", "1"]);
       assert.ok(report, `report not written: exit=${res.status}, stderr=${res.stderr.slice(-600)}`);
       assert.equal(res.status, 0, `exit=${res.status}, self=${JSON.stringify(report.selfCheck)}`);
       assert.equal(report.ok, true);
@@ -771,6 +793,14 @@ test(
       assert.equal(report.cleanup.envRestored, true);
       assert.equal(report.cleanup.fetchRestored, true);
       assert.equal(report.cleanup.ok, true);
+
+      const hosts: string[] = JSON.parse(fs.readFileSync(hostsFile, "utf8"));
+      assert.ok(hosts.includes("127.0.0.1"), "the wrapper saw no connection to the stand-in");
+      assert.deepEqual(
+        hosts.filter((host) => !["127.0.0.1", "localhost", "::1"].includes(host)),
+        [],
+        "the benchmark opened a connection outside loopback"
+      );
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
     }
@@ -976,9 +1006,16 @@ test(
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "local-chat-bench-out-"));
     const outFile = path.join(outDir, "report.json");
     try {
+      // A log writer that outlives the benchmark must not reach stdout.
+      const lateWriter = writeWrapper(
+        outDir,
+        'process.on("exit", () => console.log("late diagnostic"));'
+      );
       const args = [
         "--import",
         "tsx/esm",
+        "--import",
+        lateWriter,
         SCRIPT_PATH,
         "--layers",
         "handler",
@@ -1008,6 +1045,7 @@ test(
         "stdout and --out must be byte-identical from the same run"
       );
       assert.ok(res.stdout.endsWith("}\n"), "stdout must end with complete JSON newline");
+      assert.ok(res.stderr.includes("late diagnostic"), "the late line goes to stderr");
       assert.equal(res.stdout.includes("[DB]"), false);
       assert.equal(res.stdout.includes("Translators initialized"), false);
       assert.equal(fs.statSync(outFile).mode & 0o777, 0o600);

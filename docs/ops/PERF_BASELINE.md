@@ -129,16 +129,17 @@ npm run bench:chat-local -- --layers handler,http-route --runs 5 --warmup 1 --ou
 Options: `--layers` (`handler`, `http-route`, or `handler,http-route`; default both),
 `--runs` (1..100 per scenario, default 5), `--warmup` (0..20 untimed warmup rounds,
 default 1), `--out` (optional JSON file path, written with mode 0600). The script
-writes only the JSON report to stdout and sends runtime diagnostics from DB and
-route initialization to stderr (using `process.exitCode` and awaiting the stream
-write callback so piped stdout is fully drained before exit); run
-`npm run --silent bench:chat-local` for pure JSON on stdout (plain `npm run` prints its own banner). Numeric operands must be
-non-blank: empty strings, whitespace-only values, or missing operands are rejected
-with exit code `2` before benchmark setup, whereas explicit `--warmup 0` is valid.
-Exit code is `0` only when all self-checks pass and `cleanup.ok` is `true`; `1` on a
-failed self-check, a failed or timed-out log persistence drain, an initialization
-or runtime error (`fatalError` is recorded), or a failed cleanup check; `2` on bad
-arguments. Timing values are never a pass/fail threshold.
+writes only the JSON report to stdout and sends runtime diagnostics, including log lines
+written after the last sample, to stderr (using `process.exitCode` and awaiting the
+stream write callback so piped stdout is fully drained before exit); run
+`npm run --silent bench:chat-local` for pure JSON on stdout (plain `npm run` prints its
+own banner). Numeric operands must be non-blank: empty strings, whitespace-only values,
+or missing operands are rejected with exit code `2` before benchmark setup, whereas
+explicit `--warmup 0` is valid. Exit code is `0` only when all self-checks pass and
+`cleanup.ok` is `true`; `1` on a failed self-check, a failed or timed-out log
+persistence drain, an initialization or runtime error (`fatalError` is recorded), or a
+failed cleanup check; `2` on bad arguments. Timing values are never a pass/fail
+threshold.
 
 How this differs from the other entries:
 
@@ -181,12 +182,15 @@ What is hermetic, cleanup coverage, and local measurement settings:
   pre-existing directories. `cleanup` reports these fields: outerDataDirRemoved,
   innerDataDirRemoved, extraOwnedTempDirsRemoved, unremovedOwnedTempDirCount,
   partialResourcesClosed, envRestored, fetchRestored, stdoutWriteRestored and ok.
-  `ok` requires unremovedOwnedTempDirCount to be 0 and
-  Every other boolean field in cleanup is also true.
+  `ok` is `true` only when `unremovedOwnedTempDirCount` is `0` and every other boolean
+  field in `cleanup` is `true`.
 
 - The upstream is a local HTTP server on loopback that always returns the same small
   non-streaming JSON completion. A loopback-only wrapper around `globalThis.fetch` throws
-  on and records any non-loopback URL; `nonLoopbackAttempts` must be `0`.
+  on and records any non-loopback URL; `nonLoopbackAttempts` must be `0`. It does not see
+  requests that production code sends through another transport. The background lookup of
+  the public IP is one of them, so `OMNIROUTE_PROXY_ECHO_URL` sends it to a closed loopback
+  port. The test file checks every TCP destination of a run.
 - Background services are disabled with `OMNIROUTE_DISABLE_BACKGROUND_SERVICES=true`,
   `MODELS_DEV_SYNC_ENABLED=false`, `OMNIROUTE_NO_UPDATE_NOTIFIER=1`. The CLI client
   version override variables (`CLAUDE_CODE_CLIENT_VERSION`, `CODEX_CLIENT_VERSION`,
