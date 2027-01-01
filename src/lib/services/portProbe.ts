@@ -162,6 +162,29 @@ export function parseSsPid(stdout: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function parseNetstatRow(line: string, port: number): number | null {
+  const columns = line.trim().split(/\s+/);
+  // Linux: proto recv-q send-q local-address foreign-address state pid/program
+  if (columns.length < 7 || columns[5] !== "LISTEN") return null;
+  const linuxAddress = columns[3].endsWith(`:${port}`);
+  const macAddress = columns[3].endsWith(`.${port}`);
+  if (!linuxAddress && !macAddress) return null;
+
+  if (linuxAddress) {
+    const linuxPid = Number.parseInt(columns[6], 10);
+    if (Number.isFinite(linuxPid)) return linuxPid;
+  }
+
+  // macOS `netstat -anv -p tcp` appends a `process:pid` column after
+  // the socket counters. Process names may contain spaces, so scan instead
+  // of relying on one fixed column index.
+  for (const column of columns.slice(6)) {
+    const match = /:(\d+)$/.exec(column);
+    if (match) return Number.parseInt(match[1], 10);
+  }
+  return null;
+}
+
 /**
  * `netstat -tlnp` cannot filter by port, so the port is matched here:
  *
@@ -172,25 +195,8 @@ export function parseSsPid(stdout: string): number | null {
  */
 export function parseNetstatPid(stdout: string, port: number): number | null {
   for (const line of stdout.split("\n")) {
-    const columns = line.trim().split(/\s+/);
-    // Linux: proto recv-q send-q local-address foreign-address state pid/program
-    if (columns.length < 7 || columns[5] !== "LISTEN") continue;
-    const linuxAddress = columns[3].endsWith(`:${port}`);
-    const macAddress = columns[3].endsWith(`.${port}`);
-    if (!linuxAddress && !macAddress) continue;
-
-    if (linuxAddress) {
-      const linuxPid = Number.parseInt(columns[6], 10);
-      if (Number.isFinite(linuxPid)) return linuxPid;
-    }
-
-    // macOS `netstat -anv -p tcp` appends a `process:pid` column after
-    // the socket counters. Process names may contain spaces, so scan instead
-    // of relying on one fixed column index.
-    for (const column of columns.slice(6)) {
-      const match = /:(\d+)$/.exec(column);
-      if (match) return Number.parseInt(match[1], 10);
-    }
+    const pid = parseNetstatRow(line, port);
+    if (pid !== null) return pid;
   }
   return null;
 }
