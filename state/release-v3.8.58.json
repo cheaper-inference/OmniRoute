@@ -3,23 +3,58 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b8",
+    "batchId": "b9",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b8-3f22505497cf",
-    "candidateSha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
-    "baseSha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-    "treeSha": "74223d05565d70235c0e1c287a697e584c77dc88",
+    "candidateRef": "omni-queue/release-v3.8.58/b9-9183d3b1ebc9",
+    "candidateSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
+    "baseSha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
+    "treeSha": "4738d31ee66dd8018f3708b21ab96794dcd0b6bb",
     "prs": [
       {
-        "n": 25205,
-        "head": "7283ab9394f5d6d7aa2fb517bee83a0b0ae24247",
-        "title": "perf(bench): add reproducible local chat-entry baseline",
-        "author": "HouMinXi",
-        "labeledAt": "2027-01-01T16:51:26Z"
+        "n": 25151,
+        "head": "a27c9f6ed1d7835f2289764f39355a756865a46e",
+        "title": "fix(sse): replay a message refusal as a delta.refusal chunk",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T16:53:24Z"
+      },
+      {
+        "n": 25111,
+        "head": "2fd520c4f00fc88bb3906155bec5d860f0b4c694",
+        "title": "fix(usage): preserve archived summaries in getRawDataCutoffDate for /api/usage/history",
+        "author": "krishna-bairagi",
+        "labeledAt": "2027-01-01T16:57:56Z"
+      },
+      {
+        "n": 25216,
+        "head": "b902882251c227a2416babbacff300183d37ded3",
+        "title": "fix(combo): audit follow-ups — masked billing false positives, failure telemetry and attribution gate coverage",
+        "author": "afonsoft",
+        "labeledAt": "2027-01-01T17:03:18Z"
+      },
+      {
+        "n": 25253,
+        "head": "9d5d906a5633841810657055d5f9b0ebaad1d290",
+        "title": "feat(providers): add BeatAPI Responses and Anthropic Messages alternate formats",
+        "author": "erickkkyt",
+        "labeledAt": "2027-01-01T17:03:40Z"
+      },
+      {
+        "n": 25485,
+        "head": "c83757ed27517b78beac0d1f327d570d0bdacdce",
+        "title": "docs: give the Cloudflare read timeout as 125 s",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:04:51Z"
+      },
+      {
+        "n": 25486,
+        "head": "ad042ded87e2481b0b6611b02b40b7c996dfa2db",
+        "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:09:09Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T16:52:34.831Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T17:15:39.494Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
@@ -135,11 +170,24 @@
         "title": "feat(budget): configure fail-closed rule store errors",
         "author": "fabioKoruja00",
         "labeledAt": "2027-01-01T16:43:36Z"
+      },
+      {
+        "n": 25205,
+        "head": "7283ab9394f5d6d7aa2fb517bee83a0b0ae24247",
+        "title": "perf(bench): add reproducible local chat-entry baseline",
+        "author": "HouMinXi",
+        "labeledAt": "2027-01-01T16:51:26Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
+      "ref": "omni-queue/release-v3.8.58/b8-3f22505497cf",
+      "status": "green",
+      "startedAt": "2027-01-01T16:52:34.831Z",
+      "signatures": []
+    },
     {
       "baseSha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
       "ref": "omni-queue/release-v3.8.58/b7-9ff8f2007db5",
@@ -187,10 +235,10 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 9,
-    "ciRuns": 9,
-    "landedPrs": 22,
-    "landedBatches": 6,
+    "batchSeq": 10,
+    "ciRuns": 10,
+    "landedPrs": 23,
+    "landedBatches": 7,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -650,61 +698,72 @@
       ],
       "sha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53172386184"
+    },
+    {
+      "at": "2027-01-01T17:21:33.462Z",
+      "type": "land-blessed",
+      "batchId": "b8",
+      "prs": [
+        25205
+      ],
+      "sha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53172386184"
+    },
+    {
+      "at": "2027-01-01T17:21:35.945Z",
+      "type": "landed",
+      "batchId": "b8",
+      "prs": [
+        25205
+      ],
+      "sha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53172386184"
+    },
+    {
+      "at": "2027-01-01T17:22:32.448Z",
+      "type": "batch-started",
+      "batchId": "b10",
+      "prs": [
+        25487,
+        25489
+      ],
+      "sha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+      "detail": "2 PR(s) on 9183d3b1ebc9; window 7; stacked on b9, compared with cca4562deb8b",
+      "labeledAt": {
+        "25487": "2027-01-01T17:17:37Z",
+        "25489": "2027-01-01T17:18:56Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53172386184"
     }
   ],
-  "updatedAt": "2027-01-01T17:21:31.638Z",
-  "lastFullReadAt": "2027-01-01T17:14:41.918Z",
+  "updatedAt": "2027-01-01T17:22:33.815Z",
+  "lastFullReadAt": "2027-01-01T17:21:39.845Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b9",
-      "candidateRef": "omni-queue/release-v3.8.58/b9-9183d3b1ebc9",
-      "candidateSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
-      "baseSha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
+      "batchId": "b10",
+      "candidateRef": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
+      "candidateSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+      "baseSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
       "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "treeSha": "4738d31ee66dd8018f3708b21ab96794dcd0b6bb",
+      "treeSha": "72d37cbfd572cb99668f986cb53728d7d009ee2c",
       "prs": [
         {
-          "n": 25151,
-          "head": "a27c9f6ed1d7835f2289764f39355a756865a46e",
-          "title": "fix(sse): replay a message refusal as a delta.refusal chunk",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T16:53:24Z"
-        },
-        {
-          "n": 25111,
-          "head": "2fd520c4f00fc88bb3906155bec5d860f0b4c694",
-          "title": "fix(usage): preserve archived summaries in getRawDataCutoffDate for /api/usage/history",
-          "author": "krishna-bairagi",
-          "labeledAt": "2027-01-01T16:57:56Z"
-        },
-        {
-          "n": 25216,
-          "head": "b902882251c227a2416babbacff300183d37ded3",
-          "title": "fix(combo): audit follow-ups — masked billing false positives, failure telemetry and attribution gate coverage",
-          "author": "afonsoft",
-          "labeledAt": "2027-01-01T17:03:18Z"
-        },
-        {
-          "n": 25253,
-          "head": "9d5d906a5633841810657055d5f9b0ebaad1d290",
-          "title": "feat(providers): add BeatAPI Responses and Anthropic Messages alternate formats",
-          "author": "erickkkyt",
-          "labeledAt": "2027-01-01T17:03:40Z"
-        },
-        {
-          "n": 25485,
-          "head": "c83757ed27517b78beac0d1f327d570d0bdacdce",
-          "title": "docs: give the Cloudflare read timeout as 125 s",
+          "n": 25487,
+          "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
+          "title": "fix(release): skip package scopes outside code in the changelog totals",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:04:51Z"
+          "labeledAt": "2027-01-01T17:17:37Z"
         },
         {
-          "n": 25486,
-          "head": "ad042ded87e2481b0b6611b02b40b7c996dfa2db",
-          "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
+          "n": 25489,
+          "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
+          "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:09:09Z"
+          "labeledAt": "2027-01-01T17:18:56Z"
         }
       ],
       "chainPrs": [
@@ -826,14 +885,52 @@
           "title": "perf(bench): add reproducible local chat-entry baseline",
           "author": "HouMinXi",
           "labeledAt": "2027-01-01T16:51:26Z"
+        },
+        {
+          "n": 25151,
+          "head": "a27c9f6ed1d7835f2289764f39355a756865a46e",
+          "title": "fix(sse): replay a message refusal as a delta.refusal chunk",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T16:53:24Z"
+        },
+        {
+          "n": 25111,
+          "head": "2fd520c4f00fc88bb3906155bec5d860f0b4c694",
+          "title": "fix(usage): preserve archived summaries in getRawDataCutoffDate for /api/usage/history",
+          "author": "krishna-bairagi",
+          "labeledAt": "2027-01-01T16:57:56Z"
+        },
+        {
+          "n": 25216,
+          "head": "b902882251c227a2416babbacff300183d37ded3",
+          "title": "fix(combo): audit follow-ups — masked billing false positives, failure telemetry and attribution gate coverage",
+          "author": "afonsoft",
+          "labeledAt": "2027-01-01T17:03:18Z"
+        },
+        {
+          "n": 25253,
+          "head": "9d5d906a5633841810657055d5f9b0ebaad1d290",
+          "title": "feat(providers): add BeatAPI Responses and Anthropic Messages alternate formats",
+          "author": "erickkkyt",
+          "labeledAt": "2027-01-01T17:03:40Z"
+        },
+        {
+          "n": 25485,
+          "head": "c83757ed27517b78beac0d1f327d570d0bdacdce",
+          "title": "docs: give the Cloudflare read timeout as 125 s",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:04:51Z"
+        },
+        {
+          "n": 25486,
+          "head": "ad042ded87e2481b0b6611b02b40b7c996dfa2db",
+          "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:09:09Z"
         }
       ],
-      "startedAt": "2027-01-01T17:15:39.494Z",
+      "startedAt": "2027-01-01T17:22:29.033Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T17:21:31.637Z"
-  }
+  ]
 }
