@@ -8251,7 +8251,6 @@
       "mistral": "The free plan no longer includes API access; API keys need billing enabled (checked 2026-11-23).",
       "modal": "Modal commonly serves user-hosted OpenAI-compatible apps on /v1. OmniRoute will probe /v1/models and route chat traffic to /v1/chat/completions.",
       "modelscope": "Free tier via ModelScope API-Inference — Alibaba account required.",
-      "monsterapi": "Get API key at monsterapi.ai",
       "moonshot": "Connect Kimi with an API key.",
       "morph": "Free tier: 250K credits/month, $0",
       "apmix": "Connect Apmix with an API key from apmix.ai/dashboard — one subscription, many models.",
