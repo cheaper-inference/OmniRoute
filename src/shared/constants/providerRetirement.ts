@@ -10,6 +10,7 @@ export const RUNTIME_RETIRED_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "qwen-web",
   "qw",
   "logfare",
+  "chenzk",
   "tencent-aistudio-web",
   "tasw",
   "tinycms-web",

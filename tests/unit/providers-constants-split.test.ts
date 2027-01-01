@@ -123,7 +123,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // DropRouter adds one API-key gateway (421 → 422).
 // LlamaGate is retired: its API domain is not registered anymore (422 → 421).
 // MonsterAPI is retired: the service shut down on 2026-06-30 (421 → 420).
-const APIKEY_PROVIDER_COUNT = 420;
+// Chenzk API is retired: its domain expired after the announced shutdown (420 → 419).
+const APIKEY_PROVIDER_COUNT = 419;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

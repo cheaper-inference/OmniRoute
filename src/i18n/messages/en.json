@@ -8324,7 +8324,6 @@
       "zai": "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash use the standard API. Create a Standard API Key at https://z.ai/manage-apikey/apikey-list.",
       "zenmux": "ZenMux exposes an OpenAI-compatible chat completions endpoint at /api/v1/chat/completions, plus Anthropic Messages (/api/anthropic/v1/messages) and Google Gemini (/api/vertex-ai) protocol surfaces. OmniRoute uses the OpenAI protocol.",
       "predibase": "Product discontinued; predibase.com now redirects to another product (checked 2026-11-23).",
-      "chenzk": "OpenAI-compatible gateway with a live model catalog at chenzk.top.",
       "magnific": "Generate images with Magnific Mystic.",
       "freetheai": "Free OpenAI-compatible gateway with passthrough model support.",
       "g4f-gemini": "Remote g4f.space gateway to Gemini. Anonymous access requires proof-of-work credits from g4f.dev/chat or a member API key from g4f.dev/members.html; limits vary.",
