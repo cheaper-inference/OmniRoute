@@ -1,0 +1,1 @@
+- **fix(auto-combo):** Account for long-context pricing tiers in request-time Auto Combo scoring, using the same threshold rules as usage accounting ([#25317](https://github.com/cheaper-inference/OmniRoute/pull/25317)) — thanks @ychph
