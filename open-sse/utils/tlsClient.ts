@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { getTlsClientTimeoutConfig } from "@/shared/utils/runtimeTimeouts";
 import { getWreqRuntimeModule, newestChromeProfile } from "./browserProfiles.ts";
+import { withProxyScheme } from "./proxyEnvScheme.ts";
 // #12656 — re-exported so proxyFetch.ts (frozen at its file-size cap) can
 // import the first-byte watchdog alongside TlsClient without adding a line.
 export { guardTlsFirstByte } from "./tlsFirstByteWatchdog.ts";
@@ -385,15 +386,14 @@ try {
  * Priority: HTTPS_PROXY > HTTP_PROXY > ALL_PROXY
  */
 function getProxyFromEnv(): string | undefined {
-  return (
+  const value =
     process.env.HTTPS_PROXY ||
     process.env.https_proxy ||
     process.env.HTTP_PROXY ||
     process.env.http_proxy ||
     process.env.ALL_PROXY ||
-    process.env.all_proxy ||
-    undefined
-  );
+    process.env.all_proxy;
+  return value ? withProxyScheme(value) : undefined;
 }
 
 export type WreqBodyInit =
