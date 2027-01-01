@@ -142,7 +142,7 @@ export { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
 
 /** A provider somebody added by its address; the id is generated per connection. */
-function isCompatibleProvider(provider: string | undefined): provider is string {
+function isCompatibleProvider(provider: string | undefined): boolean {
   return (
     typeof provider === "string" &&
     (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
