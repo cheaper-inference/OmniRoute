@@ -139,3 +139,84 @@ test("a readiness timeout keeps the first upstream error cause", async () => {
   assert.doesNotMatch(body.error.message, /quota/i);
   assert.equal(body.upstream_details?.error.message, result.upstreamDiagnostic);
 });
+
+const errorOnlyFrame = (error: Record<string, unknown>) => `data: ${JSON.stringify({ error })}\n\n`;
+
+for (const [label, error, code] of [
+  [
+    "a rate_limit_error type",
+    { message: "Too many requests, slow down", type: "rate_limit_error" },
+    "rate_limit_error",
+  ],
+  [
+    "a rate_limit_exceeded code",
+    { message: "Rate limit reached", type: "requests", code: "rate_limit_exceeded" },
+    "rate_limit_exceeded",
+  ],
+  [
+    "an insufficient_quota code",
+    { message: "You exceeded your current quota", type: "billing", code: "insufficient_quota" },
+    "insufficient_quota",
+  ],
+] as const) {
+  test(`an error-only first frame with ${label} ends as 429, not STREAM_EARLY_EOF`, async () => {
+    const result = await ensureStreamReadiness(sseResponse(closedStream([errorOnlyFrame(error)])), {
+      timeoutMs: 500,
+      provider: "openrouter",
+      model: "probe",
+    });
+
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.code, code);
+    assert.equal(result.response.status, 429);
+    assert.equal(result.upstreamFailure, true);
+    assert.match(result.upstreamDiagnostic ?? "", new RegExp(error.message.split(" ")[0]));
+    const body = (await result.response.json()) as { error: { code: string; type: string } };
+    assert.equal(body.error.code, code);
+    assert.equal(body.error.type, "rate_limit_error");
+  });
+}
+
+test("an error-only first frame with another error type keeps STREAM_EARLY_EOF", async () => {
+  const result = await ensureStreamReadiness(
+    sseResponse(
+      closedStream([errorOnlyFrame({ message: "Overloaded", type: "overloaded_error" })])
+    ),
+    { timeoutMs: 500 }
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "STREAM_EARLY_EOF");
+  assert.equal(result.response.status, 502);
+});
+
+test("rate-limit words in the message alone do not change STREAM_EARLY_EOF", async () => {
+  const result = await ensureStreamReadiness(
+    sseResponse(
+      closedStream([errorOnlyFrame({ message: "rate limit hit upstream", type: "server_error" })])
+    ),
+    { timeoutMs: 500 }
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "STREAM_EARLY_EOF");
+});
+
+test("a rate_limit type with an unrelated code answers 429 with the type as the code", async () => {
+  const result = await ensureStreamReadiness(
+    sseResponse(
+      closedStream([
+        errorOnlyFrame({ message: "Slow down", type: "rate_limit_error", code: "http_error" }),
+      ])
+    ),
+    { timeoutMs: 500 }
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.response.status, 429);
+  assert.equal(result.code, "rate_limit_error");
+});

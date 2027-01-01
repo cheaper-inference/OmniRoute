@@ -1,0 +1,1 @@
+- fix(sse): a stream that opens with 200 and then sends a rate_limit or insufficient_quota error frame now ends as 429, so the account cools down and the request moves to the next account
