@@ -1,0 +1,1 @@
+- **fix(deps):** An npm install now gets a single `onnxruntime-node`. `@huggingface/transformers` is pinned to 4.3.2, because a newer version brought a second copy and the two could not load together.
