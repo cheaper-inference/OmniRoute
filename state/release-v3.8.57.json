@@ -155,8 +155,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 314,
-    "ciRuns": 317,
+    "batchSeq": 315,
+    "ciRuns": 318,
     "landedPrs": 1384,
     "landedBatches": 269,
     "redBatches": 38,
@@ -164,27 +164,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-31T03:58:54.705Z",
-      "type": "land-blessed",
-      "batchId": "b264",
-      "prs": [
-        24957,
-        24763,
-        24770,
-        23360,
-        24968,
-        25089,
-        24752,
-        25113,
-        25087,
-        23762,
-        24095
-      ],
-      "sha": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52897631718"
-    },
     {
       "at": "2026-12-31T03:58:58.070Z",
       "type": "landed",
@@ -3721,9 +3700,29 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53069695682"
+    },
+    {
+      "at": "2027-01-01T01:43:28.908Z",
+      "type": "batch-started",
+      "batchId": "b315",
+      "prs": [
+        24103,
+        25203,
+        25199
+      ],
+      "sha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+      "detail": "3 PR(s) on 3303fec16edd; window 11; stacked on b314, compared with 476874916480",
+      "labeledAt": {
+        "24103": "2027-01-01T01:34:16Z",
+        "25199": "2027-01-01T01:41:34Z",
+        "25203": "2027-01-01T01:34:30Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53070765284"
     }
   ],
-  "updatedAt": "2027-01-01T01:33:32.347Z",
+  "updatedAt": "2027-01-01T01:43:30.637Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3733,5 +3732,106 @@
     "culpritNamed": 0,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2027-01-01T01:42:32.780Z",
+  "stack": [
+    {
+      "batchId": "b315",
+      "candidateRef": "omni-queue/release-v3.8.57/b315-febf28b3c27f",
+      "candidateSha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+      "baseSha": "3303fec16edd0558d71f230130deefa658fd8317",
+      "compareSha": "4768749164808074214e22ebbd6b2c5e9a2c3415",
+      "treeSha": "4241bcdea0479b326fa3f3ba0bbc4ae195a35c04",
+      "prs": [
+        {
+          "n": 24103,
+          "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+          "title": "feat(search): add upAPI web search provider",
+          "author": "AminDhouib",
+          "labeledAt": "2027-01-01T01:34:16Z"
+        },
+        {
+          "n": 25203,
+          "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
+          "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
+          "author": "JennyMa11",
+          "labeledAt": "2027-01-01T01:34:30Z"
+        },
+        {
+          "n": 25199,
+          "head": "fa674f9cf748e2424d44470c21d5d0d4f4f39447",
+          "title": "fix(i18n): correct 45 Russian texts with a number",
+          "author": "Joestarsan",
+          "labeledAt": "2027-01-01T01:41:34Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25198,
+          "head": "c130c3b52b70a2cbf0e47b38ef6e17f9ded92a8f",
+          "title": "fix(aihorde): send /v1/responses content as a plain string",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T23:52:24Z"
+        },
+        {
+          "n": 25195,
+          "head": "88c44144dd64771332cae6b2a41af24ead875601",
+          "title": "fix(compression): keep sure and no problem when they change the meaning",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T23:54:02Z"
+        },
+        {
+          "n": 24755,
+          "head": "64982808d12b26ded216514124e85aec77cf8fd6",
+          "title": "fix(pricing): use the standard Gemini 3.7 and 3.8 Flash prices",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T00:02:24Z"
+        },
+        {
+          "n": 25197,
+          "head": "ea6aa94eabdf0b952ea68550105224e91425e942",
+          "title": "fix(resilience): keep an account active when a VACUUM holds back its token refresh",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T00:03:30Z"
+        },
+        {
+          "n": 25174,
+          "head": "4c0e5f7ac673ee360589f23f2d4fffcfbb5c3646",
+          "title": "feat(sse): add auto routes for one model line and family tiers",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T00:09:59Z"
+        },
+        {
+          "n": 25122,
+          "head": "44a552c36d123c0da6ab771ef2fc399ee437bbbd",
+          "title": "fix(proxy): WebSocket connections to a provider use the proxy",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T00:11:11Z"
+        },
+        {
+          "n": 25223,
+          "head": "437fc8d5859aee64c5ec3462901c8e8b20a06a5b",
+          "title": "fix(dashboard): say why ChatGPT sign-in cannot start and what to change",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T00:16:53Z"
+        },
+        {
+          "n": 25121,
+          "head": "ad66e7daa708395d458f5cf7f437a1f80f59560b",
+          "title": "fix(proxy): a second request no longer waits for an open stream",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T00:43:42Z"
+        },
+        {
+          "n": 24694,
+          "head": "27f67e91d37163ce45786fed47559a2da0d784e0",
+          "title": "fix(pricing): match default prices to the current vendor price pages",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T01:24:09Z"
+        }
+      ],
+      "startedAt": "2027-01-01T01:43:25.004Z",
+      "status": "testing"
+    }
+  ]
 }
