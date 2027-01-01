@@ -24,6 +24,11 @@ test("an error that names the level, or gives no cause, can be about the level",
     message("Unsupported value: 'low' is not supported with this model."),
     message("thinking.type: adaptive is not supported"),
     { error: { message: "Unsupported value", param: "reasoning.effort" } },
+    { error: { message: "Invalid request", param: "model" } },
+    { error: { message: "This model has no reasoning levels.", param: "model" } },
+    { error: { message: "Invalid request", param: null } },
+    message("The effort of this request exceeds the context window of the model."),
+    message("output_config: Extra inputs are not permitted"),
     { detail: [{ type: "enum", loc: ["body", "reasoning", "effort"], msg: "Input is wrong" }] },
     message("invalid request"),
     message("Streaming response failed: [400] Invalid request parameters"),
@@ -46,6 +51,26 @@ test("an error that gives another cause is not about the level", async () => {
     "messages.1.content.0: Invalid `signature` in `thinking` block",
   ]) {
     assert.equal(await ask(message(text)), false, text);
+  }
+});
+
+test("another cause is not about the level, even next to the word reasoning", async () => {
+  const tooLong = "The reasoning tokens and prompt exceed the maximum context length.";
+  for (const error of [
+    { error: { message: tooLong, code: "context_length_exceeded" } },
+    message(tooLong),
+    { error: { message: "Invalid request", param: "tools", code: "invalid_value" } },
+    { error: { message: "Invalid request", param: "messages[0].content" } },
+    {
+      error: {
+        message:
+          "Item 'rs_1' of type 'reasoning' was provided without its required following item.",
+        param: "input",
+      },
+    },
+    message("output_config.format: Invalid schema"),
+  ]) {
+    assert.equal(await ask(error), false, JSON.stringify(error));
   }
 });
 
