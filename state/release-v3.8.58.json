@@ -158,8 +158,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 18,
-    "ciRuns": 18,
+    "batchSeq": 19,
+    "ciRuns": 19,
     "landedPrs": 42,
     "landedBatches": 15,
     "redBatches": 1,
@@ -1111,9 +1111,111 @@
       ],
       "sha": "b952f6d2a98e1d21bd2abbbd7f3de81ba4eecf84",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53191336256"
+    },
+    {
+      "at": "2027-01-01T20:04:55.461Z",
+      "type": "batch-started",
+      "batchId": "b19",
+      "prs": [
+        25483
+      ],
+      "sha": "95eded4c2740c2a3ddde947b25ee8e7a19938b63",
+      "detail": "1 PR(s) on f9a33df4af81; window 7; stacked on b18, compared with 792d17c29aa1",
+      "labeledAt": {
+        "25483": "2027-01-01T20:03:35Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53192137221"
     }
   ],
-  "updatedAt": "2027-01-01T19:57:56.902Z",
-  "lastFullReadAt": "2027-01-01T19:57:52.340Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-01T20:04:57.076Z",
+  "lastFullReadAt": "2027-01-01T20:04:05.461Z",
+  "batchWindow": 7,
+  "stack": [
+    {
+      "batchId": "b19",
+      "candidateRef": "omni-queue/release-v3.8.58/b19-95eded4c2740",
+      "candidateSha": "95eded4c2740c2a3ddde947b25ee8e7a19938b63",
+      "baseSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "compareSha": "792d17c29aa135b9625a28aac05390737e2df03e",
+      "treeSha": "30348977b7b1126906b8d508cd9e579ebe4ca3c1",
+      "prs": [
+        {
+          "n": 25483,
+          "head": "2b8809c0f96d55389d57d9af1dd73c321751a016",
+          "title": "fix(sse): send the effort named in the model id on Responses targets",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:03:35Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25222,
+          "head": "86cd94423fa8ef0dbfe4a034477a6ff20364449a",
+          "title": "docs(self-host): remove an unsafe reset command and fix the backup steps",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T18:04:19Z"
+        },
+        {
+          "n": 25246,
+          "head": "9a23e588cca3305d048be21f4c210d6bd6852a62",
+          "title": "fix(dashboard): handle unexpected input on the live connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T18:04:44Z"
+        },
+        {
+          "n": 25208,
+          "head": "eb936fa1d776e3a3cf8461532a9ea515739c1d1d",
+          "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T18:15:08Z"
+        },
+        {
+          "n": 25224,
+          "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
+          "title": "fix(release): render notes from finalized tag",
+          "author": "fabioKoruja00",
+          "labeledAt": "2027-01-01T18:50:52Z"
+        },
+        {
+          "n": 25383,
+          "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
+          "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T19:06:30Z"
+        },
+        {
+          "n": 25514,
+          "head": "2161aab8e97ecebfda194a37d0ebc9cb4971119e",
+          "title": "docs: fix environment reference Markdown tables",
+          "author": "fabioKoruja00",
+          "labeledAt": "2027-01-01T19:07:30Z"
+        },
+        {
+          "n": 25212,
+          "head": "5e597f1c68f41e609b8ef55fbc72d298348104df",
+          "title": "fix(executors): a base URL that ends in /v2, /v3 or /v4 gets only /chat/completions",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T19:20:54Z"
+        },
+        {
+          "n": 20563,
+          "head": "684fc57843c0935831a8bb09f1c85c80ce1b8d4d",
+          "title": "feat(plugin): publish one provider per upstream canonical when opted in",
+          "author": "maxmad64bis",
+          "labeledAt": "2027-01-01T19:21:45Z"
+        },
+        {
+          "n": 25493,
+          "head": "5a401b86247fb6e2e9f47d3be7a423a699415a5a",
+          "title": "fix(api): resolve the base URL of custom video job presets",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T19:47:55Z"
+        }
+      ],
+      "startedAt": "2027-01-01T20:04:50.765Z",
+      "status": "testing"
+    }
+  ]
 }
