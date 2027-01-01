@@ -3,30 +3,51 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b28",
+    "batchId": "b29",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b28-2e363b45ec12",
-    "candidateSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
-    "baseSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
-    "treeSha": "b59f787320e524fd458d909c514aa655876c5c51",
+    "candidateRef": "omni-queue/release-v3.8.58/b29-9f3576f03bbc",
+    "candidateSha": "9f3576f03bbc3b5c6e7d359ae2563f44e20fe8b4",
+    "baseSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+    "treeSha": "87f254823ea4c4c073cc3e6c42fa7e24631a38e5",
     "prs": [
       {
-        "n": 25504,
-        "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
-        "title": "fix(claude): keep the account when one model is refused",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:40:51Z"
+        "n": 25524,
+        "head": "9d750364a898dfb8b5deaefb041060d8bd439189",
+        "title": "fix(cli): recognise this machine's server on the port it runs on",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T22:51:02Z"
       },
       {
-        "n": 25105,
-        "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
-        "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
+        "n": 25479,
+        "head": "8547286b1877a5e410c2e4174040ea1e963c1eaa",
+        "title": "fix(translator): skip an empty inline data part for Gemini",
         "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:41:15Z"
+        "labeledAt": "2027-01-01T22:55:13Z"
+      },
+      {
+        "n": 25481,
+        "head": "9b42195548a325bd957c51a3923d157072f4bc73",
+        "title": "fix(gemini): send minimal as low to Gemini 4 and read CONTINUATION as length",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:55:30Z"
+      },
+      {
+        "n": 25483,
+        "head": "3bfb1e7379c5333a3077bf2aa346e8dc85890334",
+        "title": "fix(sse): send the effort named in the model id on Responses targets",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T23:05:21Z"
+      },
+      {
+        "n": 25488,
+        "head": "6255b2194520d5da7d54cb1a6361d38fa4cd9f43",
+        "title": "fix(sse): send the effort named in a Claude model id to Anthropic",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T23:05:39Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T22:45:49.614Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T23:11:35.014Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
@@ -58,11 +79,31 @@
         "title": "fix(chat): compressed request bodies are decoded a few at a time",
         "author": "serenity-X",
         "labeledAt": "2027-01-01T22:38:59Z"
+      },
+      {
+        "n": 25504,
+        "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
+        "title": "fix(claude): keep the account when one model is refused",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:40:51Z"
+      },
+      {
+        "n": 25105,
+        "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
+        "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:41:15Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+      "ref": "omni-queue/release-v3.8.58/b28-2e363b45ec12",
+      "status": "green",
+      "startedAt": "2027-01-01T22:45:49.614Z",
+      "signatures": []
+    },
     {
       "baseSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
       "ref": "omni-queue/release-v3.8.58/b27-8b8275b94bb7",
@@ -125,23 +166,16 @@
       "status": "green",
       "startedAt": "2027-01-01T19:27:43.013Z",
       "signatures": []
-    },
-    {
-      "baseSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
-      "ref": "omni-queue/release-v3.8.58/b16-648601dbd79b",
-      "status": "green",
-      "startedAt": "2027-01-01T19:18:17.528Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 29,
-    "ciRuns": 29,
-    "landedPrs": 58,
-    "landedBatches": 23,
+    "batchSeq": 30,
+    "ciRuns": 30,
+    "landedPrs": 60,
+    "landedBatches": 24,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1606,54 +1640,65 @@
       ],
       "sha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214761818"
+    },
+    {
+      "at": "2027-01-01T23:15:24.406Z",
+      "type": "land-blessed",
+      "batchId": "b28",
+      "prs": [
+        25504,
+        25105
+      ],
+      "sha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214761818"
+    },
+    {
+      "at": "2027-01-01T23:15:27.132Z",
+      "type": "landed",
+      "batchId": "b28",
+      "prs": [
+        25504,
+        25105
+      ],
+      "sha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214761818"
+    },
+    {
+      "at": "2027-01-01T23:16:33.310Z",
+      "type": "batch-started",
+      "batchId": "b30",
+      "prs": [
+        25532
+      ],
+      "sha": "3ea8f50d23f0cea81cc55f6d61c006e7093f7a02",
+      "detail": "1 PR(s) on 9f3576f03bbc; window 7; stacked on b29, compared with d8f2dcea76c7",
+      "labeledAt": {
+        "25532": "2027-01-01T23:14:26Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214761818"
     }
   ],
-  "updatedAt": "2027-01-01T23:15:22.281Z",
+  "updatedAt": "2027-01-01T23:16:34.668Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T23:10:53.677Z",
+  "lastFullReadAt": "2027-01-01T23:15:32.642Z",
   "stack": [
     {
-      "batchId": "b29",
-      "candidateRef": "omni-queue/release-v3.8.58/b29-9f3576f03bbc",
-      "candidateSha": "9f3576f03bbc3b5c6e7d359ae2563f44e20fe8b4",
-      "baseSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+      "batchId": "b30",
+      "candidateRef": "omni-queue/release-v3.8.58/b30-3ea8f50d23f0",
+      "candidateSha": "3ea8f50d23f0cea81cc55f6d61c006e7093f7a02",
+      "baseSha": "9f3576f03bbc3b5c6e7d359ae2563f44e20fe8b4",
       "compareSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-      "treeSha": "87f254823ea4c4c073cc3e6c42fa7e24631a38e5",
+      "treeSha": "eddc33b8279700d7434d09031dd59c56cd6661cd",
       "prs": [
         {
-          "n": 25524,
-          "head": "9d750364a898dfb8b5deaefb041060d8bd439189",
-          "title": "fix(cli): recognise this machine's server on the port it runs on",
+          "n": 25532,
+          "head": "c992cfeea69390d688d327263cb458979245eda2",
+          "title": "fix(db): wait for the process that is already migrating the database",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T22:51:02Z"
-        },
-        {
-          "n": 25479,
-          "head": "8547286b1877a5e410c2e4174040ea1e963c1eaa",
-          "title": "fix(translator): skip an empty inline data part for Gemini",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T22:55:13Z"
-        },
-        {
-          "n": 25481,
-          "head": "9b42195548a325bd957c51a3923d157072f4bc73",
-          "title": "fix(gemini): send minimal as low to Gemini 4 and read CONTINUATION as length",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T22:55:30Z"
-        },
-        {
-          "n": 25483,
-          "head": "3bfb1e7379c5333a3077bf2aa346e8dc85890334",
-          "title": "fix(sse): send the effort named in the model id on Responses targets",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T23:05:21Z"
-        },
-        {
-          "n": 25488,
-          "head": "6255b2194520d5da7d54cb1a6361d38fa4cd9f43",
-          "title": "fix(sse): send the effort named in a Claude model id to Anthropic",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T23:05:39Z"
+          "labeledAt": "2027-01-01T23:14:26Z"
         }
       ],
       "chainPrs": [
@@ -1698,14 +1743,45 @@
           "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
           "author": "serenity-X",
           "labeledAt": "2027-01-01T22:41:15Z"
+        },
+        {
+          "n": 25524,
+          "head": "9d750364a898dfb8b5deaefb041060d8bd439189",
+          "title": "fix(cli): recognise this machine's server on the port it runs on",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T22:51:02Z"
+        },
+        {
+          "n": 25479,
+          "head": "8547286b1877a5e410c2e4174040ea1e963c1eaa",
+          "title": "fix(translator): skip an empty inline data part for Gemini",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:55:13Z"
+        },
+        {
+          "n": 25481,
+          "head": "9b42195548a325bd957c51a3923d157072f4bc73",
+          "title": "fix(gemini): send minimal as low to Gemini 4 and read CONTINUATION as length",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:55:30Z"
+        },
+        {
+          "n": 25483,
+          "head": "3bfb1e7379c5333a3077bf2aa346e8dc85890334",
+          "title": "fix(sse): send the effort named in the model id on Responses targets",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T23:05:21Z"
+        },
+        {
+          "n": 25488,
+          "head": "6255b2194520d5da7d54cb1a6361d38fa4cd9f43",
+          "title": "fix(sse): send the effort named in a Claude model id to Anthropic",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T23:05:39Z"
         }
       ],
-      "startedAt": "2027-01-01T23:11:35.014Z",
+      "startedAt": "2027-01-01T23:16:28.959Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T23:15:22.281Z"
-  }
+  ]
 }
