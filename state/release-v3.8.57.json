@@ -2,51 +2,7 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b309",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b309-6736b91ddc1e",
-    "candidateSha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
-    "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
-    "treeSha": "2d89eb6c61c1561ae793ab4f5d76d1cc85f82578",
-    "prs": [
-      {
-        "n": 25191,
-        "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
-        "title": "fix(usage): honor usage-history retention during startup cleanup",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-31T23:49:24Z"
-      },
-      {
-        "n": 24103,
-        "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
-        "title": "feat(search): add upAPI web search provider",
-        "author": "AminDhouib",
-        "labeledAt": "2026-12-31T23:51:47Z"
-      },
-      {
-        "n": 25203,
-        "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
-        "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
-        "author": "JennyMa11",
-        "labeledAt": "2026-12-31T23:52:06Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-31T23:53:03.677Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "914284a9e350c65901e4188a3ae0289f63f77ae1",
-    "chainPrs": [
-      {
-        "n": 25118,
-        "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
-        "title": "fix(memory): add abortable Qdrant sync and bounded reconciliation",
-        "author": "starry-cpu",
-        "labeledAt": "2026-12-31T23:23:42Z"
-      }
-    ]
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
@@ -123,104 +79,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 310,
-    "ciRuns": 313,
+    "batchSeq": 312,
+    "ciRuns": 315,
     "landedPrs": 1384,
     "landedBatches": 269,
-    "redBatches": 36,
-    "bisections": 6,
+    "redBatches": 37,
+    "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-31T02:44:59.088Z",
-      "type": "checks-green",
-      "batchId": "b259",
-      "prs": [
-        24766,
-        24616,
-        25018,
-        25019
-      ],
-      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
-    },
-    {
-      "at": "2026-12-31T02:45:28.383Z",
-      "type": "land-blessed",
-      "batchId": "b259",
-      "prs": [
-        24766,
-        24616,
-        25018,
-        25019
-      ],
-      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
-    },
-    {
-      "at": "2026-12-31T02:45:31.599Z",
-      "type": "landed",
-      "batchId": "b259",
-      "prs": [
-        24766,
-        24616,
-        25018,
-        25019
-      ],
-      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
-    },
-    {
-      "at": "2026-12-31T02:46:42.903Z",
-      "type": "batch-started",
-      "batchId": "b261",
-      "prs": [
-        25038,
-        25085,
-        25086,
-        25088,
-        24784,
-        25078,
-        24998
-      ],
-      "sha": "1f106a242043833f59d6d24660d56925129c5193",
-      "detail": "7 PR(s) on e0042cd98851; window 12; stacked on b260, compared with 26d9ccce81f8",
-      "labeledAt": {
-        "24784": "2026-12-31T02:36:08Z",
-        "24998": "2026-12-31T02:43:38Z",
-        "25038": "2026-12-31T02:18:33Z",
-        "25078": "2026-12-31T02:40:53Z",
-        "25085": "2026-12-31T02:18:54Z",
-        "25086": "2026-12-31T02:19:14Z",
-        "25088": "2026-12-31T02:19:34Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
-    },
-    {
-      "at": "2026-12-31T03:08:43.054Z",
-      "type": "checks-green",
-      "batchId": "b260",
-      "prs": [
-        25020,
-        25022,
-        25028,
-        25010,
-        25012,
-        25013,
-        25015,
-        25027,
-        25030,
-        25035,
-        25036,
-        25037
-      ],
-      "sha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52891542002"
-    },
     {
       "at": "2026-12-31T03:09:36.915Z",
       "type": "land-blessed",
@@ -3798,10 +3665,91 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53058160690"
+    },
+    {
+      "at": "2027-01-01T00:17:10.831Z",
+      "type": "checks-red",
+      "batchId": "b309",
+      "prs": [
+        25191,
+        24103,
+        25203
+      ],
+      "sha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
+      "detail": "Unit Tests (9/16); re-run skipped: deterministic failure in Unit Tests",
+      "failedChecks": [
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53060939002",
+      "suspects": []
+    },
+    {
+      "at": "2027-01-01T00:17:17.624Z",
+      "type": "bisect-split",
+      "batchId": "b309",
+      "prs": [
+        25191,
+        24103,
+        25203
+      ],
+      "sha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
+      "detail": "batch of 3 red: a round of its prefixes next",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53060939002"
+    },
+    {
+      "at": "2027-01-01T00:17:42.908Z",
+      "type": "batch-started",
+      "batchId": "b311",
+      "prs": [
+        25191
+      ],
+      "sha": "534d40f958093221d50d38979ec2efafd749bc49",
+      "detail": "bisect of b309: 1 PR(s) on 88d2ef9ef41f; prefix 1 of 3 (parallel round)",
+      "labeledAt": {
+        "25191": "2026-12-31T23:49:24Z"
+      },
+      "kind": "segment",
+      "root": "b309",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53060939002"
+    },
+    {
+      "at": "2027-01-01T00:18:12.558Z",
+      "type": "batch-started",
+      "batchId": "b312",
+      "prs": [
+        25191,
+        24103
+      ],
+      "sha": "897bedd292e2dd3be3b8b9b44677585354368839",
+      "detail": "bisect of b309: 2 PR(s) on 88d2ef9ef41f; prefix 2 of 3 (parallel round)",
+      "labeledAt": {
+        "24103": "2026-12-31T23:51:47Z",
+        "25191": "2026-12-31T23:49:24Z"
+      },
+      "kind": "segment",
+      "root": "b309",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53060939002"
+    },
+    {
+      "at": "2027-01-01T00:18:12.558Z",
+      "type": "bisect-split",
+      "batchId": "b311",
+      "prs": [
+        25191,
+        24103,
+        25203
+      ],
+      "sha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "detail": "round of 2 prefixes of 3 PRs (1, 2), all on 88d2ef9ef41f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53060939002"
     }
   ],
-  "updatedAt": "2026-12-31T23:54:38.913Z",
-  "batchWindow": 12,
+  "updatedAt": "2027-01-01T00:18:27.599Z",
+  "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
     "mode": "shadow",
@@ -3811,56 +3759,128 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T23:53:59.646Z",
-  "stack": [
+  "round": {
+    "rootBatchId": "b309",
+    "segment": [
+      {
+        "n": 25191,
+        "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
+        "title": "fix(usage): honor usage-history retention during startup cleanup",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-31T23:49:24Z"
+      },
+      {
+        "n": 24103,
+        "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+        "title": "feat(search): add upAPI web search provider",
+        "author": "AminDhouib",
+        "labeledAt": "2026-12-31T23:51:47Z"
+      },
+      {
+        "n": 25203,
+        "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
+        "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
+        "author": "JennyMa11",
+        "labeledAt": "2026-12-31T23:52:06Z"
+      }
+    ],
+    "bisect": {
+      "rootBatchId": "b309",
+      "segments": [
+        [
+          {
+            "n": 25191,
+            "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
+            "title": "fix(usage): honor usage-history retention during startup cleanup",
+            "author": "tiangao88",
+            "labeledAt": "2026-12-31T23:49:24Z"
+          },
+          {
+            "n": 24103,
+            "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+            "title": "feat(search): add upAPI web search provider",
+            "author": "AminDhouib",
+            "labeledAt": "2026-12-31T23:51:47Z"
+          },
+          {
+            "n": 25203,
+            "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
+            "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
+            "author": "JennyMa11",
+            "labeledAt": "2026-12-31T23:52:06Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false,
+      "knownRed": [
+        25191,
+        24103,
+        25203
+      ],
+      "rootRedChecks": [
+        "Unit Tests (9/16)"
+      ]
+    },
+    "onto": null,
+    "startedAt": "2027-01-01T00:18:12.558Z",
+    "probes": [
+      {
+        "batchId": "b311",
+        "candidateRef": "omni-queue/release-v3.8.57/b311-534d40f95809",
+        "candidateSha": "534d40f958093221d50d38979ec2efafd749bc49",
+        "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+        "treeSha": "1724b9ec50d561663f3128db36ba488977d2cafc",
+        "prs": [
+          {
+            "n": 25191,
+            "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
+            "title": "fix(usage): honor usage-history retention during startup cleanup",
+            "author": "tiangao88",
+            "labeledAt": "2026-12-31T23:49:24Z"
+          }
+        ],
+        "size": 1,
+        "startedAt": "2027-01-01T00:17:39.031Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b312",
+        "candidateRef": "omni-queue/release-v3.8.57/b312-897bedd292e2",
+        "candidateSha": "897bedd292e2dd3be3b8b9b44677585354368839",
+        "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+        "treeSha": "546b794a27ea26bc579ebfcbbeaf773727a80d68",
+        "prs": [
+          {
+            "n": 25191,
+            "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
+            "title": "fix(usage): honor usage-history retention during startup cleanup",
+            "author": "tiangao88",
+            "labeledAt": "2026-12-31T23:49:24Z"
+          },
+          {
+            "n": 24103,
+            "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+            "title": "feat(search): add upAPI web search provider",
+            "author": "AminDhouib",
+            "labeledAt": "2026-12-31T23:51:47Z"
+          }
+        ],
+        "size": 2,
+        "startedAt": "2027-01-01T00:18:07.932Z",
+        "status": "testing"
+      }
+    ]
+  },
+  "abandoned": [
     {
       "batchId": "b310",
       "candidateRef": "omni-queue/release-v3.8.57/b310-a1005b0fa6ad",
       "candidateSha": "a1005b0fa6ad27f0cc5fc33151db4b3970bd82bb",
-      "baseSha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
-      "compareSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
-      "treeSha": "acaefb219595ada8bdd5d460e7176fd76f63d4d6",
-      "prs": [
-        {
-          "n": 25198,
-          "head": "c130c3b52b70a2cbf0e47b38ef6e17f9ded92a8f",
-          "title": "fix(aihorde): send /v1/responses content as a plain string",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T23:52:24Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 25118,
-          "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
-          "title": "fix(memory): add abortable Qdrant sync and bounded reconciliation",
-          "author": "starry-cpu",
-          "labeledAt": "2026-12-31T23:23:42Z"
-        },
-        {
-          "n": 25191,
-          "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
-          "title": "fix(usage): honor usage-history retention during startup cleanup",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-31T23:49:24Z"
-        },
-        {
-          "n": 24103,
-          "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
-          "title": "feat(search): add upAPI web search provider",
-          "author": "AminDhouib",
-          "labeledAt": "2026-12-31T23:51:47Z"
-        },
-        {
-          "n": 25203,
-          "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
-          "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
-          "author": "JennyMa11",
-          "labeledAt": "2026-12-31T23:52:06Z"
-        }
-      ],
-      "startedAt": "2026-12-31T23:54:32.782Z",
-      "status": "testing"
+      "at": "2027-01-01T00:18:14.213Z",
+      "why": "the link below left without landing"
     }
   ]
 }
