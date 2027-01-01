@@ -124,6 +124,18 @@ export const XAI_SUBSCRIPTION_IMAGE_PROVIDERS: Record<string, ImageProviderConfi
 };
 
 export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
+  "gpt-image-2.5-flare": {
+    provider: "codex",
+    model: "gpt-image-2.5-flare",
+    name: "GPT Image 2.5 Flare (Codex)",
+    listInCatalog: false,
+  },
+  "gpt-image-2.5-sunburst": {
+    provider: "codex",
+    model: "gpt-image-2.5-sunburst",
+    name: "GPT Image 2.5 Sunburst (Codex)",
+    listInCatalog: false,
+  },
   "gpt-image-2.6-sunburst": {
     provider: "codex",
     model: "gpt-image-2.6-sunburst",

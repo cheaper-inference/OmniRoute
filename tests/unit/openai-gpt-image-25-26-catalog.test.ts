@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 // OpenAI provider already carries the 2.6 pair.
 // The vendor pages do not list a plain gpt-image-2.5 or gpt-image-2.6 id.
 
-const { getImageProvider, getImageModelEntry } =
+const { getImageProvider, getImageModelEntry, parseImageModel } =
   await import("../../open-sse/config/imageRegistry.ts");
 
 const IDS = [
@@ -38,5 +38,12 @@ test("the new openai image ids declare the vendor's recommended sizes, not the D
   for (const id of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]) {
     const model = models.find((entry) => entry.id === id);
     assert.deepEqual(model?.supportedSizes, VENDOR_SIZES, id);
+  }
+});
+
+test("bare GPT Image 2.5 ids stay on Codex, the openai/ prefix selects OpenAI", () => {
+  for (const id of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-sunburst"]) {
+    assert.deepEqual(parseImageModel(id), { provider: "codex", model: id });
+    assert.deepEqual(parseImageModel(`openai/${id}`), { provider: "openai", model: id });
   }
 });
