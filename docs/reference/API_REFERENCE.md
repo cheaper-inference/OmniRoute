@@ -977,7 +977,7 @@ nor a CDN URL can be substituted for `image_ref`.
 **Edit a photo with a KIE model.** Send the photo to `POST /v1/images/edits` as a file or a data
 URL, or as a link in `image_url` / `image_urls` on `POST /v1/images/generations`. OmniRoute puts it
 in the field each model documents. Video models take a photo the same way on
-`POST /v1/videos/generations`, and Kling 3.0 and Wan 2.7 also take `last_frame`:
+`POST /v1/videos/generations`, and Kling 3.0, Veo 3.1 Lite and Wan 2.7 also take `last_frame`:
 
 ```json
 {
@@ -992,6 +992,12 @@ in the field each model documents. Video models take a photo the same way on
 photo. KIE reads photos from links, so a photo sent as a file or data URL (PNG, JPEG or WebP) is
 first uploaded to KIE's file service with your KIE API key. KIE serves it from a temporary public
 link and deletes it after 24 hours. To avoid the upload, send a link on the generation routes.
+
+KIE closed the Quality and Fast tiers of Veo 3.1 on 2026-12-09. Use `kie/veo/veo-3-1-lite`, with or
+without a photo. It takes a `duration` of 4, 6 or 8 seconds, and `resolution`, `enable_translation`
+and `watermark` in `input`. A direct request that still names `kie/veo/veo-3-1` or
+`kie/veo/veo-3-1-fast` gets a 400 error that names the replacement. A video combo moves on to its
+next target, and answers 400 when it has no other.
 
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
