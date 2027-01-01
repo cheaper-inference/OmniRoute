@@ -527,7 +527,7 @@ async function handleChatCompletionPost(request) {
       );
     }
     // JSON answer: no byte reaches the client until it is complete, so a proxy with an
-    // idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep the
+    // idle-read timeout (Cloudflare 524 after 125 s) cuts slow reasoning answers. Keep the
     // connection open with leading whitespace; the admission lease is held until the
     // handler settles, not just until the keepalive response opens.
     const jsonResponse = await withEarlyJsonKeepalive(
