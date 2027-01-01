@@ -9,6 +9,7 @@ import {
 import { createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { redactProxySecrets } from "@/lib/db/proxies/mappers";
+import { cloudflareDeploymentInfo } from "@/lib/db/proxies/cloudflareDeployments";
 import { describeRelay } from "@/lib/db/proxies/relayNotes";
 import { getRelayProbeStats } from "@/lib/db/relayProbeStats";
 
@@ -22,9 +23,10 @@ export async function GET(request: Request) {
 
     // Keep both the credential and its encrypted representation server-side.
     const rawProxies = await listProxies({ includeSecrets: true });
+    const deployments = cloudflareDeploymentInfo();
     const items = rawProxies.items.map((p) => ({
       ...redactProxySecrets(p),
-      relayInfo: describeRelay(p),
+      relayInfo: { ...describeRelay(p), ...(deployments.has(p.id) ? { deployment: deployments.get(p.id) } : {}) },
     }));
     const response = Response.json({
       items,

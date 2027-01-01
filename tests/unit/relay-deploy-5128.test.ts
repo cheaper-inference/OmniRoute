@@ -86,6 +86,12 @@ test("#5128C: Cloudflare worker upload sends an accepted script Content-Type", a
   let scriptPartContentType: string | undefined;
   globalThis.fetch = (async (input: unknown, init: RequestInit = {}) => {
     const url = String(input);
+    if (url.endsWith("/settings")) {
+      return Response.json({ success: false, errors: [{ code: 10007 }] }, { status: 404 });
+    }
+    if (url.endsWith("/workers/subdomain")) {
+      return Response.json({ success: true, result: { subdomain: "fixture" } });
+    }
     if (init.method === "PUT" && url.includes("/workers/scripts/")) {
       // #6416: the upload body is a raw multipart Buffer (not a FormData
       // instance — see cloudflareWorkerScript.ts::buildCloudflareWorkerUploadRequest),
@@ -93,14 +99,13 @@ test("#5128C: Cloudflare worker upload sends an accepted script Content-Type", a
       // embedded part header instead of reading FormData.get().
       const headers = new Headers(init.headers);
       requestContentType = headers.get("content-type") ?? undefined;
-      const bodyText =
-        init.body instanceof Uint8Array
-          ? Buffer.from(init.body).toString("utf8")
-          : String(init.body);
+      const bodyText = Buffer.isBuffer(init.body)
+        ? (init.body as Buffer).toString("utf8")
+        : String(init.body);
       const match = bodyText.match(/name="index\.js"[^]*?Content-Type: ([^\r\n]+)/);
       scriptPartContentType = match?.[1];
       // Simulate the CF API rejecting the upload so the route short-circuits
-      // without making the follow-up subdomain calls.
+      // before enabling the endpoint.
       return Response.json({ errors: [{ message: "stubbed" }] }, { status: 400 });
     }
     return Response.json({ result: {} });
@@ -147,11 +152,16 @@ test("#6416: Cloudflare worker script body is Service Worker syntax (no top-leve
   let capturedMetadata: Record<string, unknown> | undefined;
   globalThis.fetch = (async (input: unknown, init: RequestInit = {}) => {
     const url = String(input);
+    if (url.endsWith("/settings")) {
+      return Response.json({ success: false, errors: [{ code: 10007 }] }, { status: 404 });
+    }
+    if (url.endsWith("/workers/subdomain")) {
+      return Response.json({ success: true, result: { subdomain: "fixture" } });
+    }
     if (init.method === "PUT" && url.includes("/workers/scripts/") && !url.includes("/subdomain")) {
-      const bodyText =
-        init.body instanceof Uint8Array
-          ? Buffer.from(init.body).toString("utf8")
-          : String(init.body);
+      const bodyText = Buffer.isBuffer(init.body)
+        ? (init.body as Buffer).toString("utf8")
+        : String(init.body);
       const scriptMatch = bodyText.match(
         /name="index\.js"[^]*?Content-Type: [^\r\n]+\r\n\r\n([^]*?)\r\n--/
       );

@@ -83,6 +83,8 @@ export const vercelDeploySchema = z.object({
 });
 
 export const cloudflareDeploySchema = z.object({
+  proxyId: z.string().trim().min(1).max(128).optional(),
+  replaceAuth: z.boolean().optional(),
   // Cloudflare Account ID is a 32-char lowercase hex string. Reject anything
   // obviously malformed so users get clearer feedback than a Cloudflare 401/404.
   accountId: z

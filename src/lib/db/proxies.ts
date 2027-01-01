@@ -465,7 +465,8 @@ export async function updateProxy(
   // No status filtering here: callers own the status they send. Writes that must
   // preserve the stored status filter it in upsertProxy before calling this.
   const db = getDbInstance();
-  // Read and merge in the same transaction so a concurrent write cannot lose credentials.
+  // Read and merge in the same transaction so a concurrent relay promotion
+  // cannot be lost to a metadata write based on an older credential.
   const updated = db.transaction(() => {
     const existing = getProxyRowById(db, id, { includeSecrets: true });
     if (!existing) return false;
@@ -834,7 +835,7 @@ export async function setScopeRotationStrategy(
   return normalizedStrategy;
 }
 
-export async function deleteProxyById(id: string, options?: { force?: boolean }) {
+export async function deleteProxyById(id: string, options?: { force?: boolean; abandonPending?: boolean }) {
   const force = options?.force === true;
   const db = getDbInstance();
   const usage = await getProxyWhereUsed(id);
@@ -853,14 +854,38 @@ export async function deleteProxyById(id: string, options?: { force?: boolean })
     throw err;
   }
 
-  if (force && usage.count > 0) {
-    // Account proxyId references intentionally remain as unresolved required bindings.
-    // Only an explicit account edit may unbind them; clearing them here would make
-    // the next request silently fall back to direct egress.
-    db.prepare("DELETE FROM proxy_assignments WHERE proxy_id = ?").run(id);
-  }
-
-  const result = db.prepare("DELETE FROM proxy_registry WHERE id = ?").run(id);
+  const result = db.transaction(() => {
+    const pending = db
+      .prepare("SELECT lease_until FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NOT NULL")
+      .get(id) as { lease_until: number } | undefined;
+    if (pending) {
+      const active = pending.lease_until > Date.now();
+      if (!options?.abandonPending || active) {
+        throw Object.assign(new Error(active
+          ? "A relay deployment is still active. Wait before retrying deletion."
+          : "Resume the pending deployment or explicitly abandon it before deleting this relay."), {
+          status: 409,
+          code: "relay_deployment_pending",
+          details: { code: "relay_deployment_pending", active },
+        });
+      }
+      // Explicit operator acknowledgement: local deletion only. Do not contact
+      // Cloudflare; the Worker may still exist with the pending credential.
+      db.prepare("DELETE FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NOT NULL").run(id);
+    }
+    if (force && usage.count > 0) {
+      // Account proxyId references intentionally remain as unresolved required bindings.
+      // Only an explicit account edit may unbind them; clearing them here would make
+      // the next request silently fall back to direct egress.
+      db.prepare("DELETE FROM proxy_assignments WHERE proxy_id = ?").run(id);
+    }
+    // Some SQLite connections run without foreign key cascades. Release
+    // the completed Worker identity in the same transaction as its proxy.
+    db.prepare("DELETE FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NULL").run(
+      id
+    );
+    return db.prepare("DELETE FROM proxy_registry WHERE id = ?").run(id);
+  })();
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   return result.changes > 0;

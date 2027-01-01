@@ -215,6 +215,16 @@ The dashboard edits operator notes separately. Empty or null notes clear only
 that text. The 1,000-character limit includes any private metadata. To switch
 backends, create a separate entry.
 
+### Recovering a Cloudflare Relay
+
+For a Cloudflare Worker, use **Repair** or **Redeploy** on the existing row.
+OmniRoute verifies the account, Worker name and production endpoint, then
+verifies the Worker before saving the result back to that row. This preserves
+custom domains, assignments, and pool position, and upgrades legacy plaintext
+credentials to `relayAuthEnc` when `STORAGE_ENCRYPTION_KEY` is active. See
+[Relay Troubleshooting](../reference/RELAY_TROUBLESHOOTING.md) for the backup,
+retry, and verification procedure.
+
 ### Deleting a Proxy
 
 ```bash

@@ -1,0 +1,1 @@
+- **feat(proxy):** recover Cloudflare Worker relays in place using a durable `proxy_relay_deployments` journal, verifying the Worker before promotion, preserving custom domains/assignments, and upgrading legacy plaintext `relayAuth` records to `relayAuthEnc` when encryption is enabled (#23179)
