@@ -127,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 21,
-    "ciRuns": 21,
+    "batchSeq": 22,
+    "ciRuns": 22,
     "landedPrs": 43,
     "landedBatches": 16,
     "redBatches": 1,
@@ -1197,9 +1197,92 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53195797163"
+    },
+    {
+      "at": "2027-01-01T20:47:50.683Z",
+      "type": "batch-started",
+      "batchId": "b22",
+      "prs": [
+        25522,
+        25523
+      ],
+      "sha": "6921924beef45cad31da54a6cc9737cca2c526fc",
+      "detail": "2 PR(s) on 1043e9158e24; window 7; stacked on b21, compared with f9a33df4af81",
+      "labeledAt": {
+        "25522": "2027-01-01T20:42:27Z",
+        "25523": "2027-01-01T20:46:40Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53197340732"
     }
   ],
-  "updatedAt": "2027-01-01T20:39:38.957Z",
+  "updatedAt": "2027-01-01T20:47:52.168Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T20:39:30.853Z"
+  "lastFullReadAt": "2027-01-01T20:47:00.221Z",
+  "stack": [
+    {
+      "batchId": "b22",
+      "candidateRef": "omni-queue/release-v3.8.58/b22-6921924beef4",
+      "candidateSha": "6921924beef45cad31da54a6cc9737cca2c526fc",
+      "baseSha": "1043e9158e24226d3d11396fb17ceee1d9dfa888",
+      "compareSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "treeSha": "20699d6cd61c6e7ea05f0a8e1952991f6b7b9df8",
+      "prs": [
+        {
+          "n": 25522,
+          "head": "a7ebca56810564803ff09d4c692be66fcaf19d08",
+          "title": "fix(logs): show [REDACTED] for credential headers in the request log",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:42:27Z"
+        },
+        {
+          "n": 25523,
+          "head": "263fb3d46c4ec48db468389fcde56dd20b051388",
+          "title": "fix(responses): apply the output filters and the assigned proxy to stored responses",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:46:40Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25423,
+          "head": "cfb7eec332ed6314290f4b33e8248c5f0b378d0a",
+          "title": "fix(translator): give Chat clients the sources of a grounded Gemini answer as annotations",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T20:05:57Z"
+        },
+        {
+          "n": 25519,
+          "head": "8a3c98eca9f0e0f7cfaba0c73b74fa15ce023651",
+          "title": "fix(translator): fail a buffered tool call that ends with an error for Claude clients",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:12:16Z"
+        },
+        {
+          "n": 25500,
+          "head": "d8779b35fe7d4eac6c3763dcf06a292d50d75990",
+          "title": "fix(providers): show the training notice on the free Gemini and Cohere rows",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T20:12:35Z"
+        },
+        {
+          "n": 25202,
+          "head": "93b2742955db149febd4a956e7a75cf7e043c0c1",
+          "title": "fix(routing): choose the provider of a bare model id inside the key's connections",
+          "author": "nifengxiaofei",
+          "labeledAt": "2027-01-01T20:19:29Z"
+        },
+        {
+          "n": 25520,
+          "head": "a9b137b76302bfd545df87ddcaf1450396e3e135",
+          "title": "test(video): control the clock in the MiniMax time limit test",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:19:46Z"
+        }
+      ],
+      "startedAt": "2027-01-01T20:47:46.145Z",
+      "status": "testing"
+    }
+  ]
 }
