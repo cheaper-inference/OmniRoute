@@ -233,18 +233,52 @@ test("Responses JSON and JSON-to-SSE replay preserve per-response amounts, IDs a
 test("native Responses JSON and SSE retain IDs and report the correct USD, including the final buffered frame", async () => {
   for (const fixture of FIXTURES) {
     const extra = { cost: fixture.cost };
-    const { response } = await convertJson(nativeJson(fixture, extra), { native: true });
+    const { response, billingUsage } = await convertJson(nativeJson(fixture, extra), {
+      native: true,
+    });
     assert.equal(response.id, `resp_${fixture.id}`);
     assertTokens(response, fixture);
     assert.equal(response.usage_metadata?.amount, fixture.amount);
     assert.equal(response.usage.currency, "USD");
+    assert.equal((billingUsage as Usage)?.cost_usd, fixture.cost);
     for (const suffix of ["", "\n", "\n\n"]) {
-      const { wire } = await convertStream(nativeSse(fixture, extra, suffix), { native: true });
+      const { wire, receivedUsage } = await convertStream(nativeSse(fixture, extra, suffix), {
+        native: true,
+      });
       const snapshot = completed(wire);
       assert.equal(snapshot.id, response.id);
       assertTokens(snapshot, fixture);
       assert.equal(snapshot.usage_metadata?.amount, fixture.amount, `${suffix.length} trailing LF`);
       assert.equal(snapshot.usage.currency, "USD", `${suffix.length} trailing LF`);
+      assert.equal(receivedUsage.length, 1);
+      assert.equal((receivedUsage[0] as Usage)?.cost_usd, fixture.cost);
+    }
+  }
+});
+
+test("native Responses accounting only accepts verified USD, including explicit zero", async () => {
+  const fixture = FIXTURES[0];
+  const cases: { extra: Usage; providerUrl?: string; amount?: number; ticks?: number }[] = [
+    { extra: {} },
+    { extra: { cost: -0.013 } },
+    { extra: { cost: 0.013, currency: "EUR" } },
+    { extra: { cost: 0.013 }, providerUrl: "https://provider.example/v1/responses" },
+    {
+      extra: { cost: 0.013, currency: "USD" },
+      providerUrl: "https://provider.example/v1/responses",
+      amount: 0.013,
+    },
+    { extra: { cost: 0 }, amount: 0 },
+    { extra: { cost_in_usd_ticks: 2, cost: 1 }, ticks: 2 },
+  ];
+  for (const { extra, providerUrl, amount, ticks } of cases) {
+    const options = { native: true, providerUrl };
+    const json = await convertJson(nativeJson(fixture, extra), options);
+    const stream = await convertStream(nativeSse(fixture, extra, "\n"), options);
+    assert.equal(stream.receivedUsage.length, 1);
+    for (const usage of [json.billingUsage, stream.receivedUsage[0]] as Usage[]) {
+      assert.equal(usage.cost_usd, amount, JSON.stringify(extra));
+      assert.equal(usage.cost_in_usd_ticks, ticks, JSON.stringify(extra));
     }
   }
 });

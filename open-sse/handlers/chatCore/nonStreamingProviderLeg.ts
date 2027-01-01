@@ -39,6 +39,7 @@ import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
 import {
   readResponsesReportedUsd,
+  withReportedResponsesAccounting,
   withResponsesUsageAmount,
 } from "../../utils/responsesReportedUsageAmount.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
@@ -402,7 +403,10 @@ function finishOk(
   // body for the client (applyClientUsageBuffer folds in the #8331 context buffer and
   // can swap in an estimate). Billing needs this object, not the token-only summary:
   // it also carries provider-reported cost/credit fields and the estimate marker.
-  const billingUsage = extractUsageFromResponse(body, params.provider);
+  const billingUsage = withReportedResponsesAccounting(
+    extractUsageFromResponse(body, params.provider),
+    params.responsePayloadFormat === FORMATS.OPENAI_RESPONSES ? reportedAmountUsd : undefined
+  );
   const usage = summarizeUsage(billingUsage);
   const inputModel = input.model;
   const paramsModel = params.model;
