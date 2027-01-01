@@ -115,6 +115,9 @@ type CodexWsReasoningRoute = {
   routingTags: ReturnType<typeof resolveRequestRoutingTags>;
 };
 
+/** A turn for a non-Codex model: the proxy runs it through the HTTP Responses pipeline. */
+type CodexWsHttpTurn = { http: { provider: string | null; model: string | null } };
+
 type CodexWsCredentials = {
   credentials: NonNullable<Awaited<ReturnType<typeof checkAndRefreshToken>>>;
   leaseId: string;
@@ -706,10 +709,20 @@ async function refreshSelected(
   return { value: { credentials: refreshed, leaseId } };
 }
 
+/**
+ * A model that is not Codex runs through the normal HTTP Responses pipeline, which applies reasoning
+ * rules, combos and translation itself. The 426 refusals run before this.
+ */
+async function resolveHttpTurn(requestedModel: string): Promise<CodexWsHttpTurn | null> {
+  const info = await resolveCodexWsModelInfo(requestedModel, getModelInfo).catch(() => null);
+  if (!info || info.provider === "codex") return null;
+  return { http: { provider: info.provider ?? null, model: info.model ?? null } };
+}
+
 async function resolveCodexRequestContext(
   body: JsonRecord,
   pii: WsContext | null
-): Promise<CodexWsFailure | CodexWsRequestContext> {
+): Promise<CodexWsFailure | CodexWsHttpTurn | CodexWsRequestContext> {
   const disabled = disabledResponse();
   if (disabled) return { error: disabled };
   const auth = await authenticateRequest(body);
@@ -731,6 +744,8 @@ async function resolveCodexRequestContext(
   if (pii?.binding && (pii.principal !== principal || !isAttached(pii.binding))) {
     return { error: invalidContext() };
   }
+  const httpTurn = await resolveHttpTurn(requestedModel);
+  if (httpTurn) return httpTurn;
   const reasoningRoute = await prepareReasoningRoute(
     authRequest,
     apiKey,
@@ -916,6 +931,7 @@ async function prepare(body: JsonRecord, op: PrepareOperation) {
   const browser = newestChromeProfile();
   const context = await resolveCodexRequestContext(body, op.pii);
   if ("error" in context) return context.error;
+  if ("http" in context) return NextResponse.json({ ok: true, transport: "http", ...context.http });
   op.principal = context.principal;
   const upstream = await resolveCodexUpstreamContext(context, op);
   if ("error" in upstream) return upstream.error;

@@ -13,12 +13,12 @@
       "KIMI_CODE_NO_AUTO_UPDATE": "1",
       "KIMI_DISABLE_TELEMETRY": "1",
       "KIMI_MODEL_API_KEY": "${TOKEN}",
-      "KIMI_MODEL_BASE_URL": "http://127.0.0.1:20128/v1",
+      "KIMI_MODEL_BASE_URL": "http://127.0.0.1:20128",
       "KIMI_MODEL_CAPABILITIES": "tool_use,image_in,thinking",
       "KIMI_MODEL_DISPLAY_NAME": "OmniRoute anthropic/claude-sonnet-4-6",
       "KIMI_MODEL_MAX_CONTEXT_SIZE": "200000",
       "KIMI_MODEL_NAME": "anthropic/claude-sonnet-4-6",
-      "KIMI_MODEL_PROVIDER_TYPE": "openai"
+      "KIMI_MODEL_PROVIDER_TYPE": "anthropic"
     },
     "unset": [
       "KIMI_API_KEY",
@@ -34,7 +34,8 @@
   },
   "needsTempDir": false,
   "notes": [
-    "Your own config.toml models stay visible in /model (merged with the overlay)."
+    "Your own config.toml models stay visible in /model (merged with the overlay).",
+    "Kimi talks to anthropic/claude-sonnet-4-6 over the Anthropic protocol (/v1/messages), so its cache markers reach the gateway. Set KIMI_ANTHROPIC_PROTOCOL=0 to use the OpenAI protocol."
   ],
   "planVersion": 1,
   "postExitChecks": [],

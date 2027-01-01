@@ -61,6 +61,7 @@ import { buildMalformedResponseDiagnostic } from "../../utils/responseShapeDiagn
 
 import { lockModel } from "../../services/accountFallback.ts";
 import { getSourcedTokenLimit } from "../../services/contextManager.ts";
+import { applyXaiResponseLimitHeaders } from "./xaiResponseLimitHeaders.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import {
@@ -1368,6 +1369,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         currentModel,
         effectiveModel
       ),
+    });
+    applyXaiResponseLimitHeaders(responseHeaders, {
+      provider,
+      model: currentModel,
+      clientHeaders: clientRawRequest?.headers,
     });
     // #6426: align response body `model` with the `X-OmniRoute-Model` header
     // (both must be the resolved backend model). Some upstreams (notably legacy
