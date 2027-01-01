@@ -1,0 +1,1 @@
+- **fix(db):** the check of an API key on each request now uses an index on the stored key hash. Before this, every request scanned the whole key table.
