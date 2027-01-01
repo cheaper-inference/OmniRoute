@@ -110,8 +110,9 @@ test("public/announcements/v3.json mirrors the v2 ids, activation state, and Rad
     v2.items.map((item: { id: string; active: boolean }) => [item.id, item.active])
   );
   for (const item of v3.items) {
-    assert.equal(item.severity, "info");
-    assert.equal(item.expiresAt, undefined);
+    const isUpdateNotice = item.id === "update-v3-8-57";
+    assert.equal(item.severity, isUpdateNotice ? "critical" : "info");
+    assert.equal(item.expiresAt, isUpdateNotice ? "2027-04-01T00:00:00.000Z" : undefined);
   }
   const isRadarUnlock = (item: { id: string }) => item.id === "radar-free-2026-11";
   const radarUnlock = v3.items.find(isRadarUnlock);
