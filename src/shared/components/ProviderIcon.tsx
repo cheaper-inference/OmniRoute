@@ -291,7 +291,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "blackbox",
   "cliproxyapi",
   "dahl",
-  "empower",
   "gigachat",
   "inner-ai",
   "ironclaw",

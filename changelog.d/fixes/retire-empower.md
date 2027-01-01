@@ -1,0 +1,1 @@
+- **fix(providers):** Remove the Empower provider. Its API address no longer responds. Connections you saved are disabled and kept in the database. A request that names `empower` answers 410, and a combo moves on to its next model. If you gave the prefix `empower` to a custom provider, give it another prefix.

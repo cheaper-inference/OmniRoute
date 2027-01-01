@@ -108,14 +108,6 @@ test("providers route accepts managed local, audio, web-cookie and search provid
       },
     },
     {
-      provider: "empower",
-      body: {
-        provider: "empower",
-        apiKey: "empower-key",
-        name: "Empower Primary",
-      },
-    },
-    {
       provider: "nous-research",
       body: {
         provider: "nous-research",
