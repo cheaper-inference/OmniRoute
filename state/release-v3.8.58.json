@@ -3,23 +3,23 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b18",
+    "batchId": "b19",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b18-f9a33df4af81",
-    "candidateSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
-    "baseSha": "b952f6d2a98e1d21bd2abbbd7f3de81ba4eecf84",
-    "treeSha": "014352963c4a11a443cce1f7153a2506dcc06053",
+    "candidateRef": "omni-queue/release-v3.8.58/b19-95eded4c2740",
+    "candidateSha": "95eded4c2740c2a3ddde947b25ee8e7a19938b63",
+    "baseSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+    "treeSha": "30348977b7b1126906b8d508cd9e579ebe4ca3c1",
     "prs": [
       {
-        "n": 25493,
-        "head": "5a401b86247fb6e2e9f47d3be7a423a699415a5a",
-        "title": "fix(api): resolve the base URL of custom video job presets",
+        "n": 25483,
+        "head": "2b8809c0f96d55389d57d9af1dd73c321751a016",
+        "title": "fix(sse): send the effort named in the model id on Responses targets",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T19:47:55Z"
+        "labeledAt": "2027-01-01T20:03:35Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T19:49:44.435Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T20:04:50.765Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "792d17c29aa135b9625a28aac05390737e2df03e",
@@ -79,11 +79,24 @@
         "title": "feat(plugin): publish one provider per upstream canonical when opted in",
         "author": "maxmad64bis",
         "labeledAt": "2027-01-01T19:21:45Z"
+      },
+      {
+        "n": 25493,
+        "head": "5a401b86247fb6e2e9f47d3be7a423a699415a5a",
+        "title": "fix(api): resolve the base URL of custom video job presets",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T19:47:55Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "ref": "omni-queue/release-v3.8.58/b18-f9a33df4af81",
+      "status": "green",
+      "startedAt": "2027-01-01T19:49:44.435Z",
+      "signatures": []
+    },
     {
       "baseSha": "b952f6d2a98e1d21bd2abbbd7f3de81ba4eecf84",
       "ref": "omni-queue/release-v3.8.58/b17-b952f6d2a98e",
@@ -146,23 +159,16 @@
       "status": "green",
       "startedAt": "2027-01-01T16:52:34.831Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-      "ref": "omni-queue/release-v3.8.58/b7-9ff8f2007db5",
-      "status": "green",
-      "startedAt": "2027-01-01T16:44:40.531Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 19,
-    "ciRuns": 19,
-    "landedPrs": 42,
-    "landedBatches": 15,
+    "batchSeq": 20,
+    "ciRuns": 20,
+    "landedPrs": 43,
+    "landedBatches": 16,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1138,26 +1144,99 @@
       ],
       "sha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53193998280"
+    },
+    {
+      "at": "2027-01-01T20:19:42.219Z",
+      "type": "land-blessed",
+      "batchId": "b18",
+      "prs": [
+        25493
+      ],
+      "sha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53193998280"
+    },
+    {
+      "at": "2027-01-01T20:19:45.819Z",
+      "type": "landed",
+      "batchId": "b18",
+      "prs": [
+        25493
+      ],
+      "sha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53193998280"
+    },
+    {
+      "at": "2027-01-01T20:20:52.628Z",
+      "type": "batch-started",
+      "batchId": "b20",
+      "prs": [
+        25488,
+        25423,
+        25519,
+        25500,
+        25202
+      ],
+      "sha": "62607a79beb451e45fcc94a3ac5051b91accd7e1",
+      "detail": "5 PR(s) on 95eded4c2740; window 7; stacked on b19, compared with 792d17c29aa1",
+      "labeledAt": {
+        "25202": "2027-01-01T20:19:29Z",
+        "25423": "2027-01-01T20:05:57Z",
+        "25488": "2027-01-01T20:05:11Z",
+        "25500": "2027-01-01T20:12:35Z",
+        "25519": "2027-01-01T20:12:16Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53193998280"
     }
   ],
-  "updatedAt": "2027-01-01T20:19:40.152Z",
-  "lastFullReadAt": "2027-01-01T20:04:05.461Z",
+  "updatedAt": "2027-01-01T20:20:54.108Z",
+  "lastFullReadAt": "2027-01-01T20:19:48.931Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b19",
-      "candidateRef": "omni-queue/release-v3.8.58/b19-95eded4c2740",
-      "candidateSha": "95eded4c2740c2a3ddde947b25ee8e7a19938b63",
-      "baseSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "batchId": "b20",
+      "candidateRef": "omni-queue/release-v3.8.58/b20-62607a79beb4",
+      "candidateSha": "62607a79beb451e45fcc94a3ac5051b91accd7e1",
+      "baseSha": "95eded4c2740c2a3ddde947b25ee8e7a19938b63",
       "compareSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-      "treeSha": "30348977b7b1126906b8d508cd9e579ebe4ca3c1",
+      "treeSha": "b6948ef7444fda814d12d9fc028ac83b94a5b73d",
       "prs": [
         {
-          "n": 25483,
-          "head": "2b8809c0f96d55389d57d9af1dd73c321751a016",
-          "title": "fix(sse): send the effort named in the model id on Responses targets",
+          "n": 25488,
+          "head": "063126b80645f49870edaab787a41ddc084ca7d9",
+          "title": "fix(sse): send the effort named in a Claude model id to Anthropic",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T20:03:35Z"
+          "labeledAt": "2027-01-01T20:05:11Z"
+        },
+        {
+          "n": 25423,
+          "head": "cfb7eec332ed6314290f4b33e8248c5f0b378d0a",
+          "title": "fix(translator): give Chat clients the sources of a grounded Gemini answer as annotations",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T20:05:57Z"
+        },
+        {
+          "n": 25519,
+          "head": "8a3c98eca9f0e0f7cfaba0c73b74fa15ce023651",
+          "title": "fix(translator): fail a buffered tool call that ends with an error for Claude clients",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:12:16Z"
+        },
+        {
+          "n": 25500,
+          "head": "d8779b35fe7d4eac6c3763dcf06a292d50d75990",
+          "title": "fix(providers): show the training notice on the free Gemini and Cohere rows",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T20:12:35Z"
+        },
+        {
+          "n": 25202,
+          "head": "93b2742955db149febd4a956e7a75cf7e043c0c1",
+          "title": "fix(routing): choose the provider of a bare model id inside the key's connections",
+          "author": "nifengxiaofei",
+          "labeledAt": "2027-01-01T20:19:29Z"
         }
       ],
       "chainPrs": [
@@ -1223,14 +1302,17 @@
           "title": "fix(api): resolve the base URL of custom video job presets",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-01T19:47:55Z"
+        },
+        {
+          "n": 25483,
+          "head": "2b8809c0f96d55389d57d9af1dd73c321751a016",
+          "title": "fix(sse): send the effort named in the model id on Responses targets",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T20:03:35Z"
         }
       ],
-      "startedAt": "2027-01-01T20:04:50.765Z",
+      "startedAt": "2027-01-01T20:20:46.572Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T20:19:40.151Z"
-  }
+  ]
 }
