@@ -5,6 +5,7 @@ import {
 } from "@/shared/constants/providers";
 import { isMoonshotOpenPlatformConnection } from "@omniroute/open-sse/services/usage/moonshotOpenPlatform.ts";
 import { isSensenovaQuotaConnection } from "@omniroute/open-sse/services/usage/sensenovaTokenPlan.ts";
+import { isUmansQuotaConnection } from "@omniroute/open-sse/services/usage/umans.ts";
 
 export interface ProviderQuotaVisibilityConnection {
   quotaVisible?: boolean;
@@ -30,6 +31,14 @@ export function supportsProviderQuota(
   // caller-declared endpoint, so it carries no quotaEndpoint to match above.
   if (
     isSensenovaQuotaConnection({
+      provider: providerId,
+      providerSpecificData: connection?.providerSpecificData,
+    })
+  ) {
+    return true;
+  }
+  if (
+    isUmansQuotaConnection({
       provider: providerId,
       providerSpecificData: connection?.providerSpecificData,
     })

@@ -652,3 +652,29 @@ describe("resource pressure policy", () => {
     }
   });
 });
+
+it("resets interrupted escalation and recovery streaks without advancing transition time", () => {
+  const tracker = createResourcePressureTracker(fastThresholds);
+  const samples = [850, 950, 850, 850, 950, 850, 650, 850, 650, 650];
+  const observed = samples.map((used, i) => {
+    const state = tracker.observe(
+      baseSignals({
+        observedAtMs: i + 1,
+        v8: { heapUsedBytes: used * MiB, heapLimitBytes: 1000 * MiB },
+      })
+    );
+    return [state.severity, state.elevatedStreak, state.recoveryStreak, state.lastTransitionAtMs];
+  });
+  assert.deepEqual(observed, [
+    ["normal", 1, 0, 0],
+    ["normal", 1, 0, 0],
+    ["normal", 1, 0, 0],
+    ["high", 0, 0, 4],
+    ["high", 1, 0, 4],
+    ["high", 0, 0, 4],
+    ["high", 0, 1, 4],
+    ["high", 0, 0, 4],
+    ["high", 0, 1, 4],
+    ["normal", 0, 0, 10],
+  ]);
+});

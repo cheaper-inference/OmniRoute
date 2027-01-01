@@ -97,8 +97,22 @@ export const MAX_PROVIDER_CREDENTIAL_LENGTH = 100_000;
 // schema is imported by client-side dashboard code and must stay free of node:crypto.
 const ENCRYPTED_ENVELOPE_PREFIX = "enc:v1:";
 
+const accountConcurrencyCap = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .trim()
+      .regex(/^(?:-1|\d+)$/)
+      .transform(Number),
+  ])
+  .pipe(z.number().int().min(-1))
+  .nullable()
+  .optional();
+
 export const createProviderSchema = z
   .object({
+    maxConcurrent: accountConcurrencyCap,
     provider: z.string().min(1).max(100),
     proxyEnabled: z.boolean().optional(),
     apiKey: z.string().max(MAX_PROVIDER_CREDENTIAL_LENGTH).optional(),
@@ -310,8 +324,10 @@ export const providerModelMutationSchema = z.object({
   endpointCapabilitySource: z.enum(["declared", "inferred", "defaulted", "operator"]).optional(),
   // #2905: optional per-model wire format override for custom models (e.g. a
   // custom opencode-go model that must use the Anthropic Messages shape).
+  // `null` clears the override back to the provider default ("auto" in the UI).
   targetFormat: z
     .enum(["openai", "openai-responses", "claude", "gemini", "antigravity"])
+    .nullable()
     .optional(),
   // #1294: optional token limits set in the "add custom model" form. The wire
   // shape uses max_input_tokens / max_output_tokens (mirrors the /v1/models
@@ -331,6 +347,9 @@ export const providerModelMutationSchema = z.object({
   // the same flag flows through `getCustomVisionCapabilityFields()` in the /v1/models
   // catalog. `null` clears a manual override back to the id-based heuristic.
   supportsVision: z.boolean().nullable().optional(),
+  // Manual thinking-capable flag for custom models (self-hosted reasoning backends whose id does
+  // not say they reason). Opt-in: omitted = unchanged. `null` clears it (PUT).
+  supportsThinking: z.boolean().nullable().optional(),
   // #18739: per-node thinking-replay contract persisted on the modelCompatOverrides
   // entry (see open-sse/translator/helpers/thinkingReplayMode.ts). `null` unsets it
   // back to the default provider-derived handling.
@@ -342,7 +361,11 @@ export const providerModelMutationSchema = z.object({
   isFree: z.boolean().nullable().optional(),
   normalizeToolCallId: z.boolean().optional(),
   preserveOpenAIDeveloperRole: z.boolean().nullable().optional(),
+  preserveVideoUrl: z.boolean().nullable().optional(),
   upstreamHeaders: upstreamHeadersRecordSchema.nullable().optional(),
+  // Per-model call-log payload suppression. true = withhold; false = allow
+  // logging unless another tier disables it. null unsets back to default.
+  noLog: z.boolean().nullable().optional(),
   /** Zod 4: `z.record(z.enum([...]), …)` requires every enum key; use `partialRecord` for sparse patches. */
   compatByProtocol: z
     .partialRecord(z.enum(["openai", "openai-responses", "claude"]), modelCompatPerProtocolSchema)
@@ -724,7 +747,7 @@ export const updateProviderConnectionSchema = z
     lastTested: z.union([z.string(), z.null()]).optional(),
     healthCheckInterval: z.union([z.null(), z.coerce.number().int().min(0).max(1440)]).optional(),
     group: z.union([z.string().max(100), z.null()]).optional(),
-    maxConcurrent: z.union([z.null(), z.coerce.number().int().min(-1)]).optional(),
+    maxConcurrent: accountConcurrencyCap,
     // Per-window quota cutoffs. Map keys are window names (e.g. "window5h",
     // "window7d"); values are 0-100 integers, or null to clear that window's
     // override (the API route merges this into the existing map and prunes
@@ -756,6 +779,12 @@ export const updateProviderConnectionSchema = z
       .object({
         rpm: rateLimitOverrideNumber(1_000_000).optional(),
         rpd: rateLimitOverrideNumber(10_000_000).optional(),
+        rpdResetMode: z.enum(["rolling", "fixed"]).optional(),
+        rpdResetTime: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "rpdResetTime must be HH:MM in 24h UTC format")
+          .optional(),
+        rpdWindowHours: z.coerce.number().int().min(1).max(24).optional(),
         tpm: rateLimitOverrideNumber(100_000_000).optional(),
         tpd: rateLimitOverrideNumber(10_000_000_000).optional(),
         minTime: rateLimitOverrideNumber(60_000).optional(),
@@ -921,6 +950,9 @@ export const validateProviderApiKeySchema = z
     connectorName: z.string().trim().max(200).optional(),
     // Command Code per-connection Zero Data Retention: probe with `x-cmd-zdr: 1`.
     zdrEnabled: z.boolean().optional(),
+    // Per-connection call-log payload suppression. true = withhold; false =
+    // allow logging unless another tier disables it. See resolveNoLogEnabled.
+    noLog: z.boolean().optional(),
     accountId: z.string().trim().max(200).optional(),
   })
   .superRefine((data, ctx) => {

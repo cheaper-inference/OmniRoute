@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import type { z } from "zod";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
+import type { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
 import { FieldLabelWithHelp } from "./parts";
 import {
   describeStickyRoundRobinLimit,
@@ -26,10 +28,12 @@ type RoutingSettings = {
   connectionAwareExpansion?: unknown;
 };
 
+type ComboRuntimeConfig = z.output<typeof comboRuntimeConfigSchema>;
+
 type Props = {
   strategy: string;
-  config: Record<string, any>;
-  setConfig: (config: Record<string, any>) => void;
+  config: ComboRuntimeConfig;
+  setConfig: (config: ComboRuntimeConfig) => void;
   models: Array<{ connectionId?: string | null } | null | undefined>;
   routingSettings?: RoutingSettings | null;
   t: TranslationFn;

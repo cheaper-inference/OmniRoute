@@ -36,9 +36,10 @@ export type HealthInfo = {
 
 export type TestResult = {
   success: boolean;
-  publicIp?: string;
-  latencyMs?: number;
+  publicIp?: string | null;
+  latencyMs?: number | null;
   country?: string;
+  observedAt?: string;
   error?: string;
 };
 
@@ -108,5 +109,6 @@ export type ProxyRegistryManagerProps = {
   showCloudflareRelay?: boolean;
   onOpenVercelRelay?: () => void;
   onOpenDenoRelay?: () => void;
+  registryRevision?: number;
   onOpenCloudflareRelay?: () => void;
 };

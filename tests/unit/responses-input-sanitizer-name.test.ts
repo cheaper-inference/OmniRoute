@@ -142,7 +142,7 @@ test("normalizes replayed Responses output image parts to input_image", () => {
   assert.deepEqual(result[0], {
     type: "message",
     role: "assistant",
-    output: [{ type: "input_image", image_url: "https://example.com/output.png" }],
+    output: [{ type: "input_image", image_url: "https://example.com/output.png", detail: "auto" }],
   });
   assert.equal(JSON.stringify(result).includes('"type":"image_url"'), false);
 });
@@ -207,7 +207,7 @@ test("normalizes function_call_output image output parts to input_image", () => 
   assert.deepEqual(result[0], {
     type: "function_call_output",
     call_id: "call_1",
-    output: [{ type: "input_image", image_url: "https://example.com/tool.png" }],
+    output: [{ type: "input_image", image_url: "https://example.com/tool.png", detail: "auto" }],
   });
   assert.equal(JSON.stringify(result).includes('"type":"image_url"'), false);
 });

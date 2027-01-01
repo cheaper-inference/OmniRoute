@@ -10,10 +10,12 @@ const { fetchOpencodeQuota, invalidateOpencodeQuotaCache } =
 
 const originalFetch = globalThis.fetch;
 
-after(() => {
+after(async () => {
   globalThis.fetch = originalFetch;
   if (originalQuotaUrl === undefined) delete process.env.OMNIROUTE_OPENCODE_QUOTA_URL;
   else process.env.OMNIROUTE_OPENCODE_QUOTA_URL = originalQuotaUrl;
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
 });
 
 test("fetchOpencodeQuota uses the official OpenCode Go usage endpoint by default", async () => {
@@ -21,7 +23,7 @@ test("fetchOpencodeQuota uses the official OpenCode Go usage endpoint by default
   let requestUrl = "";
   let authorization: string | null = null;
 
-  globalThis.fetch = async (input, init) => {
+  globalThis.fetch = async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const request = new Request(input, init);
     requestUrl = request.url;
     authorization = request.headers.get("Authorization");

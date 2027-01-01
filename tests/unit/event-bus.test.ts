@@ -49,6 +49,36 @@ describe("eventBus", () => {
     assert.deepEqual(wildcardEvents, ["request.started"]);
   });
 
+  it("continues dispatch after specific and wildcard listeners throw", (t) => {
+    const log = t.mock.method(console, "error", () => {});
+    const received: string[] = [];
+    on("request.started", () => {
+      throw new Error("specific");
+    });
+    on("request.started", (payload) => received.push(payload.id));
+    onAny(() => {
+      throw "wildcard";
+    });
+    onAny((event) => received.push(event));
+
+    emit("request.started", requestStartedPayload);
+
+    assert.deepEqual(received, ["req-1", "request.started"]);
+    assert.equal(log.mock.callCount(), 2);
+    assert.equal(getEventHistory().length, 1);
+  });
+
+  it("deduplicates a callback and removes it through either subscription", () => {
+    const ids: string[] = [];
+    const listener = (payload: typeof requestStartedPayload) => ids.push(payload.id);
+    on("request.started", listener);
+    const unsubscribe = on("request.started", listener);
+    emit("request.started", requestStartedPayload);
+    unsubscribe();
+    emit("request.started", requestStartedPayload);
+    assert.deepEqual(ids, ["req-1"]);
+  });
+
   it("keeps recent event history for late subscribers", () => {
     emit("request.started", requestStartedPayload);
 

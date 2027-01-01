@@ -19,11 +19,23 @@ function uniqueAssignments(assignments: Assignment[]) {
   });
 }
 
-export async function loadProxyHealth(setHealthById: SetState<Record<string, HealthInfo>>) {
+function toUsageInfo(data: { items?: unknown; apiKeyCount?: unknown } | null): UsageInfo {
+  const assignments = uniqueAssignments(Array.isArray(data?.items) ? data.items : []);
+  const apiKeyCount = typeof data?.apiKeyCount === "number" ? data.apiKeyCount : 0;
+  return { count: assignments.length + apiKeyCount, assignments };
+}
+
+export async function loadProxyHealth(
+  setHealthById: SetState<Record<string, HealthInfo>>,
+  signal?: AbortSignal
+) {
   try {
-    const response = await fetch("/api/settings/proxies/health?hours=24");
+    const response = await fetch("/api/settings/proxies/health?hours=24", {
+      cache: "no-store",
+      signal,
+    });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return;
+    if (signal?.aborted || !response.ok) return;
     const entries = Array.isArray(data?.items) ? data.items : [];
     setHealthById(Object.fromEntries(entries.map((entry: HealthInfo) => [entry.proxyId, entry])));
   } catch {
@@ -33,24 +45,23 @@ export async function loadProxyHealth(setHealthById: SetState<Record<string, Hea
 
 export async function loadAllProxyUsage(
   proxyIds: string[],
-  setUsageById: SetState<Record<string, UsageInfo>>
+  setUsageById: SetState<Record<string, UsageInfo>>,
+  signal?: AbortSignal
 ) {
   if (!proxyIds.length) return;
   try {
     const results = await Promise.all(
       proxyIds.map((id) =>
-        fetch(`/api/settings/proxies/assignments?proxyId=${encodeURIComponent(id)}`)
+        fetch(`/api/settings/proxies/assignments?proxyId=${encodeURIComponent(id)}`, {
+          cache: "no-store",
+          signal,
+        })
           .then((response) => (response.ok ? response.json() : null))
-          .then((data) => {
-            const assignments = uniqueAssignments(
-              Array.isArray(data?.items) ? data.items : []
-            );
-            return [id, { count: assignments.length, assignments }] as [string, UsageInfo];
-          })
+          .then((data) => [id, toUsageInfo(data)] as [string, UsageInfo])
           .catch(() => [id, { count: 0, assignments: [] }] as [string, UsageInfo])
       )
     );
-    setUsageById(Object.fromEntries(results));
+    if (!signal?.aborted) setUsageById(Object.fromEntries(results));
   } catch {
     // Ignore usage-loading errors in the UI.
   }
@@ -64,19 +75,17 @@ export const repairRelayResponseSchema = z.object({
 
 export async function loadProxyUsage(
   proxyId: string,
-  setUsageById: SetState<Record<string, UsageInfo>>
+  setUsageById: SetState<Record<string, UsageInfo>>,
+  signal?: AbortSignal
 ) {
   try {
     const response = await fetch(
-      `/api/settings/proxies/assignments?proxyId=${encodeURIComponent(proxyId)}`
+      `/api/settings/proxies/assignments?proxyId=${encodeURIComponent(proxyId)}`,
+      { cache: "no-store", signal }
     );
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return;
-    const assignments = uniqueAssignments(Array.isArray(data?.items) ? data.items : []);
-    setUsageById((previous) => ({
-      ...previous,
-      [proxyId]: { count: assignments.length, assignments },
-    }));
+    if (signal?.aborted || !response.ok) return;
+    setUsageById((previous) => ({ ...previous, [proxyId]: toUsageInfo(data) }));
   } catch {
     // Ignore usage-loading errors in the UI.
   }

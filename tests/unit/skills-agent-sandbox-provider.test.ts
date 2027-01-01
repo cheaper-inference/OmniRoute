@@ -87,7 +87,7 @@ function makeFakeKubectl() {
 function run(
   resolved: { command: string; args: string[] },
   extraEnv: Record<string, string> = {},
-  killAfter?: number | (() => boolean)
+  killWhen?: () => boolean
 ): Promise<{ code: number | null; signal: string | null; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const proc = spawn(resolved.command, resolved.args, {
@@ -99,11 +99,9 @@ function run(
     proc.stdout.on("data", (d) => (stdout += d));
     proc.stderr.on("data", (d) => (stderr += d));
     let poll: NodeJS.Timeout | undefined;
-    if (typeof killAfter === "number") {
-      setTimeout(() => proc.kill("SIGTERM"), killAfter);
-    } else if (killAfter) {
+    if (killWhen) {
       poll = setInterval(() => {
-        if (!killAfter()) return;
+        if (!killWhen()) return;
         clearInterval(poll);
         proc.kill("SIGTERM");
       }, 20);
@@ -292,7 +290,7 @@ test("agent-sandbox driver releases the claim and reports a signal exit on SIGTE
           CONFIG
         );
         const started = Date.now();
-        const r = await run(resolved, {}, 500);
+        const r = await run(resolved, {}, () => fake.calls().some((c) => / exec /.test(c)));
         assert.equal(r.code, null, "SandboxRunner treats a null exit code as killed");
         assert.equal(r.signal, "SIGTERM");
         assert.ok(Date.now() - started < 10_000, "the exec must not outlive the kill");

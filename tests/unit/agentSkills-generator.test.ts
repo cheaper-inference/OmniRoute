@@ -754,3 +754,26 @@ test("generated skills keep a formatter-stable blank line after frontmatter", as
     rmTmpDir(directory);
   }
 });
+
+test("preview reports a stale CLI endpoint reference without removing it until apply", async () => {
+  const outputDir = mkTmpDir();
+  try {
+    refreshCatalog();
+    const opts = { outputDir, onlyIds: ["cli-serve"], dryRun: false, prune: false };
+    const initial = await generateAgentSkills(opts);
+    assert.deepEqual(initial.errors, []);
+    const references = path.join(outputDir, "cli-serve", "references");
+    fs.mkdirSync(references, { recursive: true });
+    const stale = path.join(references, "endpoints.md");
+    fs.writeFileSync(stale, "stale");
+    const preview = await generateAgentSkills({ ...opts, dryRun: true });
+    assert.deepEqual(preview.generated, ["cli-serve"]);
+    assert.equal(fs.readFileSync(stale, "utf8"), "stale");
+    const applied = await generateAgentSkills(opts);
+    assert.deepEqual(applied.generated, ["cli-serve"]);
+    assert.equal(fs.existsSync(stale), false);
+    assert.deepEqual((await generateAgentSkills(opts)).unchanged, ["cli-serve"]);
+  } finally {
+    rmTmpDir(outputDir);
+  }
+});

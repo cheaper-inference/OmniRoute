@@ -6,7 +6,14 @@
  * (#7339, Phase 4 of #3384).
  */
 
+import { getApiKeyById } from "@/lib/db/apiKeys";
+import { isSyntheticApiKeyId } from "@/shared/constants/apiKeyIdentities";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
+import {
+  keyAdmitsKeylessProviders,
+  resolveKeyConnectionScope,
+  withoutKeyScopeBlocked,
+} from "@/sse/services/keyConnectionScope";
 import { getInterceptionRules, type FetchInterceptionBackend } from "@/lib/db/interceptionRules";
 import {
   handleWebFetch,
@@ -42,6 +49,8 @@ export interface ExecuteWebFetchInput {
   /** Provider/model that owns the interception rule row, used to resolve a pinned backend. */
   ruleProvider?: string | null;
   ruleModel?: string | null;
+  /** The key the fetch runs for: its connection limit applies. Keyless and local callers: null. */
+  apiKeyId?: string | null;
 }
 
 export class WebFetchExecutionError extends Error {
@@ -89,27 +98,48 @@ export function normalizeWebFetchCredentials(value: unknown): WebFetchCredential
   };
 }
 
+/** The connections the key may use, or null when it has no limit. Same rule as web search. */
+async function resolveFetchKeyScope(apiKeyId: string | null | undefined): Promise<string[] | null> {
+  if (!apiKeyId || apiKeyId === "local" || isSyntheticApiKeyId(apiKeyId)) return null;
+  const apiKeyInfo = await getApiKeyById(apiKeyId);
+  if (!apiKeyInfo) {
+    throw new WebFetchExecutionError("API key is no longer available for web fetch", 403);
+  }
+  const scope = await resolveKeyConnectionScope(apiKeyInfo);
+  if (scope.rejection) {
+    throw new WebFetchExecutionError(
+      "No eligible connections matched the requested routing constraints",
+      scope.rejection.status
+    );
+  }
+  return scope.allowedConnections;
+}
+
 async function resolveCredentials(
-  providerId: WebFetchProviderId
+  providerId: WebFetchProviderId,
+  allowedConnections: string[] | null
 ): Promise<WebFetchCredentials | null> {
   try {
-    return normalizeWebFetchCredentials(
-      await getProviderCredentialsWithQuotaPreflight(providerId, null, null, null, {
-        serviceKind: "webFetch",
-      })
+    const credentials = await getProviderCredentialsWithQuotaPreflight(
+      providerId,
+      null,
+      allowedConnections,
+      null,
+      { serviceKind: "webFetch" }
     );
+    return normalizeWebFetchCredentials(withoutKeyScopeBlocked(credentials));
   } catch {
     return null;
   }
 }
 
-async function autoSelectProvider(): Promise<{
+async function autoSelectProvider(allowedConnections: string[] | null): Promise<{
   provider: WebFetchProviderId;
   credentials: WebFetchCredentials;
 } | null> {
   for (const providerId of WEB_FETCH_PROVIDERS) {
     if (EXPLICIT_ONLY_PROVIDERS.has(providerId)) continue;
-    const credentials = await resolveCredentials(providerId);
+    const credentials = await resolveCredentials(providerId, allowedConnections);
     if (credentials) return { provider: providerId, credentials };
   }
   return null;
@@ -119,18 +149,25 @@ async function resolveProviderAndCredentials(
   input: ExecuteWebFetchInput
 ): Promise<{ provider: WebFetchProviderId; credentials: WebFetchCredentials }> {
   const pinnedProvider = resolvePinnedBackend(input);
-  const pinnedCredentials = pinnedProvider ? await resolveCredentials(pinnedProvider) : null;
+  const allowedConnections = await resolveFetchKeyScope(input.apiKeyId);
+  const pinnedCredentials = pinnedProvider
+    ? await resolveCredentials(pinnedProvider, allowedConnections)
+    : null;
   if (pinnedProvider && pinnedCredentials) {
     return { provider: pinnedProvider, credentials: pinnedCredentials };
   }
-  if (pinnedProvider && ANONYMOUS_CAPABLE_PROVIDERS.has(pinnedProvider)) {
+  if (
+    pinnedProvider &&
+    ANONYMOUS_CAPABLE_PROVIDERS.has(pinnedProvider) &&
+    keyAdmitsKeylessProviders(allowedConnections)
+  ) {
     // Anonymous tier: no connection configured (or the credential resolution
     // came back rate-limited — the anonymous tier does not consume key quota,
     // so a rate-limited key must not block the anonymous attempt either).
     return { provider: pinnedProvider, credentials: {} };
   }
 
-  const auto = await autoSelectProvider();
+  const auto = await autoSelectProvider(allowedConnections);
   if (!auto) {
     throw new WebFetchExecutionError(
       `No credentials configured for any web-fetch provider. Add an API key for one of: ${WEB_FETCH_PROVIDERS.join(", ")}.`,

@@ -1,0 +1,1 @@
+- **fix(dashboard):** The Codex card of the CLI tools labels its reasoning effort selector in the chosen language, where it showed the raw key `cliTools.reasoningEffort`. ([#23922](https://github.com/cheaper-inference/OmniRoute/pull/23922))

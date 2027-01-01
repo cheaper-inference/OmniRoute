@@ -22,6 +22,7 @@ import {
   AuthRequiredBanner,
 } from "./systemStorageAuth";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import { LARGE_DB_BYTES } from "@/types/databaseSettings";
 
 // Whitelist mirrored from src/lib/db/cleanup.ts::RESET_USAGE_HISTORY_PERIODS.
 const RESET_USAGE_PERIOD_VALUES = [
@@ -65,6 +66,7 @@ export default function SystemStorageTab() {
   const [clearCacheStatus, setClearCacheStatus] = useState({ type: "", message: "" });
   const [purgeLogsLoading, setPurgeLogsLoading] = useState(false);
   const [purgeLogsStatus, setPurgeLogsStatus] = useState({ type: "", message: "" });
+  const [confirmVacuum, setConfirmVacuum] = useState(false);
   const [manualVacuumLoading, setManualVacuumLoading] = useState(false);
   const [manualVacuumStatus, setManualVacuumStatus] = useState({ type: "", message: "" });
   const [cleanupBackupsLoading, setCleanupBackupsLoading] = useState(false);
@@ -167,6 +169,9 @@ export default function SystemStorageTab() {
       });
       if (res.ok) {
         await loadDatabaseSettings();
+        // Not loadStorageHealth(): that also resets the unsaved backup retention fields.
+        const health = await fetchStorageHealthData();
+        if (health) setStorageHealth((prev) => ({ ...prev, ...health }));
       }
     } catch (err) {
       console.error("Failed to save database settings:", err);
@@ -413,6 +418,7 @@ export default function SystemStorageTab() {
   };
 
   const handleManualVacuum = async () => {
+    setConfirmVacuum(false);
     setManualVacuumLoading(true);
     setManualVacuumStatus({ type: "", message: "" });
     try {
@@ -1007,6 +1013,11 @@ export default function SystemStorageTab() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
               label={t("storageAutoVacuumMode")}
+              hint={
+                dbSettings.stats?.autoVacuumDrift
+                  ? t("storageAutoVacuumPending", dbSettings.stats.autoVacuumDrift)
+                  : undefined
+              }
               value={dbSettings.optimization.autoVacuumMode}
               onChange={(e) =>
                 setDbSettings({
@@ -1358,7 +1369,11 @@ export default function SystemStorageTab() {
             variant="outline"
             size="sm"
             loading={manualVacuumLoading}
-            onClick={handleManualVacuum}
+            onClick={() =>
+              (dbSettings?.stats?.databaseSizeBytes ?? 0) >= LARGE_DB_BYTES
+                ? setConfirmVacuum(true)
+                : void handleManualVacuum()
+            }
           >
             {t("manualVacuum")}
           </Button>
@@ -1462,6 +1477,14 @@ export default function SystemStorageTab() {
       {renderOptimizationSettings()}
       {renderCompressionAggregationSettings()}
 
+      <ConfirmModal
+        isOpen={confirmVacuum}
+        onClose={() => setConfirmVacuum(false)}
+        onConfirm={() => void handleManualVacuum()}
+        title={t("manualVacuum")}
+        message={t("confirmVacuumLargeDesc")}
+        confirmText={t("confirmVacuumRun")}
+      />
       <ConfirmModal
         isOpen={resetUsageModalOpen}
         onClose={() => !resetUsageLoading && setResetUsageModalOpen(false)}

@@ -14,8 +14,12 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { cliModelLabel } from "../_lib/modelLabel";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import {
   configClobberRefusalResponse,
   parseJsoncObject,
@@ -30,6 +34,31 @@ const getOpenClawDir = () => path.dirname(getOpenClawSettingsPath());
 // commas) and return null on any parse error so the dashboard renders
 // "installed but not configured" instead of a 500 misread as "not installed".
 const readSettings = async () => readJsoncConfig(getOpenClawSettingsPath());
+
+// Opt-in (OPENCLAW_CARD_API_VARIANT_ENABLED): a Claude model may use api anthropic-messages, whose
+// client appends /v1/messages itself, so its baseUrl has no /v1. Anything else keeps the default.
+const resolveProviderApi = (requestedApi: unknown, model: string, baseUrl: string) => {
+  if (
+    requestedApi === "anthropic-messages" &&
+    /claude/i.test(model) &&
+    isFeatureFlagEnabled("OPENCLAW_CARD_API_VARIANT_ENABLED")
+  ) {
+    return { api: "anthropic-messages", baseUrl: baseUrl.replace(/\/v1\/?$/, "") };
+  }
+  return {
+    api: "openai-completions",
+    baseUrl: baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`,
+  };
+};
+
+// Only a model that declares a capability gets its key; other entries stay { id, name }.
+const modelCapabilityFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  return {
+    ...(caps.supportsThinking === true && { reasoning: true }),
+    ...(caps.supportsVision === true && { input: ["text", "image"] }),
+  };
+};
 
 // Check if settings has OmniRoute config
 const hasOmniRouteConfig = (settings: any) => {
@@ -70,7 +99,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRouteConfig(settings),
       settingsPath: getOpenClawSettingsPath(),
     });
@@ -137,27 +166,28 @@ export async function POST(request: Request) {
     if (!settings.models) settings.models = {};
     if (!settings.models.providers) settings.models.providers = {};
 
-    // Normalize baseUrl to ensure /v1 suffix
-    const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
+    // Normalize baseUrl to ensure /v1 suffix (the opt-in anthropic-messages variant drops it)
+    const provider = resolveProviderApi(rawBody?.api, model, baseUrl);
 
     // Update agents.defaults.model.primary
     settings.agents.defaults.model.primary = `omniroute/${model}`;
 
     // Update models.providers.omniroute
     settings.models.providers["omniroute"] = {
-      baseUrl: normalizedBaseUrl,
+      baseUrl: provider.baseUrl,
       apiKey: apiKey || "your_api_key",
-      api: "openai-completions",
+      api: provider.api,
       models: [
         {
           id: model,
           name: cliModelLabel(model),
+          ...modelCapabilityFields(model),
         },
       ],
     };
 
     // Write settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -226,7 +256,7 @@ export async function DELETE(request: Request) {
     }
 
     // Write updated settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Clear last-configured timestamp
     try {

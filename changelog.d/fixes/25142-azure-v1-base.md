@@ -1,0 +1,1 @@
+- Azure OpenAI: a base URL that ends in `/openai/v1` no longer gives a doubled path (404) in chat, in the key check or in the model list. ([#25142](https://github.com/cheaper-inference/OmniRoute/pull/25142))

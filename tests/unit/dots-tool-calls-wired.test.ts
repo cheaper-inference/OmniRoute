@@ -150,6 +150,14 @@ test("OpenAI sanitizer: dots markup in content becomes tool_calls", () => {
   assert.deepEqual(JSON.parse(message.tool_calls[0].function.arguments), { city: "Boston" });
 });
 
+test("OpenAI sanitizer: only line breaks around dots markup leave no content", () => {
+  const clean = sanitizeOpenAIResponse({
+    choices: [{ index: 0, message: { role: "assistant", content: `\n${INVOKE_BLOCK}\n` } }],
+  }) as { choices: Array<{ message: { content: unknown; tool_calls: unknown[] } }> };
+  assert.equal(clean.choices[0].message.content, null);
+  assert.equal(clean.choices[0].message.tool_calls.length, 1);
+});
+
 test("OpenAI sanitizer: dots blocks are scrubbed from reasoning fields", () => {
   const sanitized = sanitizeOpenAIResponse({
     id: "chatcmpl-dots",
@@ -232,4 +240,37 @@ test("OpenAI sanitizer: JSON-fallback string arguments always reach tool_calls a
   const kept = run(bad).choices[0].message;
   assert.equal(kept.tool_calls, undefined);
   assert.equal(kept.content, bad);
+});
+
+test("Claude stream preserves Dots numeric values and tool-local definitions together", () => {
+  const tools = [
+    {
+      name: "string_tool",
+      input_schema: {
+        $defs: { Value: { type: "string" } },
+        properties: { n: { $ref: "#/$defs/Value" } },
+      },
+    },
+    {
+      name: "count",
+      input_schema: {
+        $defs: { Value: { type: "integer" } },
+        properties: { n: { $ref: "#/$defs/Value" } },
+      },
+    },
+  ];
+  const events = runStream(tools, [
+    '<dots_function_call><invoke name="string_tool"><parameter name="n">007</parameter></invoke></dots_function_call>',
+    '<dots_function_call><invoke name="count"><parameter name="n">1e3</parameter></invoke></dots_function_call>',
+  ]);
+  const uses = toolUses(events);
+  assert.deepEqual(
+    uses.map((event) => event.content_block?.name),
+    ["string_tool", "count"]
+  );
+  assert.deepEqual(
+    uses.map((event) => event.content_block?.input),
+    [{ n: "007" }, { n: 1000 }]
+  );
+  assert.equal(textOf(events), "");
 });

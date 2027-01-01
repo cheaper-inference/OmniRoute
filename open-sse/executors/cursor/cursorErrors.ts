@@ -9,6 +9,9 @@ const ABSOLUTE_PATH_PATTERN =
   /(?:\/Users\/[^ "';,]+|\/home\/[^ "';,]+|[A-Za-z]:\\Users\\[^ "';,]+)/g;
 const CURSOR_CREDENTIAL_PATTERN =
   /\b(authorization|auth[_-]?token|cursor[_-]?token|bearer)=([^&\s"',;]+)/gi;
+// Only the first "eyJ" of a run is tried, as in credentialPatterns.ts.
+const CURSOR_JWT_PATTERN =
+  /eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 
 const QUOTA_RATE_CUES = [
   "too many requests",
@@ -56,7 +59,7 @@ function sanitize(value: string): string {
   return value
     .replace(CURSOR_CREDENTIAL_PATTERN, "$1=[REDACTED]")
     .replace(ABSOLUTE_PATH_PATTERN, "[REDACTED_PATH]")
-    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[REDACTED_JWT]");
+    .replace(CURSOR_JWT_PATTERN, "[REDACTED_JWT]");
 }
 
 export function isCursorRequestTooLargeDetail(lowerMessage: string): boolean {
@@ -293,10 +296,14 @@ export function resolveCursorEmptyTurnError(options: {
     };
   }
 
+  // A bare empty turn is how Cursor refuses a model the plan/quota does not cover. It is
+  // scoped to this connection + model (404 → model lockout), never a provider outage
+  // (502 would count toward the whole-provider circuit breaker and block every Cursor model).
   return {
-    kind: "upstream",
-    status: 502,
-    type: "api_error",
-    message: CURSOR_EMPTY_TURN_MESSAGE,
+    kind: "not_found",
+    status: 404,
+    type: "invalid_request_error",
+    message:
+      'Cursor model is not available on this account right now: Cursor returned an empty turn. Try model "auto" or another model.',
   };
 }

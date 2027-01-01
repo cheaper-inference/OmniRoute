@@ -17,7 +17,7 @@ import {
  * exists to be recent enough, not to impersonate a build: any `opencode/<>=1.17>` passes.
  * Overridable through the existing OPENCODE_USER_AGENT (or <PROVIDER>_USER_AGENT) knob.
  */
-export const DEFAULT_OPENCODE_USER_AGENT = "opencode/1.18.31";
+export const DEFAULT_OPENCODE_USER_AGENT = "opencode/1.19.6";
 
 /**
  * Opt-in OpenCode v2 client fingerprint (`OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED`, off by
@@ -90,6 +90,13 @@ function v2CliVersion(): string {
   const live = getCachedOpencodeCliVersion();
   const major = Number.parseInt(live.split(".")[0] ?? "", 10);
   return major >= V2_MINIMUM_USER_AGENT_MAJOR ? live : OPENCODE_CLI_V2_VERSION_FALLBACK;
+}
+
+/** Whether the client that sent these headers is a supported OpenCode, by its User-Agent. */
+export function isOpencodeCaller(
+  clientHeaders: Record<string, string> | null | undefined
+): boolean {
+  return satisfiesOpencodeUserAgentContract(findHeader(clientHeaders ?? {}, "user-agent"));
 }
 
 // SDK and HTTP-library defaults: never an agent's own identity, so they are always

@@ -7,7 +7,10 @@ import {
   type ModelCompatProtocolKey,
   type ThinkingReplayMode,
 } from "@/shared/constants/modelCompat";
-import { isForbiddenUpstreamHeaderName } from "@/shared/constants/upstreamHeaders";
+import {
+  isForbiddenUpstreamHeaderName,
+  isValidHttpHeaderName,
+} from "@/shared/constants/upstreamHeaders";
 import { isHiddenForModality } from "@/shared/utils/modelVisibility";
 import type { ModelRequestDefaults } from "@omniroute/open-sse/config/modelRequestDefaults";
 import { getKeyValue } from "./shared";
@@ -24,6 +27,8 @@ export type ModelCompatPerProtocol = {
   preserveVideoUrl?: boolean;
   /** Merged into upstream HTTP requests for this model (after default auth headers). */
   upstreamHeaders?: Record<string, string>;
+  /** Per-model call-log payload opt-out; true withholds message content. */
+  noLog?: boolean;
 };
 
 export type CompatByProtocolMap = Partial<Record<ModelCompatProtocolKey, ModelCompatPerProtocol>>;
@@ -42,6 +47,7 @@ function isValidUpstreamHeaderName(k: string): boolean {
   if (/[\r\n\0]/.test(k)) return false;
   if (/\s/.test(k)) return false;
   if (k.includes(":")) return false;
+  if (!isValidHttpHeaderName(k)) return false;
   return true;
 }
 
@@ -82,7 +88,8 @@ export function deepMergeCompatByProtocol(
       Object.prototype.hasOwnProperty.call(deltas, "normalizeToolCallId") ||
       Object.prototype.hasOwnProperty.call(deltas, "preserveOpenAIDeveloperRole") ||
       Object.prototype.hasOwnProperty.call(deltas, "preserveVideoUrl") ||
-      Object.prototype.hasOwnProperty.call(deltas, "upstreamHeaders");
+      Object.prototype.hasOwnProperty.call(deltas, "upstreamHeaders") ||
+      Object.prototype.hasOwnProperty.call(deltas, "noLog");
     if (!hasDelta) continue;
     const cur: ModelCompatPerProtocol = { ...(out[key] || {}) };
     if ("normalizeToolCallId" in deltas) {
@@ -104,6 +111,11 @@ export function deepMergeCompatByProtocol(
         else cur.upstreamHeaders = s;
       }
     }
+    if ("noLog" in deltas) {
+      // null unsets the override (logging back ON); any other value coerces.
+      if (deltas.noLog === null) delete cur.noLog;
+      else cur.noLog = Boolean(deltas.noLog);
+    }
     if (Object.keys(cur).length === 0) delete out[key];
     else out[key] = cur;
   }
@@ -118,6 +130,8 @@ export type ModelCompatOverride = {
   compatByProtocol?: CompatByProtocolMap;
   upstreamHeaders?: Record<string, string>;
   isHidden?: boolean;
+  /** Per-model call-log payload opt-out; true withholds message content. */
+  noLog?: boolean;
   /**
    * #12172: per-modality visibility override, keyed by endpoint/modality id
    * (e.g. "chat", "images", "embeddings", ...). A key present here always wins
@@ -152,6 +166,29 @@ export function isOverrideHiddenForModality(
   modality: string
 ): boolean {
   return isHiddenForModality(override, modality);
+}
+
+/**
+ * #22042: a global hide/show must not be defeated by a stale per-modality entry.
+ * `hidden` is the value written globally ("hide/show everywhere"); every scoped
+ * entry that says the opposite is dropped, while entries that agree stay.
+ *
+ * The read rule still gives an explicit scoped entry precedence (#12172: a
+ * chat-scoped unhide may deliberately override a legacy global hide), so the
+ * contradiction has to be resolved at write time — otherwise `PATCH { isHidden:
+ * true }` stores a value no reader ever sees.
+ */
+export function reconcileHiddenModalities(
+  entry: Pick<ModelCompatOverride, "hiddenModalities">,
+  hidden: boolean
+): void {
+  if (!entry.hiddenModalities) return;
+  const kept: Record<string, boolean> = {};
+  for (const [modality, scoped] of Object.entries(entry.hiddenModalities)) {
+    if (Boolean(scoped) === hidden) kept[modality] = Boolean(scoped);
+  }
+  if (Object.keys(kept).length > 0) entry.hiddenModalities = kept;
+  else delete entry.hiddenModalities;
 }
 
 export function readCompatList(providerId: string): ModelCompatOverride[] {
@@ -280,6 +317,8 @@ export type ModelCompatPatch = {
   /** Replace top-level extra headers for override-only rows; omit to leave unchanged. */
   upstreamHeaders?: Record<string, string> | null;
   isHidden?: boolean | null;
+  /** Per-model no-log flag; null unsets back to the logging default. */
+  noLog?: boolean | null;
   /**
    * #12172: when set alongside `isHidden`, scopes the write to that one
    * modality (see {@link ModelCompatOverride.hiddenModalities}) instead of
@@ -356,6 +395,13 @@ export function mergeModelCompatOverride(
       next.preserveVideoUrl = Boolean(patch.preserveVideoUrl);
     }
   }
+  if ("noLog" in patch) {
+    if (patch.noLog === null) {
+      delete next.noLog; // unset: revert to the logging default
+    } else {
+      next.noLog = Boolean(patch.noLog);
+    }
+  }
   if (patch.compatByProtocol && Object.keys(patch.compatByProtocol).length > 0) {
     const merged = deepMergeCompatByProtocol(next.compatByProtocol, patch.compatByProtocol);
     if (compatByProtocolHasEntries(merged)) next.compatByProtocol = merged;
@@ -393,6 +439,8 @@ export function mergeModelCompatOverride(
       delete next.isHidden;
     } else {
       next.isHidden = Boolean(patch.isHidden);
+      // #22042: keep the stored row consistent with what every reader resolves.
+      reconcileHiddenModalities(next, Boolean(patch.isHidden));
     }
   }
   if ("apiFormat" in patch) {
@@ -422,6 +470,7 @@ export function mergeModelCompatOverride(
   const hasApiFormat = Object.prototype.hasOwnProperty.call(next, "apiFormat");
   const hasTargetFormat = Object.prototype.hasOwnProperty.call(next, "targetFormat");
   const hasVisionFlag = Object.prototype.hasOwnProperty.call(next, "supportsVision");
+  const hasNoLogFlag = Object.hasOwn(next, "noLog");
   const hasRequestSettings = ["thinkingReplay", "requestDefaults"].some((key) =>
     Object.hasOwn(next, key)
   );
@@ -429,6 +478,7 @@ export function mergeModelCompatOverride(
     hasNormalizeToolCallIdFlag ||
     hasPreserveFlag ||
     hasVideoUrlFlag ||
+    hasNoLogFlag ||
     hasHiddenFlag ||
     hasApiFormat ||
     hasTargetFormat ||

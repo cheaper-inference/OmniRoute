@@ -21,7 +21,7 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { v1ImageUpscaleSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { calculateModalCost } from "@/lib/usage/costCalculator";
@@ -32,6 +32,11 @@ import {
   recordSpecialtyRequestUsage,
 } from "@/lib/usage/specialtyRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
+import {
+  RequestBodyTooLargeError,
+  parseJsonBytes,
+  readRouteBodyBytes,
+} from "@/shared/middleware/bodySizeGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -89,28 +94,48 @@ export async function GET() {
 }
 
 /**
+ * The body bytes, or null when the body cannot be read. RequestBodyTooLargeError goes up to the
+ * 413; any other read error stays a 400, as before.
+ */
+async function readUpscaleBytes(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    return await readRouteBodyBytes(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) throw error;
+    return null;
+  }
+}
+
+async function readUpscaleFormFields(formData: FormData): Promise<Record<string, unknown>> {
+  const body: Record<string, unknown> = {};
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === "string") {
+      body[key] = value;
+      continue;
+    }
+    const bytes = Buffer.from(await value.arrayBuffer());
+    if (!bytes.length) continue;
+    const mime = value.type && value.type.startsWith("image/") ? value.type : "image/png";
+    body[key] = `data:${mime};base64,${bytes.toString("base64")}`;
+  }
+  return body;
+}
+
+/**
  * Read the request body as a plain object from either JSON or multipart/form-data.
  * Multipart file parts become data URLs so every downstream handler sees one shape.
  */
 async function readUpscaleBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get("content-type") || "";
+  const bytes = await readUpscaleBytes(request);
+  if (!bytes) return null;
 
   if (contentType.includes("multipart/form-data")) {
     try {
-      const formData = await request.formData();
-      const body: Record<string, unknown> = {};
-      for (const [key, value] of formData.entries()) {
-        if (typeof value === "string") {
-          body[key] = value;
-          continue;
-        }
-        const file = value as File;
-        const bytes = Buffer.from(await file.arrayBuffer());
-        if (!bytes.length) continue;
-        const mime = file.type && file.type.startsWith("image/") ? file.type : "image/png";
-        body[key] = `data:${mime};base64,${bytes.toString("base64")}`;
-      }
-      return body;
+      const formData = await new Response(bytes, {
+        headers: { "content-type": contentType },
+      }).formData();
+      return await readUpscaleFormFields(formData);
     } catch (err) {
       log.warn(
         "IMAGE",
@@ -121,7 +146,7 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
   }
 
   try {
-    const parsed = await request.json();
+    const parsed = parseJsonBytes(bytes);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;
@@ -131,7 +156,15 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
 }
 
 async function postHandler(request: Request) {
-  const rawBody = await readUpscaleBody(request);
+  let rawBody: Record<string, unknown> | null;
+  try {
+    rawBody = await readUpscaleBody(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
+    }
+    throw error;
+  }
   if (!rawBody) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
@@ -237,17 +270,6 @@ async function postHandler(request: Request) {
     ...(creds.providerSpecificData ? { providerSpecificData: creds.providerSpecificData } : {}),
   };
 
-  let proxyInfo: { proxy?: unknown } | null = null;
-  if (creds.connectionId) {
-    try {
-      proxyInfo = (await resolveProxyForConnection(creds.connectionId)) as {
-        proxy?: unknown;
-      } | null;
-    } catch {
-      log.debug("PROXY", `Failed to resolve proxy for upscale provider: ${provider}`);
-    }
-  }
-
   const endpoint = "/v1/images/upscale";
   const identity = {
     apiKeyId: policy.apiKeyInfo?.id ?? null,
@@ -259,8 +281,10 @@ async function postHandler(request: Request) {
 
   const { result, mediaWrites } = await trackMediaWrites(identity, endpoint, () =>
     creds.connectionId
-      ? runWithProxyContext((proxyInfo?.proxy as never) || null, runUpscale).catch(
-          (err: { statusCode?: number; message?: string }) => ({
+      ? // Same proxy rule as chat: a lookup that fails ends the call, it never goes out direct.
+        safeResolveProxy(creds.connectionId)
+          .then((info) => runWithProxyContext((info?.proxy as never) || null, runUpscale))
+          .catch((err: { statusCode?: number; message?: string }) => ({
             success: false,
             status: err.statusCode || 500,
             // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
@@ -269,8 +293,7 @@ async function postHandler(request: Request) {
             // without this the site stayed frozen in KNOWN_MISSING_ERROR_HELPER
             // while the route hand-serialized the payload via new Response().
             error: sanitizeErrorMessage(err.message),
-          })
-        )
+          }))
       : runUpscale()
   );
 

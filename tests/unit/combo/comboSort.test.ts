@@ -3,6 +3,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   PROVIDER_ORDER,
+  normalizeSortMethod,
+  isValidSortMethod,
+  fetchProviderRankings,
   sortComboStepsSync,
   sortComboStepsByScore,
   reapplyCurrentSort,
@@ -109,4 +112,80 @@ describe("score sort", () => {
       expected
     );
   });
+});
+
+describe("stored sort preferences", () => {
+  it("falls back to manual for unsupported values without coercion", () => {
+    for (const raw of ["SCORE", " score ", null, ["name"], "constructor"]) {
+      assert.equal(isValidSortMethod(raw), false);
+      assert.equal(normalizeSortMethod(raw), "manual");
+    }
+    assert.equal(isValidSortMethod("score"), true);
+    assert.equal(normalizeSortMethod("score"), "score");
+  });
+
+  it("sorts references and wildcard patterns by name without changing the saved order", async () => {
+    const wildcard: ComboStep = {
+      id: "pattern",
+      kind: "provider-wildcard",
+      providerId: "openai",
+      modelPattern: "gpt-*",
+      weight: 0,
+    };
+    const steps = [ref("ref", "zeta"), wildcard, m("model", "openai", "alpha")];
+    const sorted = await reapplyCurrentSort(steps, "name");
+    assert.deepEqual(
+      sorted.map((step) => step.id),
+      ["model", "pattern", "ref"]
+    );
+    assert.equal(await reapplyCurrentSort(steps, "manual"), steps);
+    assert.deepEqual(await reapplyCurrentSort(steps, "score"), steps);
+    assert.deepEqual(
+      (await sortComboStepsByScore(steps, { openai: 0 })).map((step) => step.id),
+      ["pattern", "model", "ref"]
+    );
+    assert.deepEqual(
+      steps.map((step) => step.id),
+      ["ref", "pattern", "model"]
+    );
+  });
+});
+
+describe("provider ranking responses", () => {
+  it("retains a zero score and maps rankings by provider ID", async (t) => {
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      assert.equal(url, "/api/free-provider-rankings");
+      return Response.json({
+        rankings: [
+          { id: "first", averageScore: 0 },
+          { id: "second", averageScore: 8.5 },
+        ],
+      });
+    });
+    assert.deepEqual(
+      await fetchProviderRankings(),
+      new Map([
+        ["first", 0],
+        ["second", 8.5],
+      ])
+    );
+  });
+
+  it("propagates the ranking status before trying to parse an error page", async (t) => {
+    t.mock.method(globalThis, "fetch", async () => new Response("Unavailable", { status: 503 }));
+    await assert.rejects(
+      reapplyCurrentSort([], "score", fetchProviderRankings),
+      /free-provider-rankings 503/
+    );
+  });
+});
+
+it("keeps models without a provider stable with references when grouping by provider", () => {
+  const orphan: ComboStep = { id: "orphan", kind: "model", model: "alpha", weight: 0 };
+  const steps = [orphan, ref("ref", "bravo"), m("known", "openai", "charlie")];
+  assert.deepEqual(
+    sortComboStepsSync(steps, "provider").map((step) => step.id),
+    ["known", "orphan", "ref"]
+  );
+  assert.deepEqual(sortComboStepsSync(steps, "name"), steps);
 });

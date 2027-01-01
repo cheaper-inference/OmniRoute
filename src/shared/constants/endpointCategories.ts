@@ -33,14 +33,14 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
   {
     id: "search",
     label: "Web Search",
-    description: "Web search and search analytics",
+    description: "Web search, the web search of Codex and search analytics",
     prefixes: ["/v1/search"],
   },
   {
     id: "embeddings",
     label: "Embeddings",
-    description: "Text embeddings generation",
-    prefixes: ["/v1/embeddings", "/v1/multimodal-embeddings"],
+    description: "Text embeddings, classification and segmentation",
+    prefixes: ["/v1/embeddings", "/v1/multimodal-embeddings", "/v1/classify", "/v1/segment"],
   },
   {
     id: "images",
@@ -142,6 +142,9 @@ const SORTED_PREFIXES: readonly { prefix: string; categoryId: string }[] =
  * Returns `null` if the path doesn't match any category (e.g. management routes).
  */
 export function resolveEndpointCategory(pathname: string): string | null {
+  // Voice management. `[provider]` is a dynamic segment, so match any spelling of it.
+  if (/^\/v1\/providers\/[^/]+\/voices(\/|$)/.test(pathname)) return "audio";
+
   for (const { prefix, categoryId } of SORTED_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(prefix + "/")) {
       return categoryId;
@@ -164,6 +167,25 @@ const ENDPOINT_ALIAS_REWRITES: readonly { source: string; canonical: string }[] 
 ];
 
 /**
+ * Other routes that dispatch to an endpoint of the table, mapped to its `/v1/…` path. Without an
+ * entry here a route has no category, and the endpoint limit of a key does not apply to it.
+ */
+const ENDPOINT_ROUTE_VARIANTS: readonly [RegExp, string][] = [
+  // Gemini format: `/v1beta/models/<model>:generateContent`; the model may contain "/".
+  [/^\/v1beta\/models\/.+$/, "/v1/chat/completions"],
+  // Ollama and Antigravity formats.
+  [/^\/v1\/(?:api\/chat|antigravity)(?=\/|$)/, "/v1/chat/completions"],
+  // `/v1/vscode/<key>/…`, `/v1/vscode/raw/<key>/…` and `/v1/vscode/combos/<key>/…`.
+  [/^\/v1\/vscode\/(?:(?:raw|combos)\/)?[^/]+\/api\/chat(?=\/|$)/, "/v1/chat/completions"],
+  [
+    /^\/v1\/vscode\/(?:(?:raw|combos)\/)?[^/]+(?:\/v1)?\/(chat\/completions|responses)(?=\/|$)/,
+    "/v1/$1",
+  ],
+  [/^\/v1\/providers\/[^/]+\/(chat\/completions|embeddings|images\/generations)(?=\/|$)/, "/v1/$1"],
+  [/^\/v1\/alpha\/search(?=\/|$)/, "/v1/search"],
+];
+
+/**
  * Rewrite a client-facing alias path onto the canonical `/v1/…` form that
  * `resolveEndpointCategory()` understands.
  *
@@ -171,16 +193,23 @@ const ENDPOINT_ALIAS_REWRITES: readonly { source: string; canonical: string }[] 
  * `request.url` — so a request that arrived as `/chat/completions`, `/models`
  * or `/codex/…` matched no prefix at all and the endpoint check was skipped
  * entirely (#13685). The `/api/v1/…` (App Router) and doubled `/v1/v1/…`
- * spellings of the same endpoint fold onto `/v1/…` here as well. Anything
+ * spellings of the same endpoint fold onto `/v1/…` here as well. The rewrites match
+ * in any letter case (`/V1/…`), so the path is compared in lower case. Anything
  * already canonical, or belonging to no category, comes back unchanged.
  */
 export function resolveCanonicalEndpointPath(pathname: string): string {
-  const path = pathname.replace(/^\/api(?=\/v1\/)/, "").replace(/^\/v1\/v1(?=\/|$)/, "/v1");
+  const path = pathname
+    .toLowerCase()
+    .replace(/^\/api(?=\/v1(?:beta)?\/)/, "")
+    .replace(/^\/v1\/v1(?=\/|$)/, "/v1");
 
   for (const { source, canonical } of ENDPOINT_ALIAS_REWRITES) {
     if (path === source || path.startsWith(source + "/")) {
       return canonical + path.slice(source.length);
     }
+  }
+  for (const [route, canonical] of ENDPOINT_ROUTE_VARIANTS) {
+    if (route.test(path)) return path.replace(route, canonical);
   }
 
   return path;

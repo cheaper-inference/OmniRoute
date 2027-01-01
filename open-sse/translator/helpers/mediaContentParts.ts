@@ -1,3 +1,5 @@
+import { parseBase64DataUrl } from "../../utils/dataUrl.ts";
+
 function mediaData(part: Record<string, unknown>) {
   const inline = part.inlineData ?? part.inline_data;
   return { inline, rawData: inline ?? part.fileData ?? part.file_data };
@@ -8,7 +10,11 @@ export function geminiMediaToOpenAI(part: Record<string, unknown>): Record<strin
   const { inline, rawData } = mediaData(part);
   if (!rawData || typeof rawData !== "object") return null;
   const data = rawData as Record<string, unknown>;
-  const mime = String(data.mimeType ?? data.mime_type ?? "application/octet-stream").toLowerCase();
+  // Parameters ("; charset=utf-8", ";codecs=vp9") are not part of the type any carrier expects.
+  const mime = String(data.mimeType ?? data.mime_type ?? "application/octet-stream")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
   const ref = inline ? `data:${mime};base64,${data.data}` : (data.fileUri ?? data.file_uri);
   if (mime.startsWith("image/")) return { type: "image_url", image_url: { url: ref } };
   if (mime.startsWith("video/")) return { type: "video_url", video_url: { url: ref } };
@@ -34,9 +40,11 @@ export function videoPartToGemini(part: Record<string, unknown>): Record<string,
   const raw = part.video_url ?? part.url ?? part.input_video;
   const url = typeof raw === "string" ? raw : (raw as { url?: string } | undefined)?.url;
   if (!url) return null;
-  const match = /^data:(video\/[^;,]+);base64,(.+)$/s.exec(url);
-  return match
-    ? { inlineData: { mimeType: match[1], data: match[2] } }
+  const parsed = parseBase64DataUrl(url);
+  return parsed &&
+    parsed.mediaType.startsWith("video/") &&
+    parsed.mediaType.length > "video/".length
+    ? { inlineData: { mimeType: parsed.mediaType, data: parsed.data } }
     : {
         fileData: {
           mimeType: /\.webm(?:$|[?#])/i.test(url) ? "video/webm" : "video/mp4",

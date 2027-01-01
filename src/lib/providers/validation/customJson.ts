@@ -16,7 +16,7 @@ export { isCustomJsonProviderData };
 export function validateCustomJsonConnection(providerSpecificData: Record<string, unknown>) {
   try {
     normalizeCustomJsonConfig(providerSpecificData.customJson, providerSpecificData.baseUrl);
-  } catch (error) {
+  } catch (error: unknown) {
     const message =
       error instanceof CustomJsonError ? error.message : "Invalid custom JSON configuration";
     return { valid: false, error: message, unsupported: false };

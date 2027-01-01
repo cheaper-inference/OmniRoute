@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Kabliuko rezultatas yra pleistras su fiksuota apimtimi. `stream` visada išlaiko reikšmę, su kuria buvo priimta užklausa, todėl kabliukas negali perjungti skambučio iš srautinio perdavimo į nesrautinį. Kabliukas, kuris pakeičia `model` dar kartą patikrinamas pagal API rakto modelio taisykles: taikomas modelis, kurį gali naudoti raktas, o modelis, kurio raktas negali naudoti, blokuoja užklausą, pažymėtą 403 `plugin_block` (žurnalo eilutė `plugin_body_patch_denied` tai įrašo). Užklausa be API rakto arba raktas be modelio taisyklės nėra ribojamas. Pranešimus ir mėginių ėmimo laukus vis tiek galima keisti.
+
 ### `addMetadata(metadata): PluginResult`
 
 Pridėkite metaduomenis prie užklausos konteksto.
@@ -164,9 +166,9 @@ Papildinio duomenų katalogas yra `plugin-data/<plugin-name>` šalia papildinio 
 
 Įjungus vėliavėlę, sustabdomi įskiepiai, kurie nuskaito failus, esančius už savo katalogo ribų (pavyzdžiui, modulį, išspręstą iš pirminio `node_modules`), rašo bet kur, išskyrus savo duomenų katalogą, arba sukuria procesus nedeklaruodami `exec`. Net ir su vėliavėle papildinys išlaiko prieigą prie tinklo ir veikia kaip OmniRoute vartotojas, todėl įdiekite tik tuos papildinius, kurių šaltiniu pasitikite.
 
-## Konfigūracijos schema
+## Konfigūravimo schema
 
-Konfigūruojamus nustatymus apibrėžkite `configSchema`:
+Apibrėžkite konfigūruojamus nustatymus `configSchema`:
 
 ```json
 {
@@ -181,9 +183,13 @@ Konfigūruojamus nustatymus apibrėžkite `configSchema`:
 
 Laukų tipai: `string`, `number`, `boolean`, `select`
 
-Laukų parinktys: `default`, `min`, `max`, `enum`, `description`
+Lauko parinktys: `default`, `min`, `max`, `enum`, `description`
 
-Konfigūracijos reikšmės išsaugomos duomenų bazėje ir yra pasiekiamos valdymo skydelio konfigūracijos puslapyje.
+Konfigūracijos reikšmės išlieka duomenų bazėje ir pasiekiamos prietaisų skydelio konfigūracijos puslapyje.
+
+Diske įdiegtas įskiepis gauna savo konfigūraciją kaip `ctx.config` ant kiekvieno kabliuko: `configSchema` numatytosios reikšmės yra nepaisomos išsaugotomis reikšmėmis, nuskaitomomis skambučio metu. `onResponse` vadinamas `(ctx, response)`, o `onError` kaip `(ctx, error)`, o `error` sumažintas iki `{ name, message }`; abi vertės taip pat galimos kaip `ctx.response` ir `ctx.error`.
+
+Tai, ką `onRequest` rašo į `ctx.metadata`, grąžino ar ne, mato tos pačios kliento užklausos `onResponse` ir `onError`, įskaitant nesėkmės perkėlimo bandymą, kuris praleidžia `onRequest`. Srauto užbaigimo įvykis neturi metaduomenų: susiekite jį su `requestId`.
 
 ## Integruotieji įvykiai
 

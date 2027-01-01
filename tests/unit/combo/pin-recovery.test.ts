@@ -103,7 +103,7 @@ test("buildEmptyComboTargetsPayload: pre-filter pool → context_requirements_ex
 
 test("buildEmptyComboTargetsPayload: empty pre-filter pool → generic no_executable_targets", () => {
   const { message, diagnostics } = buildEmptyComboTargetsPayload([], 128000);
-  assert.equal(message, "Combo has no executable targets");
+  assert.equal(message, "This model has no executable targets");
   assert.equal(diagnostics.terminalReason, "no_executable_targets");
   assert.equal(diagnostics.poolSize, 0);
   assert.deepEqual(diagnostics.excluded, []);

@@ -12,10 +12,12 @@ test("T12: pricing table includes current Codex, MiniMax, GLM and Kimi entries",
   assert.ok(pricing.cx["gpt-5.6-luna-max"], "missing cx/gpt-5.6-luna-max");
   assert.equal(pricing.cx["gpt-5.6-sol"].input, 5);
   assert.equal(pricing.cx["gpt-5.6-sol"].output, 30);
-  assert.equal(pricing.cx["gpt-5.6-terra"].input, 2.5);
-  assert.equal(pricing.cx["gpt-5.6-terra"].output, 15);
-  assert.equal(pricing.cx["gpt-5.6-luna"].input, 1);
-  assert.equal(pricing.cx["gpt-5.6-luna"].output, 6);
+  // 50 / 300 and 5 / 30 credits per 1M tokens, at 25 credits per USD:
+  // https://learn.chatgpt.com/docs/pricing
+  assert.equal(pricing.cx["gpt-5.6-terra"].input, 2);
+  assert.equal(pricing.cx["gpt-5.6-terra"].output, 12);
+  assert.equal(pricing.cx["gpt-5.6-luna"].input, 0.2);
+  assert.equal(pricing.cx["gpt-5.6-luna"].output, 1.2);
   assert.equal(pricing.cx["gpt-5.4"], undefined);
   assert.equal(pricing.cx["gpt-5.4-mini"], undefined);
 

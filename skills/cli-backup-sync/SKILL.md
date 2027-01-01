@@ -31,7 +31,6 @@ omniroute backup
 **Flags:**
 
 - `--name <name>`
-- `--cloud`
 - `--encrypt`
 - `--key-file <path>`
 - `--exclude <pattern>`
@@ -51,12 +50,11 @@ omniroute backup create
 omniroute backup auto
 ```
 
-### `backup enable`
+### `backup auto enable`
 
 **Flags:**
 
 - `--cron <expr>`
-- `--cloud`
 - `--encrypt`
 - `--key-file <path>`
 - `--retention <n>`
@@ -64,26 +62,26 @@ omniroute backup auto
 **Example:**
 
 ```bash
-omniroute backup enable
+omniroute backup auto enable
 ```
 
-### `backup disable`
+### `backup auto disable`
 
 **Example:**
 
 ```bash
-omniroute backup disable
+omniroute backup auto disable
 ```
 
-### `backup status`
+### `backup auto status`
 
 **Example:**
 
 ```bash
-omniroute backup status
+omniroute backup auto status
 ```
 
-### `backup restore [backupId]`
+### `restore [backupId]`
 
 **Flags:**
 
@@ -94,18 +92,18 @@ omniroute backup status
 **Example:**
 
 ```bash
-omniroute backup restore [backupId]
+omniroute restore [backupId]
 ```
 
-### `task`
+### `cloud <agent> task`
 
 **Example:**
 
 ```bash
-omniroute task
+omniroute cloud <agent> task
 ```
 
-### `cloud create`
+### `cloud <agent> task create`
 
 **Flags:**
 
@@ -119,10 +117,10 @@ omniroute task
 **Example:**
 
 ```bash
-omniroute cloud create
+omniroute cloud <agent> task create
 ```
 
-### `cloud list`
+### `cloud <agent> task list`
 
 **Flags:**
 
@@ -132,26 +130,26 @@ omniroute cloud create
 **Example:**
 
 ```bash
-omniroute cloud list
+omniroute cloud <agent> task list
 ```
 
-### `cloud get <taskId>`
+### `cloud <agent> task get <taskId>`
 
 **Example:**
 
 ```bash
-omniroute cloud get <taskId>
+omniroute cloud <agent> task get <taskId>
 ```
 
-### `cloud status <taskId>`
+### `cloud <agent> task status <taskId>`
 
 **Example:**
 
 ```bash
-omniroute cloud status <taskId>
+omniroute cloud <agent> task status <taskId>
 ```
 
-### `cloud cancel <taskId>`
+### `cloud <agent> task cancel <taskId>`
 
 **Flags:**
 
@@ -160,39 +158,39 @@ omniroute cloud status <taskId>
 **Example:**
 
 ```bash
-omniroute cloud cancel <taskId>
+omniroute cloud <agent> task cancel <taskId>
 ```
 
-### `cloud approve <taskId>`
+### `cloud <agent> task approve <taskId>`
 
 **Example:**
 
 ```bash
-omniroute cloud approve <taskId>
+omniroute cloud <agent> task approve <taskId>
 ```
 
-### `cloud message <taskId> <message>`
+### `cloud <agent> task message <taskId> <message>`
 
 **Example:**
 
 ```bash
-omniroute cloud message <taskId> <message>
+omniroute cloud <agent> task message <taskId> <message>
 ```
 
-### `cloud sources <taskId>`
+### `cloud <agent> sources <taskId>`
 
 **Example:**
 
 ```bash
-omniroute cloud sources <taskId>
+omniroute cloud <agent> sources <taskId>
 ```
 
-### `cloud cloud`
+### `cloud`
 
 **Example:**
 
 ```bash
-omniroute cloud cloud
+omniroute cloud
 ```
 
 ### `cloud agents`
@@ -203,7 +201,15 @@ omniroute cloud cloud
 omniroute cloud agents
 ```
 
-### `cloud auth`
+### `cloud <agent>`
+
+**Example:**
+
+```bash
+omniroute cloud <agent>
+```
+
+### `cloud <agent> auth`
 
 **Flags:**
 
@@ -213,7 +219,7 @@ omniroute cloud agents
 **Example:**
 
 ```bash
-omniroute cloud auth
+omniroute cloud <agent> auth
 ```
 
 ### `sync`
@@ -280,15 +286,15 @@ omniroute sync initialize
 omniroute sync tokens
 ```
 
-### `sync list`
+### `sync tokens list`
 
 **Example:**
 
 ```bash
-omniroute sync list
+omniroute sync tokens list
 ```
 
-### `sync create`
+### `sync tokens create`
 
 **Flags:**
 
@@ -299,10 +305,10 @@ omniroute sync list
 **Example:**
 
 ```bash
-omniroute sync create
+omniroute sync tokens create
 ```
 
-### `sync revoke <id>`
+### `sync tokens revoke <id>`
 
 **Flags:**
 
@@ -311,7 +317,7 @@ omniroute sync create
 **Example:**
 
 ```bash
-omniroute sync revoke <id>
+omniroute sync tokens revoke <id>
 ```
 
 ### `sync status`

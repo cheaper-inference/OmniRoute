@@ -22,9 +22,14 @@ import {
 } from "./utils";
 import QuotaCardHeader from "./parts/QuotaCardHeader";
 import QuotaCardExpanded from "./parts/QuotaCardExpanded";
-import { useQuotaClock } from "./useQuotaClock";
 import ProviderUsdCostModal from "./ProviderUsdCostModal";
 import type { CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
+import {
+  antigravityGroupVisibilityRow,
+  antigravityQuotaBelongsToGroup,
+  resolveAntigravityQuotaGroups,
+} from "./AntigravityQuotaGroups";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 
 const STATUS_BORDER: Record<CardStatus, string> = {
   critical: "var(--color-error)",
@@ -59,6 +64,9 @@ interface QuotaCardProps {
   refreshedAt?: string;
   emailsVisible: boolean;
   providerLabel: string;
+  providerIconUrl?: string;
+  /** Shared page clock (epoch ms); the page advances it on every manual refresh. */
+  now: number;
   onRefresh: () => void;
   onOpenCutoff: () => void;
   onOpenResetCredits?: () => void;
@@ -80,6 +88,8 @@ export default function QuotaCard({
   refreshedAt,
   emailsVisible,
   providerLabel,
+  providerIconUrl,
+  now,
   onRefresh,
   onOpenCutoff,
   onOpenResetCredits,
@@ -92,7 +102,6 @@ export default function QuotaCard({
   onShowQuota,
 }: QuotaCardProps) {
   const isActive = connection.isActive ?? true;
-  const clockNow = useQuotaClock();
   const [costModalOpen, setCostModalOpen] = useState(false);
   const rawQuotas = quota?.quotas ?? EMPTY_QUOTAS;
   // Per-account visibility (9router#4767); provider entry is a legacy fallback.
@@ -104,11 +113,30 @@ export default function QuotaCard({
     () => filterQuotasByVisibility(visibilityScope, rawQuotas, quotaVisibility),
     [visibilityScope, rawQuotas, quotaVisibility]
   );
-  const hiddenQuotaRows = useMemo(
-    () => getHiddenQuotaRows(visibilityScope, rawQuotas, quotaVisibility),
-    [visibilityScope, rawQuotas, quotaVisibility]
-  );
-  const cardStatus = useMemo<CardStatus>(() => worstStatus(quotas), [quotas]);
+  const hiddenQuotaRows = useMemo(() => {
+    const groupRows =
+      connection.provider === "antigravity" || connection.provider === "agy"
+        ? resolveAntigravityQuotaGroups(quota?.raw?.quotaGroups, rawQuotas).map(
+            antigravityGroupVisibilityRow
+          )
+        : [];
+    return getHiddenQuotaRows(visibilityScope, [...rawQuotas, ...groupRows], quotaVisibility);
+  }, [visibilityScope, rawQuotas, quotaVisibility, connection.provider, quota?.raw?.quotaGroups]);
+  const cardStatus = useMemo<CardStatus>(() => {
+    if (connection.provider !== "antigravity" && connection.provider !== "agy")
+      return worstStatus(quotas);
+    const hiddenGroups = resolveAntigravityQuotaGroups(quota?.raw?.quotaGroups, rawQuotas).filter(
+      (group) =>
+        hiddenQuotaRows.some(
+          (row) => row.modelKey === antigravityGroupVisibilityRow(group).modelKey
+        )
+    );
+    return worstStatus(
+      quotas.filter(
+        (row) => !hiddenGroups.some((group) => antigravityQuotaBelongsToGroup(row, group))
+      )
+    );
+  }, [quotas, hiddenQuotaRows, connection.provider, quota?.raw?.quotaGroups, rawQuotas]);
   const tierMeta = useMemo(
     () =>
       normalizePlanTier(
@@ -143,9 +171,13 @@ export default function QuotaCard({
   );
 
   const hasOverrides = hasQuotaCutoffOverrides(connection);
+  const quotaOptOut = useMemo(
+    () => getQuotaCheckOptOutState(connection.providerSpecificData),
+    [connection.providerSpecificData]
+  );
   const hasStaleData = !!quota?.stale;
   const displayRefreshedAt = quota?.stale?.since || refreshedAt;
-  const canEditCutoff = computeCanEditCutoff(quotas);
+  const canEditCutoff = computeCanEditCutoff(quotas) || quotaOptOut.hasAnyOptOut;
   const canRedeemResetCredit = computeCanRedeemResetCredit(connection.provider, quotas, {
     raw: quota?.raw,
     authType: connection.authType,
@@ -160,6 +192,7 @@ export default function QuotaCard({
       <QuotaCardHeader
         connection={connection}
         providerLabel={providerLabel}
+        providerIconUrl={providerIconUrl}
         cardStatus={cardStatus}
         tierMeta={tierMeta}
         resolvedPlan={resolvedPlan}
@@ -168,7 +201,7 @@ export default function QuotaCard({
         onToggleActive={onToggleActive}
         togglingActive={togglingActive}
         onTestSent={onRefresh}
-        now={clockNow}
+        now={now}
       />
       {connection.provider === "chatgpt" && (
         <ChatGptLocalUsage
@@ -180,9 +213,9 @@ export default function QuotaCard({
         <QuotaCardExpanded
           quotas={quotas}
           quotaGroups={quota?.raw?.quotaGroups}
-          paidCredits={connection.provider === "codex" ? quota?.raw?.paidCredits : undefined}
+          paidCredits={quota?.raw?.paidCredits}
           speed={quota?.raw?.speed}
-          now={clockNow}
+          now={now}
           cursorModelUsage={connection.provider === "cursor" ? quota?.raw?.modelUsage : undefined}
           providerId={connection.provider}
           authType={connection.authType}
@@ -199,12 +232,14 @@ export default function QuotaCard({
           onRefresh={onRefresh}
           onOpenCutoff={onOpenCutoff}
           onOpenCost={() => setCostModalOpen(true)}
-          onOpenResetCredits={onOpenResetCredits}
+          onOpenResetCredits={canRedeemResetCredit ? onOpenResetCredits : undefined}
           hiddenQuotaRows={hiddenQuotaRows}
           onHideQuota={onHideQuota}
           onShowQuota={onShowQuota}
           canEditCutoff={canEditCutoff}
           hasCutoffOverrides={hasOverrides}
+          quotaPreflightDisabled={quotaOptOut.quotaPreflightDisabled}
+          limitPolicyDisabled={quotaOptOut.limitPolicyDisabled}
           canRedeemResetCredit={canRedeemResetCredit}
           redeemingResetCredit={redeemingResetCredit}
           loadingResetCredits={loadingResetCredits}

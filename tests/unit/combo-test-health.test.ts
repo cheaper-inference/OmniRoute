@@ -27,10 +27,12 @@ test("combo test helper turns off thinking for Gemini 3.8 flash-high probes", ()
   assert.equal(body.reasoning_effort, "none");
 });
 
-test("combo test helper builds a small streaming model probe", () => {
+test("combo test helper gives a streaming probe room for hidden thinking", () => {
   const body = buildComboTestRequestBody("nvidia/z-ai/glm-5.2", false, { stream: true });
   assert.equal(body.stream, true);
-  assert.equal(body.max_tokens, 64);
+  // A model that thinks but cannot turn it off spends the whole budget on reasoning and
+  // answers with no visible text; 64 reported healthy models as broken.
+  assert.equal(body.max_tokens, 256);
 });
 
 test("combo test helper ignores keepalives and extracts streamed model content", () => {
@@ -242,4 +244,33 @@ test("combo test helper returns empty string when no text content exists", () =>
   });
 
   assert.equal(text, "");
+});
+
+test("combo probe respects choice order and only falls back to output after all choices", () => {
+  const body = {
+    choices: [
+      { message: { reasoning_content: " early " }, text: " legacy " },
+      { message: { content: "later" } },
+    ],
+    output: [{ content: "output" }],
+    content: "root",
+  };
+  assert.equal(extractComboTestResponseText(body), "early");
+  assert.equal(extractComboTestResponseText(body, false), "legacy");
+  assert.equal(extractComboTestResponseText({ ...body, choices: [] }, false), "output");
+});
+
+test("combo probe retains the last stream error alongside visible text", () => {
+  const events = [
+    { error: { message: "first" } },
+    { choices: [{ delta: { reasoning_content: "hidden" } }] },
+    { error: { message: "last", status: "429" } },
+    { choices: [{ delta: { content: "visible" } }] },
+  ];
+  assert.deepEqual(
+    extractComboTestStreamResult(
+      events.map((event) => "data: " + JSON.stringify(event)).join("\r\n")
+    ),
+    { text: "visible", error: { message: "last", statusCode: 429 } }
+  );
 });

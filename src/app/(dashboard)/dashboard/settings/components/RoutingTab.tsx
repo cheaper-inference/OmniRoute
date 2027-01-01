@@ -29,11 +29,13 @@ import { compareTr } from "@/shared/utils/turkishText";
 import AntigravityCreditsCard from "./AntigravityCreditsCard";
 import { HERMES } from "./systemTransformsHermesDefaults";
 import IconChip from "@/shared/components/IconChip";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { InlineCode } from "@omniroute/ui-kit/inline-code";
 
 // Provider keys (mirror of open-sse/services/systemTransforms.ts).
 const PROVIDER_CLAUDE = "claude";
 const PROVIDER_CC_BRIDGE = "anthropic-compatible-cc";
+const PROVIDER_ANTHROPIC_COMPATIBLE = "anthropic-compatible";
 const BUILTIN_PROVIDERS = new Set([PROVIDER_CLAUDE, PROVIDER_CC_BRIDGE]);
 
 // Canonical provider catalog for the "Add provider" dropdown. Pulled from the
@@ -47,6 +49,7 @@ const PROVIDER_CATALOG: ProviderCatalogEntry[] = (() => {
     name: p.name ?? p.id,
   }));
   entries.push({ id: PROVIDER_CC_BRIDGE, name: "Anthropic-compatible CC bridge" });
+  entries.push({ id: PROVIDER_ANTHROPIC_COMPATIBLE, name: "Anthropic-compatible" });
   entries.sort((a, b) => compareTr(a.name, b.name));
   return entries;
 })();
@@ -1583,7 +1586,7 @@ export default function RoutingTab() {
                 } else {
                   setLkgpCacheStatus({
                     type: "error",
-                    message: data.error || t("lkgpCacheClearFailed"),
+                    message: extractApiErrorMessage(data, t("lkgpCacheClearFailed")),
                   });
                 }
               } catch {

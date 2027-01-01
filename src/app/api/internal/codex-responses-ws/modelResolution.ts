@@ -17,6 +17,7 @@
 
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { isQuotaModelName, parseQuotaModelName } from "@/lib/quota/quotaModelNaming";
+import { isDecisionsOnlyModel } from "@omniroute/open-sse/config/decisionsProviders.ts";
 
 export interface ResolvedModelInfo {
   provider?: string;
@@ -90,7 +91,7 @@ export async function resolveResponsesApiModel(
   // isAutoRouting path in chat.ts, not a DB combo). It must NEVER be rewritten to
   // "codex/auto" — ChatGPT rejects it with "The 'auto' model is not supported when using
   // Codex with a ChatGPT account".
-  if (isReservedComboName(requestedModel)) {
+  if (isReservedComboName(requestedModel) || isDecisionsOnlyModel(requestedModel)) {
     return { model: requestedModel, changed: false };
   }
 

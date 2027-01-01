@@ -7,11 +7,23 @@ import {
   type ChaosProviderInfo,
 } from "./chaosPageTypes";
 
-function pickProviderName(conn: any): string {
+interface ProviderConnection {
+  id: string;
+  provider?: string | null;
+  name?: string | null;
+  defaultModel?: string | null;
+}
+
+type ProviderPayload =
+  | { connections?: ProviderConnection[] | null; data?: ProviderConnection[] | null }
+  | (ProviderConnection[] & { connections?: never; data?: never })
+  | null;
+
+function pickProviderName(conn: ProviderConnection): string {
   return conn.provider || conn.name || conn.id || "";
 }
 
-function toProviderInfo(conn: any, providerName: string): ChaosProviderInfo {
+function toProviderInfo(conn: ProviderConnection, providerName: string): ChaosProviderInfo {
   return {
     id: conn.id,
     name: conn.name || conn.provider || providerName,
@@ -21,8 +33,8 @@ function toProviderInfo(conn: any, providerName: string): ChaosProviderInfo {
 }
 
 /** Extract a deduplicated ChaosProviderInfo[] from the /api/providers connections payload. */
-function extractProvidersFromPayload(payload: unknown): ChaosProviderInfo[] {
-  const allConnections = (payload as any)?.connections || (payload as any)?.data || payload;
+function extractProvidersFromPayload(payload: ProviderPayload): ChaosProviderInfo[] {
+  const allConnections = payload?.connections || payload?.data || payload;
   if (!Array.isArray(allConnections)) return [];
 
   const extracted: ChaosProviderInfo[] = [];
@@ -48,7 +60,7 @@ async function fetchChaosConfig(): Promise<ChaosPageConfig | null> {
 async function fetchChaosProviders(): Promise<ChaosProviderInfo[]> {
   const res = await fetch("/api/providers");
   if (!res.ok) return [];
-  const data = await res.json();
+  const data: ProviderPayload = await res.json();
   return extractProvidersFromPayload(data);
 }
 

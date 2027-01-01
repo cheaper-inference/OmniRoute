@@ -29,12 +29,15 @@ const knownAliasGaps = {
   "google-pse": "google-pse-search", // Resolved by the search registry.
   nimble: "nimble-search", // Search is registered under its canonical id.
   parallel: "parallel-search", // Resolved by the search registry.
+  contextdev: "contextdev-search", // Resolved by the search registry.
   keenable: "keenable-search", // Resolved by the search registry.
   linkup: "linkup-search", // Resolved by the search registry.
   searchapi: "searchapi-search", // Resolved by the search registry.
   searxng: "searxng-search", // Resolved by the search registry.
   x_search: "x-search", // Resolved by the search registry.
   xquik: "xquik-search", // Resolved by the search registry.
+  desearch: "desearch-search", // Resolved by the search registry.
+  olostep: "olostep-search", // Resolved by the search registry.
   dg: "deepgram", // Resolved by the audio registry.
   aai: "assemblyai", // Resolved by the audio registry.
   sx: "soniox", // Resolved by the audio registry.
@@ -42,6 +45,7 @@ const knownAliasGaps = {
   polly: "aws-polly", // Resolved by the audio registry.
   revai: "rev-ai", // Resolved by the audio registry.
   sm: "speechmatics", // Resolved by the audio registry.
+  azspeech: "azure-speech", // Resolved by the audio registry.
 };
 
 // Covered by its own test in #22662 (tests/unit/aihorde-horde-alias.test.ts). Kept out of the

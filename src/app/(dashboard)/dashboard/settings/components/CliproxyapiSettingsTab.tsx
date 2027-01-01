@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card, Button, Input, Toggle, Spinner } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface Settings {
   cliproxyapi_fallback_enabled?: boolean;
@@ -32,6 +33,8 @@ function isValidUrl(value: string): boolean {
 
 export default function CliproxyapiSettingsTab() {
   const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
+  const tServices = useTranslations("embeddedServices");
   const [settings, setSettings] = useState<Settings>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,17 +53,17 @@ export default function CliproxyapiSettingsTab() {
       const data = await res.json();
       if (res.ok) {
         setImportResult(
-          t("cliproxyapiImportResult", {
+          t("cliproxyapiImportSummary", {
             imported: data.imported ?? 0,
             scanned: data.scanned ?? 0,
             skipped: data.skipped ?? 0,
           })
         );
       } else {
-        setImportResult(data.error || t("cliproxyapiImportFailed"));
+        setImportResult(extractApiErrorMessage(data, t("importFailed")));
       }
     } catch {
-      setImportResult(t("cliproxyapiImportFailed"));
+      setImportResult(t("importFailed"));
     } finally {
       setImporting(false);
     }
@@ -104,7 +107,7 @@ export default function CliproxyapiSettingsTab() {
     async (key: string, value: boolean | string) => {
       if (key === "cliproxyapi_url" && typeof value === "string" && value.trim() !== "") {
         if (!isValidUrl(value)) {
-          setMessage({ type: "error", text: t("cliproxyapiInvalidUrl") });
+          setMessage({ type: "error", text: tServices("invalidUrl") });
           return;
         }
       }
@@ -129,7 +132,7 @@ export default function CliproxyapiSettingsTab() {
         setSaving(false);
       }
     },
-    [t]
+    [t, tServices]
   );
 
   const cpaEnabled = settings.cliproxyapi_fallback_enabled === true;
@@ -156,14 +159,16 @@ export default function CliproxyapiSettingsTab() {
       <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-info/30 bg-info-bg text-text-main text-xs">
         <Icon name="info" size={14} className="mt-0.5 text-info" />
         <span>
-          {t("cliproxyapiLifecycleNoticeBefore")}{" "}
-          <Link
-            href="/dashboard/providers/services"
-            className="underline underline-offset-2 hover:opacity-80"
-          >
-            {t("cliproxyapiLifecycleNoticeLink")}
-          </Link>
-          {t("cliproxyapiLifecycleNoticeAfter")}
+          {t.rich("cliproxyapiServicesNotice", {
+            link: (chunks) => (
+              <Link
+                href="/dashboard/providers/services"
+                className="underline underline-offset-2 hover:opacity-80"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </span>
       </div>
 
@@ -183,7 +188,7 @@ export default function CliproxyapiSettingsTab() {
         padding="md"
         icon="swap_horiz"
         title={t("cliproxyapiFallback")}
-        subtitle={t("cliproxyapiFallbackDescription")}
+        subtitle={tServices("fallbackRoutingDescription")}
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
@@ -206,7 +211,7 @@ export default function CliproxyapiSettingsTab() {
               />
 
               <Input
-                label={t("cliproxyapiFallbackCodes")}
+                label={tServices("fallbackCodes")}
                 value={cpaCodes}
                 onChange={(e) => updateSetting("cliproxyapi_fallback_codes", e.target.value)}
                 placeholder="502,401,403,429,503"
@@ -228,7 +233,7 @@ export default function CliproxyapiSettingsTab() {
         ) : toolState ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 rounded-lg bg-bg-subtle">
-              <p className="text-xs text-text-muted mb-1">{t("cliproxyapiStatusLabel")}</p>
+              <p className="text-xs text-text-muted mb-1">{t("status")}</p>
               <div className="flex items-center gap-1.5">
                 <Icon name={statusIcon} size={14} className={statusColor} />
                 <p className={`text-sm font-medium capitalize ${statusColor}`}>
@@ -254,7 +259,7 @@ export default function CliproxyapiSettingsTab() {
                 }`}
               >
                 {toolState.healthStatus === "healthy"
-                  ? t("healthy")
+                  ? tCommon("healthy")
                   : toolState.healthStatus === "unhealthy"
                     ? t("unhealthy")
                     : t("unknown")}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { InvalidArgumentError } from "commander";
 import { t } from "../i18n.mjs";
+import { MAX_TIMEOUT_MS } from "./timeoutMs.mjs";
 
 const positiveIntSchema = z
   .string()
@@ -15,4 +16,9 @@ export function parsePositiveInt(value) {
     throw new InvalidArgumentError(t("common.positiveIntegerRequired"));
   }
   return result.data;
+}
+
+/** A --timeout in milliseconds. A "very long" one must not end the command at once. */
+export function parseTimeoutMs(value) {
+  return Math.min(parsePositiveInt(value), MAX_TIMEOUT_MS);
 }

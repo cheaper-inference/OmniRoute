@@ -232,3 +232,45 @@ test("a progressive JPEG cut before its last scan ends is rejected", async () =>
     )
   );
 });
+
+test("conservative upscale sends trimmed multipart fields and keeps a zero seed", async () => {
+  let fields: [string, string][] = [];
+  const result = await handleStabilityImageUpscale({
+    model: "conservative",
+    provider: "stability-ai",
+    providerConfig: { baseUrl: "https://example.invalid" },
+    credentials: { apiKey: "test-key" },
+    body: {
+      image: PNG_DATA_URL,
+      prompt: "  subject ",
+      negative_prompt: " blur ",
+      creativity: "50%",
+      seed: 0,
+      style_preset: " vivid ",
+    },
+    fetchImpl: (async (_url, init) => {
+      const data = init?.body as FormData;
+      fields = Array.from(
+        data.entries(),
+        ([key, value]) => [key, typeof value === "string" ? value : value.type] as [string, string]
+      );
+      return json({ image: PNG_1X1.toString("base64"), seed: 0 });
+    }) as typeof fetch,
+  });
+  assert.equal(result.success, true);
+  assert.deepEqual(fields, [
+    ["image", "image/png"],
+    ["output_format", "png"],
+    ["prompt", "subject"],
+    ["negative_prompt", "blur"],
+    ["creativity", "0.35"],
+    ["seed", "0"],
+    ["style_preset", "vivid"],
+  ]);
+});
+
+test("filtered results take precedence over a malformed image", async () => {
+  const result = await upscale({ finish_reason: "content_filtered", image: "bad" });
+  assert.equal(result.status, 400);
+  assert.equal(result.error, "Stability AI filtered the upscale result (CONTENT_FILTERED)");
+});

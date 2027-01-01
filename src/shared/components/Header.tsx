@@ -114,6 +114,7 @@ const HEADER_DESCRIPTIONS: Partial<
   // Agents & AI sub-pages
   "batch-files": "batchFilesDescription",
   // Analytics sub-pages
+  "analytics-team-reports": "analyticsTeamReportsDescription",
   "analytics-evals": "analyticsEvalsDescription",
   "analytics-search": "analyticsSearchDescription",
   "analytics-utilization": "analyticsUtilizationDescription",
@@ -121,6 +122,7 @@ const HEADER_DESCRIPTIONS: Partial<
   "analytics-compression": "analyticsCompressionDescription",
   // Costs sub-pages
   "costs-budget": "costsBudgetDescription",
+  "costs-budget-rules": "costsBudgetRulesDescription",
   "costs-pricing": "costsPricingDescription",
   // Logs sub-pages
   "logs-proxy": "logsProxyDescription",

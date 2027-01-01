@@ -70,7 +70,7 @@ export async function POST(request: Request) {
       loadRtkFilters({ refresh: true });
     }
     return NextResponse.json(responseBody(result));
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof RtkTomlCompatibilityError) {
       return NextResponse.json(buildErrorBody(400, error.publicMessage), { status: 400 });
     }

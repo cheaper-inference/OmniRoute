@@ -365,6 +365,22 @@ test("spendExpiringResetCredits never spends on an inactive connection", async (
   assert.equal(result.skipped, "connection_inactive");
 });
 
+test("spendExpiringResetCredits never spends on an account refused after the tick listed it (#21725)", async () => {
+  const connection = (await createCodexConnection()) as { id: string };
+  await enableAutospend(connection.id);
+  await providersDb.updateProviderConnection(connection.id, { testStatus: "banned" });
+  const wire = mockCodexWire({
+    credits: [{ id: "credit-refused", status: "available" }],
+    hoursToExpiry: [1],
+  });
+
+  const result = await resetCredits.spendExpiringResetCredits(connection.id);
+
+  assert.equal(wire.listCalls(), 0);
+  assert.equal(wire.consumeCalls.length, 0);
+  assert.equal(result.skipped, "connection_inactive");
+});
+
 test("a real tick only reaches active Codex connections", async () => {
   const active = (await createCodexConnection()) as { id: string };
   const inactive = (await createCodexConnection({ isActive: false })) as { id: string };

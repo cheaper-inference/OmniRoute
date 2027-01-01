@@ -1,3 +1,4 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * Per-API-Key Token Limits — Persistence Layer
  *
@@ -13,8 +14,12 @@
 
 import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
+import { modelLimitNames, modelUsageFilter } from "./tokenLimitModelName";
 import { getBudgetWindow, type BudgetResetInterval } from "@/domain/costRules";
 import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
+
+export { readKimiBudgetHistory } from "./kimiBudgetHistory";
+export { modelUsageFilter };
 
 export type TokenLimitScopeType = "model" | "provider" | "global";
 
@@ -270,18 +275,30 @@ export function getTokenLimitsForRequest(
 ): TokenLimit[] {
   ensureSchema();
   const db = getDbInstance();
+  let wire = model || "";
+  let effectiveProvider = provider || "";
+  if (!effectiveProvider) {
+    const slash = wire.indexOf("/");
+    const prefix = slash > 0 ? wire.slice(0, slash) : "";
+    if (canonicalKimiProvider(prefix) === "kimi") {
+      effectiveProvider = prefix;
+      wire = wire.slice(slash + 1);
+    }
+  }
+  const kimi = canonicalKimiProvider(effectiveProvider) === "kimi";
+  const providers = kimi ? ["kimi", "moonshot"] : [provider || ""];
+  const models = kimi
+    ? [wire, "kimi/" + wire, "moonshot/" + wire]
+    : modelLimitNames(db, provider, model);
   return db
     .prepare(
-      `SELECT * FROM api_key_token_limits
-       WHERE api_key_id = @apiKeyId
-         AND enabled = 1
-         AND (
-           (scope_type = 'global')
-           OR (scope_type = 'model' AND scope_value = @model)
-           OR (scope_type = 'provider' AND scope_value = @provider)
-         )`
+      `SELECT * FROM api_key_token_limits WHERE api_key_id = ? AND enabled = 1 AND (
+      scope_type = 'global'
+      OR (scope_type = 'model' AND scope_value IN (${models.map(() => "?").join(",")}))
+      OR (scope_type = 'provider' AND scope_value IN (${providers.map(() => "?").join(",")}))
+    )`
     )
-    .all({ apiKeyId, model: model || "", provider: provider || "" } as JsonRecord)
+    .all(apiKeyId, ...models, ...providers)
     .map(rowToTokenLimit);
 }
 
@@ -340,25 +357,36 @@ function getDirectionalWindowUsage(
   window: TokenWindowState
 ): number {
   const tokens = metric === "input" ? "tokens_input" : "tokens_output";
-  const scope = { global: "", model: " AND model = @scope", provider: " AND provider = @scope" };
-  const row = getDbInstance()
+  const db = getDbInstance();
+  const scope =
+    limit.scopeType === "model"
+      ? modelUsageFilter(db, limit.scopeValue)
+      : limit.scopeType === "provider"
+        ? { sql: "provider = ?", args: [limit.scopeValue] }
+        : null;
+  const row = db
     .prepare(
       `SELECT SUM(MAX(COALESCE(${tokens}, 0), 0)) AS total FROM usage_history
-       WHERE api_key_id = @id AND timestamp >= @start AND timestamp < @end${scope[limit.scopeType]}`
+       WHERE api_key_id = ? AND timestamp >= ? AND timestamp < ?${scope ? ` AND ${scope.sql}` : ""}`
     )
-    .get({
-      id: limit.apiKeyId,
-      start: new Date(window.periodStartAt).toISOString(),
-      end: new Date(window.nextResetAt).toISOString(),
-      scope: limit.scopeValue,
-    });
+    .get(
+      limit.apiKeyId,
+      new Date(window.periodStartAt).toISOString(),
+      new Date(window.nextResetAt).toISOString(),
+      ...(scope?.args ?? [])
+    );
   return toNumber(asRecord(row).total);
 }
+
+/** Newest reset-audit rows kept per limit (the table has no reader; this bounds its growth). */
+const RESET_LOG_KEEP_PER_LIMIT = 100;
 
 /**
  * Atomically add `tokens` to the counter for (limitId, windowStart) and return
  * the new running total. Uses UPSERT (no read-then-write) so concurrent
- * increments under WAL cannot lose updates.
+ * increments under WAL cannot lose updates. Counter rows of older windows of the
+ * same limit are dropped: rollover detection reads the prior row before this runs,
+ * and enforcement only reads the current window.
  */
 export function incrementWindowTokens(
   limitId: string,
@@ -378,6 +406,10 @@ export function incrementWindowTokens(
        RETURNING tokens_used`
     )
     .get({ limitId, windowStart, tokens: delta });
+  db.prepare("DELETE FROM api_key_token_counters WHERE limit_id = ? AND window_start < ?").run(
+    limitId,
+    windowStart
+  );
   return toNumber(asRecord(row).tokens_used);
 }
 
@@ -389,4 +421,10 @@ export function logTokenLimitReset(limitId: string, prevTokens: number, windowSt
     `INSERT INTO api_key_token_limit_reset_logs (limit_id, reset_at, prev_tokens, window_start)
      VALUES (?, datetime('now'), ?, ?)`
   ).run(limitId, Math.max(0, Math.floor(toNumber(prevTokens))), windowStart);
+  db.prepare(
+    `DELETE FROM api_key_token_limit_reset_logs
+     WHERE limit_id = @limitId
+       AND id <= (SELECT id FROM api_key_token_limit_reset_logs
+                  WHERE limit_id = @limitId ORDER BY id DESC LIMIT 1 OFFSET @keep)`
+  ).run({ limitId, keep: RESET_LOG_KEEP_PER_LIMIT });
 }

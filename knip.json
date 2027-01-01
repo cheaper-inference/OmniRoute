@@ -10,6 +10,7 @@
         "src/instrumentation.ts",
         "bin/**/*.{mjs,ts}",
         "scripts/**/*.{mjs,ts}",
+        "src/lib/ws/responsesPii.ts",
         "electron/main.js",
         "electron/preload.js"
       ],

@@ -23,12 +23,14 @@ import { Input as KitInput } from "@omniroute/ui-kit/input";
 import { Badge, Button, Checkbox, FilterPills } from "@/shared/components";
 import ModelComboBadge from "./ModelComboBadge";
 import ModelCompatPopover from "./ModelCompatPopover";
+import ModelLoggingToggle from "./ModelLoggingToggle";
 import {
   ContextWindowOverrideEditButton,
   ContextWindowOverrideField,
   useContextWindowOverrideEditor,
 } from "./ContextWindowOverrideEditor";
 import ModelEndpointTagsEditor, { type ModelEndpointEditorInfo } from "./ModelEndpointTagsEditor";
+import ModelVisionOverrideEditor from "./ModelVisionOverrideEditor";
 
 // ---------------------------------------------------------------------------
 // Shared prop types
@@ -39,6 +41,8 @@ export type ModelCompatSavePatch = {
   normalizeToolCallId?: boolean;
   preserveOpenAIDeveloperRole?: boolean;
   upstreamHeaders?: Record<string, string>;
+  /** Per-model no-log flag; null unsets back to the logging default. */
+  noLog?: boolean | null;
   compatByProtocol?: Record<
     string,
     {
@@ -114,6 +118,8 @@ export interface ModelVisibilityToolbarProps {
   onFreeFilterChange?: (filter: "all" | "free" | "paid") => void;
   sortFreeFirst?: boolean;
   onSortFreeFirstChange?: (v: boolean) => void;
+  onCompare?: () => void;
+  compareDisabled?: boolean;
 }
 
 export function ModelVisibilityToolbar({
@@ -137,6 +143,8 @@ export function ModelVisibilityToolbar({
   onFreeFilterChange,
   sortFreeFirst,
   onSortFreeFirstChange,
+  onCompare,
+  compareDisabled,
 }: ModelVisibilityToolbarProps) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -243,6 +251,18 @@ export function ModelVisibilityToolbar({
       >
         <span>{providerText(t, "hideAllModels", "Hide all")}</span>
       </Button>
+      {onCompare && (
+        <Button
+          size="sm"
+          variant="outline"
+          icon="bar_chart"
+          onClick={onCompare}
+          disabled={compareDisabled}
+          title={providerText(t, "compareModelsTitle", "Compare intelligence")}
+        >
+          <span>{providerText(t, "compareModels", "Compare")}</span>
+        </Button>
+      )}
       <span className="whitespace-nowrap text-xs text-text-muted">
         {providerText(t, "modelsActiveCount", "{active}/{total} active", {
           active: activeCount,
@@ -258,7 +278,16 @@ export function ModelVisibilityToolbar({
 // ---------------------------------------------------------------------------
 
 export interface ModelRowProps {
-  model: { id: string; name?: string; source?: string; isHidden?: boolean };
+  model: {
+    id: string;
+    name?: string;
+    source?: string;
+    isHidden?: boolean;
+    /** Per-model no-log flag as persisted (true = withhold). */
+    noLog?: boolean;
+    /** Built-in model absent from the provider's authoritative synced catalog. */
+    liveCatalogMissing?: boolean;
+  };
   fullModel: string;
   provider: string;
   alias?: string;
@@ -277,6 +306,8 @@ export interface ModelRowProps {
   compatDisabled?: boolean;
   onToggleHidden?: (modelId: string, hidden: boolean) => Promise<void>;
   togglingHidden?: boolean;
+  onToggleLogging?: (nextLoggingEnabled: boolean) => void;
+  compatSaving?: boolean;
   onTestModel?: (modelId: string, fullModel: string) => Promise<void>;
   testStatus?: "ok" | "error" | "quota" | null;
   testingModel?: boolean;
@@ -285,6 +316,11 @@ export interface ModelRowProps {
   contextWindowOverride?: number | null;
   onSaveContextWindowOverride?: (modelId: string, value: number | null) => Promise<void>;
   savingContextOverride?: boolean;
+  // Manual "Vision capable" override (#23363), same control as compatible rows.
+  // Opt-in: without the callback no checkbox renders.
+  visionOverride?: boolean | null;
+  onSaveVisionOverride?: (modelId: string, value: boolean | null) => Promise<boolean>;
+  savingVisionOverride?: boolean;
   endpointInfo?: ModelEndpointEditorInfo;
 }
 
@@ -307,12 +343,17 @@ export default function ModelRow({
   compatDisabled,
   onToggleHidden,
   togglingHidden,
+  onToggleLogging,
+  compatSaving,
   onTestModel,
   testStatus,
   testingModel,
   contextWindowOverride,
   onSaveContextWindowOverride,
   savingContextOverride,
+  visionOverride,
+  onSaveVisionOverride,
+  savingVisionOverride,
   endpointInfo,
 }: ModelRowProps) {
   const isHidden = Boolean(model.isHidden);
@@ -389,6 +430,19 @@ export default function ModelRow({
           (the actions drop to their own row) instead of spilling into the next card (#19543). */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-6">
         <ModelSourceBadge source={model.source} />
+        {model.liveCatalogMissing && (
+          <Badge
+            variant="warning"
+            size="sm"
+            title={providerText(
+              t,
+              "liveCatalogMissingHint",
+              "The provider's live model list no longer includes this model, so requests to it are rejected."
+            )}
+          >
+            {providerText(t, "liveCatalogMissing", "Not in live catalog")}
+          </Badge>
+        )}
         {onSaveContextWindowOverride && (
           <ContextWindowOverrideField
             editor={contextEditor}
@@ -448,6 +502,13 @@ export default function ModelRow({
               <span>{providerText(t, "blacklistModel", "Blacklist")}</span>
             </Button>
           )}
+          <ModelVisionOverrideEditor
+            modelId={model.id}
+            value={visionOverride}
+            onSave={onSaveVisionOverride}
+            saving={savingVisionOverride}
+            t={t}
+          />
           {onSaveContextWindowOverride && (
             <ContextWindowOverrideEditButton editor={contextEditor} t={t} />
           )}
@@ -519,6 +580,19 @@ export default function ModelRow({
               }
             ></Button>
           )}
+          <ModelLoggingToggle
+            modelNoLog={model.noLog}
+            compatSaving={compatSaving}
+            disabled={compatDisabled}
+            t={t}
+            onToggleLogging={(nextLoggingEnabled) =>
+              onToggleLogging
+                ? onToggleLogging(nextLoggingEnabled)
+                : saveModelCompatFlags(model.id, {
+                    noLog: nextLoggingEnabled ? null : true,
+                  })
+            }
+          />
           <ModelCompatPopover
             t={t}
             providerId={provider}

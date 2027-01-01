@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { capNonStreamingOutput } from "../helpers/geminiNonStreamingOutput.ts";
 import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
@@ -18,6 +19,7 @@ import {
 } from "../helpers/claudeServerWebSearch.ts";
 import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { liftCompactionSummaries } from "../helpers/claudeCompaction.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -34,8 +36,10 @@ import {
   buildChangedToolNameMap,
   buildHistoricalToolResultContext,
   mergeConsecutiveSameRoleContents,
+  moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
+  jsonModeBlockedByFunctionTools,
   type GeminiContent,
 } from "./openai-to-gemini/helpers.ts";
 
@@ -257,10 +261,21 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     if (maxOutputTokens !== null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
+    capNonStreamingOutput(result.generationConfig, {
+      model,
+      stream,
+      limit: getModelSpec(model)?.maxOutputTokensNonStreaming,
+      requested: body.max_tokens,
+    });
   }
-  if (body.stop_sequences !== undefined || body.stop !== undefined) {
-    const rawStop = body.stop_sequences ?? body.stop;
-    result.generationConfig.stopSequences = Array.isArray(rawStop) ? rawStop : [rawStop];
+  // A null stop (how many clients serialize "no stop") is dropped rather than sent as
+  // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).
+  const rawStop = body.stop_sequences ?? body.stop;
+  const stopSequences = (Array.isArray(rawStop) ? rawStop : [rawStop]).filter(
+    (value) => typeof value === "string" && value !== ""
+  );
+  if (stopSequences.length > 0) {
+    result.generationConfig.stopSequences = stopSequences;
   }
 
   // ── System instruction ─────────────────────────────────────────
@@ -321,7 +336,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     const toolUseOccurrences = createToolUseOccurrenceQueue();
     // Base64 tool_result image parts in request order, for the cap after the loop.
     const toolResultInlineImages: Array<Record<string, unknown>> = [];
-    for (const msg of body.messages) {
+    for (const msg of liftCompactionSummaries(body.messages)) {
       const parts = [];
       // Images returned inside tool_result blocks go right after the last tool response,
       // ahead of any text that follows it, as on the Claude -> OpenAI -> Gemini path.
@@ -523,7 +538,10 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     result.tools = geminiTools;
   }
 
-  const outputSchema = readClaudeOutputSchema(body);
+  // On a Gemini 1.x/2.x model the function tools win and JSON mode is dropped, as Gemini would reject both.
+  const outputSchema = jsonModeBlockedByFunctionTools(model, result.tools)
+    ? undefined
+    : readClaudeOutputSchema(body);
   if (outputSchema) {
     result.generationConfig.responseMimeType = "application/json";
     result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
@@ -673,6 +691,18 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
   // Normalize adjacent same-role messages by concatenating their parts.
   result.contents = mergeConsecutiveSameRoleContents(result.contents, model);
   mergeTrailingTextIntoFunctionResponses(result.contents);
+  // Gemini 4 and Vertex 3.8+ reject a user turn whose last part is not a
+  // functionResponse. The upstream error is the misleading "Requests ending with a
+  // model turn are not supported", even though the turn role is `user`. Tool-result
+  // media (the Read tool on a PDF or a screenshot) is spliced after the
+  // functionResponse above, so a turn such as [functionResponse, inlineData, inlineData]
+  // trips it. Keep the responses last, exactly as the OpenAI→Gemini path builds them
+  // (`[...media, functionResponse]`); plain turns without a response are untouched.
+  result.contents = result.contents.map((content) =>
+    content.role === "user"
+      ? { ...content, parts: moveFunctionResponsesLast(content.parts) }
+      : content
+  );
   // Guard the one alternation violation the merge above cannot reach: history
   // that opens with a functionCall-bearing turn instead of a user turn.
   result.contents = ensureHistoryDoesNotOpenWithFunctionCall(result.contents);

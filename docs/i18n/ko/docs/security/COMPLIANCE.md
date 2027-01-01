@@ -98,21 +98,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## 보존 및 정리
 
-서로 분리된 두 가지 보존 기간이 적용됩니다.
+두 가지 별도의 보존 기간이 적용됩니다.
 
-| 환경 변수                   | 기본값   | 적용 대상                                                         |
+| 환경변수                    | 기본     | 적용대상                                                          |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`의 행 수 제한 정리                                     |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`의 행 수 제한 정리                                    |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` 용 행 캡 트림                                         |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` 용 행 캡 트림                                        |
 
-`cleanupExpiredLogs()`는 보존 정책에 따른 정리 작업을 실행합니다. 서버 시작 시 `src/instrumentation-node.ts`에서 호출됩니다. 각 실행은 테이블별 삭제 건수와 함께 `compliance.cleanup` 감사 이벤트를 기록합니다. 긴 쓰기 잠금을 방지하기 위해 프록시/호출 로그 정리는 배치 단위(`BATCH_SIZE = 5000`)로 수행됩니다.
+`cleanupExpiredLogs()` 보존 패스를 실행합니다. 이는 기다리지 않고 `src/instrumentation-node.ts` 에서 서버를 시작한 후 예약되므로 시작 시 만료된 대규모 `usage_history` 백로그가 롤업되고 삭제될 때까지 기다리지 않습니다. 패스는 문당 UTC 일 백그라운드에서 실행되고 날짜 사이에 생성되며(매일의 롤업 및 삭제는 여전히 SQLite 에서 동기적으로 실행됨) 예약된 보존 패스가 겹치는 대신 그 뒤에 직렬화됩니다. 각 실행은 테이블당 삭제 횟수와 함께 `compliance.cleanup` 감사 이벤트를 기록하고, 사용 기록 패스는 삭제된 날짜당 하나의 진행 라인을 기록합니다. 긴 쓰기 잠금을 방지하기 위해 프록시 로그 트리밍은 일괄 처리(`BATCH_SIZE = 5000`)됩니다. 만료된 `call_logs` 행과 `call_logs` 캡을 초과하는 행은 한 번에 500개씩 삭제됩니다. 패스는 각 일괄 처리 후에 이벤트 루프로 전달되므로 요청은 그 사이에 제공됩니다.
 
-수동 요청 기록 정리는 보존 정책과 별개입니다. 요청 로그 페이지는 `POST /api/settings/purge-request-history`를 호출하며, 이 요청은 `call_logs`, 레거시 `request_detail_logs`, 그리고 `${DATA_DIR}/call_logs/` 아래의 로컬 요청 아티팩트를 삭제합니다.
+수동 요청 기록 정리는 보존과 별개입니다. 요청 로그 페이지는 `POST /api/settings/purge-request-history` 호출하여 `call_logs`, 레거시 `request_detail_logs` 및 `${DATA_DIR}/call_logs/` 아래의 로컬 요청 아티팩트를 삭제합니다.
 
-기본값은 `src/lib/logEnv.ts`에 정의되어 있습니다
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+기본값은 `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`)에 정의되어 있습니다.
 
 ## `noLog` 옵트아웃( API 키당)
 

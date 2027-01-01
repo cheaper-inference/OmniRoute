@@ -109,3 +109,31 @@ test("an uncompressed result leaves the body object untouched", async () => {
   assert.equal(state.translatedBody, body);
   assert.ok((body as Record<string, unknown>)._toolNameMap instanceof Map);
 });
+
+test("enumerable private maps are withheld and restored by identity after compression", async () => {
+  const aliases = identity();
+  const body = bodyWithSideChannels();
+  body._aliases = aliases;
+  body._label = "retained";
+  const state = {
+    translatedBody: body,
+    tokensCompressed: 0,
+    compressionResponseMeta: null,
+    compressionAnalyticsWritePromise: null,
+  };
+  let inputKeys: string[] = [];
+  await applyPostTranslationCompression(
+    state,
+    options({
+      runPostTranslationCompression: async (input) => {
+        inputKeys = Object.getOwnPropertyNames(input);
+        return { compressed: true, body: { ...input }, stats: null } as never;
+      },
+    })
+  );
+  assert.ok(inputKeys.includes("_label"));
+  assert.ok(!inputKeys.includes("_aliases"));
+  assert.equal(state.translatedBody._aliases, aliases);
+  assert.ok(!Object.keys(state.translatedBody).includes("_aliases"));
+  assert.ok(Object.keys(body).includes("_aliases"));
+});

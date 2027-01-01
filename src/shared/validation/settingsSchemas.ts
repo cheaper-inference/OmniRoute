@@ -7,7 +7,14 @@
  */
 import { z } from "zod";
 import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
+import {
+  EXACT_VALUE_MAX_COUNT,
+  EXACT_VALUE_MAX_LENGTH,
+  EXACT_VALUE_MIN_LENGTH,
+  isValidExactValueList,
+} from "@/shared/utils/credentialExactValues";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import { OIDC_REVALIDATION_MAX_MINUTES } from "@/shared/utils/oidcSession";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
@@ -19,6 +26,10 @@ import { HIDEABLE_SIDEBAR_GROUP_IDS } from "@/shared/constants/sidebarGroupVisib
 import { HIDEABLE_SIDEBAR_ITEM_IDS, SIDEBAR_SECTIONS } from "@/shared/constants/sidebarVisibility";
 import { ACCOUNT_FALLBACK_STRATEGY_VALUES } from "@/shared/constants/routingStrategies";
 import { RESPONSES_PREVIOUS_RESPONSE_ID_MODES } from "@/shared/constants/responsesPreviousResponseId";
+import {
+  REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES,
+  REVOKED_CREDENTIAL_FAILOVER_MODES,
+} from "@/shared/constants/revokedCredentialFailover";
 import {
   VIDEO_BRIDGE_TIMEOUT_MAX_MS,
   VIDEO_BRIDGE_TIMEOUT_MIN_MS,
@@ -141,6 +152,7 @@ export const bankedResetAutoApplySchema = z.object({
   weeklyResetGuardHours: bankedResetHoursSchema.optional(),
   weeklyFloorPercent: bankedResetPercentSchema.optional(),
   expiringCreditHours: bankedResetHoursSchema.optional(),
+  expiringCreditMinutes: bankedResetMinutesSchema.optional(),
   expiringCreditMinUsedPercent: bankedResetPercentSchema.optional(),
   poolHeadroomPercent: bankedResetPercentSchema.optional(),
   maxPerAccountPerDay: bankedResetCapSchema.optional(),
@@ -167,6 +179,22 @@ const operatorErrorReasonSchema = z.enum([
   "unknown",
 ]);
 
+/**
+ * ACP custom agent definitions (settings key `customAgents`). /api/acp/agents writes them and a
+ * settings import restores them; PATCH /api/settings does not accept them.
+ */
+export const customAgentsSettingSchema = z.array(
+  z.object({
+    id: z.string().max(50),
+    name: z.string().max(100),
+    binary: z.string().max(200),
+    versionCommand: z.string().max(300),
+    providerAlias: z.string().max(50),
+    spawnArgs: z.array(z.string().max(200)),
+    protocol: z.enum(["stdio", "http"]),
+  })
+);
+
 export const updateSettingsSchema = z.object({
   connectionTestPrompt: z.string().trim().min(1).max(CONNECTION_TEST_PROMPT_MAX_LENGTH).optional(),
   /** #13917: per-request proxy bulk-import ceiling; resolved by resolveProxyBulkImportLimit. */
@@ -181,8 +209,18 @@ export const updateSettingsSchema = z.object({
   newPassword: z.string().min(1).max(200).optional(),
   currentPassword: z.string().max(200).optional(),
   credentialRedactionEnabled: z.boolean().optional(),
+  /** Exact secret values the credential masker hides, one per line (10-200 chars, max 50). */
+  credentialExactValues: z
+    .string()
+    .max(EXACT_VALUE_MAX_COUNT * (EXACT_VALUE_MAX_LENGTH + 2))
+    .refine(isValidExactValueList, {
+      message: `each value must be ${EXACT_VALUE_MIN_LENGTH} to ${EXACT_VALUE_MAX_LENGTH} characters, at most ${EXACT_VALUE_MAX_COUNT} values`,
+    })
+    .optional(),
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
+  /** Name of the combo that `omniroute combo switch` picked. */
+  activeCombo: z.string().trim().min(1).max(100).optional(),
   requireLogin: z.boolean().optional(),
   /** Dashboard passkeys. Default off: password login is unchanged until an operator opts in. */
   passkeyMode: z.enum(["off", "on", "only"]).optional(),
@@ -195,6 +233,13 @@ export const updateSettingsSchema = z.object({
   oidcRedirectPath: z.string().max(500).optional(),
   oidcAllowedSubjects: z.array(z.string().max(200)).optional(),
   oidcAdmissionClaim: oidcAdmissionClaimSchema.nullable().optional(),
+  /** Minutes between provider checks of an OIDC dashboard session. 0 (default) = never. */
+  oidcSessionRevalidationMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(OIDC_REVALIDATION_MAX_MINUTES)
+    .optional(),
   // Entra ID SSO for /v1/*. Separate from the oidc* block above: that gates the
   // dashboard with an id_token audienced to the client_id, this gates the API
   // with an access token audienced to a custom scope. See docs/security/ENTRA_SSO.md.
@@ -252,6 +297,7 @@ export const updateSettingsSchema = z.object({
   setupComplete: z.boolean().optional(),
   blockedProviders: z.array(z.string().max(100)).optional(),
   noAuthFallbackDisabledProviders: z.array(z.string().max(100)).optional(),
+  codexHideForcedReasoningModels: z.boolean().optional(),
   hidePaidModels: z.boolean().optional(),
   // #9418/#13562: catalog/auto-combo already consume both flags (open-sse
   // autoCombo + /v1/models catalog), but neither was ever added here — Zod
@@ -348,6 +394,9 @@ export const updateSettingsSchema = z.object({
   probeCanDisable: z.boolean().optional(),
   debugMode: z.boolean().optional(),
   logToolSources: z.boolean().optional(),
+  // Global call-log payload retention. Default true (log payloads); false
+  // withholds request/response message content (metadata still recorded).
+  loggingEnabled: z.boolean().optional(),
   // Opt-in (absent = off): keep only the `maxTools` client tools most relevant to the
   // current user turn (BM25) before the provider tool cap. See open-sse/utils/toolDisclosure.ts.
   toolDisclosure: z
@@ -449,6 +498,13 @@ export const updateSettingsSchema = z.object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
     })
     .optional(),
+  // Opt-in dashboard toasts for low quota windows and reset credits about to
+  // expire. Consumes nothing (see src/lib/db/settings.ts); default false there.
+  codexQuotaAlerts: z
+    .object({
+      enabled: z.boolean().optional(),
+    })
+    .optional(),
   responsesPreviousResponseIdMode: z.enum(RESPONSES_PREVIOUS_RESPONSE_ID_MODES).optional(),
   // Routing settings (#134)
   fallbackStrategy: accountFallbackStrategySchema.optional(),
@@ -471,6 +527,32 @@ export const updateSettingsSchema = z.object({
         expiryFirstDeadlineTieMinutes: z.number().finite().min(0).max(1440).optional(),
       })
     )
+    .optional(),
+  /**
+   * Opt-in: where a request may fail over after its account answers with a
+   * revocation-class 401 (token invalidated/revoked, refresh token rejected,
+   * account deactivated). Absent or "any-account" keeps the default failover;
+   * "other-workspace" skips accounts of the same workspaceId; "none" returns the
+   * 401 without trying another account of the provider. `providers` overrides
+   * `mode` per provider id. Kept out of `providerStrategies` because the routing
+   * card rewrites those entries with its own fields only.
+   * See src/shared/constants/revokedCredentialFailover.ts.
+   */
+  revokedCredentialFailover: z
+    .object({
+      mode: z.enum(REVOKED_CREDENTIAL_FAILOVER_MODES).optional(),
+      providers: z
+        .record(z.string().trim().min(1).max(100), z.enum(REVOKED_CREDENTIAL_FAILOVER_MODES))
+        .refine(
+          (providers) =>
+            Object.keys(providers).length <= REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES,
+          {
+            message: `revokedCredentialFailover.providers: at most ${REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES} entries`,
+          }
+        )
+        .optional(),
+    })
+    .strict()
     .optional(),
   /**
    * Operator-declared per-provider error rules. Consulted BEFORE the built-in
@@ -616,26 +698,15 @@ export const updateSettingsSchema = z.object({
   // Gemini through Antigravity only; default off and no explicit cache resources.
   geminiPromptCacheMode: z.enum(["off", "implicit"]).optional(),
   antigravitySignatureCacheMode: z.enum(signatureCacheModeValues).optional(),
+  semanticCacheEnabled: z.boolean().optional(),
   antigravityCreditsMode: z.enum(ANTIGRAVITY_CREDITS_MODES).optional(),
   // Adaptive Volume Routing
   adaptiveVolumeRouting: z.boolean().optional(),
   // Usage token buffer — safety margin added to reported prompt/input token counts.
   // Prevents CLI tools from overrunning context windows. Set to 0 to disable.
   usageTokenBuffer: z.number().int().min(0).max(50000).optional(),
-  // Custom CLI agent definitions for ACP
-  customAgents: z
-    .array(
-      z.object({
-        id: z.string().max(50),
-        name: z.string().max(100),
-        binary: z.string().max(200),
-        versionCommand: z.string().max(300),
-        providerAlias: z.string().max(50),
-        spawnArgs: z.array(z.string().max(200)),
-        protocol: z.enum(["stdio", "http"]),
-      })
-    )
-    .optional(),
+  // ACP custom agents (customAgents) are not a PATCH key: /api/acp/agents is their only writer,
+  // and a stored agent's binary runs when the ACP agents list is read.
   // SkillsMP marketplace API key
   skillsmpApiKey: z.string().max(200).optional(),
   // Active skills provider (single source of truth for skills page)
@@ -701,6 +772,7 @@ export const updateSettingsSchema = z.object({
   // The floor matches the handler's minimum; the ceiling stops a typo from
   // holding a worker for hours.
   searchTimeoutMs: z.number().int().min(1_000).max(120_000).optional(),
+  searchProviderOrder: z.array(z.string().trim().min(1).max(60)).max(100).optional(),
   // Per-provider timeout overrides in ms, keyed by search provider id.
   searchProviderTimeoutsMs: z
     .record(z.string().max(60), z.number().int().min(1).max(120_000))

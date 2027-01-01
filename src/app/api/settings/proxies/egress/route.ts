@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       getRecentEgressSharingSummary(),
     ]);
     return NextResponse.json({ ...diagnostic, summary });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to diagnose egress IPs");
   }
 }
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       dead: dead.length,
       report,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to validate proxy pool");
   }
 }

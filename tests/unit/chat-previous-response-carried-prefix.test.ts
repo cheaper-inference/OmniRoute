@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setImmediate as nextTurn } from "node:timers/promises";
 
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 // A client that sends previous_response_id AND the history it already carries made the
@@ -23,13 +25,15 @@ test.beforeEach(async () => {
   await resetStorage();
 });
 test.after(async () => {
+  // Let the last turn's deferred quota recorder finish before deleting its DB.
+  await nextTurn();
   delete process.env.ENABLE_REQUEST_LOGS;
   clearPendingContinuationState(RESPONSE_ID);
   await harness.cleanup();
 });
 
 /** Send a continuation and return the user/assistant texts the upstream received, in order. */
-async function upstreamTexts(input: unknown[]) {
+async function upstreamTexts(input: unknown[] | string) {
   const key = await seedApiKey();
   await seedConnection("openai");
   seedPendingContinuationState(
@@ -41,10 +45,10 @@ async function upstreamTexts(input: unknown[]) {
     },
     false
   );
-  let upstream: { messages?: Array<{ content: unknown }> } = {};
+  let upstream: { input?: Array<{ content: unknown }> } = {};
   globalThis.fetch = async (_url, init) => {
     upstream = JSON.parse(String(init?.body));
-    return harness.buildOpenAIResponse("done");
+    return nativeResponsesReply("gpt-4o-mini", "done");
   };
   const response = await handleChat(
     buildRequest({
@@ -59,7 +63,8 @@ async function upstreamTexts(input: unknown[]) {
     })
   );
   assert.equal(response.status, 200, await response.clone().text());
-  return (upstream.messages ?? []).map((message) =>
+  assert.ok(Array.isArray(upstream.input));
+  return upstream.input.map((message) =>
     typeof message.content === "string" ? message.content : JSON.stringify(message.content)
   );
 }
@@ -76,6 +81,14 @@ test("a plain delta still gets the stored history in front", async () => {
   assert.equal(texts.filter((text) => text.includes("stored question")).length, 1);
   assert.equal(texts.filter((text) => text.includes("stored answer")).length, 1);
   assert.ok(texts.at(-1)?.includes("new question"));
+});
+
+test("a string delta adds one new user message after the stored history", async () => {
+  const texts = await upstreamTexts("next question");
+  assert.equal(texts.length, 3);
+  assert.match(texts[0], /stored question/);
+  assert.match(texts[1], /stored answer/);
+  assert.match(texts[2], /next question/);
 });
 
 test("a repeated sentence in the delta is not mistaken for the carried history", async () => {

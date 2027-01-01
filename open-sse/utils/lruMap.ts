@@ -25,7 +25,10 @@ export function lruMap<V>(limit: number): LruMap<V> {
     set(key, value) {
       inner.delete(key);
       inner.set(key, value);
-      if (inner.size > limit) inner.delete(inner.keys().next().value as string);
+      if (inner.size > limit) {
+        const oldest = inner.keys().next();
+        if (oldest.done !== true) inner.delete(oldest.value);
+      }
     },
     clear: () => inner.clear(),
     get size() {

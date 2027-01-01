@@ -3,6 +3,7 @@ import { ADAPTIVE_EFFORT, isAdaptiveEffort } from "../../services/adaptiveEffort
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
+import { liftCompactionSummaries } from "../helpers/claudeCompaction.ts";
 import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
@@ -287,8 +288,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
 
   // Convert messages
   if (body.messages && Array.isArray(body.messages)) {
-    for (let i = 0; i < body.messages.length; i++) {
-      const msg = body.messages[i];
+    for (const msg of liftCompactionSummaries(body.messages)) {
       const converted = convertClaudeMessage(
         msg,
         preserveCacheControl,
@@ -698,6 +698,9 @@ function convertClaudeMessage(
                 url: block.source.url,
               },
             });
+          } else {
+            // e.g. source.type "file": OpenAI Chat cannot carry it, so say so.
+            omittedTypes.push("image");
           }
           break;
 
@@ -708,12 +711,20 @@ function convertClaudeMessage(
             preserveDocumentUrls
           );
           if (documentPart) parts.push(documentPart);
+          else omittedTypes.push("document");
           break;
         }
 
-        case "thinking":
-          reasoningContent = block.thinking || block.text || "";
+        case "thinking": {
+          // Interleaved thinking: keep every block, in order; an empty block adds nothing.
+          const thought = block.thinking || block.text || "";
+          if (thought) {
+            reasoningContent = reasoningContent ? `${reasoningContent}\n${thought}` : thought;
+          } else if (reasoningContent == null) {
+            reasoningContent = "";
+          }
           break;
+        }
 
         case "redacted_thinking":
           if (reasoningContent == null) {

@@ -261,7 +261,7 @@ export async function handleSimulateRoute(args: {
       ? combos.find(
           (combo) => toString(combo.id) === args.combo || toString(combo.name) === args.combo
         )
-      : combos.find((combo) => combo.enabled !== false);
+      : combos.find((combo) => combo.isActive !== false);
 
     if (!targetCombo) {
       return {
@@ -527,6 +527,7 @@ export async function handleTestCombo(args: { comboId: string; testPrompt: strin
           const resp = toRecord(
             await apiFetch("/v1/chat/completions", {
               method: "POST",
+              headers: { Accept: "application/json" },
               body: JSON.stringify({
                 model: model.model || "auto",
                 messages: [{ role: "user", content: prompt }],
@@ -669,7 +670,7 @@ export async function handleBestComboForTask(args: {
   try {
     const fitness = TASK_FITNESS[args.taskType] || TASK_FITNESS.coding;
     const combos = normalizeCombosResponse(await apiFetch("/api/combos"));
-    const enabledCombos = combos.filter((combo) => combo.enabled !== false);
+    const enabledCombos = combos.filter((combo) => combo.isActive !== false);
 
     if (enabledCombos.length === 0) {
       return {

@@ -23,6 +23,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-8326-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -32,6 +33,10 @@ const routeModule = await import("../../src/app/api/v1/providers/[provider]/mode
 const { isCompatibleProviderConnectionId } =
   await import("../../src/shared/utils/compatibleProviderId.ts");
 const { getProviderDisplayName } = await import("../../src/lib/display/names.ts");
+
+const providerError = z.object({
+  error: z.object({ code: z.string().min(1) }),
+});
 
 function makeRequest(provider: string) {
   return new Request(`http://localhost/api/v1/providers/${encodeURIComponent(provider)}/models`);
@@ -86,9 +91,9 @@ test("GET /v1/providers/:provider/models accepts all 4 generated compatible conn
   for (const [id, label] of GENERATED_SHAPES) {
     const res = await callGET(id);
     if (res.status === 400) {
-      const body = await res.json();
+      const body = providerError.parse(await res.json());
       assert.notEqual(
-        body.error?.code,
+        body.error.code,
         "invalid_provider",
         `${label} (${id}) must bypass the unknown-provider 400 gate`
       );
@@ -99,8 +104,8 @@ test("GET /v1/providers/:provider/models accepts all 4 generated compatible conn
 test("GET /v1/providers/:provider/models still rejects unrelated look-alike prefixes", async () => {
   const res = await callGET("custom-compatible-chat-" + UUID);
   assert.equal(res.status, 400);
-  const body = await res.json();
-  assert.equal(body.error?.code, "invalid_provider");
+  const body = providerError.parse(await res.json());
+  assert.equal(body.error.code, "invalid_provider");
 });
 
 test("getProviderDisplayName simplifies all 4 generated compatible id shapes", () => {

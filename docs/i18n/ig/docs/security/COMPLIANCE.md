@@ -102,29 +102,22 @@ A na-emepụta ndeksi na `timestamp`, `action`, `actor`, `resource_type`,
 `status`, na `request_id`. A na-agbakwunye kọlụm ndị na-adịghị na DB ochie site na
 `ALTER TABLE` mgbe ọ dị mkpa.
 
-## Ndobe & Nhichapụ
+## Ndobe & Nhicha
 
-A na-asọpụrụ oge ndobe abụọ dị iche iche:
+A na-asọpụrụ windo njigide abụọ dị iche iche:
 
-| Env var                     | Ndabara  | Metụtara                                                          |
+| Env var                     | Ọdabara  | Na-emetụta                                                        |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Mbelata oke ahịrị maka `call_logs`                                |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Mbelata oke ahịrị maka `proxy_logs`                               |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Mkpụbelata okpu ahịrị maka `call_logs`                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Mkpụbelata okpu ahịrị maka `proxy_logs`                           |
 
-`cleanupExpiredLogs()` na-eme usoro ndobe ahụ. A na-akpọ ya mgbe sava na-amalite
-site na `src/instrumentation-node.ts`. Oge ọ bụla ọ na-arụ ọrụ, ọ na-edekọ mmemme nyocha
-`compliance.cleanup` yana ọnụọgụ nhichapụ nke tebụl ọ bụla. A na-eme mbelata ndekọ proxy/oku
-n'ìgwè (`BATCH_SIZE = 5000`) iji zere mkpọchi ide ihe na-adịte aka.
+`cleanupExpiredLogs()` na-agba ngafe njide. A na-ahazi ya ka ịmalitere ihe nkesa site na `src/instrumentation-node.ts` na-echeghị ya, yabụ mmalite anaghị echere ka atụgharị ma ihichapụ nnukwu azụ azụ `usage_history` kubiela. Nfefe ahụ na-agba n'azụ otu ụbọchị UTC kwa nkwupụta wee na-amịpụta n'etiti ụbọchị (mkpokọta na ihichapụ ụbọchị ọ bụla ka na-arụ ọrụ synchronously na SQLite), na ngafe njide akwadoro na-aga n'azụ ya kama ịgbakọta. Ọsọ ọ bụla na-edekọ mmemme nyocha `compliance.cleanup` yana ọnụ ọgụgụ ihichapụ tebụl kwa, yana ngafe akụkọ ihe mere eme na-edekọ otu ahịrị agamnihu kwa ụbọchị ehichapụ. A na-akpụkọta ihe ndekọ aha proxy (`BATCH_SIZE = 5000`) iji zere mkpọchi ide ogologo. Ahịrị na ahịrị `call_logs` kubiela n'elu okpu `call_logs` na-ehichapụ 500 n'otu oge. Nfefe ahụ na-enye aka na akaghị mmemme mgbe nke ọ bụla n'ime ihe ndị a gasịrị, ya mere a na-enye arịrịọ n'etiti.
 
-Nhichapụ akụkọ arịrịọ nke aka dị iche na ndobe. Ihu Request Logs
-na-akpọ `POST /api/settings/purge-request-history`, nke na-ehichapụ `call_logs`,
-`request_detail_logs` ochie, na faịlụ arịrịọ mpaghara dị n'okpuru
-`${DATA_DIR}/call_logs/`.
+Arịrịọ akwụkwọ anamachọihe-nhicha akụkọ ihe mere eme dị iche na njigide. Ibe ndekọ arịrịọ a na-akpọ `POST /api/settings/purge-request-history`, nke na-ehichapụ `call_logs`, ihe nketa `request_detail_logs`, na ihe arịa mpaghara arịrịọ n'okpuru `${DATA_DIR}/call_logs/`.
 
-A kọwapụtara ndabara na `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+A kọwapụtara ndapụta na `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Nwepu (kwa igodo API )
 

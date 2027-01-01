@@ -24,9 +24,21 @@ const TOKEN_FIELDS = [
   "totalTokenCount",
 ] as const;
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return isRecord(value) ? value : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !isUnknownArray(value);
+}
+
 export function hasTokenCount(tokens: unknown): boolean {
-  if (!tokens || typeof tokens !== "object" || Array.isArray(tokens)) return false;
-  const record = tokens as Record<string, unknown>;
+  const record = asRecord(tokens);
+  if (!record) return false;
   for (const field of TOKEN_FIELDS) {
     const value = record[field];
     if (typeof value === "number" && Number.isFinite(value) && value > 0) return true;
@@ -35,10 +47,7 @@ export function hasTokenCount(tokens: unknown): boolean {
 }
 
 export function isOwnEstimatedUsage(tokens: unknown): boolean {
-  if (!tokens || typeof tokens !== "object" || Array.isArray(tokens)) return false;
-  return (
-    (tokens as Record<string, unknown>).estimated === true || hasEstimatedUsageEvidence(tokens)
-  );
+  return isRecord(tokens) && (tokens.estimated === true || hasEstimatedUsageEvidence(tokens));
 }
 
 export function resolveUsageProvenance(options: {
@@ -48,12 +57,9 @@ export function resolveUsageProvenance(options: {
 }): UsageProvenance | null {
   if (!options.isSuccess) return null;
   if (options.usageEstimated || isOwnEstimatedUsage(options.tokens)) return "estimated";
-  if (
-    hasTokenCount(options.tokens) ||
-    Object.values(readUsageEvidence(options.tokens) ?? {}).some(
-      (field) => field.source === "reported"
-    )
-  )
+  if (hasTokenCount(options.tokens)) return "reported";
+  const evidence = readUsageEvidence(options.tokens);
+  if (evidence && Object.values({ ...evidence }).some((field) => field.source === "reported"))
     return "reported";
   return "absent";
 }
@@ -78,17 +84,12 @@ export function isNonTextRequest(requestType: unknown, path: unknown): boolean {
   return false;
 }
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return value as Record<string, unknown>;
-}
-
 function hasNonBlankText(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
 }
 
 function hasToolCalls(value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
+  if (!isUnknownArray(value)) return false;
   return value.length > 0;
 }
 
@@ -147,7 +148,7 @@ function choicesContent(choices: unknown[]): boolean | null {
 // Claude Messages: `content` is an array of typed blocks (text, tool_use,
 // thinking); only non-blank text or a tool call is rendered content.
 function claudeBlocksContent(content: unknown): boolean | null {
-  if (!Array.isArray(content)) return null;
+  if (!isUnknownArray(content)) return null;
   let seen = false;
   for (const block of content) {
     const blockRecord = asRecord(block);
@@ -158,27 +159,30 @@ function claudeBlocksContent(content: unknown): boolean | null {
   return seen ? false : null;
 }
 
+function isToolCallType(value: unknown): boolean {
+  return typeof value === "string" && TOOL_CALL_TYPES.has(value);
+}
+
 function partsContent(parts: unknown[]): boolean {
   return parts.some((part) => {
     const partRecord = asRecord(part);
     return (
-      partRecord !== null &&
-      (hasNonBlankText(partRecord.text) || TOOL_CALL_TYPES.has(partRecord.type as string))
+      partRecord !== null && (hasNonBlankText(partRecord.text) || isToolCallType(partRecord.type))
     );
   });
 }
 
 function outputItemContent(itemRecord: Record<string, unknown>): boolean | null {
-  if (TOOL_CALL_TYPES.has(itemRecord.type as string)) return true;
+  if (isToolCallType(itemRecord.type)) return true;
   const content = itemRecord.content;
   if (typeof content === "string") return content.trim().length > 0 ? true : null;
-  if (Array.isArray(content)) return partsContent(content);
+  if (isUnknownArray(content)) return partsContent(content);
   return "type" in itemRecord ? false : null;
 }
 
 // Responses API: `output` items carry message parts or tool calls at item level.
 function responsesOutputContent(output: unknown): boolean | null {
-  if (!Array.isArray(output)) return null;
+  if (!isUnknownArray(output)) return null;
   let recognizedAny = false;
   for (const item of output) {
     const itemRecord = asRecord(item);
@@ -211,7 +215,7 @@ const SUMMARY_CONTENT_KEYS = [
 // below must not mistake it for a recognized empty reply.
 function hasDroppedMediaOnly(summary: Record<string, unknown>): boolean {
   const choices = summary.choices;
-  if (!Array.isArray(choices)) return false;
+  if (!isUnknownArray(choices)) return false;
   return choices.some((choice) => {
     const choiceRecord = asRecord(choice);
     if (!choiceRecord) return false;
@@ -234,7 +238,7 @@ function isStreamEnvelope(body: Record<string, unknown>): boolean {
 // Rendered content of a response body: true or false when measurable, null
 // when the shape says nothing.
 function bodyContent(body: Record<string, unknown>): boolean | null {
-  if (Array.isArray(body.choices)) return choicesContent(body.choices);
+  if (isUnknownArray(body.choices)) return choicesContent(body.choices);
   if ([body.content, body.text, body.output_text].some(hasNonBlankText)) return true;
   const claude = claudeBlocksContent(body.content);
   if (claude === true) return true;

@@ -14,7 +14,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NextRequest } from "next/server";
 
+import { resetDbInstance } from "../../src/lib/db/core";
 import { updateSettings } from "../../src/lib/db/settings";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-logs-route-"));
@@ -43,6 +45,7 @@ test.before(async () => {
 
 test.after(async () => {
   await updateSettings({ requireLogin: true });
+  resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   try {
     fs.unlinkSync(logPath);
@@ -51,18 +54,23 @@ test.after(async () => {
   }
 });
 
+async function readLogEntries(response: Response): Promise<unknown[]> {
+  const body: unknown = await response.json();
+  assert.ok(Array.isArray(body), "body should be an array");
+  return body;
+}
+
 // Helper — make a request; auth passes because requireLogin is set to false in test.before
 function makeReq(queryString = "") {
   const url = `http://localhost/api/cli-tools/logs${queryString ? `?${queryString}` : ""}`;
-  return new Request(url);
+  return new NextRequest(url);
 }
 
 test("GET /api/cli-tools/logs returns 200 with JSON array when log file exists", async () => {
   const res = await GET(makeReq());
   assert.equal(res.status, 200);
 
-  const body = await res.json();
-  assert.ok(Array.isArray(body), "body should be an array");
+  const body = await readLogEntries(res);
   assert.ok(body.length >= 3, `expected at least 3 entries, got ${body.length}`);
 });
 
@@ -70,13 +78,17 @@ test("GET /api/cli-tools/logs respects filter param", async () => {
   const res = await GET(makeReq("filter=rateLimit"));
   assert.equal(res.status, 200);
 
-  const body = await res.json();
-  assert.ok(Array.isArray(body));
+  const body = await readLogEntries(res);
   // Only the "rate limit hit" entry matches component=rateLimit
+  assert.equal(body.length, 1);
   assert.ok(
-    body.every((e: { component?: string; msg?: string }) => {
-      const comp = (e.component || "").toLowerCase();
-      const msg = (e.msg || "").toLowerCase();
+    body.every((entry) => {
+      assert.ok(entry !== null && typeof entry === "object");
+      assert.ok("msg" in entry && typeof entry.msg === "string");
+      const component = "component" in entry ? entry.component : "";
+      assert.ok(typeof component === "string");
+      const comp = component.toLowerCase();
+      const msg = entry.msg.toLowerCase();
       return comp.includes("ratelimit") || msg.includes("ratelimit") || comp.includes("rate");
     }),
     "filter should restrict results to matching component/message"
@@ -89,8 +101,7 @@ test("GET /api/cli-tools/logs returns empty array when log file does not exist",
 
   const res = await GET(makeReq());
   assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.ok(Array.isArray(body));
+  const body = await readLogEntries(res);
   assert.equal(body.length, 0);
 
   process.env.APP_LOG_FILE_PATH = origPath;
@@ -124,8 +135,7 @@ test("GET /api/cli-tools/logs limit=abc does not bypass the 2000-entry cap", asy
   try {
     const res = await GET(makeReq("limit=abc"));
     assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.ok(Array.isArray(body), "body should be an array");
+    const body = await readLogEntries(res);
     // Non-numeric limit must fall back to default (500), not bypass the cap with NaN
     assert.ok(
       body.length <= 500,
@@ -143,18 +153,18 @@ test("log-streamer.ts calls /api/cli-tools/logs (correct URL, not the missing ro
   const captured: string[] = [];
   const origFetch = globalThis.fetch;
 
-  globalThis.fetch = (async (url: string) => {
-    captured.push(typeof url === "string" ? url : String(url));
+  globalThis.fetch = async (url: unknown) => {
+    captured.push(String(url));
     // Return a mock Response with a body so the stream doesn't error immediately
     return new Response(
-      new ReadableStream({
+      new ReadableStream<Uint8Array>({
         start(c) {
           c.close();
         },
       }),
       { status: 200 }
     );
-  }) as typeof fetch;
+  };
 
   try {
     const { stream, stop } = createLogStream({ baseUrl: "http://localhost:20128" });
@@ -182,17 +192,17 @@ test("log-streamer forwards auth headers to fetch (regression: 401 against authe
   let capturedInit: RequestInit | undefined;
   const origFetch = globalThis.fetch;
 
-  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+  globalThis.fetch = async (_url: unknown, init?: RequestInit) => {
     capturedInit = init;
     return new Response(
-      new ReadableStream({
+      new ReadableStream<Uint8Array>({
         start(c) {
           c.close();
         },
       }),
       { status: 200 }
     );
-  }) as typeof fetch;
+  };
 
   try {
     const { stream, stop } = createLogStream({
@@ -207,7 +217,7 @@ test("log-streamer forwards auth headers to fetch (regression: 401 against authe
   }
 
   assert.ok(capturedInit, "fetch should receive an init object");
-  const headers = new Headers(capturedInit!.headers);
+  const headers = new Headers(capturedInit.headers);
   assert.equal(
     headers.get("authorization"),
     "Bearer test-token",

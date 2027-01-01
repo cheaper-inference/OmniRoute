@@ -16,6 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { resolveDataDir } from "../dataPaths";
 import { getCatalog, refreshCatalog } from "./catalog";
 import { parseOpenapi } from "./openapiParser";
 import { parseCliRegistry } from "./cliRegistryParser";
@@ -143,8 +144,9 @@ function buildApiDocuments(skill: AgentSkill, sources: BuildSources): ApiSkillDo
     );
   } else {
     lines.push(
-      "All requests require a valid Bearer token or session cookie. " +
-        "Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development."
+      "`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie " +
+        "or `Authorization: Bearer <key>` with an API key that has the `manage` scope. " +
+        "The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`."
     );
   }
   lines.push("");
@@ -308,6 +310,107 @@ function readReferenceFile(skillDir: string, referencePath: string): string | un
   }
 }
 
+/**
+ * Lists the directories prune looks at. Refuses an output dir that is, contains or sits inside
+ * `<DATA_DIR>/skills`: the file_read/file_write workspaces live there (src/lib/skills/builtins.ts)
+ * and prune would delete them (#21014).
+ */
+function listPrunableDirs(outputBase: string, report: GeneratorReport): string[] {
+  const protectedDir = path.join(resolveDataDir(), "skills");
+  const isWithin = (parent: string, child: string): boolean => {
+    const relative = path.relative(parent, child);
+    return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
+  };
+  if (isWithin(outputBase, protectedDir) || isWithin(protectedDir, outputBase)) {
+    report.errors.push({
+      id: "prune",
+      error:
+        `Refusing to prune "${outputBase}": it overlaps "${protectedDir}", which holds the ` +
+        "file_read/file_write skill workspaces. Set OMNIROUTE_SKILLS_OUTPUT_DIR to a directory of " +
+        "its own, such as <DATA_DIR>/agent-skills.",
+    });
+    return [];
+  }
+  try {
+    return fs
+      .readdirSync(outputBase, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+  } catch {
+    // outputDir doesn't exist yet — no orphans
+    return [];
+  }
+}
+
+function processOrphans(
+  outputBase: string,
+  catalogIds: ReadonlySet<string>,
+  report: GeneratorReport,
+  dryRun: boolean
+): void {
+  for (const dir of listPrunableDirs(outputBase, report)) {
+    if (catalogIds.has(dir)) continue;
+    report.orphansDetected.push(dir);
+    if (dryRun) continue;
+    try {
+      fs.rmSync(path.join(outputBase, dir), { recursive: true, force: true });
+      report.pruned.push(dir);
+    } catch (err) {
+      report.errors.push({
+        id: dir,
+        error: `Failed to prune: ${err instanceof Error ? err.message : String(err)}`,
+      });
+    }
+  }
+}
+
+function generateSkillFiles(
+  skill: AgentSkill,
+  outputBase: string,
+  sources: BuildSources,
+  dryRun: boolean
+): "generated" | "unchanged" {
+  const skillDir = path.join(outputBase, skill.id);
+  const skillFile = path.join(skillDir, "SKILL.md");
+
+  // Read existing content for marker preservation
+  let existingContent: string | undefined;
+  try {
+    existingContent = fs.readFileSync(skillFile, "utf-8");
+  } catch {
+    existingContent = undefined;
+  }
+
+  const { frontmatter, body, references } = buildSkillMarkdown(skill.id, sources, existingContent);
+  const newContent = assembleFileContent(frontmatter, body);
+
+  const staleReferencePath = references.length === 0 ? "references/endpoints.md" : undefined;
+  const referenceChanges = new Set(
+    references
+      .filter((reference) => readReferenceFile(skillDir, reference.path) !== reference.content)
+      .map((reference) => reference.path)
+  );
+  if (staleReferencePath && readReferenceFile(skillDir, staleReferencePath) !== undefined) {
+    referenceChanges.add(staleReferencePath);
+  }
+  const hasChanges = existingContent !== newContent || referenceChanges.size > 0;
+
+  if (!hasChanges) return "unchanged";
+  if (!dryRun) {
+    // Apply: ensure directory + write file
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(skillFile, newContent, "utf-8");
+    for (const reference of references) {
+      fs.mkdirSync(path.dirname(path.join(skillDir, reference.path)), { recursive: true });
+      fs.writeFileSync(path.join(skillDir, reference.path), reference.content, "utf-8");
+    }
+    if (staleReferencePath) {
+      fs.rmSync(path.join(skillDir, staleReferencePath), { force: true });
+    }
+  }
+  return "generated";
+}
+
 // ── Main generator ─────────────────────────────────────────────────────────────
 
 /**
@@ -320,14 +423,20 @@ function readReferenceFile(skillDir: string, referencePath: string): string | un
  *   - dryRun=false + prune=true: deletes orphan directories.
  */
 export async function generateAgentSkills(opts: GeneratorOptions): Promise<GeneratorReport> {
-  const { dryRun = true, prune = false, outputDir = "skills", onlyIds } = opts;
+  const { dryRun = true, prune = false, outputDir, onlyIds } = opts;
+
+  const envOutputDir = process.env.OMNIROUTE_SKILLS_OUTPUT_DIR?.trim();
+  const resolvedOutputDir = outputDir || envOutputDir || "skills";
 
   // Anchor the base path with a literal so Turbopack's static analyzer can resolve
   // it without falling back to tracing the entire project root. (#6329)
-  // Honor an absolute outputDir (e.g. a tmp dir in tests) — path.join(cwd, "/abs")
+  // Honor an absolute outputDir (e.g. a tmp dir in tests or OMNIROUTE_SKILLS_OUTPUT_DIR
+  // under DATA_DIR in readOnlyRootFilesystem containers) — path.join(cwd, "/abs")
   // would mangle it into cwd/abs, so guard with isAbsolute while keeping the
-  // Turbopack-friendly join form for the common relative case ("skills"). (#6366 regression)
-  const outputBase = path.isAbsolute(outputDir) ? outputDir : path.join(process.cwd(), outputDir);
+  // Turbopack-friendly join form for the common relative case ("skills"). (#6366, #21014)
+  const outputBase = path.isAbsolute(resolvedOutputDir)
+    ? resolvedOutputDir
+    : path.join(process.cwd(), resolvedOutputDir);
 
   const catalog = getCatalog();
   const catalogIds = new Set(catalog.map((s) => s.id));
@@ -367,32 +476,7 @@ export async function generateAgentSkills(opts: GeneratorOptions): Promise<Gener
 
   // ── Detect orphans ──────────────────────────────────────────────────────────
   if (prune) {
-    let dirs: string[] = [];
-    try {
-      dirs = fs
-        .readdirSync(outputBase, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name);
-    } catch {
-      // outputDir doesn't exist yet — no orphans
-    }
-
-    for (const dir of dirs) {
-      if (!catalogIds.has(dir)) {
-        report.orphansDetected.push(dir);
-        if (!dryRun) {
-          try {
-            fs.rmSync(path.join(outputBase, dir), { recursive: true, force: true });
-            report.pruned.push(dir);
-          } catch (err) {
-            report.errors.push({
-              id: dir,
-              error: `Failed to prune: ${err instanceof Error ? err.message : String(err)}`,
-            });
-          }
-        }
-      }
-    }
+    processOrphans(outputBase, catalogIds, report, dryRun);
   }
 
   // ── Generate / compare each skill ──────────────────────────────────────────
@@ -400,57 +484,8 @@ export async function generateAgentSkills(opts: GeneratorOptions): Promise<Gener
 
   for (const skill of skillsToProcess) {
     try {
-      const skillDir = path.join(outputBase, skill.id);
-      const skillFile = path.join(skillDir, "SKILL.md");
-
-      // Read existing content for marker preservation
-      let existingContent: string | undefined;
-      try {
-        existingContent = fs.readFileSync(skillFile, "utf-8");
-      } catch {
-        existingContent = undefined;
-      }
-
-      const { frontmatter, body, references } = buildSkillMarkdown(
-        skill.id,
-        sources,
-        existingContent
-      );
-      const newContent = assembleFileContent(frontmatter, body);
-
-      const staleReferencePath = references.length === 0 ? "references/endpoints.md" : undefined;
-      const referenceChanges = new Set(
-        references
-          .filter((reference) => readReferenceFile(skillDir, reference.path) !== reference.content)
-          .map((reference) => reference.path)
-      );
-      if (staleReferencePath && readReferenceFile(skillDir, staleReferencePath) !== undefined) {
-        referenceChanges.add(staleReferencePath);
-      }
-      const hasChanges = existingContent !== newContent || referenceChanges.size > 0;
-
-      // Compare with existing to detect actual changes
-      if (!hasChanges) {
-        report.unchanged.push(skill.id);
-        continue;
-      }
-
-      if (dryRun) {
-        // In dry-run: classify as generated (would write/remove) but don't touch disk
-        report.generated.push(skill.id);
-      } else {
-        // Apply: ensure directory + write file
-        fs.mkdirSync(skillDir, { recursive: true });
-        fs.writeFileSync(skillFile, newContent, "utf-8");
-        for (const reference of references) {
-          fs.mkdirSync(path.dirname(path.join(skillDir, reference.path)), { recursive: true });
-          fs.writeFileSync(path.join(skillDir, reference.path), reference.content, "utf-8");
-        }
-        if (staleReferencePath) {
-          fs.rmSync(path.join(skillDir, staleReferencePath), { force: true });
-        }
-        report.generated.push(skill.id);
-      }
+      const outcome = generateSkillFiles(skill, outputBase, sources, dryRun);
+      report[outcome].push(skill.id);
     } catch (err) {
       report.errors.push({
         id: skill.id,
