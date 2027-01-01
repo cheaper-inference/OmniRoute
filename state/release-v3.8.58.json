@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 24,
-    "ciRuns": 24,
+    "batchSeq": 25,
+    "ciRuns": 25,
     "landedPrs": 52,
     "landedBatches": 19,
     "redBatches": 1,
@@ -1332,8 +1332,55 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53203109054"
+    },
+    {
+      "at": "2027-01-01T21:45:53.021Z",
+      "type": "batch-started",
+      "batchId": "b25",
+      "prs": [
+        25528
+      ],
+      "sha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
+      "detail": "1 PR(s) on fe9eed2a442e; window 7; stacked on b24, compared with 1d7c3f2ba04d",
+      "labeledAt": {
+        "25528": "2027-01-01T21:38:23Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53204248080"
     }
   ],
-  "updatedAt": "2027-01-01T21:35:48.921Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-01T21:45:54.498Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-01T21:44:56.136Z",
+  "stack": [
+    {
+      "batchId": "b25",
+      "candidateRef": "omni-queue/release-v3.8.58/b25-d8f2dcea76c7",
+      "candidateSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
+      "baseSha": "fe9eed2a442e7a8834b91e932e7a8001fba082d9",
+      "compareSha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
+      "treeSha": "63249eb7ff9dd85ca66faee37bcb9149c684cb6f",
+      "prs": [
+        {
+          "n": 25528,
+          "head": "9dc54b77ab8e19ee6296ba16628833b64fccf1d8",
+          "title": "fix(scripts): let the queue guard accept a short run list",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T21:38:23Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25509,
+          "head": "13d56c805ba20b8924c1ba37cc5bc91dba538260",
+          "title": "fix(providers): retire LlamaGate",
+          "author": "backryun",
+          "labeledAt": "2027-01-01T21:34:49Z"
+        }
+      ],
+      "startedAt": "2027-01-01T21:45:48.532Z",
+      "status": "testing"
+    }
+  ]
 }
