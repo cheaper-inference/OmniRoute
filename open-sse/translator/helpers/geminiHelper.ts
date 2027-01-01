@@ -401,7 +401,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
     }
   }
 
-  return parts;
+  // Gemini rejects inlineData with no data (a data URI with nothing after the comma).
+  return parts.filter((part) => toRecord(part.inlineData).data !== "");
 }
 
 // Extract text content from OpenAI content
