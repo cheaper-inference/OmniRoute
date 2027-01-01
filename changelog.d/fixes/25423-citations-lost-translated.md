@@ -1,1 +1,1 @@
-- **fix(translator):** a web-grounded Gemini answer now reaches a Chat client with its sources as `url_citation` annotations. Before, only the non-standard `citations` field carried them, and Chat clients ignored it.
+- **fix(translator):** a web-grounded Gemini answer now reaches a Chat stream client with its sources as `url_citation` annotations. Before, the client received no sources: the stream also dropped every chunk that carried only annotations, from Gemini and from Chat upstreams alike.
