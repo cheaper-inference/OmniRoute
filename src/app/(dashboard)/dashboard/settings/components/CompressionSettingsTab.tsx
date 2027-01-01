@@ -10,6 +10,7 @@ import Textarea from "@/shared/components/Textarea";
 import Toggle from "@/shared/components/Toggle";
 import { Tile } from "@omniroute/ui-kit/tile";
 import { useTranslations } from "next-intl";
+import CompressionLoadErrorCard from "../../context/CompressionLoadErrorCard";
 import CompressionTokenSaverCard, {
   type CompressionTokenSaverConfig,
 } from "./CompressionTokenSaverCard";
@@ -173,7 +174,6 @@ const ROLE_OPTIONS: { value: "user" | "assistant" | "system"; labelKey: string }
 
 export default function CompressionSettingsTab() {
   const t = useTranslations("settings");
-  const tCommon = useTranslations("common");
   const [config, setConfig] = useState<CompressionConfig>({
     enabled: false,
     defaultMode: "off",
@@ -368,23 +368,12 @@ export default function CompressionSettingsTab() {
 
   if (loadFailed) {
     return (
-      <Card className="p-6">
-        <div className="flex items-center justify-between gap-4">
-          <p role="alert" className="text-sm text-error">
-            {t("compressionTitle")}: {tCommon("failedToLoad")}
-          </p>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              setLoading(true);
-              setLoadAttempt((attempt) => attempt + 1);
-            }}
-          >
-            {t("retry")}
-          </Button>
-        </div>
-      </Card>
+      <CompressionLoadErrorCard
+        onRetry={() => {
+          setLoading(true);
+          setLoadAttempt((attempt) => attempt + 1);
+        }}
+      />
     );
   }
 

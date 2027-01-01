@@ -4,12 +4,10 @@
   "rules": [
     {
       "name": "explanatory_prefix",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:a függvény úgy tűnik, hogy|a kód úgy tűnik, hogy|az osztály az, amely|ez a modul az, amely)(?![\\p{L}\\p{N}_])\\s*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:az osztály az, amely|ez a modul az, amely)(?![\\p{L}\\p{N}_])\\s*",
       "flags": "giu",
       "replacement": "Function:",
       "replacementMap": {
-        "a függvény úgy tűnik, hogy": "Function:",
-        "a kód úgy tűnik, hogy": "Code:",
         "az osztály az, amely": "Class:",
         "ez a modul az, amely": "Module:"
       },

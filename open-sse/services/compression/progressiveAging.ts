@@ -2,7 +2,12 @@ import type { AgingThresholds, Summarizer } from "./types.ts";
 import { DEFAULT_AGGRESSIVE_CONFIG } from "./types.ts";
 import { applyLiteCompression } from "./lite.ts";
 import { cavemanCompress } from "./caveman.ts";
-import { extractTextContent, replaceTextContent, type ChatMessageLike } from "./messageContent.ts";
+import {
+  extractTextContent,
+  pairSafeCutIndex,
+  replaceTextContent,
+  type ChatMessageLike,
+} from "./messageContent.ts";
 
 const COMPRESSED_MARKER_RE = /^\[COMPRESSED:/;
 const JSON_PREFIX_RE = /^\s*[{[]/;
@@ -63,6 +68,12 @@ function setContent(msg: ChatMessage, newContent: string): ChatMessage {
   return replaceTextContent(msg, newContent) as ChatMessage;
 }
 
+/** The first line of `text`, at most 120 UTF-16 units, never ending inside a surrogate pair. */
+function firstLine(text: string): string {
+  const line = text.split("\n", 1)[0];
+  return line.slice(0, pairSafeCutIndex(line, 120));
+}
+
 function agedText(
   msg: ChatMessage,
   text: string,
@@ -89,7 +100,7 @@ function agedText(
     return tagAged("fullSummary", text, summarizer.summarize([msg]));
   }
   if (msg.role === "user") {
-    return tagAged("fullSummary", text, text.split("\n", 1)[0].slice(0, 120));
+    return tagAged("fullSummary", text, firstLine(text));
   }
   return null;
 }

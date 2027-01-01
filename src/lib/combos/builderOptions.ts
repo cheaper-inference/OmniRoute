@@ -11,6 +11,7 @@ import { getSyncedCapabilities } from "@/lib/modelsDevSync";
 import { getModelsByProviderId } from "@/shared/constants/models";
 import { getWebComboTargets } from "@/shared/utils/webComboTargets";
 import { getImageProvider } from "@omniroute/open-sse/config/imageRegistry.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import {
   getSpeechProvider,
   getTranscriptionProvider,
@@ -157,6 +158,12 @@ function toNumberOrNull(value: unknown): number | null {
   return null;
 }
 
+/** The cooldown end in epoch ms. The stored value is an ISO string or an epoch number or string. */
+function cooldownEndMs(value: string | number | null | undefined): number | null {
+  const ms = cooldownUntilMs(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 function toStringArray(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const normalized = value
@@ -251,8 +258,8 @@ function getProviderVisual(
 
 function deriveConnectionStatus(connection: ProviderConnectionLike): BuilderConnectionStatus {
   if (connection.isActive === false) return "inactive";
-  const rateLimitedUntil = toNumberOrNull(connection.rateLimitedUntil);
-  if (typeof rateLimitedUntil === "number" && rateLimitedUntil > Date.now()) {
+  const rateLimitedUntil = cooldownEndMs(connection.rateLimitedUntil);
+  if (rateLimitedUntil !== null && rateLimitedUntil > Date.now()) {
     return "rate-limited";
   }
   if (typeof connection.testStatus === "string" && /error|fail/i.test(connection.testStatus)) {
@@ -292,7 +299,7 @@ export function expandConnectionOptions(
           priority: basePriority,
           isActive: connection.isActive !== false,
           defaultModel: toStringOrNull(connection.defaultModel),
-          rateLimitedUntil: toNumberOrNull(connection.rateLimitedUntil),
+          rateLimitedUntil: cooldownEndMs(connection.rateLimitedUntil),
           lastError: toStringOrNull(connection.lastError),
           lastTested: toStringOrNull(connection.lastTested),
         });
@@ -319,7 +326,7 @@ function buildConnectionOption(
     priority: typeof connection.priority === "number" ? connection.priority : 0,
     isActive: connection.isActive !== false,
     defaultModel: toStringOrNull(connection.defaultModel),
-    rateLimitedUntil: toNumberOrNull(connection.rateLimitedUntil),
+    rateLimitedUntil: cooldownEndMs(connection.rateLimitedUntil),
     lastError: toStringOrNull(connection.lastError),
     lastTested: toStringOrNull(connection.lastTested),
   };

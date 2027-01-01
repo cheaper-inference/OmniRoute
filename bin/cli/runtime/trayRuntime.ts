@@ -29,24 +29,29 @@ export function systrayModuleSpecifier(runtimeDir: string): string {
 
 type SystrayConstructor = new (...args: unknown[]) => unknown;
 
-function resolveSystrayConstructor(mod: {
-  default?: unknown;
-  SysTray?: unknown;
-}): SystrayConstructor | null {
-  const exported = mod.default ?? mod.SysTray ?? mod;
+function isSystrayConstructor(candidate: unknown): candidate is SystrayConstructor {
+  if (typeof candidate !== "function") return false;
+  try {
+    // Check [[Construct]] without invoking the tray constructor/native binary.
+    Reflect.construct(Object, [], candidate);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveSystrayConstructor(mod: unknown): SystrayConstructor | null {
+  if (typeof mod !== "object" || mod === null) return isSystrayConstructor(mod) ? mod : null;
+  const exported =
+    ("default" in mod ? mod.default : undefined) ??
+    ("SysTray" in mod ? mod.SysTray : undefined) ??
+    mod;
   // systray2's transpiled CJS module adds another default inside the namespace.
   const candidate =
     typeof exported === "object" && exported !== null && "default" in exported
       ? exported.default
       : exported;
-  if (typeof candidate !== "function") return null;
-  try {
-    // Check [[Construct]] without invoking the tray constructor/native binary.
-    Reflect.construct(Object, [], candidate);
-    return candidate as SystrayConstructor;
-  } catch {
-    return null;
-  }
+  return isSystrayConstructor(candidate) ? candidate : null;
 }
 
 export function resolveSystrayBinName(platform: NodeJS.Platform): string | null {
@@ -82,7 +87,7 @@ export async function loadSystray(): Promise<SystrayConstructor | null> {
   if (!isInstalled()) {
     try {
       installSystray();
-    } catch (err) {
+    } catch (err: unknown) {
       persistTrayFailure("install", err);
       console.warn("[omniroute] tray runtime install failed; run omniroute doctor for details");
       return null;
@@ -92,11 +97,11 @@ export async function loadSystray(): Promise<SystrayConstructor | null> {
   // drop the +x bit on extraction (observed on macOS).
   chmodSystrayBinAt(RUNTIME_DIR, process.platform);
   try {
-    const mod = await import(systrayModuleSpecifier(RUNTIME_DIR));
+    const mod: unknown = await import(systrayModuleSpecifier(RUNTIME_DIR));
     const constructor = resolveSystrayConstructor(mod);
     if (!constructor) persistTrayFailure("constructor", new TypeError("Invalid tray export"));
     return constructor;
-  } catch (err) {
+  } catch (err: unknown) {
     persistTrayFailure("import", err);
     console.warn("[omniroute] tray runtime import failed; run omniroute doctor for details");
     return null;

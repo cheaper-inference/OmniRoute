@@ -489,6 +489,7 @@ export const opencode_goProvider: RegistryEntry = {
       contextLength: 1000000,
       maxOutputTokens: 384000,
       supportsReasoning: true,
+      supportsVision: true,
       supportedThinkingEfforts: ["low", "high", "max"],
     },
     // Go exposes deepseek-flash as an alias of the same 1M DeepSeek V4.1 Flash.
@@ -499,6 +500,7 @@ export const opencode_goProvider: RegistryEntry = {
       contextLength: 1000000,
       maxOutputTokens: 384000,
       supportsReasoning: true,
+      supportsVision: true,
       supportedThinkingEfforts: ["low", "high", "max"],
     },
     {

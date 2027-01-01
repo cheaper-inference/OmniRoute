@@ -28,9 +28,14 @@ test("issue #14208: deepseek-web DSML invoke/parameter markup is parsed into a t
   const { content, toolCalls } = parseDeepSeekToolCalls(RAW, "call", requestedTools);
 
   assert.ok(toolCalls, "expected the DSML invoke block to be parsed into tool_calls, got null");
-  assert.equal(toolCalls!.length, 1);
-  assert.equal(toolCalls![0].function.name, "write");
-  const args = JSON.parse(toolCalls![0].function.arguments);
+  assert.equal(toolCalls.length, 1);
+  assert.equal(toolCalls[0].function.name, "write");
+  const args: unknown = JSON.parse(toolCalls[0].function.arguments);
+  assert.ok(
+    args !== null && typeof args === "object" && !Array.isArray(args),
+    "expected a tool argument object"
+  );
+  assert.ok("file_path" in args && "content" in args);
   assert.equal(args.file_path, "D:\\Projects\\maxnadeev.ru\\1.txt");
   assert.equal(args.content, "Random text.");
 

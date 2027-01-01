@@ -87,6 +87,7 @@ import { createBareSseErrorBuffer } from "./bareSseError.ts";
 import { createBareErrorGuard } from "./bareErrorGuard.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
+import { partialReplyBody } from "./streamPartialReply.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createPassthroughEof, mergeClaudePassthroughUsage } from "./streamPassthroughEof.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -121,12 +122,16 @@ import {
   backfillResponsesCompletedOutput,
   filterResponsesCommentaryFromItems,
   markPendingResponsesFunctionCallsCompleted,
-  normalizeResponsesCompletedUsage as normalizeUsage,
   normalizeResponsesSseIds,
   pushUniqueResponsesOutputItems,
   stringifyIdValue,
   stripResponsesLifecycleEcho,
 } from "./responsesStreamHelpers.ts";
+import {
+  createResponsesUsageAmountTracker,
+  normalizeNativeUsage,
+  responsesEventTypeOf,
+} from "./responsesReportedUsageAmount.ts";
 import { processBufferedPassthroughLine } from "./passthroughTailProcessor.ts";
 import { getVisibleResponsesReasoningSummaryText } from "../translator/response/openai-responses/pureHelpers.ts";
 import {
@@ -240,6 +245,7 @@ type StreamOptions = {
    */
   streamBufferBytes?: number;
   provider?: string | null;
+  providerUrl?: string | null;
   reqLogger?: StreamLogger | null;
   toolNameMap?: unknown;
   /** The CLIENT request's `tools[]`, the authority on tool-name casing for Anthropic-format clients. */
@@ -918,12 +924,6 @@ function accumulateGeminiText(
   return added;
 }
 
-function responsesEventTypeOf(parsed: ProviderChunk): string | null {
-  return typeof parsed.type === "string" && parsed.type.startsWith("response.")
-    ? parsed.type
-    : null;
-}
-
 /**
  * Responses-API upstream (e.g. grok-cli): only output_text deltas are the visible answer.
  * Reasoning reaches accumulatedReasoning through the response translator (replayable text on
@@ -1069,6 +1069,9 @@ export function createSSEStream(options: StreamOptions = {}) {
     (mode === STREAM_MODE.PASSTHROUGH
       ? clientResponseFormat === FORMATS.OPENAI_RESPONSES
       : sourceFormat === FORMATS.OPENAI_RESPONSES) === true;
+  const responsesCost = clientExpectsResponsesStream
+    ? createResponsesUsageAmountTracker({ provider, providerUrl: options.providerUrl })
+    : null;
 
   // Clients whose SSE protocol terminates naturally on the last
   // provider-shape event (not on a `data: [DONE]` line). Emitting
@@ -1249,6 +1252,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   };
   let reportedChatTotal: number | undefined;
   const observeProviderPayload = (payload: unknown) => {
+    responsesCost?.observe(payload);
     reportedChatTotal = updateReportedChatTotal(payload, providerWireFormat, reportedChatTotal);
     timing.observeProviderOutput(payload);
     upstreamTerminal.observe(payload, providerWireFormat);
@@ -1738,6 +1742,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       return;
     }
     if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
+    responsesCost?.apply(itemSanitized);
 
     if (
       sourceFormat === FORMATS.CLAUDE &&
@@ -2383,7 +2388,6 @@ export function createSSEStream(options: StreamOptions = {}) {
                   if (responseId) {
                     passthroughResponsesId = responseId;
                   }
-                  // Responses SSE: only extract usage, forward payload as-is
                   mergeResponseUsage(extractUsage(parsed));
                   // Keep generic Responses deltas for fallback usage estimates,
                   // but only visible text deltas may become assistant content in
@@ -2684,7 +2688,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                         ).items
                       : passthroughResponsesOutputItems;
                   const backfilled = backfillResponsesCompletedOutput(parsed, backfillCandidates);
-                  const usageNormalized = normalizeUsage(parsed);
+                  const usageNormalized = normalizeNativeUsage(parsed, responsesCost);
                   if (
                     stripped ||
                     backfilled ||
@@ -3444,6 +3448,8 @@ export function createSSEStream(options: StreamOptions = {}) {
               noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
+              normalizeResponsesUsage: (payload: unknown) =>
+                normalizeNativeUsage(payload, responsesCost),
               setPassthroughResponsesId: (value: string) => {
                 passthroughResponsesId = value;
               },
@@ -3622,7 +3628,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                     }
                     const commentaryGapClosed = passthroughCommentary.closeGap(flushedParsed);
                     const idsNormalized = normalizeResponsesSseIds(flushedParsed);
-                    const usageNormalized = normalizeUsage(flushedParsed);
+                    const usageNormalized = normalizeNativeUsage(flushedParsed, responsesCost);
                     // #18600 — restore tool-name aliases on the final buffered
                     // Responses frame too (a terminal snapshot can end without a
                     // trailing newline and reach this flush path).
@@ -4249,6 +4255,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             const err = state.upstreamError;
             const publicErrorMessage = buildErrorBody(err.status, err.message).error.message;
             err.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
+            Object.assign(err, { partialReply: partialReplyBody(state) });
             abortStreamFailure(controller, err, publicErrorMessage, {
               notifyComplete: true,
               preserveQueuedChunks: true,

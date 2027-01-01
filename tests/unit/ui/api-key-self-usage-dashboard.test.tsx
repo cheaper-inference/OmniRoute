@@ -193,8 +193,8 @@ describe("API key details page", () => {
     render(<ApiKeyDetailsPageClient keyId="key-1" />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Team key" })).toBeTruthy();
-    expect(screen.getByText("Own usage visible to key holder")).toBeTruthy();
-    expect(screen.getByText("Account quota hidden from key holder")).toBeTruthy();
+    expect(screen.getByText("Own usage visible to the holder of this key")).toBeTruthy();
+    expect(screen.getByText("Account quota hidden from the holder of this key")).toBeTruthy();
 
     const limits = screen.getByRole("region", { name: "Limits" });
     expect(within(limits).getByText("USD usage limit")).toBeTruthy();

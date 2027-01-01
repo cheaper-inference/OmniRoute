@@ -136,5 +136,5 @@ test("setup names the API key before the provider when it asks for one", async (
     "n",
     "sk-test",
   ]);
-  assert.equal(questions[1], "API key for OpenAI: ");
+  assert.equal(questions[1], "API access key for OpenAI: ");
 });

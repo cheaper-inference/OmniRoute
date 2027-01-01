@@ -434,6 +434,7 @@ export async function resolveAutoStrategyOrder(
     }
     eligibleTargets = filterTargetsByRequestCompatibility(eligibleTargets, body, log, combo.name, {
       ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat, "strict"),
+      failOpen: compatFilterFailOpen,
     });
     if (eligibleTargets.length === 0) {
       return {

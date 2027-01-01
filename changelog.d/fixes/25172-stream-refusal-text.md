@@ -1,0 +1,1 @@
+- **fix(sse):** with the reversible value vault on, a refusal in a Chat Completions stream now shows the original values instead of placeholders. ([#25172](https://github.com/cheaper-inference/OmniRoute/pull/25172))

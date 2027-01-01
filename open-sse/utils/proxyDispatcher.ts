@@ -162,7 +162,7 @@ function getProxyDispatcherOptions(env: Record<string, string | undefined> = pro
   // by the retry-once-with-fresh-socket path in proxyFetch.ts (mirrors the
   // direct-path #4252 fix) instead of by killing all idle sockets after 1ms.
   //
-  // HTTP(S) proxies retain pipelining 4; SOCKS HTTP/1.1 is capped below.
+  // pipelining 1: with more, a second request waits on a socket whose HTTP/1.1 stream is open.
   return {
     ...options,
     // ProxyAgent ignores connect and builds both TLS hops separately (#15313).
@@ -171,7 +171,7 @@ function getProxyDispatcherOptions(env: Record<string, string | undefined> = pro
     connections: getProxyDispatcherConnectionLimit(env),
     keepAliveTimeout: Math.max(options.keepAliveTimeout, 30_000),
     keepAliveMaxTimeout: Math.max(options.keepAliveMaxTimeout, 60_000),
-    pipelining: 4,
+    pipelining: 1,
   };
 }
 
@@ -257,17 +257,22 @@ export function getRetryDispatcher(hostname?: string): Dispatcher {
   );
 }
 
+/** Let the per-attempt watchdog fire before Undici's header or body idle timer. */
+export function imageDispatcherTimeoutMs(responseStartTimeoutMs: number): number {
+  return Math.max(60_000, responseStartTimeoutMs + 60_000);
+}
+
 /**
- * Dedicated Codex image generation can take several minutes before returning headers.
+ * Dedicated image generation can take several minutes before returning headers.
  * Its undici transport limits must exceed the image-specific response-start watchdog:
  * generic model routes on this host deliberately use far shorter timeouts.
  * Use a fresh-socket configuration; never replay an image generation POST.
- * Keyed by timeout: the deadline comes from one env value, so this holds a single Agent.
+ * Keyed by the provider's response-start budget.
  */
-const dedicatedCodexImageDispatchers = new Map<number, Dispatcher>();
-export function getDedicatedCodexImageDispatcher(responseStartTimeoutMs: number): Dispatcher {
-  const timeoutMs = Math.max(60_000, responseStartTimeoutMs + 60_000);
-  let dispatcher = dedicatedCodexImageDispatchers.get(timeoutMs);
+const dedicatedImageDispatchers = new Map<number, Dispatcher>();
+export function getDedicatedImageDispatcher(responseStartTimeoutMs: number): Dispatcher {
+  const timeoutMs = imageDispatcherTimeoutMs(responseStartTimeoutMs);
+  let dispatcher = dedicatedImageDispatchers.get(timeoutMs);
   if (!dispatcher) {
     const defaults = getDispatcherOptions();
     dispatcher = new Agent({
@@ -282,7 +287,7 @@ export function getDedicatedCodexImageDispatcher(responseStartTimeoutMs: number)
       allowH2: false,
       connect: { ...defaults.connect, allowH2: false },
     });
-    dedicatedCodexImageDispatchers.set(timeoutMs, dispatcher);
+    dedicatedImageDispatchers.set(timeoutMs, dispatcher);
   }
   return dispatcher;
 }
@@ -722,13 +727,14 @@ export function getProxyRetryDispatcher(proxyUrl: string): Dispatcher {
   return dispatcher;
 }
 
-/** Isolated proxy transport for long-running, non-replayable Codex image operations. */
-export function getDedicatedCodexImageProxyDispatcher(
+/** Isolated proxy transport for long-running, non-replayable image operations. */
+export function getDedicatedImageProxyDispatcher(
   proxyUrl: string,
   responseStartTimeoutMs: number
 ): Dispatcher {
   const normalizedUrl = normalizeProxyUrl(proxyUrl, "proxy dispatcher");
-  const timeoutMs = Math.max(60_000, responseStartTimeoutMs + 60_000);
+  const timeoutMs = imageDispatcherTimeoutMs(responseStartTimeoutMs);
+  // Keep the existing cache namespace so evictProxyDispatcher covers both providers.
   const key = "codex-image:" + timeoutMs + ":" + normalizedUrl;
   const dispatcherCache = getDispatcherCache();
   const cached = dispatcherCache.get(key);
@@ -753,6 +759,11 @@ export function getDedicatedCodexImageProxyDispatcher(
   setDispatcherCacheEntry(key, dispatcher);
   return dispatcher;
 }
+
+export {
+  getDedicatedImageDispatcher as getDedicatedCodexImageDispatcher,
+  getDedicatedImageProxyDispatcher as getDedicatedCodexImageProxyDispatcher,
+};
 
 /** Test-only: returns the SOCKS dispatcher options that would be built for a URL. */
 export function __getSocksOptionsForTest(proxyUrl: string): SocksDispatcherOptions {

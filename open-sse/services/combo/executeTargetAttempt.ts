@@ -87,6 +87,7 @@ import {
   applyComboTargetExhaustion,
   markChatGPTSubscriptionSharingQuotaExhaustion,
 } from "./targetExhaustion.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
 import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
@@ -149,6 +150,7 @@ import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { recordToolRejection, recordToolServed } from "./toolRejectionTracker.ts";
 import { isVertexSharedCapacityResponse } from "../vertexSharedCapacity.ts";
+import { currentAttemptConfirmedOverload } from "../../utils/confirmedOverloadFallback.ts";
 
 /**
  * Executes an admitted target with configured retries and response validation. Returns a
@@ -576,7 +578,7 @@ export async function executeTargetAttempt(
           latencyMs: Date.now() - deps.startTime,
           ...(effectiveConnectionId ? { connectionId: effectiveConnectionId } : {}),
         });
-        state.observeFailure(false, target.executionKey);
+        state.observeFailure(chatGptQuotaFailure, target.executionKey);
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
         if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
@@ -620,7 +622,11 @@ export async function executeTargetAttempt(
           retry--;
           continue;
         }
-        return protectedPriorityTarget ? qualityValidationFailure(quality) : null;
+        // A step that yields only on quota moves on when quota is all it met.
+        const metOnlyQuota = state.targetFailureTrust.get(
+          target.executionKey
+        )?.allObservedFailuresQuota;
+        return protectedPriorityTarget && !metOnlyQuota ? qualityValidationFailure(quality) : null;
       }
 
       // #13954 (opt-in): a quality-valid 200 that narrates instead of calling the next tool.
@@ -885,6 +891,20 @@ export async function executeTargetAttempt(
       return { ok: true, response: result };
     }
 
+    // Let the opt-in caller decide whether to try its second target, without
+    // applying shared connection cooldowns or rewriting the 503 verdict.
+    if (result.status === 503 && currentAttemptConfirmedOverload()) {
+      recordComboRequest(deps.combo.name, modelStr, {
+        success: false,
+        latencyMs: Date.now() - deps.startTime,
+        fallbackCount: state.fallbackCount,
+        strategy: deps.strategy,
+        target: toRecordedTarget(target),
+      });
+      state.recordedAttempts++;
+      return { ok: false, response: result };
+    }
+
     const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
     if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
     const { errorText, errorBody, structuredError } = failure;
@@ -1127,6 +1147,7 @@ export async function executeTargetAttempt(
         exhaustedProviders: state.exhaustedProviders,
         exhaustedConnections: state.exhaustedConnections,
         transientRateLimitedProviders: state.transientRateLimitedProviders,
+        opencodeGoPlanLimitedConnections: state.opencodeGoPlanLimitedConnections,
       },
       log: deps.log,
       tag: "COMBO",
@@ -1150,7 +1171,11 @@ export async function executeTargetAttempt(
     // Record the durable exhaustion so the next set retry skips the same
     // provider or connection instead of replaying a dead call.
     if (durableExhaustion) {
-      if (durableExhaustion.scope === "connection") {
+      if (durableExhaustion.scope === "opencode_go_plan_limit") {
+        (state.durableOpencodeGoPlanLimitedConnections ??= new Set()).add(
+          `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
+        );
+      } else if (durableExhaustion.scope === "connection") {
         (state.durableExhaustedConnections ??= new Set()).add(
           `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
         );
@@ -1369,7 +1394,10 @@ export async function executeTargetAttempt(
 
     // Check if this is a transient error worth retrying on same model.
     // A token-limit 429 is terminal for the client — never retry it.
-    if (isNoSameConnectionReplayResponse(result)) state.failoverOnlyFailureSeen = true;
+    if (isNoSameConnectionReplayResponse(result)) {
+      state.failoverOnlyFailureSeen = true;
+      (state.failoverOnlyTargets ??= new Set()).add(target.executionKey);
+    }
     const isTransient =
       !isStreamReadinessFailure &&
       !isTokenLimitBreach &&
@@ -1565,6 +1593,8 @@ export async function executeTargetAttempt(
       rawModel &&
       shouldRecordModelLockoutForComboFailure(scopedFailure, structuredError) &&
       !isConnectionScopedClaudeQuota &&
+      // #23854: the spent account is paused. A model lock would outlive "Clear cooldown".
+      !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, errorBody) &&
       !vertexSharedCapacity
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);

@@ -11,8 +11,10 @@
 
 const KIMI_K31_MODEL_PATTERN = /(?:^|\/)(?:kimi-)?k3\.1(?:$|-)/i;
 
+type K31WireEffort = "low" | "high" | "max";
+
 /** Mappable K3.1 effort aliases → wire tier. */
-const K31_EFFORT_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+const K31_EFFORT_ALIASES: Readonly<Record<string, K31WireEffort>> = Object.freeze({
   ultra: "max",
   xhigh: "max",
   high: "high",
@@ -27,8 +29,12 @@ const K31_WIRE_EFFORTS: ReadonlySet<string> = new Set(Object.values(K31_EFFORT_A
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
 }
 
 /** Kimi K3.1 ids, bare (`k3.1-pro`), `kimi-`-prefixed or provider-namespaced. */
@@ -49,13 +55,12 @@ export function mapK31EffortAlias(effort: string): string {
 
 /** K3.1 recovery must not turn an explicit invalid value into an accepted tier. */
 export function hasUnsupportedK31Effort(body: unknown): boolean {
-  const record = asRecord(body);
-  if (!record) return false;
+  if (!isRecord(body)) return false;
   return [
-    record.reasoning_effort,
-    asRecord(record.reasoning)?.effort,
-    asRecord(record.output_config)?.effort,
-    asRecord(record.thinking)?.effort,
+    body.reasoning_effort,
+    asRecord(body.reasoning)?.effort,
+    asRecord(body.output_config)?.effort,
+    asRecord(body.thinking)?.effort,
   ].some(
     (value) =>
       value !== undefined &&
@@ -69,10 +74,9 @@ export function hasUnsupportedK31Effort(body: unknown): boolean {
  * paths must not rewrite either into an accepted request.
  */
 export function isK31RejectionFinal(model: string | null | undefined, body: unknown): boolean {
-  const record = asRecord(body);
-  if (!isKimiK31Model(model) || !record) return false;
-  if (record.enable_thinking === false || asRecord(record.thinking)?.type === "disabled") {
+  if (!isRecord(body) || !isKimiK31Model(model)) return false;
+  if (body.enable_thinking === false || asRecord(body.thinking)?.type === "disabled") {
     return true;
   }
-  return hasUnsupportedK31Effort(record);
+  return hasUnsupportedK31Effort(body);
 }

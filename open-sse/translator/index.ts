@@ -1,5 +1,5 @@
 import { FORMATS } from "./formats.ts";
-import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
+import { keepRuleEffort, stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
 import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
@@ -17,6 +17,7 @@ import { raiseResponsesOutputFloor } from "../utils/responsesOutputFloor.ts";
 import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
 import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import { normalizeToolSchemaTypes } from "./helpers/toolSchemaTypeNormalizer.ts";
+import { addExplicitCacheMarkers } from "./helpers/explicitCacheMarkers.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -54,6 +55,7 @@ import { hoistLeadingSystemMessage } from "./helpers/strictSystemHoist.ts";
 import { ensurePoeUserTurnHasText } from "./helpers/poeImageOnlyUserTurn.ts";
 import { acceptsInlineToolAdditions, hoistToolAdditions } from "./helpers/claudeDeferredTools.ts";
 import { ownMessages } from "./helpers/callerMessages.ts";
+import { unwrapChatCustomTools } from "./helpers/chatCustomTools.ts";
 import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHistory.ts";
 import {
   buildAssistantMessageCacheKey,
@@ -517,7 +519,8 @@ export function translateRequest(
     null,
     readsNativeGeminiLevel ? normalizedModel : undefined,
     normalizedProvider,
-    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE,
+    sourceFormat === FORMATS.GEMINI && !readsNativeGeminiLevel
   );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
@@ -701,7 +704,8 @@ export function translateRequest(
                   ...(isGlmFamilyUpstream ? { _ensureUserTurn: true } : {}),
                 }
               : credentials;
-          result = toOpenAI(model, result, stream, step1Credentials);
+          const converted = toOpenAI(model, result, stream, step1Credentials);
+          result = keepRuleEffort(converted as Record<string, unknown>, result, sourceFormat, rule);
           // Responses creates messages after the initial role pass; normalize before
           // Gemini targets consume the pivot and discard unsupported developer turns.
           if (
@@ -763,6 +767,8 @@ export function translateRequest(
         }
         const fromOpenAI = getRequestTranslator(FORMATS.OPENAI, targetFormat);
         if (fromOpenAI) {
+          // Only the Responses target knows Chat freeform tools.
+          if (targetFormat !== FORMATS.OPENAI_RESPONSES) unwrapChatCustomTools(result);
           const hasNs = options?.signatureNamespace != null;
           const hasPreCompression = options?.preCompressionBody != null;
           const hasCopilot = options?.copilotClient === true;
@@ -871,6 +877,7 @@ export function translateRequest(
     if (preserveOpenAICacheControl && normalizedProvider === "openrouter") {
       enforceCacheControlBlockLimit(result);
     }
+    result = addExplicitCacheMarkers(result, body, provider, model, connectionCacheOverride);
   }
 
   // Final step: prepare request for Claude format endpoints
@@ -902,6 +909,7 @@ export function translateRequest(
     // #12128: Sanitize reasoning input items for Responses targets (strip plaintext content for opaque backends)
     applyReasoningInputPolicy(result as Record<string, unknown>, "responses", {
       provider,
+      targetFormat,
       preserveEncryptedReasoning:
         (credentials as { providerSpecificData?: { preserveEncryptedReasoning?: boolean } } | null)
           ?.providerSpecificData?.preserveEncryptedReasoning === true,

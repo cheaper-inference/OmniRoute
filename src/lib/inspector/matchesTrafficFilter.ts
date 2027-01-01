@@ -23,15 +23,17 @@ export function matchesTrafficFilter(req: InterceptedRequest, f: TrafficFilters)
   if (f.source && req.source !== f.source) return false;
   if (f.sessionId && req.sessionId !== f.sessionId) return false;
   if (f.sameContextKey && req.contextKey !== f.sameContextKey) return false;
+  return matchesRequestStatus(req, f);
+}
+
+function matchesRequestStatus(req: InterceptedRequest, f: TrafficFilters): boolean {
   if (f.liveOnly && req.status !== "in-flight") return false;
-  if (f.status) {
-    const s = req.status;
-    if (typeof s === "number") {
-      const cat = `${Math.floor(s / 100)}xx`;
-      if (cat !== f.status) return false;
-    } else if (f.status === "error" && s !== "error") {
-      return false;
-    }
+  if (!f.status) return true;
+
+  const status = req.status;
+  if (typeof status === "number") {
+    return `${Math.floor(status / 100)}xx` === f.status;
   }
-  return true;
+  // HTTP categories only constrain numeric responses.
+  return f.status !== "error" || status === "error";
 }

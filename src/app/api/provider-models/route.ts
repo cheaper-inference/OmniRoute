@@ -363,6 +363,10 @@ function withAddTimeContextOverride<T extends object>(
   };
 }
 
+/** Opt-in "Thinking capable" mark: only `true` is stored, anything else adds no key. */
+const optInThinkingMeta = (supportsThinking: boolean | null | undefined) =>
+  supportsThinking === true ? { supportsThinking } : {};
+
 /**
  * POST /api/provider-models
  * Body: { provider, modelId, modelName?, contextWindowOverride? }
@@ -400,6 +404,7 @@ export async function POST(request) {
       max_output_tokens: maxOutputTokens,
       // #1904: manual vision-capability override set in the add-model form.
       supportsVision,
+      supportsThinking,
       // #9820: optional video-generation job preset (job/poll path).
       generationConfig,
       isFree,
@@ -446,6 +451,7 @@ export async function POST(request) {
         ...(Array.isArray(supportedInputTypes) ? { supportedInputTypes } : {}),
         ...(typeof modelType === "string" ? { modelType } : {}),
         ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
+        ...optInThinkingMeta(supportsThinking),
       }
     );
 
@@ -498,9 +504,11 @@ export async function PUT(request) {
       preserveVideoUrl,
       upstreamHeaders,
       compatByProtocol,
+      noLog,
       contextWindowOverride,
       maxOutputTokenOverride,
       supportsVision,
+      supportsThinking,
       thinkingReplay,
       requestDefaults,
       generationConfig,
@@ -524,7 +532,9 @@ export async function PUT(request) {
       updates.preserveOpenAIDeveloperRole = preserveOpenAIDeveloperRole;
     if ("preserveVideoUrl" in raw) updates.preserveVideoUrl = preserveVideoUrl;
     if ("upstreamHeaders" in raw) updates.upstreamHeaders = upstreamHeaders;
+    if ("noLog" in raw) updates.noLog = noLog;
     if ("supportsVision" in raw) updates.supportsVision = supportsVision;
+    if ("supportsThinking" in raw) updates.supportsThinking = supportsThinking;
     if ("isFree" in raw) updates.isFree = isFree;
     // #9820: video-generation job preset — schema is non-nullable optional, so
     // presence implies a well-formed { preset } object; null is rejected by Zod.
@@ -559,7 +569,9 @@ export async function PUT(request) {
     // that would turn a native/synced catalog model into a "custom" one
     // (/v1/models overlay, apiFormat flip, availability under a live catalog).
     const contextOnly =
-      ["contextWindowOverride", "thinkingReplay", "requestDefaults"].some((key) => key in raw) &&
+      ["contextWindowOverride", "thinkingReplay", "requestDefaults", "noLog"].some(
+        (key) => key in raw
+      ) &&
       Object.keys(raw).every((k) =>
         [
           "provider",
@@ -567,6 +579,7 @@ export async function PUT(request) {
           "contextWindowOverride",
           "thinkingReplay",
           "requestDefaults",
+          "noLog",
         ].includes(k)
       );
     const requestSettings = { thinkingReplay, requestDefaults };
@@ -616,6 +629,7 @@ export async function PUT(request) {
             "preserveVideoUrl",
             "upstreamHeaders",
             "compatByProtocol",
+            "noLog",
             "contextWindowOverride",
             "maxOutputTokenOverride",
             "apiFormat",
@@ -630,6 +644,7 @@ export async function PUT(request) {
           "preserveVideoUrl" in raw ||
           "upstreamHeaders" in raw ||
           "compatByProtocol" in raw ||
+          "noLog" in raw ||
           "contextWindowOverride" in raw ||
           "maxOutputTokenOverride" in raw ||
           "apiFormat" in raw ||
@@ -687,6 +702,9 @@ export async function PUT(request) {
             supportsVision === null || typeof supportsVision === "boolean"
               ? supportsVision
               : undefined;
+        }
+        if ("noLog" in raw) {
+          patch.noLog = noLog === null || typeof noLog === "boolean" ? noLog : undefined;
         }
         if (Object.keys(patch).length > 0) {
           mergeModelCompatOverride(provider, storedModelId, patch);

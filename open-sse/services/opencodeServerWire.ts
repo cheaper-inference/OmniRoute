@@ -447,10 +447,31 @@ function inputFileFile(record: PartRecord): FilePart | null {
   return forwardableFile(url, record.mime_type);
 }
 
+/** Chat Completions `file` part: the data URL is inside `file`. */
+function chatFileFile(record: PartRecord): FilePart | null {
+  const file = record.file as { file_data?: string; mime_type?: string } | undefined;
+  return forwardableFile(file?.file_data, file?.mime_type);
+}
+
+function inputAudioFile(record: PartRecord): FilePart | null {
+  const audio = record.input_audio as { data?: string; format?: string } | undefined;
+  if (!audio?.data) return null;
+  const subtype = audio.format === "mp3" ? "mpeg" : audio.format || "wav";
+  return forwardableFile(`data:audio/${subtype};base64,${audio.data}`, undefined);
+}
+
+function videoUrlFile(record: PartRecord): FilePart | null {
+  const video = record.video_url as { url?: string } | string | undefined;
+  return forwardableFile(typeof video === "string" ? video : video?.url, undefined);
+}
+
 const FILE_PART_READERS = new Map<string, (record: PartRecord) => FilePart | null>([
   ["image_url", imageUrlFile],
   ["input_image", inputImageFile],
   ["input_file", inputFileFile],
+  ["file", chatFileFile],
+  ["input_audio", inputAudioFile],
+  ["video_url", videoUrlFile],
 ]);
 
 export function collectFiles(content: unknown): FilePart[] {

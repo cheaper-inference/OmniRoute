@@ -38,9 +38,13 @@ import {
   providerUsesCuratedModelsOnly,
 } from "@/lib/providers/modelListingCapability";
 import { mergeModelsWithCustomPrecedence } from "@/lib/providers/modelMetadataPrecedence";
+import { usesOwnServer } from "@/lib/providers/validation/savedAddress";
 import { addModelsSuffix } from "@/lib/providers/validation/urlHelpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
-import { resolveProxyForProvider } from "@/lib/db/proxies";
+import {
+  goesDirectWithoutProxy,
+  resolveGuardedProxyConfig,
+} from "@/lib/tokenHealthCheckProxyGuard";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import {
   SAFE_OUTBOUND_FETCH_PRESETS,
@@ -136,9 +140,14 @@ import {
 } from "@/lib/providerModels/modelDiscovery";
 import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { buildProviderModelsUrl, getDiscoveryClientVersionOptions } from "./discoveryClientVersion";
-import { shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
+import { selectRetainedCodexModels, shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
 import { getAdobeModels } from "./adobeFireflyDiscovery";
-import { getSyncedAvailableModels, getCustomModels, getModelIsHidden } from "@/lib/db/models";
+import {
+  getSyncedAvailableModels,
+  getCustomModels,
+  getModelIsHidden,
+  removeSyncedAvailableModelsForConnection,
+} from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import { isModelSyncLocalSpawnDenied } from "@/shared/services/modelSyncScheduler";
@@ -323,11 +332,13 @@ export async function GET(
     // A connection pointed at another server is not bound by the vendor's shutdown dates.
     const ownBaseUrl = asRecord(connection.providerSpecificData).baseUrl;
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
-    const isDotHoosh = provider === "dothoosh";
+    const hasOwnServer = usesOwnServer(provider, connection.providerSpecificData);
+    const isDotHoosh = provider === "dothoosh" && !hasOwnServer;
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
-    // Resolve proxy for this provider (provider-level → global → direct)
-    const proxy = await resolveProxyForProvider(provider);
+    // Same proxy as the chat calls of this connection (connection → provider → global → direct).
+    const { proxyConfig: proxy, blocked } = await resolveGuardedProxyConfig(id, provider);
+    const proxyBlocked = blocked && !goesDirectWithoutProxy();
 
     // #6247 — user-added custom models live in key_value namespace
     // `customModels`. Merge them with explicit custom metadata taking precedence
@@ -657,6 +668,20 @@ export async function GET(
       );
     };
 
+    // The assigned proxy is off or dead: never call the provider without it.
+    if (proxyBlocked) {
+      return (
+        maybeReturnCachedDiscovery() ??
+        maybeReturnAutoFetchDisabled() ??
+        buildDiscoveryFallbackResponse({
+          cacheWarning: "Assigned proxy unavailable — using cached catalog",
+          localWarning: "Assigned proxy unavailable — using local catalog",
+          failure: { code: "NETWORK_ERROR" },
+        }) ??
+        errorResponse(503, "The assigned proxy is unavailable")
+      );
+    }
+
     if (isQwenworkProvider(provider)) {
       const catalog = await getQwenworkCatalog(
         provider,
@@ -696,7 +721,7 @@ export async function GET(
       );
     }
 
-    if (provider === "reka") {
+    if (provider === "reka" && !hasOwnServer) {
       // reka has no remote model-discovery endpoint — the local catalog is the
       // intended source, not a degraded fallback (#5460).
       const localCatalog = buildLocalCatalogResponse(undefined, true);
@@ -919,7 +944,9 @@ export async function GET(
     const devinDesktopResponse = await maybeHandleDevinDesktopModelDiscovery(webDiscoveryArgs);
     if (devinDesktopResponse) return devinDesktopResponse;
 
-    const museCodeResponse = await maybeHandleMuseCodeModelDiscovery(webDiscoveryArgs);
+    const museCodeResponse = hasOwnServer
+      ? null
+      : await maybeHandleMuseCodeModelDiscovery(webDiscoveryArgs);
     if (museCodeResponse) return museCodeResponse;
 
     if (provider === "bedrock") {
@@ -1008,6 +1035,7 @@ export async function GET(
     }
 
     if (
+      hasOwnServer ||
       isOpenAICompatibleProvider(provider) ||
       isLocalOpenAIStyleProvider(provider) ||
       isNamedOpenAIStyleProvider(provider)
@@ -1073,6 +1101,9 @@ export async function GET(
         base = base.slice(0, -17);
       } else if (base.endsWith("/completions")) {
         base = base.slice(0, -12);
+      } else if (hasOwnServer && /[^:/]\/(?:chat|responses)$/.test(base)) {
+        // Chat accepts these endings too. A server may itself be named "chat": keep that.
+        base = base.slice(0, base.lastIndexOf("/"));
       }
 
       // Strip trailing /v1 unconditionally so the next step re-adds it exactly once.
@@ -1107,6 +1138,12 @@ export async function GET(
       let models = null;
       let lastErrorStatus = null;
       const token = apiKey || accessToken;
+      const listHeaders = isNamedOpenAIStyleProvider(provider)
+        ? buildNamedOpenAiStyleHeaders(provider, token)
+        : buildOptionalBearerHeaders(token);
+      if (hasOwnServer) {
+        applyConnectionCustomHeaders(listHeaders, connection.providerSpecificData);
+      }
 
       for (const modelsUrl of uniqueEndpoints) {
         try {
@@ -1119,9 +1156,7 @@ export async function GET(
             guard: getProviderValidationGuard(),
             proxyConfig: proxy,
             method: "GET",
-            headers: isNamedOpenAIStyleProvider(provider)
-              ? buildNamedOpenAiStyleHeaders(provider, token)
-              : buildOptionalBearerHeaders(token),
+            headers: listHeaders,
           });
 
           if (response.ok) {
@@ -2438,26 +2473,23 @@ export async function GET(
       const currentCache = staleAstra
         ? cachedDiscoveryModels.filter((model) => !isAstraSlug(model.id))
         : cachedDiscoveryModels;
-      const persistFilteredCacheIfNeeded = async (models: readonly { id: string }[]) => {
-        // A cached read must not drop version-gated rows or renew stale Astra evidence.
-        if (
-          staleAstra ||
-          shouldKeepStoredCodexCatalog(getCodexClientVersionSource(), models, cachedDiscoveryModels)
-        )
-          return;
-        if (
-          cachedDiscoveryModels.length === models.length &&
-          cachedDiscoveryModels.every((model, index) => model.id === models[index]?.id)
-        )
-          return;
+      // Only the retired ids leave, from the rows stored now: discovery waits for the upstream, and
+      // a refresh that stored a newer catalog in that time must keep it. Stale Astra evidence is
+      // hidden from the answer, not retired, so the cleanup does not look at it.
+      const dropRetiredStoredModels = async (catalog: ReturnType<typeof reconcileCodexCatalog>) => {
+        const retained = new Set(
+          selectRetainedCodexModels(currentCache, catalog).map((model) => model.id)
+        );
+        const retiredIds = currentCache.map((model) => model.id).filter((id) => !retained.has(id));
+        if (retiredIds.length === 0) return;
         await runWithCodexConnectionFence(codexFence, () =>
-          persistDiscoveredModels(provider, connectionId, models)
+          removeSyncedAvailableModelsForConnection(provider, connectionId, retiredIds)
         );
       };
 
       if (!refresh && cachedDiscoveryModels.length > 0) {
         const catalog = reconcileCodexCatalog(currentCache);
-        await persistFilteredCacheIfNeeded(catalog.activeModels);
+        await dropRetiredStoredModels(catalog);
         return buildResponse({
           provider,
           connectionId,
@@ -2547,13 +2579,17 @@ export async function GET(
             : !offered && githubCatalogModels.some((model) => model.id === GPT_6_3_ASTRA)
               ? "rollout-unconfirmed"
               : undefined);
-        if (
-          !keepStored ||
-          liveCatalog.activeModels.some((model) => isAstraSlug(model.id)) ||
-          cachedAstra
-        ) {
+        const astraAnswered =
+          cachedAstra || liveCatalog.activeModels.some((model) => isAstraSlug(model.id));
+        if (keepStored && !astraAnswered) {
+          await dropRetiredStoredModels(catalog);
+        } else {
           await runWithCodexConnectionFence(codexFence, () =>
-            persistDiscoveredModels(provider, connectionId, preserved)
+            persistDiscoveredModels(
+              provider,
+              connectionId,
+              selectRetainedCodexModels(preserved, catalog)
+            )
           );
         }
         return buildResponse({
@@ -2577,6 +2613,8 @@ export async function GET(
             mode: codexDiscoveryMode,
             ...(retired.length ? { retired } : {}),
             ...(reason ? { astra: { reason } } : {}),
+            // Model-sync must not import this answer: `models` omits the version-gated stored rows.
+            ...(keepStored ? { storedCatalogKept: true } : {}),
             clientVersion: {
               version: getCodexClientVersion(),
               source: clientVersionSource,
@@ -2634,7 +2672,7 @@ export async function GET(
 
       if (fallbackSource === "cache") {
         const catalog = reconcileCodexCatalog(currentCache, "live", fallbackWarning);
-        await persistFilteredCacheIfNeeded(catalog.activeModels);
+        await dropRetiredStoredModels(catalog);
         return buildResponse({
           provider,
           connectionId,

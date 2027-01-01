@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 
 import {
   CUSTOM_END_MARKER,
@@ -20,9 +22,8 @@ const GENERATED =
 const withCustom = (custom: string, body = GENERATED) =>
   `${body}\n${CUSTOM_START_MARKER}\n${custom}\n${CUSTOM_END_MARKER}\n`;
 
-test("the custom-block markers match the generator's", async () => {
-  const fs = await import("node:fs");
-  const generator = fs.readFileSync(path.join(root, "src/lib/agentSkills/generator.ts"), "utf8");
+test("the custom-block markers match the generator's", () => {
+  const generator = readFileSync(path.join(root, "src/lib/agentSkills/generator.ts"), "utf8");
   assert.ok(generator.includes(`const CUSTOM_START_MARKER = "${CUSTOM_START_MARKER}";`));
   assert.ok(generator.includes(`const CUSTOM_END_MARKER = "${CUSTOM_END_MARKER}";`));
 });
@@ -126,7 +127,14 @@ test("pr mode with --json keeps stdout pure JSON (the SKIP line goes to stderr)"
     timeout: 120_000,
   });
   assert.equal(res.status, 0, `${res.stdout}${res.stderr}`);
-  const parsed = JSON.parse(res.stdout);
+  const parsed = z
+    .object({
+      skipped: z.boolean(),
+      mode: z.string(),
+      reason: z.string(),
+      detail: z.string(),
+    })
+    .parse(JSON.parse(res.stdout));
   assert.equal(parsed.skipped, true);
   assert.equal(parsed.mode, "pr");
   assert.equal(parsed.reason, "pr-mode");

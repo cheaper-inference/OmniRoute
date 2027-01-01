@@ -813,12 +813,12 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     lastWave: "N4",
   },
   synap: daily(
-    1_500_000,
+    900_000,
     "tokens",
     "synap-free",
     ["qwen3-coder-30b"],
     "caution",
-    /50,000 tokens and 10 requests per day from day 8/i,
+    /30,000 tokens and 25 requests per day from day 2/i,
     { lastWave: "N2" }
   ),
   "bee-heossi": {

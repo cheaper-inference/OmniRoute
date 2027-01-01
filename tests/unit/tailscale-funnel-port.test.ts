@@ -154,17 +154,21 @@ test("does not report a Funnel that Tailscale did not open", async () => {
 test("two ports asked for at the same time leave the open one on record", async (t) => {
   const { rename } = fsPromises;
   let writes = 0;
-  let second: Promise<unknown> = Promise.resolve();
+  let second: Promise<unknown> | undefined;
   t.mock.method(fsPromises, "rename", async (from: string, to: string) => {
-    // The second record of port 7777 alone confirms it. It waits for the other request to end.
     const { funnelPorts } = JSON.parse(fs.readFileSync(from, "utf8"));
-    if (String(funnelPorts) === "7777" && ++writes === 2) await Promise.race([second, sleep(1000)]);
+    if (String(funnelPorts) === "7777") {
+      // Port 8888 is asked for while 7777 is opening. Before that, either one could go first.
+      second ??= tunnel.enableTailscaleTunnel({ port: 8888 });
+      // The second record of port 7777 alone confirms it. It waits for the other request to end.
+      if (++writes === 2) await Promise.race([second, sleep(1000)]);
+    }
     return rename(from, to);
   });
 
-  const first = tunnel.enableTailscaleTunnel({ port: 7777 });
-  second = tunnel.enableTailscaleTunnel({ port: 8888 });
-  await Promise.all([first, second]);
+  await tunnel.enableTailscaleTunnel({ port: 7777 });
+  await second;
+  assert.equal(fake.config.Web?.[HOST_443].Handlers["/"].Proxy, "http://127.0.0.1:8888");
   assert.deepEqual(readState().funnelPorts, [8888]);
 
   assert.equal((await tunnel.disableTailscaleTunnel()).funnel, "closed");

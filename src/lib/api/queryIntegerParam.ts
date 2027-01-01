@@ -28,3 +28,13 @@ export function parseIntegerQueryParam(
   }
   return { ok: true, value };
 }
+
+/**
+ * Caps a parsed `limit` or `offset` at the largest integer JavaScript holds exactly. SQLite refuses to bind a LIMIT or
+ * OFFSET above 2^63 ("datatype mismatch"), and `Number.parseInt("99999999999999999999")` is 1e20. For the routes that
+ * read the value leniently (an unusable value falls back to the default), a huge value then means "all rows" for a
+ * limit and "past the end" for an offset.
+ */
+export function clampPageValue(value: number): number {
+  return Math.min(value, Number.MAX_SAFE_INTEGER);
+}

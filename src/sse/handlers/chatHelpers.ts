@@ -12,6 +12,7 @@ import {
   withModalityBridgeResponseHeaders,
   type ModalityBridgeResponseHeaders,
 } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
 import {
   clearAccountError,
   markAccountUnavailable,
@@ -27,8 +28,9 @@ import {
   prepareBuiltinAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import * as log from "../utils/logger";
-import { updateProviderCredentials } from "../services/tokenRefresh";
+import { saveCredentialsForRequest } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { noteUpstreamAnswer } from "./chat/claudeLimitHeaders.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
@@ -65,7 +67,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { getComboOverBuiltInRoute, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import {
   createVirtualAutoCombo,
   emptyAutoRouteResponse,
@@ -173,12 +175,12 @@ export async function resolveModelOrError(
   key?: RouteKey | null
 ) {
   const isReservedModel = isReservedComboName(modelStr);
-  if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
-    const combo = await resolveStoredAutoCombo(modelStr);
+  const saved = await resolveStoredAutoCombo(modelStr);
+  if (saved || (isReservedModel && !isBuiltInAutoRoute(modelStr))) {
     const model = modelStr.toLowerCase();
-    return combo
-      ? { combo, provider: "auto", model: model.slice("auto/".length), isVirtualAutoCombo: false }
-      : { error: unknownAutoComboResponse(model) };
+    if (!saved) return { error: unknownAutoComboResponse(model) };
+    const suffix = model.slice("auto/".length);
+    return { combo: saved, provider: "auto", model: suffix, isVirtualAutoCombo: false };
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
@@ -272,6 +274,10 @@ export async function resolveModelOrError(
     if (!isReservedModel) {
       const combo = await getComboForModel(modelStr);
       if (combo) return { combo, provider: "auto", model: suffix, isVirtualAutoCombo: false };
+      // An alias never stands for a saved combo of the auto namespace.
+      if (await getComboOverBuiltInRoute(`auto/${suffix}`)) {
+        return { error: unknownAutoComboResponse(modelStr) };
+      }
       const route = await resolveAutoAlias?.(suffix);
       if (route instanceof Response) return { error: route };
       if (route) return { combo: route, provider: "auto", model: suffix, isVirtualAutoCombo: true };
@@ -742,7 +748,7 @@ export async function executeChatWithBreaker({
         // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
         // refreshed belong to that account, not to the one selected first.
         const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
-        await updateProviderCredentials(
+        await saveCredentialsForRequest(
           servedId,
           {
             accessToken: newCreds.accessToken,
@@ -781,7 +787,15 @@ export async function executeChatWithBreaker({
         if (served.connectionId) {
           clearRequestRejectedStreak(served.connectionId, model);
         }
-        await clearAccountError(served.connectionId, served);
+        const servedRateLimitedUntil =
+          typeof served.rateLimitedUntil === "string" ? Date.parse(served.rateLimitedUntil) : NaN;
+        const preserveOpencodeGoPlanLimit =
+          Number.isFinite(servedRateLimitedUntil) &&
+          servedRateLimitedUntil > Date.now() &&
+          isOpencodeGoPlanLimitExemptForModel(served, provider, model);
+        if (!preserveOpencodeGoPlanLimit) {
+          await clearAccountError(served.connectionId, served);
+        }
         await clearAntigravityVerificationUrl(
           provider,
           served.connectionId,
@@ -886,7 +900,11 @@ export async function executeChatWithBreaker({
         runWithProxyContext(proxyInfo?.proxy || null, () =>
           invokeChatCoreWithContext(persistentMeta, coreParams)
         )
-      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
+      ).then((result) => {
+        const connectionId = refreshedCredentials?.connectionId || credentials.connectionId;
+        noteUpstreamAnswer({ provider, connectionId, apiKeyInfo, isCombo }, result);
+        return markCredentialRefreshRejected(result, credentialRefreshRejected);
+      });
 
     const tlsTrackingIdentity = {
       provider,

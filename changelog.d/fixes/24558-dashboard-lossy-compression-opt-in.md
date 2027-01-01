@@ -1,0 +1,1 @@
+- **fix(compression):** Add an off-by-default dashboard opt-in for running configured lossy compression engines without a client header. Prompt compression still ships off, and existing installs keep the safe plan after upgrading until the operator opts in. ([#24558](https://github.com/cheaper-inference/OmniRoute/pull/24558)) — thanks @thomasmaerz

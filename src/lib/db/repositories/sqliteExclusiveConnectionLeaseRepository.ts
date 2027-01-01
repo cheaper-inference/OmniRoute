@@ -24,6 +24,7 @@ import type {
   ExclusiveLeaseSuccess,
   ExclusiveLeaseUpdateResult,
 } from "@/domain/persistence/exclusiveConnectionLeaseRepository";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance, rowToCamel } from "../core";
 
 const DEFAULT_EXCLUSIVE_LEASE_TTL_MS = 120_000;
@@ -394,14 +395,18 @@ function findActiveByOwner(ownerHash: string, now?: string): ExclusiveConnection
 }
 
 function occupancy(connectionIds: readonly string[], now?: string): ExclusiveLeaseOccupancy {
-  reconcileExpired(now);
+  const at = timestamp(now);
+  // Every account selection reads this, so a VACUUM must not stop it: the query leaves out expired
+  // leases by itself. The fence checks must keep failing when the cleanup does.
+  skipDuringVacuum(() => reconcileExpired(at));
   if (connectionIds.length === 0) return new Map();
   const rows = database()
     .prepare(
       `SELECT connection_id, lease_owner_hash, expires_at FROM exclusive_connection_leases
-       WHERE state = 'ACTIVE' AND connection_id IN (${connectionIds.map(() => "?").join(", ")})`
+       WHERE state = 'ACTIVE' AND expires_at > ?
+         AND connection_id IN (${connectionIds.map(() => "?").join(", ")})`
     )
-    .all(...connectionIds) as Array<{
+    .all(at, ...connectionIds) as Array<{
     connection_id: string;
     lease_owner_hash: string;
     expires_at: string;

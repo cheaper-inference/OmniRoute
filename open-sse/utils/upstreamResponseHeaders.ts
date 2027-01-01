@@ -27,17 +27,19 @@ export function stripStaleEncodingHeaders(input: Headers): Headers {
   return out;
 }
 
+type HeaderEntry = [string, string];
+
 /**
  * Return a new entries array with stale encoding/length headers removed and
  * (optionally) additional header names removed. Case-insensitive.
  */
 export function filterUpstreamResponseHeaderEntries(
-  entries: Iterable<[string, string]>,
+  entries: Iterable<HeaderEntry, unknown, void>,
   extraToStrip: ReadonlyArray<string> = []
-): Array<[string, string]> {
+): Array<HeaderEntry> {
   const drop = new Set<string>(STRIP_HEADER_NAMES);
   for (const h of extraToStrip) drop.add(h.toLowerCase());
-  const result: Array<[string, string]> = [];
+  const result: Array<HeaderEntry> = [];
   for (const [k, v] of entries) {
     if (!drop.has(k.toLowerCase())) result.push([k, v]);
   }

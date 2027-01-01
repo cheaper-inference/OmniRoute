@@ -7,17 +7,20 @@ import { join } from "node:path";
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-perplexity-search-"));
 
 const { handleSearch } = await import("../../open-sse/handlers/search.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => resetDbInstance());
 
 test("Perplexity Search forwards validated provider options and locale filters", async () => {
   const originalFetch = globalThis.fetch;
-  let captured;
+  const requests: { url: string; headers?: HeadersInit; body: unknown }[] = [];
 
-  globalThis.fetch = async (url, init = {}) => {
-    captured = {
+  globalThis.fetch = async (url: Parameters<typeof fetch>[0], init: RequestInit = {}) => {
+    requests.push({
       url: String(url),
       headers: init.headers,
       body: JSON.parse(String(init.body || "{}")),
-    };
+    });
     return new Response(
       JSON.stringify({
         results: [
@@ -50,6 +53,11 @@ test("Perplexity Search forwards validated provider options and locale filters",
       log: null,
     });
 
+    const captured = requests.pop();
+    assert.ok(captured);
+    assert.ok(
+      captured.headers && !Array.isArray(captured.headers) && !(captured.headers instanceof Headers)
+    );
     assert.equal(captured.url, "https://api.perplexity.ai/search");
     assert.equal(captured.headers.Authorization, "Bearer perplexity-key");
     assert.equal(captured.headers["X-Pplx-Integration"], "omniroute");
@@ -66,6 +74,7 @@ test("Perplexity Search forwards validated provider options and locale filters",
       search_before_date_filter: "07/01/2026",
     });
     assert.equal(result.success, true);
+    assert.ok(result.data);
     assert.equal(result.data.results.length, 1);
     assert.equal(result.data.usage.queries_used, 1);
     assert.equal(result.data.usage.search_cost_usd, 0.005);
@@ -80,7 +89,9 @@ test("Perplexity Search forwards validated provider options and locale filters",
       log: null,
     });
     assert.equal(localeResult.success, true);
-    assert.deepEqual(captured.body.search_language_filter, ["en"]);
+    const body = requests.pop()?.body;
+    assert.ok(body && typeof body === "object" && "search_language_filter" in body);
+    assert.deepEqual(body.search_language_filter, ["en"]);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -99,5 +110,6 @@ test("Perplexity Search rejects mixed domain allowlist and denylist filters", as
 
   assert.equal(result.success, false);
   assert.equal(result.status, 400);
+  assert.ok(result.error);
   assert.match(result.error, /either include_domains or exclude_domains/);
 });

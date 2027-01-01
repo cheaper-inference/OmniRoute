@@ -1,0 +1,1 @@
+- **fix(api):** `/api/chat` puts Ollama tool results on the call they belong to. When parallel results came back in another order, they could reach the provider on the wrong call. Ollama Cloud requests whose tool results carry `tool_name` can now use the native endpoint.

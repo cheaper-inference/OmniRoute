@@ -20,6 +20,7 @@ import {
   isValidModelFamily,
   AUTO_FAMILY_IDS,
   MODEL_FAMILIES,
+  type ModelFamily,
 } from "../../../open-sse/services/autoCombo/modelFamily";
 
 // Every DB case below starts from an empty DATA_DIR and re-runs all migrations,
@@ -33,6 +34,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../../src/lib/db/core.ts");
 const providersDb = await import("../../../src/lib/db/providers.ts");
 const builtinCatalog = await import("../../../open-sse/services/autoCombo/builtinCatalog.ts");
+const { AUTO_TIERS } = await import("../../../open-sse/services/autoCombo/suffixComposition.ts");
 const { registerNoAuthReadiness } =
   await import("../../../open-sse/services/autoCombo/noAuthReadiness.ts");
 // createBuiltinAutoCombo() imports this module on first use. Loading its module graph is
@@ -104,6 +106,12 @@ describe("detectModelFamily (pure)", () => {
       "claude-opus",
       "claude-sonnet",
       "claude-haiku",
+      "claude-fable",
+      "gemini-carbon",
+      "gemini-neon",
+      "gemini-hydrogen",
+      "gpt-astra",
+      "gpt-sol",
     ]) {
       assert.equal(isValidModelFamily(family), true);
     }
@@ -113,14 +121,20 @@ describe("detectModelFamily (pure)", () => {
 
   it("advertises exactly one auto/<family> catalog id per family", () => {
     assert.deepEqual([...AUTO_FAMILY_IDS].sort(), [
+      "auto/claude-fable",
       "auto/claude-haiku",
       "auto/claude-opus",
       "auto/claude-sonnet",
       "auto/deepseek",
       "auto/gemini",
+      "auto/gemini-carbon",
+      "auto/gemini-hydrogen",
+      "auto/gemini-neon",
       "auto/gemma",
       "auto/glm",
       "auto/gpt",
+      "auto/gpt-astra",
+      "auto/gpt-sol",
       "auto/kimi",
       "auto/llama",
       "auto/mimo",
@@ -403,11 +417,12 @@ describe("additional auto-routing families (#13214)", () => {
       ["anthropic/claude-3-5-sonnet-20241022", "claude-sonnet"],
       ["claude-haiku-4-5-20251001", "claude-haiku"],
       ["anthropic.claude-haiku-4-5", "claude-haiku"],
+      ["claude-fable-5", "claude-fable"],
+      ["us.anthropic.claude-fable-5-2", "claude-fable"],
     ]) {
       assert.equal(detectModelFamily(model), family, model);
     }
-    // Non-tier Claude ids and unrelated models must not match any Claude family.
-    assert.equal(detectModelFamily("claude-fable-5"), null);
+    // Unrelated models must not match any Claude family.
     assert.equal(detectModelFamily("aion-3.0"), null);
     // The \b boundary keeps substring lookalikes out.
     assert.equal(detectModelFamily("octopus-v2"), null);
@@ -449,5 +464,78 @@ describe("additional auto-routing families (#13214)", () => {
       combo.models.some((m) => m.providerId === "claude"),
       "the connected Claude provider must contribute opus candidates"
     );
+  });
+});
+
+describe("families of one tier, and auto/<family>:<tier>", () => {
+  const kept = (family: ModelFamily, models: string[]) =>
+    models.filter((model) => buildFamilyCandidateFilter(family)({ provider: "any", model }));
+
+  it("a tier family keeps only its tier; the wider family keeps every model", () => {
+    const gpt = [
+      "gpt-6.2-sol",
+      "openai/gpt-5.6-sol",
+      "gpt-6-sol-xhigh",
+      "gpt-5-6-sol",
+      "gpt-6-astra",
+      "gpt-6.1-terra",
+      "gpt-4o",
+    ];
+    assert.deepEqual(kept("gpt", gpt), gpt);
+    assert.deepEqual(kept("gpt-sol", gpt), gpt.slice(0, 4));
+    assert.deepEqual(kept("gpt-astra", gpt), ["gpt-6-astra"]);
+
+    const gemini = [
+      "gemini-4-carbon",
+      "google/gemini-4-carbon-high",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
+      "gemini-3-pro",
+    ];
+    assert.deepEqual(kept("gemini", gemini), gemini);
+    assert.deepEqual(kept("gemini-carbon", gemini), gemini.slice(0, 2));
+    assert.deepEqual(kept("gemini-neon", gemini), ["gemini-4-neon"]);
+    assert.deepEqual(kept("gemini-hydrogen", gemini), ["gemini-4-hydrogen"]);
+  });
+
+  it("needs the tier name as a whole word, in a model of the family", () => {
+    const others = ["gpt-6-solar", "gpt-6-astral", "solar-pro", "mistral-sol", "gemini-4-sol"];
+    assert.deepEqual(kept("gpt-sol", others), []);
+    assert.deepEqual(kept("gpt-astra", others), []);
+  });
+
+  it("auto/claude-fable and the other Claude tiers do not share models", () => {
+    const claude = ["claude-fable-5-2", "claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5"];
+    assert.deepEqual(kept("claude-fable", claude), ["claude-fable-5-2"]);
+    for (const family of ["claude-opus", "claude-sonnet", "claude-haiku"] as const) {
+      assert.equal(kept(family, claude).includes("claude-fable-5-2"), false, family);
+    }
+  });
+
+  it("resolves auto/<family>:<tier> with both parts, for every tier", () => {
+    for (const tier of AUTO_TIERS) {
+      const suffix = `gpt-sol:${tier}`;
+      const id = `auto/${suffix}`;
+      assert.equal(builtinCatalog.isRecognizedBuiltinAuto(id, suffix), true, id);
+      assert.deepEqual(builtinCatalog.resolveBuiltinAutoMaterialization(id, suffix), {
+        variant: undefined,
+        spec: { family: "gpt-sol", tier },
+      });
+    }
+  });
+
+  it("rejects an unknown family, an unknown tier or an extra part", () => {
+    for (const suffix of ["unknownfam:free", "gpt:sol", "gpt:", ":free", "gpt:free:fast"]) {
+      const id = `auto/${suffix}`;
+      assert.equal(builtinCatalog.isRecognizedBuiltinAuto(id, suffix), false, id);
+      assert.equal(builtinCatalog.resolveBuiltinAutoMaterialization(id, suffix), null, id);
+    }
+  });
+
+  it("a category still wins over a family", () => {
+    assert.deepEqual(builtinCatalog.resolveBuiltinAutoSpec("auto/coding:fast", "coding:fast"), {
+      category: "coding",
+      tier: "fast",
+    });
   });
 });

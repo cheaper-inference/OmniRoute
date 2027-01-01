@@ -10,6 +10,7 @@ import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 
 import { getVideoProvider, parseVideoModel } from "../config/videoRegistry.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import { buildKieVideoPayload } from "./kieMedia/video.ts";
 import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
@@ -930,14 +931,18 @@ function normalizeKieVideoResult(recordData: unknown): string[] {
   const data = isJsonObject(record.data) ? record.data : {};
   const response = isJsonObject(data.response) ? data.response : {};
   const resultJson = parseKieResultJson(recordData);
+  // Veo 3.1 at 1080p or 4k answers here; `origin_urls` beside it is only the 720p copy.
+  const upscaled = isJsonObject(resultJson.data) ? resultJson.data.result_urls : undefined;
 
-  const urls = Array.isArray(resultJson?.resultUrls)
-    ? (resultJson.resultUrls as string[])
-    : Array.isArray(resultJson?.videoUrls)
-      ? (resultJson.videoUrls as string[])
-      : Array.isArray(response.resultUrls)
-        ? (response.resultUrls as string[])
-        : [];
+  const urls = Array.isArray(upscaled)
+    ? (upscaled as string[])
+    : Array.isArray(resultJson?.resultUrls)
+      ? (resultJson.resultUrls as string[])
+      : Array.isArray(resultJson?.videoUrls)
+        ? (resultJson.videoUrls as string[])
+        : Array.isArray(response.resultUrls)
+          ? (response.resultUrls as string[])
+          : [];
 
   return urls.filter((url: unknown) => typeof url === "string" && url.length > 0);
 }
@@ -986,22 +991,13 @@ async function handleKieVideoGeneration({
     return { success: false, status: 401, error: "KIE API key is required" };
   }
 
-  const payload = {
-    model,
-    input: {
-      prompt,
-      duration: body.duration ? String(body.duration) : "5",
-      aspect_ratio: typeof body.aspect_ratio === "string" ? body.aspect_ratio : "16:9",
-      sound: body.sound === true,
-    },
-  };
-
   if (log) {
     const promptPreview = String(body.prompt ?? "").slice(0, 60);
     log.info("VIDEO", `${provider}/${model} (kie-video) | prompt: "${promptPreview}..."`);
   }
 
   try {
+    const payload = await buildKieVideoPayload({ model, prompt, body, token, signal });
     const createData = await kieExecutor.createTask({ baseUrl, token, payload });
     const taskId = getKieTaskId(createData);
     if (!taskId) {

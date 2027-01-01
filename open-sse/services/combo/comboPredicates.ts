@@ -12,6 +12,10 @@ import {
   EXECUTOR_CONTRACT_VIOLATION_CODE,
   LOCAL_CONFIGURATION_ERROR_CODES,
 } from "../../config/constants.ts";
+import {
+  isOpencodeGoFreeModel,
+  isOpencodeGoPlanLimitExemptForModel,
+} from "../../config/opencodeGoFreeModels.ts";
 import { finitePercentUsed, remainingPercentFromQuotaWindows } from "../antigravityQuotaFamily.ts";
 import { getActiveAntigravityVerificationCooldown } from "../antigravityVerification.ts";
 import { errorResponse } from "../../utils/error.ts";
@@ -123,11 +127,17 @@ export function isLaterDuplicateModelStep(
 }
 
 function connectionAlreadyExhausted(
-  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
-  exhaustedConnections: ReadonlySet<string>
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId" | "modelStr">,
+  exhaustedConnections: ReadonlySet<string>,
+  opencodeGoPlanLimitedConnections?: ReadonlySet<string>
 ): boolean {
   if (!target.provider || !target.connectionId) return false;
-  return exhaustedConnections.has(`${target.provider}:${target.connectionId}`);
+  const key = `${target.provider}:${target.connectionId}`;
+  if (exhaustedConnections.has(key)) return true;
+  return (
+    opencodeGoPlanLimitedConnections?.has(key) === true &&
+    !isOpencodeGoFreeModel(target.provider, target.modelStr)
+  );
 }
 
 /**
@@ -139,10 +149,21 @@ export function getRepeatAwareExhaustedSkipReason(
   index: number,
   orderedTargets: ReadonlyArray<Pick<ResolvedComboTarget, "modelStr" | "executionKey">>,
   exhaustedProviders: ReadonlySet<string>,
-  exhaustedConnections: ReadonlySet<string>
+  exhaustedConnections: ReadonlySet<string>,
+  opencodeGoPlanLimitedConnections?: ReadonlySet<string>
 ): string | null {
-  const reason = getExhaustedTargetSkipReason(target, exhaustedProviders, exhaustedConnections);
-  if (!reason || connectionAlreadyExhausted(target, exhaustedConnections)) return reason;
+  const reason = getExhaustedTargetSkipReason(
+    target,
+    exhaustedProviders,
+    exhaustedConnections,
+    opencodeGoPlanLimitedConnections
+  );
+  if (
+    !reason ||
+    connectionAlreadyExhausted(target, exhaustedConnections, opencodeGoPlanLimitedConnections)
+  ) {
+    return reason;
+  }
   if (isLaterDuplicateModelStep(target, index, orderedTargets)) return null;
   return reason;
 }
@@ -161,13 +182,18 @@ export function getRepeatAwareExhaustedSkipReason(
 export function getExhaustedTargetSkipReason(
   target: ResolvedComboTarget,
   exhaustedProviders: ReadonlySet<string>,
-  exhaustedConnections: ReadonlySet<string>
+  exhaustedConnections: ReadonlySet<string>,
+  opencodeGoPlanLimitedConnections?: ReadonlySet<string>
 ): string | null {
   const { provider, modelStr, connectionId } = target;
   // #1731v2: skip targets whose provider:connection pair had a connection-level error.
   if (provider && connectionId) {
-    if (exhaustedConnections.has(`${provider}:${connectionId}`)) {
+    const key = `${provider}:${connectionId}`;
+    if (exhaustedConnections.has(key)) {
       return `Skipping ${modelStr} — connection ${connectionId} for provider ${provider} had connection error (#1731v2)`;
+    }
+    if (opencodeGoPlanLimitedConnections?.has(key) && !isOpencodeGoFreeModel(provider, modelStr)) {
+      return `Skipping ${modelStr} — connection ${connectionId} for provider ${provider} hit OpenCode Go plan limit`;
     }
   }
   // #1731: skip targets from a provider that already signaled full quota exhaustion this request.
@@ -1062,8 +1088,24 @@ export function getConnectionStatusQuotaCutoffReason(
  * statuses that must never be dispatched, and a bare `unavailable` status even
  * when no timestamp was written alongside it.
  */
+function isPersistedConnectionOpencodeGoFreeExempt(
+  target: { modelStr: string; provider?: string | null },
+  connection: Record<string, unknown>
+): boolean {
+  const connProvider = typeof connection.provider === "string" ? connection.provider : null;
+  return isOpencodeGoPlanLimitExemptForModel(
+    {
+      provider: connProvider,
+      lastErrorType: typeof connection.lastErrorType === "string" ? connection.lastErrorType : null,
+      lastError: typeof connection.lastError === "string" ? connection.lastError : null,
+    },
+    target.provider ?? connProvider,
+    target.modelStr
+  );
+}
+
 export function getPersistedConnectionCooldownSkipReason(
-  target: { modelStr: string; connectionId?: string | null },
+  target: { modelStr: string; connectionId?: string | null; provider?: string | null },
   connection: Record<string, unknown> | null | undefined,
   allowRateLimitedConnection = false
 ): string | null {
@@ -1072,7 +1114,8 @@ export function getPersistedConnectionCooldownSkipReason(
   if (verificationUntil) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} requires account verification until ${verificationUntil}`;
   }
-  if (hasFutureRateLimitUntil(connection.rateLimitedUntil)) {
+  const exemptOpencodeGoFree = isPersistedConnectionOpencodeGoFreeExempt(target, connection);
+  if (!exemptOpencodeGoFree && hasFutureRateLimitUntil(connection.rateLimitedUntil)) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} has persisted cooldown until ${String(connection.rateLimitedUntil)}`;
   }
   if (allowRateLimitedConnection) return null;
@@ -1101,7 +1144,11 @@ export function getPersistedConnectionCooldownSkipReason(
   // grace window). Past that, treat the label as stale and let the request through —
   // one real attempt then either succeeds (clearing the status) or re-arms the
   // cooldown with a fresh timestamp.
-  if (status === "unavailable" && isWithinUnavailableGrace(connection.lastErrorAt)) {
+  if (
+    !exemptOpencodeGoFree &&
+    status === "unavailable" &&
+    isWithinUnavailableGrace(connection.lastErrorAt)
+  ) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} status=unavailable`;
   }
   return null;

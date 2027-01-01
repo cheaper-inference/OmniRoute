@@ -7,13 +7,18 @@
 import path from "path";
 
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
-import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
+import {
+  getEffectiveUsageHistoryCutoff,
+  usageHistoryCutoffDay,
+} from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
 import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
+import { purgeExpiredResponsesOutputItems } from "./responsesOutputItems";
+import { purgeExpiredContinuations } from "./responsesContinuationStoreOwn";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings, isAutoCleanupEnabled } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
@@ -150,13 +155,6 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
   return result;
 }
 
-/** First day (YYYY-MM-DD) kept by usage_history retention; older rows are removed. */
-function usageHistoryCutoffDay(retentionDays: number): string {
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  return cutoffDate.toISOString().split("T")[0];
-}
-
 /**
  * Clean up old agent_session_messages with the same day boundary as usage_history.
  */
@@ -175,14 +173,29 @@ export async function cleanupAgentSessionMessages(): Promise<CleanupResult> {
 }
 
 /**
+ * Clean up expired Responses output items and continuations (RESPONSES_ITEM_REFERENCE_RESOLVE,
+ * RESPONSES_CONTINUATION_STORE_ENABLED). Runs whatever the
+ * flag says, so rows left behind by a flag that was turned off still expire.
+ */
+export async function cleanupResponsesOutputItems(): Promise<CleanupResult> {
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = purgeExpiredResponsesOutputItems() + purgeExpiredContinuations();
+  } catch (err) {
+    result.errors++;
+    console.error("[Cleanup] Error cleaning responses_output_items:", err);
+  }
+  return result;
+}
+
+/**
  * Clean up old usage_history based on retention settings.
  */
 export async function cleanupUsageHistory(): Promise<CleanupResult> {
   const retention = getRetentionSettings();
 
   // Never inside a running usage limit window (see usageHistoryRetention.ts).
-  const retentionDays = getEffectiveUsageHistoryRetentionDays(retention.usageHistory);
-  const cutoffDateStr = usageHistoryCutoffDay(retentionDays);
+  const { retentionDays, cutoffDay } = getEffectiveUsageHistoryCutoff(retention.usageHistory);
 
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
@@ -196,7 +209,7 @@ export async function cleanupUsageHistory(): Promise<CleanupResult> {
   // If the rollup failed, abort the DELETE to avoid permanently losing raw usage data
   // that was never aggregated.
   try {
-    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDateStr, result);
+    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDay, result);
     if (rollupErrors > 0) {
       result.errors += rollupErrors;
       return result;
@@ -820,6 +833,7 @@ async function runAutoCleanupUnlocked(): Promise<{
     callLogs: await cleanupCallLogs(),
     usageHistory: await cleanupUsageHistory(),
     agentSessionMessages: await cleanupAgentSessionMessages(),
+    responsesOutputItems: await cleanupResponsesOutputItems(),
     compressionAnalytics: await cleanupCompressionAnalytics(),
     compressionEngineBreakdown: await cleanupCompressionEngineBreakdown(),
     mcpAudit: await cleanupMcpAudit(),
@@ -899,6 +913,16 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
     result.errors += artifactResult.errors;
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging call log artifacts:", err);
+    result.errors++;
+  }
+
+  // The opt-in Responses stores keep the same request and reply text, so this purge clears them
+  // too. `deleted` stays the number of call logs, which is what the dashboard reports.
+  try {
+    await deleteAllFromTableInBatches("responses_output_items");
+    await deleteAllFromTableInBatches("responses_continuations");
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error purging the stored Responses turns:", err);
     result.errors++;
   }
 

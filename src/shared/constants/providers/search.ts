@@ -74,6 +74,9 @@ export const SEARCH_PROVIDERS = {
     textIcon: "EX",
     website: "https://exa.ai",
     hasFree: true,
+    // https://exa.ai/docs/admin/billing.md and https://exa.ai/docs/admin/pricing.md
+    freeNote:
+      "The Starter plan gives $10 in credits every month, which do not carry over, plus $10 once after onboarding. Only your first team gets them, and Exa may ask for a card to verify the account.",
     authHint: "API key from dashboard.exa.ai",
     serviceKinds: ["webSearch", "webFetch"],
   },
@@ -187,6 +190,33 @@ export const SEARCH_PROVIDERS = {
     freeNote:
       "Rate-limited web search (up to 10 results) and page reads work without a key. News and screenshots require a key.",
     serviceKinds: ["webSearch", "webFetch"],
+  },
+  "olostep-search": {
+    id: "olostep-search",
+    alias: "olostep",
+    name: "Olostep",
+    icon: "travel_explore",
+    color: "#111827",
+    textIcon: "OL",
+    website: "https://www.olostep.com",
+    // https://docs.olostep.com/get-started/quickstart
+    freeNote: "New accounts get 500 free credits. No credit card required.",
+    authHint: "API key from https://www.olostep.com/dashboard/api-keys",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "upapi-search": {
+    id: "upapi-search",
+    alias: "upapi",
+    name: "upAPI",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "UP",
+    website: "https://upapi.io",
+    hasFree: true,
+    authHint: "API key from app.upapi.io (sent as X-Api-Key)",
+    // https://upapi.io/pricing
+    freeNote: "The free plan includes 1,000 units a month. A web search costs 1 unit.",
+    serviceKinds: ["webSearch"],
   },
   "keenable-search": {
     id: "keenable-search",

@@ -129,6 +129,7 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_web_search`          | `execute:search`      | Web search through the configured search providers. Not X/Twitter.                                                             |
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
+| `omniroute_web_map`             | `execute:search`      | Discover and map URLs on a website through the Firecrawl map gateway (`/v1/web/map`)                                           |
 
 ## Advanced Tools (14) — Phase 2
 
@@ -399,7 +400,9 @@ and the key lacks `manage` or `admin`, including requests made over loopback. In
 remaining flows, the global flag controls whether `evaluateToolScopes` checks the catalog.
 HTTP/SSE binds the Bearer key's `api_keys.scopes` to `authInfo` independently of that flag
 (see [Per-key HTTP scope binding](#per-key-http-scope-binding-7895)).
-When no key scopes resolve, the granted set falls through to MCP `_meta` (honored only
+An API key with an empty scope list counts as a key with no scopes: every scoped tool is
+denied until the key gets the scopes it needs.
+When no API key resolves, the granted set falls through to MCP `_meta` (honored only
 for HTTP/SSE callers, inside an HTTP auth context; a stdio caller's `_meta` is ignored
 because the client controls it and it carries no per-caller identity), then
 `OMNIROUTE_MCP_SCOPES`.
@@ -448,7 +451,7 @@ Each tool requires specific scopes:
 | `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                       |
 | `read:models`         | `list_models_catalog`                                                                                                                                                        |
 | `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`, `web_map`                                                                                                                             |
 | `generate:images`     | `generate_image`, `edit_image`                                                                                                                                               |
 | `write:budget`        | `set_budget_guard`                                                                                                                                                           |
 | `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
@@ -537,6 +540,40 @@ caller with narrow key scopes from the mandatory check.
 | `MCP_TOOL_DENY`                         | (unset = no filter)                | Comma-separated tool names to drop from `tools/list` (tool-cardinality reduction — see below)                                                                                                                           |
 | `MCP_TOOL_ALLOW`                        | (unset = no filter)                | Comma-separated tool names to keep exclusively (allow-list mode — see below)                                                                                                                                            |
 | `DATA_DIR`                              | `~/.omniroute`                     | Heartbeat file is written to `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                   |
+
+---
+
+## Tool annotations
+
+`tools/list` tells the client how each tool behaves, using the annotations of the MCP specification. A client can use them to decide when to ask for confirmation. The table is `MCP_TOOL_ANNOTATIONS` in `open-sse/mcp-server/toolAnnotations.ts`, and each entry was set by reading the tool's handler.
+
+| Annotation              | Meaning in OmniRoute                                                                                                               |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `readOnlyHint: true`    | The tool only looks something up. Usage counters and audit rows may still be written, and some lookups can spend quota or credits. |
+| `readOnlyHint: false`   | The tool saves or changes something, or runs a model, a skill or a paid generation.                                                |
+| `destructiveHint: true` | The tool deletes data that OmniRoute cannot bring back, such as `omniroute_memory_clear`.                                          |
+| `openWorldHint: false`  | The tool reads OmniRoute's own state only. The lookups that reach another service announce it as `true`.                           |
+
+A tool that changes something and carries no `destructiveHint` should be treated as destructive, which is the default in the specification.
+
+`readOnlyHint: true` says that a tool changes nothing. It does not say that the result is public: memory, notes and local files can hold private text. If your client also uses web tools, consider keeping the confirmation for those lookups.
+
+It does not say that the call is free either. Four lookups can spend quota or credits:
+
+- `omniroute_web_search` and `omniroute_x_search` send the query to a search provider.
+- `omniroute_web_fetch` sends the address to a page-fetching provider.
+- `omniroute_memory_search` can send the query to the remote embedding provider or the rerank model set in the memory settings.
+
+To approve that cost each time, keep the confirmation for these four in your client.
+
+Two lookups count how often their results are used:
+
+- `omniroute_memory_search` counts the use of each memory it returns. With `MEMORY_TYPED_DECAY_ENABLED` on (it is off by default), that postpones the memory's removal.
+- `omniroute_ccr_retrieve` counts each retrieval, and a block retrieved often is left uncompressed in later requests.
+
+The `skill_*` tools come from the skills you install, so OmniRoute announces no annotations for them.
+
+Annotations are hints for the client. Scopes, auditing, rate limits and budgets are enforced by the server in the same way with or without them.
 
 ---
 

@@ -53,6 +53,7 @@ import {
 import { getQuotaWindowObservation } from "@/domain/quotaCache";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isManagedProviderConnectionId } from "@/lib/providers/catalog";
+import { cooldownForResponse } from "@/lib/providers/cooldownForResponse";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
 // Dynamically imported below, inside the one `provider === "chatgpt-web-codex"`
@@ -87,6 +88,7 @@ import {
 } from "@/shared/constants/systemOneProvider";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
+import { clampPageValue } from "@/lib/api/queryIntegerParam";
 
 function projectCodexAccountPoolWithRoutingQuota(
   connection: Parameters<typeof projectCodexAccountPool>[0],
@@ -145,8 +147,8 @@ export async function GET(request: Request) {
     const provider = url.searchParams.get("provider")?.trim();
     const limitValue = url.searchParams.get("limit");
     const offsetValue = url.searchParams.get("offset");
-    const parsedLimit = limitValue ? Number.parseInt(limitValue, 10) : undefined;
-    const parsedOffset = offsetValue ? Number.parseInt(offsetValue, 10) : undefined;
+    const parsedLimit = limitValue ? clampPageValue(Number.parseInt(limitValue, 10)) : undefined;
+    const parsedOffset = offsetValue ? clampPageValue(Number.parseInt(offsetValue, 10)) : undefined;
     const limit =
       Number.isInteger(parsedLimit) && parsedLimit && parsedLimit > 0 ? parsedLimit : undefined;
     const offset =
@@ -187,6 +189,7 @@ export async function GET(request: Request) {
         refreshToken: undefined,
         idToken: undefined,
         providerSpecificData,
+        rateLimitedUntil: cooldownForResponse(c.rateLimitedUntil),
         // #16940: the row mapper drops null columns; keep "never synced" an
         // explicit null so the dashboard contract does not depend on absence.
         syncedModelsAt: typeof c.syncedModelsAt === "string" ? c.syncedModelsAt : null,

@@ -382,7 +382,9 @@ test("provider bundle retires exactly the 77 unresolved assets and keeps the gen
   // (unresolved status, non-blocking) ships in the bundle (#24225) — 152 → 153.
   // CrofAI, Galadriel, Lambda AI and the Gitlawb GMI Cloud route are retired and their
   // icons leave the bundle — 153 → 149.
-  assert.equal(distributedAssets.length, 149, "all 149 non-target assets must remain");
+  // NodeHelix: official team-supplied logomark with a provenance record (unresolved status,
+  // non-blocking) ships in the bundle: 149 → 150.
+  assert.equal(distributedAssets.length, 150, "all 150 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 

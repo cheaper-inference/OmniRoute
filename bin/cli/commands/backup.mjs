@@ -19,7 +19,7 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join, extname, basename, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { resolveDataDir } from "../data-dir.mjs";
+import { getDefaultDataDir, resolveDataDir } from "../data-dir.mjs";
 import {
   isLoopbackUrl,
   isServerRunning,
@@ -30,6 +30,7 @@ import {
 import { t } from "../i18n.mjs";
 import { backupSqliteFile, withReadonlySqlite } from "../sqlite.mjs";
 import { isPidRunning, readPidFile } from "../utils/pid.mjs";
+import { parseEnvValue } from "../utils/parseEnvValue.mjs";
 
 function getBackupDir() {
   return join(resolveDataDir(), "backups");
@@ -41,6 +42,24 @@ const FILES_TO_BACKUP = [
   { name: "combos.json" },
   { name: "providers.json" },
 ];
+
+// The .env file that holds the storage key in use. A backup does not contain that key. Only the
+// path leaves this function.
+function storageKeyFile(dataDir) {
+  const inUse = process.env.STORAGE_ENCRYPTION_KEY?.trim();
+  const files = [join(dataDir, ".env"), join(dataDir, "server.env")];
+  // The default folder matters only when this process already loaded a key, perhaps from there.
+  if (inUse) files.push(join(getDefaultDataDir(), ".env"));
+  return files.find((file) => {
+    try {
+      const line = readFileSync(file, "utf8").match(/^\s*STORAGE_ENCRYPTION_KEY\s*=(.*)$/m);
+      const key = line ? parseEnvValue(line[1]) : "";
+      return key !== "" && (!inUse || key === inUse);
+    } catch {
+      return false;
+    }
+  });
+}
 
 export function registerBackup(program) {
   const backup = program.command("backup").description(t("backup.description"));
@@ -323,6 +342,8 @@ export async function runBackupCommand(opts = {}) {
       }
 
       console.log(t("backup.done", { path: backupPath }));
+      const keyFile = storageKeyFile(dataDir);
+      if (keyFile) console.log(t("backup.keyNotIncluded", { path: keyFile }));
       console.log(
         `\x1b[2m  ${backedUp} backed up, ${skipped} skipped${opts.encrypt ? " (encrypted)" : ""}\x1b[0m`
       );

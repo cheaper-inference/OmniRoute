@@ -55,7 +55,7 @@ test("v1 search GET lists all search providers", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(body.object, "list");
-  assert.equal(body.data.length, 38);
+  assert.equal(body.data.length, 40);
   assert.deepEqual(ids, [
     "deepseek-search",
     "serper-search",
@@ -84,6 +84,8 @@ test("v1 search GET lists all search providers", async () => {
     "keenable-search",
     "tinyfish",
     "desearch-search",
+    "olostep-search",
+    "upapi-search",
     "aimlapi-search",
     "codex-search",
     "serpsearch-search",
@@ -382,7 +384,7 @@ for (const { name, baseUrl, env, dbOverrides, allowed } of firecrawlPolicyCases)
       if (url === `${baseUrl}/v2/search`) {
         return Response.json({ data: { web: [{ title: "Result", url: "https://example.com" }] } });
       }
-      assert.equal(url, `${baseUrl}/v1/scrape`);
+      assert.equal(url, `${baseUrl}/v2/scrape`);
       return Response.json({ data: { markdown: "Scraped content" } });
     });
 
@@ -409,7 +411,7 @@ for (const { name, baseUrl, env, dbOverrides, allowed } of firecrawlPolicyCases)
       assert.equal((await fetchResponse.json()).content, "Scraped content");
       assert.deepEqual(
         fetch.mock.calls.map(({ arguments: [url] }) => String(url)),
-        [`${baseUrl}/v2/search`, `${baseUrl}/v1/scrape`]
+        [`${baseUrl}/v2/search`, `${baseUrl}/v2/scrape`]
       );
     } else {
       assert.equal(searchBody.error.message, "Blocked private or local provider URL");
