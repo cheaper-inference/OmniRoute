@@ -9,7 +9,12 @@ import { resolveRuntimePorts, withRuntimePortEnv } from "../build/runtime-env.mj
 import { createOmnirouteWsBridge } from "./v1-ws-bridge.mjs";
 import { createResponsesWsProxy } from "./responses-ws-proxy.mjs";
 import { createNextUpgradeRelay } from "./next-upgrade-relay.mjs";
-import { ensurePeerStampToken, stampPeerIp } from "./peer-stamp.mjs";
+import {
+  ensurePeerStampToken,
+  refuseDotSegments,
+  stampPeerIp,
+  trackOwnConnections,
+} from "./peer-stamp.mjs";
 import methodGuard from "./http-method-guard.cjs";
 import headResponseGuard from "./head-response-guard.cjs";
 import h2cUpgradeGuard from "./h2c-upgrade-guard.cjs";
@@ -120,6 +125,7 @@ process.env.OMNIROUTE_WS_BRIDGE_SECRET ||= randomUUID();
 // Per-process secret used to prove the trusted peer-IP stamp came from this
 // server (read by the authz middleware in the same process). See peer-stamp.mjs.
 ensurePeerStampToken();
+trackOwnConnections();
 
 // Next 16 picks Turbopack by default in dev. Passing `turbopack: false` to the
 // programmatic next() entry is *not* enough on its own:
@@ -209,6 +215,7 @@ async function start() {
       // surface as an uncaughtException that kills the whole server (#fix-dev-server-aborted).
       attachRequestStreamGuards(req, res);
       if (maybeHandleDisallowedMethod(req, res)) return;
+      if (refuseDotSegments(req, res)) return;
       // Stamp the real TCP peer IP before Next sees the request, so the authz
       // middleware can decide LOCAL_ONLY locality without trusting the Host header.
       stampPeerIp(req);

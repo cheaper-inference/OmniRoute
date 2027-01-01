@@ -1,3 +1,4 @@
+import { internalCallHeaders } from "@omniroute/open-sse/utils/selfHop.ts";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { isCloudEnabled } from "@/lib/db/settings";
 import { getRuntimePorts } from "@/lib/runtime/ports";
@@ -118,7 +119,7 @@ export class CloudSyncScheduler {
     // Call internal API route which handles both sync and token update
     const response = await fetch(`${INTERNAL_BASE_URL}/api/sync/cloud`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...internalCallHeaders(INTERNAL_BASE_URL) },
       body: JSON.stringify({ machineId: this.machineId, action: "sync" }),
     });
 

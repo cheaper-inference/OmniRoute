@@ -285,6 +285,25 @@ Loopback is decided from the trusted peer signals, in order: the token-stamped r
 network peer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` passes its own `peerContext` verdict
 down explicitly, so the ORIGINAL (pre-strip) request's headers never decide it.
 
+### Requests the server sends to itself
+
+A call from the server to one of its own management routes needs the internal mark, which the app
+adds by itself. Without the mark, every tier except the client API counts the call as remote:
+
+- `scripts/dev/peer-stamp.mjs` recognizes the connections this process opened and stamps the
+  request with `OWN_PROCESS_HEADER`, protected by the same per-process token as `PEER_IP_HEADER`.
+  `peerContext.ts` then answers "not loopback, not LAN".
+- Code of the app that calls one of its own management routes adds `internalCallHeaders(url)`
+  (`open-sse/utils/selfHop.ts`), which is the mark, and keeps the local verdict. Never add it to a
+  request whose address a caller can set. The API explorer adds it too: its request goes to this
+  server and carries the address of the caller. The mark is for loopback and the IP addresses of
+  this machine: when `OMNIROUTE_BASE_URL` has a host name, the call counts as remote.
+- A client API route that can start a local process reads `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+The same entry point removes the headers that only the authz pipeline writes, and answers 400 to a
+path with a `.` or `..` segment, literal or percent-encoded. The rewrites in `next.config.mjs` for
+`/anthropic`, `/openai`, `/metrics`, `/debug` and `/.env` use a fixed destination.
+
 ### Tier 3 — MANAGEMENT (default)
 
 All other management routes. Auth required unless `requireLogin=false` is
@@ -345,6 +364,7 @@ expired DB doesn't silently downgrade to "deny".
 | -------------------------------------------- | ------------------------------ |
 | `src/server/authz/routeGuard.ts`             | Constants and helper functions |
 | `src/server/authz/policies/management.ts`    | Evaluation logic               |
+| `scripts/dev/peer-stamp.mjs`                 | Trusted stamps at the entry    |
 | `tests/unit/authz/routeGuard.test.ts`        | Unit tests for tier helpers    |
 | `tests/unit/authz/management-policy.test.ts` | Unit tests for evaluate()      |
 

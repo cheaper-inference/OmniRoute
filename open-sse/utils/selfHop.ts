@@ -1,6 +1,9 @@
 // #13593: a combo that calls this process's own listener must not take a
 // public admission slot. The token lives only in this process.
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import type { Socket } from "node:net";
+import { networkInterfaces } from "node:os";
+import { isLoopbackHostname } from "./urlHost.ts";
 
 export const SELF_HOP_HEADER = "x-omniroute-self-hop";
 export const INTERNAL_TEST_HEADER = "x-internal-test";
@@ -17,6 +20,46 @@ const selfHopStore = globalThis as unknown as Record<symbol, string | undefined>
 export function ownListenerSelfHopToken(): string {
   selfHopStore[SELF_HOP_TOKEN_KEY] ??= randomBytes(32).toString("hex");
   return selfHopStore[SELF_HOP_TOKEN_KEY];
+}
+
+// Checked and removed at the server entry. Keep the header and the key in sync with
+// scripts/dev/peer-stamp.mjs, which cannot import this file.
+export const INTERNAL_CALL_HEADER = "x-omniroute-internal-call";
+const INTERNAL_CALL_TOKEN_KEY = Symbol.for("omniroute.internalCallToken");
+
+/** Loopback, the unspecified address (the server can be bound to it) or an address of this host. */
+function isAddressOfThisMachine(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  if (isLoopbackHostname(host) || host === "0.0.0.0" || host === "::") return true;
+  return Object.values(networkInterfaces()).some((addresses) =>
+    addresses?.some(({ address }) => address === host)
+  );
+}
+
+/**
+ * Headers for a call the app's own code makes to one of its own routes. A call from the server to
+ * one of its own management routes needs this token. Never add it to a request whose address a
+ * caller can set. The token stays on this machine: any other address gets no header.
+ */
+export function internalCallHeaders(url: string | URL): Record<string, string> {
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname;
+  } catch {
+    return {};
+  }
+  if (!isAddressOfThisMachine(hostname)) return {};
+  selfHopStore[INTERNAL_CALL_TOKEN_KEY] ??= randomBytes(32).toString("hex");
+  return { [INTERNAL_CALL_HEADER]: selfHopStore[INTERNAL_CALL_TOKEN_KEY] };
+}
+
+/**
+ * True when this process opened the other end of an accepted socket. The server entry keeps the
+ * list (trackOwnConnections in scripts/dev/peer-stamp.mjs); without it the answer is false.
+ */
+export function isOwnConnection(socket: Socket): boolean {
+  const store = globalThis as unknown as Record<symbol, ((socket: Socket) => boolean) | undefined>;
+  return store[Symbol.for("omniroute.isOwnConnection")]?.(socket) === true;
 }
 
 export function listenPort(): string {

@@ -6,7 +6,12 @@
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { INTERNAL_TEST_HEADER } from "@omniroute/open-sse/utils/selfHop";
+import {
+  INTERNAL_CALL_HEADER,
+  INTERNAL_TEST_HEADER,
+  internalCallHeaders,
+  listenPort,
+} from "@omniroute/open-sse/utils/selfHop";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   AUTHZ_HEADER_TRUSTED_CLIENT_IP,
@@ -35,8 +40,9 @@ const BLOCKED_FORWARD_HEADERS = new Set([
   "forwarded",
   "via",
   "x-real-ip",
-  // Marks the server's own test calls.
+  // Mark the server's own calls.
   INTERNAL_TEST_HEADER,
+  INTERNAL_CALL_HEADER,
 ]);
 
 function isAllowedTryPath(path: string): boolean {
@@ -125,6 +131,8 @@ export async function POST(request: NextRequest) {
     const forwardHeaders = {
       ...buildForwardHeaders(headers as Record<string, string>),
       ...callerAddressHeaders(request),
+      // The address above says who is calling, so the server's own hop is not judged.
+      ...(targetUrl.port === listenPort() ? internalCallHeaders(targetUrl) : {}),
     };
 
     // Forward auth from the dashboard session

@@ -2,6 +2,7 @@ import http from "http";
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "http";
 import net from "net";
 import type { Duplex } from "node:stream";
+import { internalCallHeaders, isOwnConnection } from "@omniroute/open-sse/utils/selfHop.ts";
 import { declaredJsonBodyLength, readBoundedBody } from "@/lib/bridgeBoundedBody";
 import { classifyIpScope } from "@/lib/ipUtils";
 import {
@@ -481,6 +482,11 @@ function proxyRequest(
     dashboardPort,
     role.droppedRequestHeaders
   );
+  // The relayed headers already say who the client is, so the hop itself is not judged. When the
+  // client is this same process, its own mark decides, as it does without the bridge.
+  if (!isOwnConnection(req.socket)) {
+    Object.assign(headers, internalCallHeaders(`http://127.0.0.1:${dashboardPort}`));
+  }
   if (body) {
     headers["content-length"] = String(body.length);
     delete headers.expect;

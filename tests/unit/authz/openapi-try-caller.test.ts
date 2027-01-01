@@ -30,6 +30,9 @@ delete process.env.OMNIROUTE_TRUST_PROXY;
 delete process.env.OMNIROUTE_TRUSTED_PROXIES;
 
 const settingsDb = await import("../../../src/lib/db/settings.ts");
+const { INTERNAL_CALL_HEADER, SELF_HOP_HEADER, ownListenerSelfHopToken } =
+  await import("../../../open-sse/utils/selfHop.ts");
+const { getRequestPeerLocality } = await import("../../../src/shared/utils/apiAuth.ts");
 const { runAuthzPipeline } = await import("../../../src/server/authz/pipeline.ts");
 const route = await import("../../../src/app/api/openapi/try/route.ts");
 
@@ -122,6 +125,22 @@ test("the target receives the address of the caller", async () => {
     const { answer, hop } = await explore(peer, { path: ORDINARY_PATH }, { cookie, ...forwarded });
     assert.equal(hop?.headers.get("x-forwarded-for"), address, peer);
     assert.equal((await answer.json()).status, 200, peer);
+  }
+});
+
+test("the target judges the caller, not the server that sends the request", async () => {
+  const cookie = await sessionCookie();
+  const typed = { [INTERNAL_CALL_HEADER]: "typed" };
+  for (const [peer, locality] of [
+    [LOCAL, "loopback"],
+    [OUTSIDE, "remote"],
+  ] as const) {
+    const { hop } = await explore(peer, { path: ORDINARY_PATH, headers: typed }, { cookie });
+    assert.ok(hop);
+    // The server's own fetch marks each call to its own port.
+    hop.headers.set(SELF_HOP_HEADER, ownListenerSelfHopToken());
+    const arrived = arrive(LOCAL, ORIGIN + ORDINARY_PATH, { method: "GET", headers: hop.headers });
+    assert.equal(getRequestPeerLocality(arrived), locality, peer);
   }
 });
 
