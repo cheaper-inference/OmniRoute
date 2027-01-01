@@ -422,7 +422,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // "非商业化，非盈利" — hence tos: caution.
   { provider: "modelscope", modelId: "Qwen/Qwen3.5-397B-A17B", displayName: "Qwen3.5 397B A17B (ModelScope)", monthlyTokens: 6000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "modelscope-free", tos: "caution", eligibilityGate: "regional-identity" },
   { provider: "modelscope", modelId: "deepseek-ai/DeepSeek-V4-Pro", displayName: "DeepSeek V4 Pro (ModelScope)", monthlyTokens: 6000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "modelscope-free", tos: "caution", eligibilityGate: "regional-identity" },
-  { provider: "monsterapi", modelId: "llama-3-8b-fuse", displayName: "Llama 3 8B Fuse", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "monsterapi", tos: "ambiguous" },
   // evidence: public-page https://morphllm.com/pricing (2026-11-23) — "200 req free every month" ⇒ 200 × 800 =
   // 160K, one pool, in requests. The "First top-up +$ 5 free" bonus is a deposit bonus, not a quota.
   { provider: "morph", modelId: "morph-v3-large", displayName: "morph-v3-large", monthlyTokens: 160000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "morph", tos: "ok" },

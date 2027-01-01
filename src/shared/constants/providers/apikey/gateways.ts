@@ -1176,22 +1176,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "OpenAI-compatible endpoint at https://api.llm7.io/v1. Get an API key at token.llm7.io; no official free quota is published (checked 2026-11-23).",
   },
-  llamagate: {
-    id: "llamagate",
-    serviceKinds: ["llm"],
-    alias: "llamagate",
-    name: "LlamaGate",
-    icon: "gate",
-    color: "#16A34A",
-    textIcon: "LG",
-    website: "https://llamagate.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "llamagate.ai no longer exists and llamagate.dev did not answer (checked 2026-12-25).",
-  },
   gitlawb: {
     id: "gitlawb",
     serviceKinds: ["llm"],

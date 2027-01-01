@@ -457,24 +457,6 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     hasFree: true,
     freeNote: "$1 free credits, refreshes every 4 weeks",
   },
-  monsterapi: {
-    id: "monsterapi",
-    serviceKinds: ["llm"],
-    alias: "monster",
-    name: "MonsterAPI",
-    icon: "cloud",
-    color: "#EF4444",
-    textIcon: "MA",
-    website: "https://monsterapi.ai",
-    hasFree: true,
-    freeNote:
-      "One-time signup trial credits for decentralized GPU inference (no recurring free plan). No credit card required.",
-    passthroughModels: true,
-    authHint: "Get API key at monsterapi.ai",
-    deprecated: true,
-    deprecationReason:
-      "Monster API shuttered operations on 2026-06-30. Use alternative OpenAI-compatible providers.",
-  },
   modelscope: {
     id: "modelscope",
     serviceKinds: ["llm"],
