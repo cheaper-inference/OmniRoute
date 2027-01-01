@@ -33,6 +33,12 @@
  */
 import { attachTokensPerSecond, generationDurationMs } from "./generationThroughput.ts";
 import { providerEventCarriesOutput, sseChunkCarriesOutput } from "./sseOutputSignal.ts";
+import {
+  notePhaseFirstForwarded,
+  notePhaseFirstForwardedOutput,
+  notePhaseFirstParsedOutput,
+  notePhaseFirstUpstreamByte,
+} from "./phaseTiming.ts";
 
 export interface StreamTiming {
   startedAt: number;
@@ -138,7 +144,7 @@ export interface StreamTimingOptions {
   probeLateOutput?: boolean;
 }
 
-type SkippedChunk = { bytes: Uint8Array; at: number };
+type SkippedChunk = { bytes: Uint8Array; at: number; wallAt: number };
 
 export function createStreamTiming(options: StreamTimingOptions = {}): StreamTiming {
   const outputDecoder = new TextDecoder();
@@ -168,12 +174,18 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
     interrupted: false,
     markByte() {
       readAt = performance.now();
-      this.firstByteAt ??= readAt;
+      if (this.firstByteAt === null) {
+        this.firstByteAt = readAt;
+        notePhaseFirstUpstreamByte(Date.now());
+      }
     },
     observeProviderOutput(payload) {
       if (readAt === null || readAt === lastProviderOutputAt) return;
       if (!providerEventCarriesOutput(payload)) return;
-      firstProviderOutputAt ??= readAt;
+      if (firstProviderOutputAt === null) {
+        firstProviderOutputAt = readAt;
+        notePhaseFirstParsedOutput(Date.now());
+      }
       if (lastProviderOutputAt !== null) {
         maxOutputGapMs = Math.max(maxOutputGapMs ?? 0, readAt - lastProviderOutputAt);
       }
@@ -181,7 +193,10 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
     },
     markForward() {
       const now = performance.now();
-      if (this.firstForwardAt === null) this.firstForwardAt = now;
+      if (this.firstForwardAt === null) {
+        this.firstForwardAt = now;
+        notePhaseFirstForwarded(Date.now());
+      }
       if (this.lastForwardAt !== null && this.interChunkGaps.length < MAX_INTER_CHUNK_GAPS) {
         this.interChunkGaps.push(now - this.lastForwardAt);
       }
@@ -189,7 +204,10 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
       this.forwardedChunks += 1;
     },
     markOutput() {
-      if (this.firstOutputAt === null) this.firstOutputAt = performance.now();
+      if (this.firstOutputAt === null) {
+        this.firstOutputAt = performance.now();
+        notePhaseFirstForwardedOutput(Date.now());
+      }
     },
     observeOutput(bytes) {
       if (this.firstOutputAt !== null) return;
@@ -203,7 +221,7 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
       observedChunks += 1;
       const at = performance.now();
       if (observed % OUTPUT_PROBE_STRIDE !== 0) {
-        skippedSinceProbe.push({ bytes, at });
+        skippedSinceProbe.push({ bytes, at, wallAt: Date.now() });
         return;
       }
       if (!carriesOutput(bytes)) {
@@ -213,6 +231,7 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
       const earliest = skippedSinceProbe.find((chunk) => carriesOutput(chunk.bytes));
       skippedSinceProbe.length = 0;
       this.firstOutputAt = earliest ? earliest.at : at;
+      notePhaseFirstForwardedOutput(earliest ? earliest.wallAt : Date.now());
     },
     markInterrupted() {
       this.interrupted = true;

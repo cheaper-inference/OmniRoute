@@ -13,6 +13,7 @@ import {
  */
 
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
+import { parsePhaseTiming } from "@omniroute/open-sse/utils/phaseTiming.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { getDbInstance } from "../db/core";
 import {
@@ -456,6 +457,14 @@ function mapQuotaMetadata(row: CallLogSummaryRow) {
   };
 }
 
+function parseRequestSummaryPhaseTiming(requestSummary: unknown) {
+  const summary =
+    requestSummary && typeof requestSummary === "object"
+      ? (requestSummary as Record<string, unknown>)
+      : null;
+  return parsePhaseTiming(summary?.phaseTiming);
+}
+
 function mapRequestSummary(value: string | null): unknown {
   const summary = value ? parseStoredPayload(value) : null;
   if (
@@ -481,6 +490,7 @@ function mapSummaryRow(row: CallLogSummaryRow) {
       ? (requestSummary as Record<string, unknown>).upstreamHttp
       : null
   );
+  const phaseTiming = parseRequestSummaryPhaseTiming(requestSummary);
   return {
     id: row.id,
     timestamp: row.timestamp,
@@ -538,6 +548,7 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     artifactSha256: row.artifact_sha256,
     requestSummary,
     upstreamHttp,
+    phaseTiming,
     hasRequestBody: toNumber(row.has_request_body) === 1,
     hasResponseBody: toNumber(row.has_response_body) === 1,
     hasPipelineDetails: toNumber(row.has_pipeline_details) === 1,
@@ -620,6 +631,23 @@ function logCallLogSaveFailure(error: unknown): void {
     "[callLogs] Failed to save call log:",
     sanitizeErrorMessage(error) || "Call log persistence failed"
   );
+}
+
+function buildMergedRequestSummary(
+  legacySummary: string | null,
+  upstreamHttp: ReturnType<typeof parseUpstreamHttp>,
+  phaseTiming: ReturnType<typeof parsePhaseTiming>,
+  reasoningEffortAnswerObserved: boolean,
+  noLogEnabled: boolean
+): string | null {
+  if (noLogEnabled) return null;
+  if (!upstreamHttp && !phaseTiming && !reasoningEffortAnswerObserved) return legacySummary;
+  return JSON.stringify({
+    ...(legacySummary ? JSON.parse(legacySummary) : {}),
+    ...(upstreamHttp ? { upstreamHttp } : {}),
+    ...(phaseTiming ? { phaseTiming } : {}),
+    ...(reasoningEffortAnswerObserved ? { reasoningEffortAnswerObserved: true } : {}),
+  });
 }
 
 async function buildCallLogRow(entry: any, metadataOnly = false): Promise<PreparedCallLogRow> {
@@ -891,15 +919,14 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     !entry.error &&
     (entry.upstreamTerminalObserved === true ||
       (entry.upstreamTerminalObserved === undefined && entry.responseBody?._streamed !== true));
-  const requestSummary = noLogEnabled
-    ? null
-    : upstreamHttp || reasoningEffortAnswerObserved
-      ? JSON.stringify({
-          ...(legacySummary ? JSON.parse(legacySummary) : {}),
-          ...(upstreamHttp ? { upstreamHttp } : {}),
-          ...(reasoningEffortAnswerObserved ? { reasoningEffortAnswerObserved: true } : {}),
-        })
-      : legacySummary;
+  const phaseTiming = parsePhaseTiming(entry.phaseTiming);
+  const requestSummary = buildMergedRequestSummary(
+    legacySummary,
+    upstreamHttp,
+    phaseTiming,
+    reasoningEffortAnswerObserved,
+    noLogEnabled
+  );
   const detailExpected =
     !metadataOnly &&
     !noLogEnabled &&

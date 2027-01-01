@@ -8,6 +8,10 @@ import {
 } from "../../open-sse/utils/streamReadiness.ts";
 import { checkFallbackError } from "../../open-sse/services/accountFallback.ts";
 import { resolveStreamReadinessClassificationError } from "../../src/sse/handlers/chatPredicates.ts";
+import {
+  readPhaseTimingSnapshot,
+  runWithPhaseAttemptContext,
+} from "../../open-sse/utils/phaseTiming.ts";
 
 const encoder = new TextEncoder();
 
@@ -858,4 +862,53 @@ test("hasUsefulStreamContent detects thinking[] and reasoning_details (#2520)", 
     ),
     true
   );
+});
+
+test("ensureStreamReadiness resolves the phase attempt at the first-byte read boundary", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const response = new Response(
+    new ReadableStream<Uint8Array>({
+      async start(controller) {
+        await gate;
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              choices: [{ index: 0, delta: { content: "hello" } }],
+            })}\n\n`
+          )
+        );
+        controller.close();
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "text/event-stream" } }
+  );
+  const first = {
+    attemptId: "attempt-a",
+    attemptOrdinal: 1,
+    groupId: "group-1",
+    connectionId: "conn-a",
+    startedAt: 10,
+    endedAt: null,
+  };
+  const second = { ...first, attemptId: "attempt-b", attemptOrdinal: 2, connectionId: "conn-b" };
+  let current = first;
+  const snapshot = await runWithPhaseAttemptContext(async () => {
+    const ready = ensureStreamReadiness(response, {
+      timeoutMs: 100,
+      phaseAttempt: () => current,
+    });
+    current = second;
+    release();
+    const result = await ready;
+    assert.equal(result.ok, true);
+    await result.response.text();
+    return readPhaseTimingSnapshot();
+  });
+  assert.ok(snapshot);
+  assert.equal(snapshot.attempts[0].attemptId, "attempt-b");
+  assert.equal(snapshot.attempts[0].connectionId, "conn-b");
+  assert.equal(typeof snapshot.firstUpstreamByteAt, "number");
 });

@@ -28,6 +28,12 @@ import { STREAM_RECOVERY } from "../../config/constants.ts";
 import { TRANSIENT_FINISH_RETRY_REASON } from "../../utils/geminiTransientFinish.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { isPublicOpenAIConnection } from "./targetFormat.ts";
+import {
+  notePhaseClassifierRun,
+  notePhaseRetryDecision,
+  notePhaseSelectedAttempt,
+  phaseAttemptRefFromSelection,
+} from "../../utils/phaseTiming.ts";
 
 type LoggerLike = {
   info?: (...args: unknown[]) => void;
@@ -106,6 +112,7 @@ export async function runEmptyTurnRetryLoop(
   const spentAccounts = new Set<string>();
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const classifierStartedAt = Date.now();
     const read = await readBoundedResponseOutcome(
       providerResponse,
       FLUSH_EMPTY_RETRY_MAX_BYTES,
@@ -120,6 +127,7 @@ export async function runEmptyTurnRetryLoop(
       read.kind === "text" && !deps.isAborted() && hasTrustedEmptyTurn(providerResponse)
         ? { kind: "pass", why: "native execution completed normally" }
         : judgeBufferedTurn(read, deps.targetFormat, deps.clientResponseFormat, deps.isAborted());
+    noteClassifierPhase(deps, verdict, upstreamHttpSelection, classifierStartedAt);
     if (verdict.kind === "pass") {
       notePass(deps, note, verdict);
       break;
@@ -130,6 +138,8 @@ export async function runEmptyTurnRetryLoop(
       noteBudgetExhausted(deps, note, verdict);
       break;
     }
+    const retryNumber = attempt + 1;
+    noteRetryDecisionPhase(retryNumber, verdict);
     if (isSpentAccount(verdict)) await pauseSpentAccount(deps, providerResponse, spentAccounts);
     if (deps.otherAccountsOnly) spentAccounts.add(String(deps.credentials.connectionId));
     const adoptedRetry = await attemptRetry(
@@ -143,12 +153,42 @@ export async function runEmptyTurnRetryLoop(
     if (!adoptedRetry) break;
     providerResponse = adoptedRetry.response;
     upstreamHttpSelection = adoptedRetry.upstreamHttpSelection ?? null;
+    noteSelectedAttemptPhase(upstreamHttpSelection);
     finalBody = adoptedRetry.body;
     timeouts = adoptedRetry.timeouts;
     adopted = true;
   }
 
   return { providerResponse, finalBody, adopted, upstreamHttpSelection };
+}
+
+function noteClassifierPhase(
+  deps: EmptyTurnRetryDeps,
+  verdict: Verdict,
+  selection: HttpAttemptSelection | null,
+  startedAt: number
+): void {
+  notePhaseClassifierRun({
+    startedAt,
+    endedAt: Date.now(),
+    verdict: verdict.kind,
+    reason: verdict.kind === "pass" ? verdict.why : verdict.reason,
+    attempt: phaseAttemptRefFromSelection(selection),
+    connectionId:
+      typeof deps.credentials.connectionId === "string" ? deps.credentials.connectionId : null,
+  });
+}
+
+function noteRetryDecisionPhase(retry: number, verdict: Verdict): void {
+  notePhaseRetryDecision({
+    retry,
+    decidedAt: Date.now(),
+    reason: "reason" in verdict ? verdict.reason : "empty turn",
+  });
+}
+
+function noteSelectedAttemptPhase(selection: HttpAttemptSelection | null): void {
+  notePhaseSelectedAttempt(phaseAttemptRefFromSelection(selection));
 }
 
 /** A transient upstream finish is replayed once; an empty turn gets the whole budget. */

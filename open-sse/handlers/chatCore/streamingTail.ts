@@ -30,6 +30,7 @@ import { incrementTokenUsage } from "../../services/geminiRateLimitTracker.ts";
 import { forgetClaudeThinkingForClientResponse } from "../../services/claudeThinkingStore.ts";
 import { sessionScopeOf } from "../../services/reasoningCache.ts";
 import { requestTtftMs, streamEmittedOutput } from "../../utils/streamTiming.ts";
+import { notePhaseSelectedAttempt, phaseAttemptRefFromSelection } from "../../utils/phaseTiming.ts";
 import { readStreamPartialUsage } from "../../utils/streamPartialUsage.ts";
 import { clearPostOutputFailureStreak } from "../../services/accountFallback/postOutputFailureStreak.ts";
 import { FORMATS } from "../../translator/formats.ts";
@@ -285,6 +286,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model,
       log,
       signal: streamController.signal,
+      phaseAttempt: () => phaseAttemptRefFromSelection(upstreamHttpSelection),
       // The #16438 opt-in probes Claude/Codex/OpenRouter for usable output after the first
       // lifecycle event so an empty turn can be retried on a sibling connection.
       // Exclude TokenRouter until its endpoint is trusted for clean empty stops (#16072, #20092).
@@ -476,6 +478,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       }
     }
   }
+
+  notePhaseSelectedAttempt(phaseAttemptRefFromSelection(upstreamHttpSelection));
 
   acceptModelAvailabilityResponse(providerResponse);
   // Notify success - caller can clear error status if needed
