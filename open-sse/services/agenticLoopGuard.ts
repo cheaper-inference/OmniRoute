@@ -37,7 +37,9 @@ function collectCall(block: RecordValue, round: Round): void {
   if (block.type === "tool_use") calls.push(call(reference(block.id), block.name, block.input));
   else if (block.type === "function_call")
     calls.push(call(reference(block.call_id), block.name, parseArguments(block.arguments)));
-  else if (block.type === "computer_call" || block.type === "local_shell_call")
+  else if (block.type === "custom_tool_call")
+    calls.push(call(reference(block.call_id), block.name, block.input));
+  else if (["computer_call", "local_shell_call", "shell_call"].includes(String(block.type)))
     calls.push(call(reference(block.call_id), block.type, block.action));
   else if (block.functionCall || block.function_call)
     calls.push(call(geminiReference(fn), fn.name, fn.args));
@@ -52,6 +54,8 @@ function collectResult(block: RecordValue, round: Round): void {
       "function_call_output",
       "computer_call_output",
       "local_shell_call_output",
+      "shell_call_output",
+      "custom_tool_call_output",
     ].includes(String(block.type))
   ) {
     results.push({
