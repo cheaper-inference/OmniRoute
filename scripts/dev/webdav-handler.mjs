@@ -1133,6 +1133,30 @@ function handleMkcol(req, res, absPath) {
 }
 
 /**
+ * Read where MOVE or COPY should write. Answers the request itself when the header is missing,
+ * malformed or leaves the vault.
+ *
+ * @param {import("node:http").IncomingMessage} req
+ * @param {import("node:http").ServerResponse} res
+ * @param {string} vaultRoot
+ * @returns {string | null}
+ */
+function readDestination(req, res, vaultRoot) {
+  try {
+    const { absPath } = resolveDestinationPath(vaultRoot, req.headers["destination"]);
+    assertInsideRealVault(vaultRoot, absPath);
+    return absPath;
+  } catch (err) {
+    if (err && err.status) {
+      sendError(res, err.status, err.message || "Forbidden");
+    } else {
+      sendError(res, 400, "Invalid destination");
+    }
+    return null;
+  }
+}
+
+/**
  * Handle MOVE — rename/move a resource.
  *
  * @param {import("node:http").IncomingMessage} req
@@ -1141,20 +1165,8 @@ function handleMkcol(req, res, absPath) {
  * @param {string} vaultRoot
  */
 function handleMove(req, res, absPath, vaultRoot) {
-  const destinationHeader = req.headers["destination"];
-  let destAbs;
-  try {
-    const resolved = resolveDestinationPath(vaultRoot, destinationHeader);
-    destAbs = resolved.absPath;
-    assertInsideRealVault(vaultRoot, destAbs);
-  } catch (err) {
-    if (err && err.status) {
-      sendError(res, err.status, err.message || "Forbidden");
-    } else {
-      sendError(res, 400, "Invalid destination");
-    }
-    return;
-  }
+  const destAbs = readDestination(req, res, vaultRoot);
+  if (destAbs === null) return;
 
   let srcExists = false;
   try {
@@ -1192,6 +1204,57 @@ function handleMove(req, res, absPath, vaultRoot) {
   } catch {
     sendError(res, 500, "Could not move resource");
   }
+}
+
+/**
+ * Handle COPY — copy a file, or a folder with everything in it. The source always stays.
+ * A file at the destination is replaced unless the client sent `Overwrite: F`; a folder is not.
+ *
+ * @param {import("node:http").IncomingMessage} req
+ * @param {import("node:http").ServerResponse} res
+ * @param {string} absPath
+ * @param {string} vaultRoot
+ */
+async function handleCopy(req, res, absPath, vaultRoot) {
+  const destAbs = readDestination(req, res, vaultRoot);
+  if (destAbs === null) return;
+
+  const source = fs.statSync(absPath, { throwIfNoEntry: false });
+  if (!source) {
+    sendError(res, 404, "Not found");
+    return;
+  }
+  if (isSameOrInside(canonicalPath(absPath), canonicalPathAllowingMissingTail(destAbs))) {
+    sendError(res, 403, "Cannot copy a resource onto or into itself");
+    return;
+  }
+
+  const existing = fs.statSync(destAbs, { throwIfNoEntry: false });
+  if (existing && String(req.headers["overwrite"] || "").toUpperCase() === "F") {
+    sendError(res, 412, "Destination already exists");
+    return;
+  }
+  if (existing && (existing.isDirectory() || source.isDirectory())) {
+    sendError(res, 409, "Conflict: COPY does not replace a folder");
+    return;
+  }
+
+  // Copy beside the destination and rename, so a copy that fails leaves what was there.
+  const tmpPath = destAbs + ".omniroute-webdav-tmp-" + Date.now();
+  try {
+    fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+    await fs.promises.cp(canonicalPath(absPath), tmpPath, {
+      recursive: true,
+      verbatimSymlinks: true,
+    });
+    fs.renameSync(tmpPath, destAbs);
+  } catch {
+    fs.rmSync(tmpPath, { recursive: true, force: true });
+    sendError(res, 500, "Could not copy resource");
+    return;
+  }
+  res.writeHead(existing ? 204 : 201, { "Content-Length": "0" });
+  res.end();
 }
 
 /**
@@ -1346,8 +1409,7 @@ export async function maybeHandleWebdav(req, res) {
         handleMove(req, res, absPath, vaultRoot);
         break;
       case "COPY":
-        // Basic COPY: read source, write destination
-        handleMove(req, res, absPath, vaultRoot);
+        await handleCopy(req, res, absPath, vaultRoot);
         break;
       case "LOCK":
         handleLock(req, res, absPath);
