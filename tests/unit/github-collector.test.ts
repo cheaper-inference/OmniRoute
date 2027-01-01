@@ -113,6 +113,56 @@ void test("scoreRepo: handles zero stars gracefully", () => {
   assert.ok(score < 0.5);
 });
 
+void test("scoreRepo: preserves strict star thresholds and the popularity cap", () => {
+  const cases = [
+    [50, 0.3088],
+    [51, 0.3104],
+    [100, 0.312],
+    [101, 0.3128],
+    [299, 0.3208],
+    [300, 0.292],
+    [301, 0.2981],
+    [1000, 0.34],
+    [1001, 0.328],
+    [5000, 0.52],
+    [5001, 0.44],
+    [20000, 0.92],
+    [20001, 0.6],
+    [21000, 0.616],
+    [50000, 0.616],
+  ];
+  for (const [stars, expected] of cases) {
+    const score = scoreRepo({
+      fullName: "demo/widget",
+      description: "",
+      stars,
+      forks: 0,
+      hasLicense: false,
+      topics: [],
+    });
+    assert.equal(score, expected, `${stars} stars`);
+  }
+});
+
+void test("scoreRepo: applies the fork bonus after capping stars for curated lists", () => {
+  const repo = {
+    fullName: "demo/widget",
+    description: "",
+    stars: 300,
+    hasLicense: false,
+    topics: [],
+  };
+  for (const [forks, expected] of [
+    [100, 0.292],
+    [101, 0.3064],
+    [500, 0.3064],
+    [501, 0.316],
+  ]) {
+    assert.equal(scoreRepo({ ...repo, forks }), expected, `${forks} forks`);
+  }
+  assert.equal(scoreRepo({ ...repo, fullName: "demo/awesome", stars: 50000, forks: 501 }), 0.388);
+});
+
 // ─── scanText ──────────────────────────────────────────────────────────────
 
 void test("scanText: empty findings for clean content", () => {
