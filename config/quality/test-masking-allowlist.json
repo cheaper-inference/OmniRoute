@@ -412,6 +412,10 @@
     "tests/unit/build/quality-skill-contract.test.ts": {
       "sourceRemoved": ["scripts/quality/check-skill-contract.mjs"],
       "reason": "PR #22538: the internal skill templates and their contract check leave this repository, so this test of the removed checker has nothing left to cover."
+    },
+    "tests/unit/ainetcafe-provider.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/ainetcafe/index.ts"],
+      "reason": "The API address of ainetcafe does not answer anymore, so the provider is retired in this PR. The deleted file only checked its catalog and registry entries, and both are gone. tests/unit/ainetcafe-retirement.test.ts and tests/unit/migration-retire-ainetcafe.test.ts pin the retirement."
     }
   },
   "tests/unit/catalog-updates-v3x.test.ts": "v3.8.45 #6248: fix(providers) remove deprecated MiMo V2 entries — os 5 asserts removidos pinavam specs de modelos mimo-v2-* que deixaram de existir no catálogo (54→49). Asserts seguem a remoção dos modelos, não enfraquecimento. Verificado legítimo. Prune após v3.8.45 mergear para main.",

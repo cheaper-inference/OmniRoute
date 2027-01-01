@@ -126,7 +126,6 @@ export const PROVIDER_ENDPOINTS = {
   "llm-kiwi": "https://api.llm.kiwi/v1/chat/completions",
   literouter: "https://api.literouter.com/v1/chat/completions",
   greenpt: "https://api.greenpt.ai/v1/chat/completions",
-  ainetcafe: "https://microquickjs.com/v1/chat/completions",
   evren: "https://evren-llmapi.ssyz.org.tr/v1/chat/completions",
   cheapaimodel: "https://api.cheapaimodel.ai/v1/chat/completions",
   hengpan: "https://www.hengpanmedia.com/gateway/v1/chat/completions",

@@ -1,0 +1,1 @@
+- **fix(providers):** Remove the ainetcafe provider. Its API address no longer responds. Connections you saved are disabled and kept in the database. A request that names `ainetcafe` answers 410, and a combo moves on to its next model.

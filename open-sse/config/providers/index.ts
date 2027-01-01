@@ -377,7 +377,6 @@ import { lyceumProvider } from "./registry/lyceum/index.ts";
 import { llmKiwiProvider } from "./registry/llm-kiwi/index.ts";
 import { literouterProvider } from "./registry/literouter/index.ts";
 import { greenptProvider } from "./registry/greenpt/index.ts";
-import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { evrenProvider } from "./registry/evren/index.ts";
 import { cheapaimodelProvider } from "./registry/cheapaimodel/index.ts";
 import { hengpanProvider } from "./registry/hengpan/index.ts";
@@ -837,7 +836,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "llm-kiwi": llmKiwiProvider,
   literouter: literouterProvider,
   greenpt: greenptProvider,
-  ainetcafe: ainetcafeProvider,
   evren: evrenProvider,
   cheapaimodel: cheapaimodelProvider,
   hengpan: hengpanProvider,
