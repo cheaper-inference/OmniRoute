@@ -265,6 +265,8 @@ export interface CompressionConfig {
   sessionDedup?: SessionDedupConfig;
   /** CCR (context-cache-retrieval) detail settings (minChars / retrievalRampFactor, #8388). */
   ccr?: CcrConfig;
+  /** Opt-in context rollover: archives old history into ordered CCR markers (default off). */
+  contextRollover?: ContextRolloverConfig;
   /** Provider-delegated context editing (Claude/Anthropic only). */
   contextEditing?: ContextEditingConfig;
   /** Opt-in cache-aligned live-zone compression (default disabled). */
@@ -662,6 +664,48 @@ export interface CcrConfig {
 export const DEFAULT_CCR_CONFIG: CcrConfig = {
   minChars: 600,
   retrievalRampFactor: 2,
+};
+
+/** Thresholds of the append-preserving CCR engine (`append-preserving-ccr`). */
+export interface AppendPreservingCcrConfig {
+  /** Archive eligible history once this share of the input budget is used. */
+  triggerPercent: number;
+  /** Keep this share of the input budget as direct recent context. */
+  preserveRecentPercent: number;
+  /** Do not create a retrieval marker for a smaller archive. */
+  minArchiveChars: number;
+  /** Keep at least this many most-recent messages direct. */
+  minRetainedMessages: number;
+  /** Maximum characters in one independently retrievable history section. */
+  maxArchiveSectionChars: number;
+}
+
+export const DEFAULT_APPEND_PRESERVING_CCR_CONFIG: AppendPreservingCcrConfig = {
+  triggerPercent: 90,
+  preserveRecentPercent: 10,
+  minArchiveChars: 600,
+  minRetainedMessages: 2,
+  maxArchiveSectionChars: 32_000,
+};
+
+/**
+ * Context rollover: when enabled, the append-preserving CCR engine owns context handling
+ * for every target except the excluded models. Old history is archived into ordered CCR
+ * markers so the replayed prefix stays byte-stable for provider KV/prompt caching.
+ */
+export interface ContextRolloverConfig extends AppendPreservingCcrConfig {
+  enabled: boolean;
+  /** `provider/model` keys that keep the normal compression pipeline. */
+  excludedModelKeys: string[];
+  /** Engines applied only to the newest user prompt, never to the replayed prefix. */
+  currentPromptPipeline: string[];
+}
+
+export const DEFAULT_CONTEXT_ROLLOVER_CONFIG: ContextRolloverConfig = {
+  ...DEFAULT_APPEND_PRESERVING_CCR_CONFIG,
+  enabled: false,
+  excludedModelKeys: [],
+  currentPromptPipeline: [],
 };
 
 export type { McpAccessibilityConfig } from "./engines/mcpAccessibility/constants.ts";

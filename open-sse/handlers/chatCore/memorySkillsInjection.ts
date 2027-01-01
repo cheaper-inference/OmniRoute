@@ -1,4 +1,5 @@
 import { retrieveMemories } from "@/lib/memory/retrieval";
+import { injectedMemoryRefs, type MemoryRef } from "@/lib/memory/snapshot";
 import {
   getMemorySettings,
   DEFAULT_MEMORY_SETTINGS,
@@ -33,6 +34,7 @@ export interface MemorySkillsInjectionResult {
   builtinToolNames: string[];
   injectedCustomSkillNames: string[];
   memoryText?: string;
+  memoryRefs?: MemoryRef[];
 }
 
 function getToolName(tool: unknown): string {
@@ -107,7 +109,8 @@ function memoryPlacement(
     model,
     geminiPromptCacheMode,
     connectionCacheOverride,
-  }: CachingDetectionContext
+  }: CachingDetectionContext,
+  grevCachingEnabled = false
 ): InjectMemoryOptions {
   // Keep Gemini's model check scoped to implicit caching. Compatible Chat
   // endpoints can opt in per connection. Every provider can opt out.
@@ -123,13 +126,17 @@ function memoryPlacement(
   });
   const automatic =
     context.usesAutomaticPrefixCaching && allowsAutomaticPrefixCaching(connectionCacheOverride);
+  const llamaPrefix =
+    grevCachingEnabled &&
+    supportsLlamaPrefix(body, { provider, targetFormat, connectionCacheOverride });
   return {
-    cacheSafe: context.hasCacheControl || automatic,
+    cacheSafe: context.hasCacheControl || automatic || llamaPrefix,
     appendToSystem: automatic && (implicitGemini || context.provider === "deepseek" || compatible),
   };
 }
 
 export async function injectMemoryAndSkills({
+  grevCachingEnabled = false,
   body,
   memoryOwnerId,
   provider,
@@ -143,6 +150,7 @@ export async function injectMemoryAndSkills({
 }: {
   body: Record<string, unknown>;
   memoryOwnerId: string | null;
+  grevCachingEnabled?: boolean;
   provider: string;
   effectiveModel: string;
   geminiPromptCacheMode?: GeminiPromptCacheMode | null;
@@ -173,6 +181,7 @@ export async function injectMemoryAndSkills({
   const builtinOwnerSet: string[] = [];
   const injectedCustomSkillNames: string[] = [];
   let memoryText: string | undefined;
+  let memoryRefs: MemoryRef[] | undefined;
 
   if (
     memoryOwnerId &&
@@ -253,15 +262,22 @@ export async function injectMemoryAndSkills({
           body as Parameters<typeof injectMemory>[0],
           memories,
           provider,
-          memoryPlacement(body, {
-            provider,
-            targetFormat,
-            model: effectiveModel,
-            geminiPromptCacheMode,
-            connectionCacheOverride,
-          })
+          memoryPlacement(
+            body,
+            {
+              provider,
+              targetFormat,
+              model: effectiveModel,
+              geminiPromptCacheMode,
+              connectionCacheOverride,
+            },
+            grevCachingEnabled
+          )
         );
-        if (injected !== body) memoryText = formatMemoryContext(memories);
+        if (injected !== body) {
+          memoryText = formatMemoryContext(memories);
+          if (grevCachingEnabled) memoryRefs = injectedMemoryRefs(memories);
+        }
         body = injected as typeof body;
         log?.debug?.("MEMORY", `Injected ${memories.length} memories for key=${memoryOwnerId}`);
       }
@@ -387,6 +403,7 @@ export async function injectMemoryAndSkills({
     builtinToolNames: builtinOwnerSet,
     injectedCustomSkillNames,
     memoryText,
+    ...(memoryRefs ? { memoryRefs } : {}),
   };
 }
 
@@ -428,4 +445,20 @@ export function mergeInjectedFallbackOwnerNames(
     }
   }
   return { builtinToolNames: [...injectionResult.builtinToolNames, ...extraNames] };
+}
+
+function supportsLlamaPrefix(
+  body: Record<string, unknown>,
+  {
+    provider,
+    targetFormat,
+    connectionCacheOverride,
+  }: Pick<CachingDetectionContext, "provider" | "targetFormat" | "connectionCacheOverride">
+) {
+  return (
+    provider === "llama-cpp" &&
+    targetFormat === FORMATS.OPENAI &&
+    body.cache_prompt !== false &&
+    allowsAutomaticPrefixCaching(connectionCacheOverride)
+  );
 }
