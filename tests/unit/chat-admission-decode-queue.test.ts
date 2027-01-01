@@ -1,45 +1,30 @@
-// Compressed request bodies are decoded a few at a time; the others wait in order.
+// Large compressed request bodies are decoded a few at a time; the others wait for their turn.
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import zlib from "node:zlib";
 
-// A held decoder: every gunzip call stays open until the test lets it run.
-const realGunzip = zlib.gunzip;
-const held: Array<() => Promise<void>> = [];
-const outputLimits: number[] = [];
-let open = 0;
-let peak = 0;
-zlib.gunzip = ((
-  input: zlib.InputType,
-  options: zlib.ZlibOptions,
-  callback: zlib.CompressCallback
-) => {
-  open++;
-  peak = Math.max(peak, open);
-  outputLimits.push(options.maxOutputLength as number);
-  // Resolves when zlib has answered: its thread pool needs real time, more on a busy machine.
-  held.push(
-    () =>
-      new Promise((resolve) => {
-        realGunzip(input, options, (error, result) => {
-          open--;
-          callback(error, result);
-          resolve();
-        });
-      })
-  );
-}) as typeof zlib.gunzip;
-
-// Imported after the fake: the decoder is bound when the module loads.
 const first = await import("../../src/shared/middleware/chatBodyAdmission.ts");
 // A distinct module URL models a separate server bundle copy.
 const second = (await import(
   new URL("../../src/shared/middleware/chatBodyAdmission.ts?duplicate=decode", import.meta.url).href
 )) as typeof first;
+const { getProcessStore } = await import("../../src/shared/utils/processSingleton.ts");
 
-const MiB = 1024 * 1024;
-const BODY = JSON.stringify({ model: "m", input: "hello" });
-const GOOD = zlib.gzipSync(BODY);
+type Controller = InstanceType<typeof first.ChatAdmissionController>;
+
+// The 4 decode turns of the process. A test takes them itself instead of replacing zlib,
+// which would reach every test file that shares the process.
+const turns = getProcessStore<Controller>("chatAdmission.decodeTurns", () => {
+  throw new Error("the admission module made no decode turns");
+});
+
+const KiB = 1024;
+const MiB = 1024 * KiB;
+const sized = (bytes: number) => JSON.stringify({ model: "m", input: "a".repeat(bytes) });
+const SMALL = sized(16);
+const LARGE = sized(512 * KiB);
+const SMALL_GZ = zlib.gzipSync(SMALL);
+const LARGE_GZ = zlib.gzipSync(LARGE);
 
 function admit(
   wire: Buffer | string,
@@ -48,11 +33,17 @@ function admit(
     controller = new first.ChatAdmissionController(8),
     signal,
     encoding = "gzip",
+    queueMs = 5000,
+    sessionId,
+    largeBodyBytes,
   }: {
     copy?: typeof first;
-    controller?: InstanceType<typeof first.ChatAdmissionController>;
+    controller?: Controller;
     signal?: AbortSignal;
     encoding?: string;
+    queueMs?: number;
+    sessionId?: string;
+    largeBodyBytes?: number;
   } = {}
 ) {
   const request = new Request("http://localhost/v1/chat/completions", {
@@ -63,81 +54,122 @@ function admit(
   });
   return copy.admitChatRequest(request, {
     controller,
+    sessionId,
+    largeBodyBytes,
     hardMaxBytes: 16 * MiB,
-    queueMs: 0,
+    queueMs,
     heapPressureCheck: () => false,
   });
 }
 
-/** Lets every request that can reach the decoder reach it. */
-async function settle() {
-  for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve));
+/** Takes all 4 turns. They are given back when the test ends. */
+function takeAll(t: TestContext) {
+  const leases = Array.from({ length: 4 }, () => turns.tryAcquireHeavy());
+  t.after(() => leases.forEach((lease) => lease?.release()));
+  assert.ok(leases.every(Boolean), "a turn is still taken");
+  assert.equal(turns.tryAcquireHeavy(), null, "more than 4 turns");
+  return leases as Array<{ release(): void }>;
 }
 
-/** Finishes the held decodes one by one until all of `pending` is answered. */
-async function drain<T>(pending: Array<Promise<T>>): Promise<T[]> {
-  let done = false;
-  const all = Promise.all(pending).finally(() => {
-    done = true;
+/** Waits until `count` requests stand in line for a turn. */
+async function inLine(count: number) {
+  for (let i = 0; i < 400 && turns.waitingCount !== count; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(turns.waitingCount, count, "requests in line");
+}
+
+/** The answer of `pending`, or a failure when there is none after 2 s. */
+function within<T>(pending: Promise<T>, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(what)), 2000);
   });
-  for (let step = 0; step < 100 && !done; step++) {
-    await settle();
-    await held.shift()?.();
-  }
-  assert.ok(done, "a request never got a decode slot");
-  return all;
+  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
 }
 
-function reset() {
-  assert.equal(open, 0, "a decode is still open");
-  peak = 0;
-  outputLimits.length = 0;
-}
+const status = (result: Awaited<ReturnType<typeof admit>>) =>
+  result.admit === true ? 200 : result.response.status;
 
-test("at most 4 bodies are decoded at once, over all module copies, and none is refused", async () => {
-  reset();
-  const results = await drain(
-    Array.from({ length: 20 }, (_, i) => admit(GOOD, { copy: i % 2 ? second : first }))
-  );
-  assert.equal(peak, 4);
-  assert.equal(outputLimits.length, 20);
-  for (const result of results) {
+test("a small compressed body does not wait; a large one does, over all module copies", async (t) => {
+  const leases = takeAll(t);
+  const small = await within(admit(SMALL_GZ, { copy: second }), "the small body waited");
+  assert.equal(small.admit, true);
+  if (small.admit === true) assert.equal(await small.request.text(), SMALL);
+
+  const large = [
+    admit(LARGE_GZ, { copy: second }),
+    admit(zlib.brotliCompressSync(LARGE), { encoding: "br" }),
+    admit(zlib.deflateSync(LARGE), { encoding: "deflate" }),
+    admit(zlib.zstdCompressSync(LARGE), { encoding: "zstd" }),
+  ];
+  await inLine(4);
+  leases[0].release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(turns.waitingCount, 3, "the turn is held while its body is decoded");
+  for (const result of await within(Promise.all(large), "a large body never got its turn")) {
     assert.equal(result.admit, true);
-    if (result.admit !== true) continue;
-    assert.equal(await result.request.text(), BODY);
-    result.lease?.release();
+    if (result.admit === true) assert.equal(await result.request.text(), LARGE);
   }
 });
 
-test("invalid and over-limit bodies answer as before and free their slot", async () => {
-  reset();
-  const tooLarge = zlib.gzipSync(Buffer.alloc(16 * MiB + 1, "a"));
-  const results = await drain([
-    ...Array.from({ length: 4 }, () => admit("not gzip")),
-    ...Array.from({ length: 4 }, () => admit(tooLarge)),
-    ...Array.from({ length: 4 }, () => admit(GOOD)),
-  ]);
-  assert.deepEqual(
-    results.map((r) => (r.admit ? 200 : r.response.status)),
-    [400, 400, 400, 400, 413, 413, 413, 413, 200, 200, 200, 200]
-  );
+test("sessions take turns", async (t) => {
+  const leases = takeAll(t);
+  const order: string[] = [];
+  const line: Array<Promise<void>> = [];
+  for (const name of ["a1", "a2", "a3", "b1"]) {
+    line.push(
+      admit(LARGE_GZ, { sessionId: name[0] }).then((result) => {
+        order.push(name);
+        assert.equal(result.admit, true);
+      })
+    );
+    await inLine(line.length);
+  }
+  leases[0].release();
+  await within(Promise.all(line), "the line did not move");
+  assert.deepEqual(order, ["a1", "b1", "a2", "a3"]);
 });
 
-test("a client that leaves while it waits is not decoded", async () => {
-  reset();
-  const running = Array.from({ length: 4 }, () => admit(GOOD));
-  await settle();
+test("a wait longer than queueMs ends with the 503 of the other queues", async (t) => {
+  takeAll(t);
+  const controller = new first.ChatAdmissionController(8, undefined, 0, () => {});
+  const result = await within(admit(LARGE_GZ, { controller, queueMs: 50 }), "still waiting");
+  assert.equal(status(result), 503);
+  if (result.admit === false) {
+    assert.equal(result.response.headers.get("retry-after"), "2");
+    assert.match(await result.response.text(), /chat_admission_busy/);
+  }
+  assert.equal(controller.shedsByReason.queue_timeout, 1);
+  await inLine(0);
+});
+
+test("a client that leaves while it waits is out of the line and frees its reservation", async (t) => {
+  takeAll(t);
+  const controller = new first.ChatAdmissionController(8, undefined, 0, () => {});
   const client = new AbortController();
-  const gone = admit(GOOD, { signal: client.signal });
-  await settle();
-  const next = admit(GOOD);
-  await settle();
+  const gone = admit(LARGE_GZ, { controller, signal: client.signal, largeBodyBytes: 256 });
+  await inLine(1);
+  assert.equal(controller.inflightBytes, LARGE_GZ.length);
   client.abort();
-  const results = await drain([...running, gone, next]);
-  assert.equal(outputLimits.length, 5, "4 running and the one behind the client that left");
-  assert.equal(results[4].admit, false);
-  if (results[4].admit === false) assert.equal(results[4].response.status, 499);
-  assert.equal(results[5].admit, true);
+  assert.equal(status(await within(gone, "it stayed in line")), 499);
+  assert.equal(controller.inflightBytes, 0);
+  await inLine(0);
+});
+
+test("invalid and over-limit bodies answer as before and free their turn", async () => {
+  const tooLarge = zlib.gzipSync(Buffer.alloc(16 * MiB + 1, "a"));
+  const results = await Promise.all([
+    ...Array.from({ length: 4 }, () => admit("not gzip")),
+    ...Array.from({ length: 8 }, () => admit(tooLarge)),
+    ...Array.from({ length: 4 }, () => admit(LARGE_GZ)),
+  ]);
+  assert.deepEqual(results.map(status), [
+    ...Array(4).fill(400),
+    ...Array(8).fill(413),
+    ...Array(4).fill(200),
+  ]);
+  assert.equal(turns.activeHeavy, 0);
 });
 
 function budgetController() {
@@ -146,46 +178,46 @@ function budgetController() {
   });
 }
 
-test("room that becomes free while a request waits is used for its decode", async () => {
-  reset();
+test("room that becomes free while a request waits is used for its decode", async (t) => {
+  const leases = takeAll(t);
   const controller = budgetController();
   const other = controller.tryAcquireBudget(6 * MiB);
   assert.ok(other);
-  const running = Array.from({ length: 4 }, () => admit(GOOD, { controller }));
-  await settle();
-  const waiting = admit(GOOD, { controller });
-  await settle();
+  const waiting = admit(zlib.gzipSync(sized(3 * MiB)), { controller });
+  await inLine(1);
   other.release();
-  const results = await drain([...running, waiting]);
-  assert.equal(outputLimits[0], 2 * MiB);
-  assert.equal(outputLimits[4], 8 * MiB);
-  assert.ok(results.every((r) => r.admit));
+  leases[0].release();
+  assert.equal(status(await within(waiting, "no answer")), 200);
 });
 
-test("the wait does not lower the limit that a request had on arrival", async () => {
-  reset();
+test("the wait does not lower the limit that a request had on arrival", async (t) => {
+  const leases = takeAll(t);
   const controller = budgetController();
-  const running = Array.from({ length: 4 }, () => admit(GOOD, { controller }));
-  await settle();
-  const waiting = admit(zlib.gzipSync("a".repeat(3 * MiB)), { controller });
-  await settle();
+  const waiting = admit(zlib.gzipSync(sized(3 * MiB)), { controller });
+  await inLine(1);
   const other = controller.tryAcquireBudget(6 * MiB);
   assert.ok(other);
-  await held.shift()?.();
-  await settle();
-  assert.equal(outputLimits[4], 8 * MiB);
+  leases[0].release();
+  // The request reads its limit before this resolves; its decode is still running after it.
+  await new Promise((resolve) => setImmediate(resolve));
   other.release();
-  const results = await drain([...running, waiting]);
-  assert.ok(results.every((r) => r.admit));
-  for (const r of results) if (r.admit) r.lease?.release();
+  assert.equal(status(await within(waiting, "no answer")), 200);
 });
 
-test("an uncompressed body does not wait for a decode slot", async () => {
-  reset();
-  const running = Array.from({ length: 4 }, () => admit(GOOD));
-  await settle();
-  const plain = await admit(BODY, { encoding: "identity" });
+test("a large body is not expanded past the room in the ingest budget", async (t) => {
+  // A wrong checksum at the end: only a decode that runs to the end sees it, and answers 400.
+  const wire = zlib.gzipSync(sized(3 * MiB));
+  wire[wire.length - 8] ^= 0xff;
+  assert.equal(status(await admit(wire, { controller: budgetController() })), 400);
+  const controller = budgetController();
+  const other = controller.tryAcquireBudget(6 * MiB);
+  assert.ok(other);
+  t.after(() => other.release());
+  assert.equal(status(await admit(wire, { controller })), 503);
+});
+
+test("an uncompressed body does not wait for a turn", async (t) => {
+  takeAll(t);
+  const plain = await within(admit(LARGE, { encoding: "identity" }), "the plain body waited");
   assert.equal(plain.admit, true);
-  assert.equal(open, 4);
-  await drain(running);
 });
