@@ -49,6 +49,7 @@ import {
   syncPurchasedTierFromQuota,
   type FreeWindowStatus,
 } from "./openrouterFreeWindow.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 const OPENROUTER_CONFIG = {
   baseUrl: "https://openrouter.ai/api/v1",
@@ -354,6 +355,8 @@ export async function fetchOpenrouterQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("openrouter", connection)) return null;
+
   const cached = quotaCache.get(connectionId);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     syncTierFromQuota(connectionId, connection, cached.quota);
@@ -417,6 +420,9 @@ export async function fetchOpenrouterQuotaWithFreeWindowPreflight(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  // The gateway at the connection's own address sets its own limits.
+  if (usesCustomAddress("openrouter", connection)) return null;
+
   const initiallyExhausted = checkFreeWindowExhausted(
     connectionId,
     connection,
