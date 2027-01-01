@@ -137,3 +137,10 @@ describe("resolveKeepaliveThreshold", () => {
     assert.ok(!SLOW_KEEPALIVE_PROVIDERS.has("deepseek"));
   });
 });
+it("uses the same provider snapshot for exact prefixes and nested model names", () => {
+  for (const id of SLOW_KEEPALIVE_PROVIDERS) {
+    assert.equal(resolveKeepaliveThreshold(id + "/org/model"), SLOW_MS, id);
+    assert.equal(resolveKeepaliveThreshold(id), DEFAULT_MS, id);
+    assert.equal(resolveKeepaliveThreshold("ordinary/" + id + "/model"), DEFAULT_MS, id);
+  }
+});
