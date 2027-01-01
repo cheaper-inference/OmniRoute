@@ -637,21 +637,29 @@ function parseDefaultProviderQuotas(providerId: string, data: any) {
   return parseGeneric(data);
 }
 
+const PROVIDER_PARSERS: Record<string, (data: any) => any[]> = {
+  github: parseGithub,
+  antigravity: parseAntigravity,
+  agy: parseAntigravity,
+  codex: parseCodex,
+  "codex-app-server": parseCodex,
+  claude: parseClaude,
+  deepseek: parseDeepseek,
+  kilocode: parseKilocode,
+  // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).
+  agentrouter: parseAgentrouter,
+  tokenrouter: parseAgentrouter,
+  runcomputer: parseRuncomputer,
+  "ollama-cloud": parseOllamaCloud,
+  openrouter: parseOpenrouter,
+  "vercel-ai-gateway": parseVercelAiGateway,
+};
+
 function parseProviderQuotas(providerId: string, data: any) {
   if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
-  if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
-  if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
-  if (["codex", "codex-app-server"].includes(providerId)) return parseCodex(data);
-  if (providerId === "claude") return parseClaude(data);
-  if (providerId === "deepseek") return parseDeepseek(data);
-  if (providerId === "kilocode") return parseKilocode(data);
-  // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).
-  if (providerId === "agentrouter" || providerId === "tokenrouter") return parseAgentrouter(data);
-  if (providerId === "runcomputer") return parseRuncomputer(data);
-  if (providerId === "ollama-cloud") return parseOllamaCloud(data);
-  if (providerId === "openrouter") return parseOpenrouter(data);
-  if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
+  const parser = PROVIDER_PARSERS[providerId];
+  if (parser) return parser(data);
   return parseDefaultProviderQuotas(providerId, data);
 }
 
