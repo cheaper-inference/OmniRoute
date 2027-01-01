@@ -25,6 +25,7 @@ interface PlaygroundCardProps {
   /** Pre-built cURL command string (may contain the real API key — UI provides reveal toggle) */
   curlSnippet: string;
   running: boolean;
+  disabled?: boolean;
   result?: PlaygroundResult;
   error?: string | null;
   /** Custom renderer for the result data; defaults to a JSON <pre> block */
@@ -38,6 +39,7 @@ export function PlaygroundCard({
   onRun,
   curlSnippet,
   running,
+  disabled = false,
   result,
   error,
   resultRenderer,
@@ -90,7 +92,12 @@ export function PlaygroundCard({
         <Button variant="ghost" size="sm" icon="content_copy" onClick={handleCopyCurl}>
           {curlCopied ? t("copied") : t("copyCurl")}
         </Button>
-        <Button size="sm" onClick={() => void onRun()} disabled={running} loading={running}>
+        <Button
+          size="sm"
+          onClick={() => void onRun()}
+          disabled={disabled || running}
+          loading={running}
+        >
           {running ? t("running") : `▶ ${t("run")}`}
         </Button>
       </div>

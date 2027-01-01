@@ -1,0 +1,1 @@
+- **fix(claude):** with an API key, the progress updates that Claude writes between tool calls are no longer blanked when the client asks for `thinking.display: "updates"`, as interactive Claude Code does: OmniRoute does not add the `redact-thinking` beta to that request. ([#24942](https://github.com/cheaper-inference/OmniRoute/pull/24942)) — thanks @serenity-X

@@ -1,16 +1,24 @@
-// One-shot resend for two history faults that otherwise fail every later request of a long
-// conversation. Claude-format targets only (`claude`, `anthropic`, `anthropic-compatible-*`); every
-// other provider's refusal goes back to the client as it came:
+// One-shot resend for three history faults that otherwise fail every later request of a long
+// conversation. The first two are for Claude-format targets only (`claude`, `anthropic`,
+// `anthropic-compatible-*`), the third for Responses input. Any other refusal goes back to the client
+// as it came:
 //   - images: 400 "Too much media", "Too many images", the gateway's "unprocessable ... too many or
 //     oversized images", or a 413 -> the older images become text; the newest half stays (or the
 //     maximum the error names, when that is lower);
 //   - web search: 400 "invalid encrypted_content in search_result block", "invalid encrypted_index in
 //     text block", "failed to decrypt web search result content" -> the search calls, their results
-//     and the citations are removed.
+//     and the citations are removed;
+//   - reasoning: 400 `invalid_encrypted_content` -> the reasoning that another account encrypted is
+//     removed. Codex has its own resend (codex/reasoningReplayRejection.ts).
 // Each is done once per execute(); `dropped` keeps it applied to a re-run or fallback URL.
 // Extracted from BaseExecutor.execute() (base.ts), like advisorRecovery.ts, for the file-size cap.
 import { readErrorBodyText } from "../../utils/error.ts";
 import { redactUrlQuerySecrets } from "../../utils/errorSanitization.ts";
+import {
+  CODEX_REASONING_REPLAY_ERROR_CODE,
+  matchesReasoningReplayRejectionMessage,
+  stripUndecryptableReasoning,
+} from "../codex/reasoningReplayRejection.ts";
 
 type Body = Record<string, unknown>;
 
@@ -18,6 +26,7 @@ const IMAGE_PLACEHOLDER = "[Older image removed: the conversation held too many 
 const SEARCH_PLACEHOLDER = "[Web search removed]";
 const IMAGES_KEY = "images:";
 const SEARCH_KEY = "web_search";
+const REASONING_KEY = "encrypted_reasoning";
 const MEDIA_WORDING_RE =
   /too much media|too many images|unprocessable by the model \(too many or oversized images/i;
 const LIMIT_RE = /(?:maximum allowed is|>)\s*(\d+)/i;
@@ -132,18 +141,23 @@ function stripWebSearch(body: Body): Body | null {
   return changed ? withToolNameMap({ ...body, messages }, body) : null;
 }
 
+function stripReasoning(body: Body): Body | null {
+  const { body: next, removed } = stripUndecryptableReasoning(body);
+  return removed > 0 ? withToolNameMap(next as Body, body) : null;
+}
+
+function stripByKey(body: Body, key: string): Body | null {
+  if (key === SEARCH_KEY) return stripWebSearch(body);
+  if (key === REASONING_KEY) return stripReasoning(body);
+  return keepNewestImages(body, Number(key.slice(IMAGES_KEY.length)));
+}
+
 /** Keep a freshly built body (re-run, fallback URL) free of what an earlier 400 removed. */
 export function reapplyDroppedHistory(body: unknown, dropped: Set<string>): unknown {
   const record = asRecord(body);
   if (!record || dropped.size === 0) return body;
   let next: Body = record;
-  for (const key of dropped) {
-    const stripped =
-      key === SEARCH_KEY
-        ? stripWebSearch(next)
-        : keepNewestImages(next, Number(key.slice(IMAGES_KEY.length)));
-    if (stripped) next = stripped;
-  }
+  for (const key of dropped) next = stripByKey(next, key) ?? next;
   return next;
 }
 
@@ -170,6 +184,42 @@ function mediaKeep(errText: string, total: number): number {
   return Number.isFinite(named) && named > 0 ? Math.min(named, half) : half;
 }
 
+async function resendWithout(
+  params: HistoryRecoveryParams,
+  next: Body,
+  key: string
+): Promise<{ response: Response; body: unknown }> {
+  const { response } = params;
+  params.dropped.add(key);
+  params.log?.info?.(
+    "HISTORY_RETRY",
+    `Upstream ${response.status} refused ${key} on ${redactUrlQuerySecrets(params.url)}, retrying once without it`
+  );
+  const retryBody = await params.serializeBody(next);
+  // The refused response is replaced: release its body, in parallel with the resend, as the
+  // executor's own retries do. Reading a clone does not release the original branch.
+  void response.body?.cancel().catch(() => undefined);
+  return {
+    response: await params.fetchFn(params.url, { ...params.fetchOptions, body: retryBody }),
+    body: next,
+  };
+}
+
+/** The body without reasoning the upstream could not decrypt. Null when that was not the refusal. */
+async function withoutRefusedReasoning(
+  { response, provider, dropped }: HistoryRecoveryParams,
+  body: Body
+): Promise<Body | null> {
+  if (response.status !== 400 || provider === "codex" || dropped.has(REASONING_KEY)) return null;
+  const next = stripReasoning(body);
+  if (!next) return null;
+  const errText = await readErrorBodyText(response.clone()).catch(() => "");
+  const refused =
+    errText.includes(CODEX_REASONING_REPLAY_ERROR_CODE) ||
+    matchesReasoningReplayRejectionMessage(errText);
+  return refused ? next : null;
+}
+
 export async function applyHistoryRecovery(
   params: HistoryRecoveryParams
 ): Promise<{ response: Response; body: unknown }> {
@@ -177,8 +227,10 @@ export async function applyHistoryRecovery(
   const record = asRecord(body);
   const status = response.status;
   const unchanged = { response, body };
-  if (!record || !isClaudeShape(params.provider) || ![400, 413, 422].includes(status)) {
-    return unchanged;
+  if (!record || ![400, 413, 422].includes(status)) return unchanged;
+  if (!isClaudeShape(params.provider)) {
+    const withoutReasoning = await withoutRefusedReasoning(params, record);
+    return withoutReasoning ? resendWithout(params, withoutReasoning, REASONING_KEY) : unchanged;
   }
 
   const errText = await readErrorBodyText(response.clone()).catch(() => "");
@@ -198,18 +250,5 @@ export async function applyHistoryRecovery(
       key = SEARCH_KEY;
     }
   }
-  if (!next) return unchanged;
-  dropped.add(key);
-  params.log?.info?.(
-    "HISTORY_RETRY",
-    `Upstream ${status} refused ${key} on ${redactUrlQuerySecrets(params.url)}, retrying once without it`
-  );
-  const retryBody = await params.serializeBody(next);
-  // The refused response is replaced: release its body, in parallel with the resend, as the
-  // executor's own retries do. Reading a clone does not release the original branch.
-  void response.body?.cancel().catch(() => undefined);
-  return {
-    response: await params.fetchFn(params.url, { ...params.fetchOptions, body: retryBody }),
-    body: next,
-  };
+  return next ? resendWithout(params, next, key) : unchanged;
 }

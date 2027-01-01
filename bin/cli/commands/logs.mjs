@@ -1,4 +1,4 @@
-import { writeFileSync, appendFileSync, existsSync, unlinkSync } from "node:fs";
+import { appendFileSync, existsSync, unlinkSync } from "node:fs";
 import { t } from "../i18n.mjs";
 import { getBaseUrl, buildHeaders } from "../api.mjs";
 import { parseTimeoutMs } from "../utils/positiveInteger.mjs";

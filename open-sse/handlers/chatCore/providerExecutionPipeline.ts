@@ -19,6 +19,7 @@ import { createErrorResult, parseUpstreamError } from "../../utils/error.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { recoverAnthropicThinkingSignature } from "./thinkingSignatureRecovery.ts";
+import { isCloudCodeModelNotAvailable } from "../../services/accountFallback/modelScopedAccessDenial.ts";
 import {
   isAnthropicThinkingSignatureError,
   isAnthropicThinkingModifiedError,
@@ -379,6 +380,12 @@ async function readModelFallbackMessages(response: Response) {
   return { fallbackMessage, overflowMessage };
 }
 
+/** Another effort tier of a model this account may not use is refused too. */
+async function isFinalModelRefusal(provider: string, response: Response): Promise<boolean> {
+  const body = await readResponseTextWithinCap(response.clone()).catch(() => "");
+  return isCloudCodeModelNotAvailable(provider, response.status, body);
+}
+
 async function toOutcome(
   attempt: ChatCoreExecutorResult,
   model: string,
@@ -495,6 +502,7 @@ export async function runProviderExecutionPipeline(
   // where a refresh that returned no token can be tried again.
   const singleAuthRefresh = isCodeBuddyProviderFamily(target.provider);
   let modelFallbackPending = false;
+  let overflowResent = false;
   const resolveFamilyFallback = async (
     currentModel: string,
     triedModels: Set<string>,
@@ -838,7 +846,10 @@ export async function runProviderExecutionPipeline(
       const { fallbackMessage, overflowMessage } = await readModelFallbackMessages(
         attempt.response
       );
-      if (isModelUnavailableError(status, fallbackMessage, target.provider)) {
+      if (
+        isModelUnavailableError(status, fallbackMessage, target.provider) &&
+        !(await isFinalModelRefusal(target.provider, attempt.response))
+      ) {
         const nextModel = await resolveFamilyFallback(
           wire.currentModel,
           wire.triedModels,
@@ -854,8 +865,14 @@ export async function runProviderExecutionPipeline(
         }
       }
       // A 400 context overflow is recoverable on a larger-context sibling. The streaming path and
-      // the leg's own branch already do this; the pipeline outcome skipped the leg branch.
-      if (isContextOverflowError(status, overflowMessage) && input.getContextOverflowFallback) {
+      // the leg's own branch already do this; the pipeline outcome skipped the leg branch. Like them,
+      // it resends once; the sibling with the largest known window is the first choice.
+      if (
+        !overflowResent &&
+        isContextOverflowError(status, overflowMessage) &&
+        input.getContextOverflowFallback
+      ) {
+        overflowResent = true;
         const nextModel = await input.getContextOverflowFallback(
           wire.currentModel,
           wire.triedModels

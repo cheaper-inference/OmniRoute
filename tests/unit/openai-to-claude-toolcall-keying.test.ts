@@ -416,3 +416,81 @@ test("initState(CLAUDE) supports the keyed tool-call state", () => {
   );
   assert.equal(toolUseStarts(events).length, 2);
 });
+
+test("an empty arguments string before the name does not open an unnamed tool block", () => {
+  const state = createState();
+  const chunk = (delta: object, finish_reason: string | null = null) => ({
+    id: "chatcmpl-split",
+    model: "other-model",
+    choices: [{ index: 0, delta, finish_reason }],
+  });
+  const events = [
+    chunk({
+      tool_calls: [{ index: 0, id: "call_1", type: "function", function: { arguments: "" } }],
+    }),
+    chunk({ tool_calls: [{ index: 0, function: { name: "Bash" } }] }),
+    chunk({ tool_calls: [{ index: 0, function: { arguments: '{"command":"ls"}' } }] }),
+    chunk({}, "tool_calls"),
+  ].flatMap((c) => openaiToClaudeResponse(c, state) || []) as ClaudeEvent[];
+
+  const starts = events.filter((e) => e.content_block?.type === "tool_use");
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].content_block?.name, "Bash");
+  const args = events
+    .filter((e) => e.delta?.type === "input_json_delta")
+    .map((e) => e.delta?.partial_json)
+    .join("");
+  assert.equal(args, '{"command":"ls"}');
+});
+
+test("a call whose name comes late does not take the arguments of a parallel call", () => {
+  for (const first of [
+    { index: 0, id: "call_a", type: "function", function: { arguments: "" } },
+    { index: 0, id: "call_a", type: "function" },
+  ]) {
+    const events = run([
+      toolChunk([first]),
+      toolChunk([{ index: 1, id: "call_b", function: { name: "Grep", arguments: '{"p":1}' } }]),
+      toolChunk([{ index: 0, function: { name: "Bash" } }]),
+      toolChunk([{ index: 0, function: { arguments: '{"command":"ls"}' } }]),
+      toolChunk([], "tool_calls"),
+    ]);
+    // The Anthropic SDK stores blocks in arrival order and applies deltas by index.
+    const starts = toolUseStarts(events);
+    assert.deepEqual(
+      starts.map((e) => [e.index, e.content_block?.name]),
+      [
+        [0, "Grep"],
+        [1, "Bash"],
+      ]
+    );
+    const args = inputJsonByBlock(events);
+    assert.equal(args.get(0), '{"p":1}');
+    assert.equal(args.get(1), '{"command":"ls"}');
+  }
+});
+
+test("text between a tool id and its name stays in the open text block", () => {
+  const text = (content: string) => ({
+    id: "chatcmpl-keying-probe",
+    model: "test-model",
+    choices: [{ index: 0, delta: { content }, finish_reason: null }],
+  });
+  const events = run([
+    text("one "),
+    toolChunk([{ index: 0, id: "call_a", function: { arguments: "" } }]),
+    text("two"),
+    toolChunk([{ index: 0, function: { name: "Bash", arguments: '{"command":"ls"}' } }]),
+    toolChunk([], "tool_calls"),
+  ]);
+  assert.deepEqual(
+    events
+      .filter((e) => e.type === "content_block_start")
+      .map((e) => [e.index, e.content_block?.type]),
+    [
+      [0, "text"],
+      [1, "tool_use"],
+    ]
+  );
+  assert.equal(inputJsonByBlock(events).get(1), '{"command":"ls"}');
+});

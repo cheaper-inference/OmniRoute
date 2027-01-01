@@ -1,10 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+interface EndpointCredentials {
+  providerSpecificData?: {
+    baseUrl?: string;
+    chatPath?: string;
+    apiType?: "chat" | "responses";
+  };
+}
+
 // Inline buildUrl logic from DefaultExecutor for unit testing
 // (avoids importing ESM modules with complex dependency chains)
 
-function buildUrlOpenAI(_provider, credentials) {
+function buildUrlOpenAI(_provider: string, credentials: EndpointCredentials | null) {
   const psd = credentials?.providerSpecificData;
   const baseUrl = psd?.baseUrl || "https://api.openai.com/v1";
   const normalized = baseUrl.replace(/\/$/, "");
@@ -15,7 +23,7 @@ function buildUrlOpenAI(_provider, credentials) {
   return `${normalized}${path}`;
 }
 
-function buildUrlAnthropic(credentials) {
+function buildUrlAnthropic(credentials: EndpointCredentials | null) {
   const psd = credentials?.providerSpecificData;
   const baseUrl = psd?.baseUrl || "https://api.anthropic.com/v1";
   const normalized = baseUrl.replace(/\/$/, "");
@@ -23,7 +31,7 @@ function buildUrlAnthropic(credentials) {
   return `${normalized}${customPath || "/messages"}`;
 }
 
-function buildModelsUrl(baseUrl, modelsPath) {
+function buildModelsUrl(baseUrl: string, modelsPath?: string) {
   const normalized = baseUrl.replace(/\/$/, "");
   return `${normalized}${modelsPath || "/models"}`;
 }

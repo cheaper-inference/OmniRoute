@@ -33,6 +33,10 @@ export type AttemptLoopState = {
   accountQueueCapacityStop?: Response;
   accountQueueTarget?: string;
   accountQueueTurn?: import("./accountQueueTurn.ts").AccountQueueTurn;
+  /** Number of ordered targets skipped due to concurrency saturation in this set try (#22421). */
+  concurrencySpilloverSkips?: number;
+  /** Pinned model that already timed out or hit bounded queue full in tryPinnedModelDispatch (#22421). */
+  saturatedPinnedModel?: string | null;
   fallbackCount: number;
   /** Readiness-deadline failures seen this run (sub-budget counter for
    *  OMNIROUTE_COMBO_MAX_DEADLINE_FAILURES; only consulted when the env is
@@ -40,6 +44,8 @@ export type AttemptLoopState = {
   deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
+  /** Equal request-shape refusals in a row end the combo; false while hedging. */
+  stopsOnEqualRefusals?: boolean;
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
@@ -48,11 +54,14 @@ export type AttemptLoopState = {
   comboExpired: boolean;
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
+  opencodeGoPlanLimitedConnections?: Set<string>;
   transientRateLimitedProviders: Set<string>;
   /** Durable exhaustion carried across set retries (quota, credits, auth). */
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** OpenCode Go connections whose paid plan limit was reached (free models stay eligible). */
+  durableOpencodeGoPlanLimitedConnections?: Set<string>;
   /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
   quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;
@@ -97,6 +106,10 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    queueDepth?: number;
+    queueTimeoutMs?: number;
+    queueDepthExplicit?: boolean;
+    queueTimeoutMsExplicit?: boolean;
     trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
@@ -120,6 +133,7 @@ export type AttemptLoopDeps = {
   handleSingleModelWithTimeout: HandleSingleModel;
   requestHeaders?: Headers | Record<string, unknown> | null;
   isModelAvailable?: IsModelAvailable;
+  apiKeyAllowedConnections?: string[] | null;
   perTargetAdmission?: PerTargetAdmissionHook | null;
   /** Optional only to permit deterministic management-health gate tests. */
   cliproxyManagementHealthCache?: CliproxyManagementHealthCache;

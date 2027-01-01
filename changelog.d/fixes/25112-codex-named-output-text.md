@@ -1,0 +1,1 @@
+- Codex handoff, automation and cloud-thread prompts that arrive as a tool output without a `call_id` now reach OpenAI, Claude and Gemini targets as user text. Before, they were lost or replaced the result of another call. ([#25112](https://github.com/cheaper-inference/OmniRoute/pull/25112))

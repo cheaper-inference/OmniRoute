@@ -5,6 +5,7 @@ import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import { countTextTokens, type TokenizerContext } from "@/shared/utils/tiktokenCounter";
 import { isRuntimeProviderRetirementError } from "@/shared/constants/providerRetirement";
 import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
+import { IMAGE_TOKEN_ESTIMATE } from "@omniroute/open-sse/services/contextManager.ts";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { isCommonChatGptWebRetirementError } from "@/shared/constants/chatgptWebRetirement";
@@ -164,7 +165,7 @@ function safeStringify(value) {
 // conversations carry most of their tokens in `tool_use` inputs, `tool_result`
 // content, and `thinking` blocks — counting only `text` (as before) reported
 // near-zero for those messages and silently broke Claude Code's auto-compaction
-// (#2337). Image / redacted_thinking blocks are not text-estimable and count 0.
+// (#2337). An image has a flat cost; redacted_thinking blocks count 0.
 function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
   if (!part || typeof part !== "object") return 0;
   let tokens = 0;
@@ -176,6 +177,9 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
       if (typeof part.name === "string") tokens += countTextTokens(part.name, tokenizerContext);
       if (part.input !== undefined)
         tokens += countTextTokens(safeStringify(part.input), tokenizerContext);
+      break;
+    case "image":
+      tokens += IMAGE_TOKEN_ESTIMATE;
       break;
     case "tool_result":
       tokens += estimateToolResultTokens(part.content, tokenizerContext);
@@ -191,7 +195,7 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
 }
 
 // A `tool_result` content can be a plain string or an array of nested blocks
-// (text / image). Count string content and nested text blocks.
+// (text / image). Count string content, nested text blocks and images.
 function estimateToolResultTokens(content, tokenizerContext: TokenizerContext) {
   if (typeof content === "string") return countTextTokens(content, tokenizerContext);
   if (Array.isArray(content)) {
@@ -199,6 +203,8 @@ function estimateToolResultTokens(content, tokenizerContext: TokenizerContext) {
     for (const block of content) {
       if (block?.type === "text" && typeof block.text === "string") {
         tokens += countTextTokens(block.text, tokenizerContext);
+      } else if (block?.type === "image") {
+        tokens += IMAGE_TOKEN_ESTIMATE;
       }
     }
     return tokens;
@@ -221,6 +227,11 @@ function estimateInputTokens(body, tokenizerContext: TokenizerContext = {}): num
         inputTokens += estimateContentBlockTokens(part, tokenizerContext);
       }
     }
+  }
+
+  // The tool definitions are part of the prompt that the model reads.
+  if (Array.isArray(body?.tools)) {
+    inputTokens += countTextTokens(safeStringify(body.tools), tokenizerContext);
   }
 
   if (typeof body?.system === "string") {

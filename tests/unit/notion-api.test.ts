@@ -60,3 +60,40 @@ test("createNotionClient returns object with expected methods", async () => {
   assert.equal(typeof client.getDatabase, "function");
   assert.equal(typeof client.appendBlocks, "function");
 });
+
+test("Notion retries use the rate limit delay and then the server backoff before a terminal error", async (t) => {
+  const { createNotionClient } = await import("../../src/lib/notion/api.ts");
+  const responses = [
+    Response.json({ message: "Retry after 2" }, { status: 429 }),
+    Response.json({ message: "unavailable" }, { status: 503 }),
+    Response.json({ message: "missing" }, { status: 404 }),
+  ];
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => responses.shift()!);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const done = assert.rejects(
+    createNotionClient("test-token").getPage("sample"),
+    NotionNotFoundError
+  );
+  const advance = async (ms: number) => {
+    t.mock.timers.tick(ms);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  };
+  await advance(0);
+  await advance(2199);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  await advance(1);
+  await advance(999);
+  assert.equal(fetchMock.mock.callCount(), 2);
+  await advance(1);
+  await done;
+  assert.equal(fetchMock.mock.callCount(), 3);
+});
+
+test("Notion converts an aborted fetch to a timeout without retrying", async (t) => {
+  const { createNotionClient } = await import("../../src/lib/notion/api.ts");
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+    throw Object.assign(new Error("aborted"), { name: "AbortError" });
+  });
+  await assert.rejects(createNotionClient("test-token").getPage("sample"), NotionTimeoutError);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});

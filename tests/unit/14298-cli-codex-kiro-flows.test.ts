@@ -32,34 +32,59 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-14298f-"
 process.env.OMNIROUTE_API_KEY = "***";
 process.env.NODE_ENV = "test";
 
-const { runOAuthStart } = await import(
-  new URL("../../bin/cli/commands/oauth.mjs", import.meta.url).href
-);
+const { runOAuthStart } = await import("../../bin/cli/commands/oauth.mjs");
 
-function startFakeServer(handler) {
-  const requests = [];
+interface RecordedRequest {
+  method: string;
+  url: string;
+  body: unknown;
+}
+
+type StartOptions = {
+  browser: boolean;
+  baseUrl: string;
+  timeout: number;
+} & ({ provider: "codex" } | { provider: "kiro"; social: string });
+
+type ExitCode = Parameters<typeof process.exit>[0] | null;
+
+type RoutedRequest = http.IncomingMessage & Pick<RecordedRequest, "method" | "url">;
+
+function assertRoutedRequest(req: http.IncomingMessage): asserts req is RoutedRequest {
+  assert.ok(req.method && req.url);
+}
+
+function startFakeServer(
+  handler: (req: RoutedRequest, res: http.ServerResponse, count: number) => void | Promise<void>
+) {
+  const requests: RecordedRequest[] = [];
   const server = http.createServer((req, res) => {
     let rawBody = "";
-    req.on("data", (c) => (rawBody += c));
+    req.on("data", (c: Buffer | string) => (rawBody += c));
     req.on("end", async () => {
-      let body = null;
+      let body: unknown = null;
       try {
         body = rawBody ? JSON.parse(rawBody) : null;
       } catch {
         body = rawBody;
       }
+      assertRoutedRequest(req);
       requests.push({ method: req.method, url: req.url, body });
       await handler(req, res, requests.length);
     });
   });
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve({ server, requests, baseUrl: `http://127.0.0.1:${server.address().port}` });
-    });
-  });
+  return new Promise<{ server: http.Server; requests: RecordedRequest[]; baseUrl: string }>(
+    (resolve) => {
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        assert.ok(address && typeof address !== "string");
+        resolve({ server, requests, baseUrl: `http://127.0.0.1:${address.port}` });
+      });
+    }
+  );
 }
 
-function respondJson(res, status, obj) {
+function respondJson(res: http.ServerResponse, status: number, obj: Record<string, unknown>) {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(obj));
 }
@@ -73,18 +98,18 @@ async function closeFakeServer(server: http.Server) {
 
 // process.exit is called by the CLI on failure paths; capture the code and
 // unwind so the test process survives.
-async function runStartCatchingExit(opts) {
+async function runStartCatchingExit(opts: StartOptions): Promise<ExitCode> {
   const realExit = process.exit;
-  let exitCode = null;
+  let exitCode: ExitCode = null;
   process.exit = (code) => {
     exitCode = code ?? 0;
     throw new Error(`__process_exit_${exitCode}`);
   };
-  let error = null;
+  let error: unknown = null;
   try {
     await runOAuthStart(opts, undefined);
-  } catch (e) {
-    if (!String(e && e.message).startsWith("__process_exit_")) error = e;
+  } catch (e: unknown) {
+    if (!(e instanceof Error && e.message.startsWith("__process_exit_"))) error = e;
   } finally {
     process.exit = realExit;
   }
@@ -154,10 +179,10 @@ test("#14298: codex uses the server-hosted callback flow, not a device flow", as
 // Capture process.stderr writes for the duration of an async fn so the
 // failure-path messages can be asserted without polluting the test output.
 // Resolves to { result, stderr }.
-async function captureStderr(fn) {
+async function captureStderr<T>(fn: () => Promise<T>) {
   const realWrite = process.stderr.write;
   let out = "";
-  process.stderr.write = (chunk) => {
+  process.stderr.write = (chunk: string | Uint8Array) => {
     out += typeof chunk === "string" ? chunk : String(chunk);
     return true;
   };
@@ -168,7 +193,7 @@ async function captureStderr(fn) {
   }
 }
 
-function fakeKiroSocialStart(userCode) {
+function fakeKiroSocialStart(userCode: string) {
   return {
     authUrl: `https://kiro.test/device?user_code=${userCode}`,
     deviceCode: `dc-${userCode}`,
@@ -424,16 +449,14 @@ test("#14298: kiro social flow uses GET social-authorize and POST social-exchang
       exchangeReqs.every((r) => r.method === "POST"),
       "social-exchange must be a POST request"
     );
+    const { body } = exchangeReqs[0];
+    assert.ok(body && typeof body === "object" && "deviceCode" in body && "provider" in body);
     assert.equal(
-      exchangeReqs[0].body.deviceCode,
+      body.deviceCode,
       "dc-1",
       "the poll must carry the device code from social-authorize"
     );
-    assert.equal(
-      exchangeReqs[0].body.provider,
-      "google",
-      "the poll must carry the social provider"
-    );
+    assert.equal(body.provider, "google", "the poll must carry the social provider");
 
     const stateReqs = requests.filter((r) => r.url.includes("state="));
     assert.deepEqual(
