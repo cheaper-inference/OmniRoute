@@ -11,6 +11,7 @@
  * block. Pure with respect to handler state (only buffering debug/warn logs as a side effect).
  */
 
+import type { TextualToolGate } from "../../translator/helpers/textualToolGate.ts";
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import { extractSSEErrorFrame } from "../sseParser.ts";
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
@@ -71,6 +72,7 @@ type ParseOptions = {
   targetFormat: string;
   model: string;
   log?: LoggerLike;
+  textualToolGate?: TextualToolGate | null;
 };
 
 /** Debug/warn log for an event stream buffered into a non-streaming client response. */
@@ -113,7 +115,12 @@ function parseBufferedEventStream(
   const streamPayload = normalizeNonStreamingEventPayload(rawBody, contentType);
   const streamKind = contentType.includes("application/x-ndjson") ? "NDJSON" : "SSE";
   logBufferedEventStream(opts, streamKind);
-  const parsedFromSSE = parseNonStreamingSSEPayload(streamPayload, targetFormat, model);
+  const parsedFromSSE = parseNonStreamingSSEPayload(
+    streamPayload,
+    targetFormat,
+    model,
+    opts.textualToolGate
+  );
 
   // A choice-less error frame after streamed text fails the call too: the text that came before
   // it must not turn the failure into a partial success. Only a Chat body is checked, whatever

@@ -3,6 +3,7 @@ import {
   findToolCallSchema,
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
+import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { applyCacheWriteAlias, cacheCreationFields } from "../utils/cacheWriteUsage.ts";
@@ -187,6 +188,7 @@ function findBestMessageText(output: unknown[]): {
 /** Connection+family scoped namespace so stored Gemini signatures match the request-side lookup (#17912). */
 export interface TranslateNonStreamingOptions {
   signatureNamespace?: string | null;
+  textualToolGate?: TextualToolGate | null;
 }
 
 /**
@@ -502,7 +504,8 @@ export function translateNonStreamingResponse(
 
                   if (typeof partObj.text === "string") {
                     const textualToolCall = parseTextualToolCall(partObj.text);
-                    if (textualToolCall) {
+                    const gate = options?.textualToolGate;
+                    if (textualToolCall && (!gate || gate.may(textualToolCall.name))) {
                       const toolCallId = `call_${toString(textualToolCall.name, "unknown")}_${Date.now()}_${toolCalls.length}`;
                       toolCalls.push({
                         id: toolCallId,
@@ -512,7 +515,11 @@ export function translateNonStreamingResponse(
                           arguments: JSON.stringify(textualToolCall.args || {}),
                         },
                       });
-                    } else if (!containsTextualToolCallMarker(partObj.text)) {
+                    } else if (
+                      gate?.off ||
+                      textualToolCall ||
+                      !containsTextualToolCallMarker(partObj.text)
+                    ) {
                       textContent += partObj.text;
                       contentParts.push({ type: "text", text: partObj.text });
                     }
