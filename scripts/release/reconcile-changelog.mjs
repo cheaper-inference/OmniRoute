@@ -164,7 +164,9 @@ export function parseBlocks(text, { fixedSection = null, collapse = false } = {}
 
 /** Escape every regex metacharacter (CodeQL js/incomplete-sanitization: never escape just one). */
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const mentions = (b, h) => new RegExp(`@${escapeRegExp(h)}(?![A-Za-z0-9_-])`, "i").test(b);
+/** What ends a login: in @opencode-ai/plugin the name is a package scope; in "@a/@b" both are logins. */
+const LOGIN_END = "(?![A-Za-z0-9_-]|/[A-Za-z0-9_-])";
+const mentions = (b, h) => new RegExp(`@${escapeRegExp(h)}${LOGIN_END}`, "i").test(b);
 
 /** The login to credit for a GitHub account, or null when the account gets no credit. */
 const creditLogin = (login) => {
@@ -417,10 +419,9 @@ export function renderSection({
   const handles = new Set();
   for (const b of bullets) {
     for (const n of refsIn(normalizeLinks(b))) if (prNumbers.has(n)) prRefs.add(n);
-    // A package name is not a person: in code (`@latest`) or as a scope, @opencode-ai/plugin.
-    // In "thanks @a/@b" both are people.
+    // A name in code, such as `@latest`, is not a person.
     const prose = normalizeLinks(b).replace(/`[^`]*`/g, "");
-    for (const m of prose.matchAll(/@([A-Za-z0-9_-]+)(?![A-Za-z0-9_-]|\/[A-Za-z0-9])/g)) {
+    for (const m of prose.matchAll(new RegExp(`@([A-Za-z0-9_-]+)${LOGIN_END}`, "g"))) {
       handles.add(m[1]);
     }
   }

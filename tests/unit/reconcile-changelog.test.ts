@@ -426,12 +426,23 @@ test("renderSection: a package name in code is not a contributor", () => {
   assert.match(out, /Contributors credited in entries \| \*\*1\*\*/);
 });
 
+test("addCredit: a package scope equal to the author's login is not a credit", () => {
+  assert.equal(
+    addCredit("- bump @alice/plugin and `@alice/core` (#1)", ["alice"]),
+    "- bump @alice/plugin and `@alice/core` (#1) — thanks @alice"
+  );
+  assert.equal(
+    addCredit("- x (#1) — thanks @alice/@bob", ["alice"]),
+    "- x (#1) — thanks @alice/@bob"
+  );
+});
+
 test("renderSection: a package name outside code is not a contributor", () => {
   // Lines of the v3.8.57 section: its totals counted `omniroute` and `opencode-ai` as people.
   const maintenance = [
     `- **deps:** 6 Dependabot bumps — bump @opencode-ai/plugin from 1.15.7 to 1.19.6 in /@omniroute/opencode-plugin (${link(21372)}); bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-provider (${link(21374)})`,
     `- **docs(release):** the checklist now gives the versions in \`package.json\`: \`@atjsh/llmlingua-2\` 3.0.0 (${link(1)})`,
-    `- **chore(deps):** bump @huggingface/transformers, @grpc/grpc-js and \`@grpc/grpc-js\` (${link(2)})`,
+    `- **chore(deps):** bump @huggingface/transformers, @grpc/grpc-js, \`@grpc/grpc-js\` and @scope/_private (${link(2)})`,
     `- **fix(api):** two people wrote this one (${link(3)}) — thanks @alice/@bob-dev`,
     `- **fix(sse):** linked credit ([#4](https://x/pull/4)) — thanks [@carol_1](https://github.com/carol_1)`,
   ];
