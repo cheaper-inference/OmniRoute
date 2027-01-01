@@ -4,11 +4,11 @@
 
 **Created by [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 541 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 541 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included"/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 590 providers — 210+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 590 AI providers · 210+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included"/>
 
 <br/>
 
-**~11.8B\* free tokens a month. 541 providers, 78 with free access. 311 distinct free models.**
+**~11.8B\* free tokens a month. 590 providers, 79 with free access. 312 distinct free models.**
 
 OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` API, along with your paid keys and any custom OpenAI-compatible or Anthropic endpoint. It picks a route for each request and moves to the next provider when one hits its limit. It tracks every quota, so you know what is left, and prompt compression makes each quota last longer. All of it is free and open source.
 
@@ -47,7 +47,7 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
 
 ## ~11.8B\* Free Tokens / Month Across Third-Party Free Tiers
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once. Up to ~266M in your first month with one-time signup credits. 34 pools with a published quota and 369 catalog rows with free access behind one endpoint, catalog audited 2026-12-16. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once. Up to ~266M in your first month with one-time signup credits. 34 pools with a published quota and 370 catalog rows with free access behind one endpoint, catalog audited 2026-12-31. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
 </div>
 
@@ -55,7 +55,7 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
 > <br/>
 > <br/> **Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 > Animated summary of the live `/dashboard/free-tiers` page. How each figure is counted: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
-> <br/> <sub>Catalog last audited on 2026-12-16. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
+> <br/> <sub>Catalog last audited on 2026-12-31. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
 
 <br/>
 
@@ -197,7 +197,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 541 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 541 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 59 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 129 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 590 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 590 providers · up to 95% token savings on eligible workloads · $0 to start with 210+ providers with a free offer and 60 recurring/keyless free-forever providers · 41 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 133 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -340,7 +340,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 541 providers, 140+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 590 providers, 210+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 133 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -494,19 +494,26 @@ The numbers above come from the catalog shipped with this release. Radar can sho
 
 ## What's New
 
+<a id="v3857"></a>
+
+### v3.8.57 (2027-01-01)
+
+Latest release. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.57).
+
+- **Team Reports.** See the cost, tokens and sessions of your coding agents by team member, project, provider and model. Filter by date and export any table to CSV. [Team reports](docs/guides/CLAUDE-CODE-CONFIGURATION.md#team-reports) · [PR #14860](https://github.com/cheaper-inference/OmniRoute/pull/14860)
+- **API key pages.** Each API key has its own page with usage, limits and shared account quota, and you can edit the limits there. The daily chart in Analytics can also show cost by key. [PR #14863](https://github.com/cheaper-inference/OmniRoute/pull/14863) · [PR #22699](https://github.com/cheaper-inference/OmniRoute/pull/22699)
+- **Encrypted config sync.** `omniroute sync remote` saves your configuration, encrypted, in your own private GitHub repository or `rclone` remote and restores it on another machine. It runs only when you call it, and both machines need the same encryption key. [Remote config sync](docs/guides/REMOTE-CONFIG-SYNC.md) · [PR #20425](https://github.com/cheaper-inference/OmniRoute/pull/20425)
+- **Claude Code worktrees.** `omniroute fork` opens your project in a separate Git worktree with the changes you choose, then launches Claude Code there. You see a preview and confirm before each step. [Git worktrees](docs/guides/CLAUDE-WORKTREES.md) · [PR #22739](https://github.com/cheaper-inference/OmniRoute/pull/22739)
+- **Routing by task or model line.** Pick a model for each kind of task, such as coding or summaries, in **Settings → Global Routing** (off by default). New automatic routes, such as `auto/gpt-sol` and `auto/claude-fable`, keep one line of models. [Auto-Combo](docs/routing/AUTO-COMBO.md) · [PR #19880](https://github.com/cheaper-inference/OmniRoute/pull/19880) · [PR #25174](https://github.com/cheaper-inference/OmniRoute/pull/25174)
+- **Voice, images and video.** New voice providers include Speechify, Rime and Google Cloud. You can also create images with MiniMax H3 Image and video with Gemini Omni. [PR #24580](https://github.com/cheaper-inference/OmniRoute/pull/24580) · [PR #25061](https://github.com/cheaper-inference/OmniRoute/pull/25061) · [PR #23158](https://github.com/cheaper-inference/OmniRoute/pull/23158)
+- **Web search.** New providers include SerpSearch, DataForSEO and Wikipedia, which needs no key and answers only when a request names it. Automatic search prefers the lowest list price, so a new key can change which provider answers. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) · [PR #24138](https://github.com/cheaper-inference/OmniRoute/pull/24138)
+- **Check before you update.** A daily request cap (RPD) saved on a connection had no effect until now, and it starts to pause the connection when it is reached. Model mappings saved in Agent Bridge for GitHub Copilot, Codex with a ChatGPT login, Open Code and Claude Code also start to apply. On Kubernetes with Kustomize, read [the upgrade notes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md#the-ingress-is-no-longer-applied-by-default) first, because outside access can stop. [Daily request cap](docs/architecture/RESILIENCE_GUIDE.md#per-connection-daily-request-cap-rpd) · [Agent Bridge](docs/frameworks/AGENTBRIDGE.md#34-model-mapping) · [PR #22245](https://github.com/cheaper-inference/OmniRoute/pull/22245) · [PR #24250](https://github.com/cheaper-inference/OmniRoute/pull/24250) · [PR #21640](https://github.com/cheaper-inference/OmniRoute/pull/21640)
+
 <a id="v3856"></a>
 
 ### v3.8.56 (2026-12-24)
 
-Latest release. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
-
-- **Budget rules.** Set spending caps per person on API-key groups, with shared pools and personal overrides. Nothing changes until you create a rule. [Budget Rules](docs/guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
-- **Claude 5.6 models.** Claude Opus 5.6 and Claude Sonnet 5.6 are available on Anthropic, Claude Code, Amazon Bedrock and Vertex AI. The default models stay the same. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Persistent reasoning.** Opt in to Persistent mode on `/v1/responses` for the Codex app-server and OpenAI API-key connections, so one request can keep reasoning for up to 24 hours. Use streaming in this version. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
-- **Oh My Pi.** Set up and launch `omp` from the CLI, and pick a model for each of its roles in the dashboard. [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
-- **Search and OCR.** Use the DeepSeek Search and Fetch APIs, or send documents to OCR.space, LlamaParse, Datalab, Unstructured and Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
-- **Speech and local models.** Text-to-speech adds Azure AI Speech, Vercel AI Gateway and local Ollama. Jan, KoboldCpp, GPT4All, SGLang and TabbyAPI join as local chat runtimes. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
-- **Operations.** A webhook names the account that failed authentication. When the server is short on resources, background requests are refused before interactive ones. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+Budget rules with spending caps per person, Claude Opus 5.6 and Sonnet 5.6, Persistent reasoning on `/v1/responses`, setup for Oh My Pi, DeepSeek Search and Fetch, and more providers for OCR, speech and local models. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
 
 <a id="v3855"></a>
 
@@ -550,7 +557,7 @@ See [CHANGELOG.md](CHANGELOG.md) for all changes and [ROADMAP.md](ROADMAP.md) fo
 
 ## Compatible CLIs & Coding Agents
 
-The dashboard catalog lists **41 integrations** (30 coding tools and 11 agents). The CLI manifest adds Gemini CLI, which launches with `omniroute run`, and four tools it can only detect. Of all of them, **8** launch with `omniroute run`, **12** can be set up with `omniroute configure`, and **16** have a dedicated `setup-*` command. Pick the path that matches what you want.
+The dashboard catalog lists **41 integrations** (30 coding tools and 11 agents). The CLI manifest adds Gemini CLI, which launches with `omniroute run`, and four tools it can only detect. Of all of them, **9** launch with `omniroute run`, **13** can be set up with `omniroute configure`, and **17** have a dedicated `setup-*` command. Pick the path that matches what you want.
 
 ### If you want to launch a tool in one command
 
@@ -588,7 +595,7 @@ Every command honors the active remote context (`omniroute connect <host>`). `--
 
 ### If you want OmniRoute to write the tool's config
 
-`omniroute configure <tool>` lets you pick a provider and model, then writes the tool's own config file. All eight launch targets support it, plus the four tools below. Four more tools have a dedicated `setup-*` command instead.
+`omniroute configure <tool>` lets you pick a provider and model, then writes the tool's own config file. All nine launch targets support it, plus the four tools below. Four more tools have a dedicated `setup-*` command instead.
 
 <table>
   <tr>
@@ -697,11 +704,11 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 <a id="ai-providers"></a>
 
-## 541 AI Providers, 78 With Free Access
+## 590 AI Providers, 79 With Free Access
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 541 registered providers. 140+ flagged with a free offer. 78 with free access: 75 with an API key, 1 without a key, 2 through a tool account and 0 through a web chat. 369 catalog rows with free access, 311 distinct free models, 40 recurring or keyless providers, and 34 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 590 registered providers. 210+ flagged with a free offer. 79 with free access: 76 with an API key, 1 without a key, 2 through a tool account and 0 through a web chat. 370 catalog rows with free access, 312 distinct free models, 60 recurring or keyless providers, and 34 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 255 of the providers, 3,335 provider/model pairs, 1,614 distinct raw model IDs.</sub>
 
@@ -736,7 +743,7 @@ Each number counts something different. None of them is added to another.
   </tr>
 </table>
 
-<sub>18 of 541 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 of 590 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -920,7 +927,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Full CLI, MCP and A2A
 
-> OmniRoute ships a command-line client with **91 top-level commands and command groups** (754 commands counting subcommands), an **MCP server with 129 tools and 34 scopes**, and an **A2A agent with 6 skills**. Scripts, terminals and AI agents can all operate the same gateway.
+> OmniRoute ships a command-line client with **96 top-level commands and command groups** (1,198 commands counting subcommands), an **MCP server with 133 tools and 35 scopes**, and an **A2A agent with 6 skills**. Scripts, terminals and AI agents can all operate the same gateway.
 
 ### A real CLI, not just `start`
 
@@ -957,7 +964,7 @@ A bare host gets `http://` and port 20128; pass a full `https://` URL when the s
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animated terminal demo of the OmniRoute CLI running omniroute providers list, omniroute combo list and omniroute health with sample data, over a ticker of the 91 top-level commands and groups: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate and more."/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animated terminal demo of the OmniRoute CLI running omniroute providers list, omniroute combo list and omniroute health with sample data, over a ticker of the 90+ top-level commands and groups: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate and more."/>
 
 </div>
 
@@ -968,7 +975,7 @@ An agent, or your own code, can drive routing, providers, combos, cache, compres
 | Interface                | Endpoint or command        | Use it for                                                                    |
 | ------------------------ | -------------------------- | ----------------------------------------------------------------------------- |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor and other local MCP clients                            |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: 129 tools, 34 scopes, every call written to the audit log |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: 133 tools, 35 scopes, every call written to the audit log |
 | MCP over SSE             | `/api/mcp/sse`             | Clients that still use the SSE transport                                      |
 | A2A discovery            | `/.well-known/agent.json`  | Agent Card: tells other agents what OmniRoute can do                          |
 | A2A execution            | `POST /a2a`                | JSON-RPC 2.0 tasks, synchronous or streamed over SSE, across 6 skills         |
@@ -1418,19 +1425,19 @@ Snapshot of 2026-12-24: **4,065 unique videos** (YouTube 2,547 · TikTok 838 · 
 
 ## Tech Stack
 
-What OmniRoute is built with, as declared in [`package.json`](package.json) on `release/v3.8.56`.
+What OmniRoute is built with, as declared in [`package.json`](package.json) on `release/v3.8.57`.
 
 <table>
   <tr><th align="left">Layer</th><th align="left">Technology</th></tr>
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.5 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
   <tr><td nowrap><b>Language</b></td><td>TypeScript 6 for the app and the streaming engine (<code>src/</code> and <code>open-sse/</code>); the <code>omniroute</code> CLI in <code>bin/</code> is ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, with the vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 213 modules in <code>src/lib/db/</code>, 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 231 modules in <code>src/lib/db/</code>, 291 migrations</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings with typed decay; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts and MCP tool input/output validation</td></tr>
-  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) with A2A v1.0 client compatibility</td></tr>
+  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) with A2A v1.0 client compatibility</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Compression</b></td><td>15 built-in engines, including RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT by default), headroom and OmniGlyph</td></tr>
+  <tr><td nowrap><b>Compression</b></td><td>16 built-in engines, including RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT by default), headroom and OmniGlyph</td></tr>
   <tr><td nowrap><b>Auth &amp; security</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · optional Entra ID, OIDC and TOTP sign-in · AES-256-GCM at rest · DOMPurify</td></tr>
   <tr><td nowrap><b>Stealth</b></td><td>wreq-js — JA3 / JA4 TLS fingerprint impersonation, 3-level proxy</td></tr>
   <tr><td nowrap><b>Resilience</b></td><td>Provider circuit breaker, connection cooldown, model lockout, exponential backoff, adaptive admission</td></tr>
@@ -1562,7 +1569,7 @@ Cost estimation, quota tracking, team budgets and free-tier data. Subject: **Usa
 | [Key Templates](docs/guides/KEY-TEMPLATES.md)                             | Reusable, secret-free snapshots of API key settings                   | `docs/guides/KEY-TEMPLATES.md`             |
 | [Cached input reporting](docs/ops/CACHED_INPUT_REPORTING.md)              | How cache-read tokens are shown in analytics                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Quota Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                      | Provider quota telemetry versus accounting                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 34 pools with a published quota and 369 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 34 pools with a published quota and 370 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
 | [Free Provider Rankings](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO rankings and real-traffic reliability for free providers    | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoring & Observability](docs/ops/MONITORING_GUIDE.md)                | Health endpoints, metrics and logs                                    | `docs/ops/MONITORING_GUIDE.md`             |
 | [Monitoring & Costs navigation](docs/architecture/MONITORING_SECTIONS.md) | Structure of the monitoring and cost pages                            | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1670,7 +1677,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP and cloud agents. Subject: **APIs and agent pro
 | [Quickstart code examples](examples/quickstart/README.md)          | Copy-paste Python, Node.js, PHP and cURL scripts            | `examples/quickstart/README.md`            |
 | [Relay backend strategy](docs/reference/RELAY_BACKEND_STRATEGY.md) | The three relay modes for `/api/v1/relay/chat/completions`  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay troubleshooting](docs/reference/RELAY_TROUBLESHOOTING.md)   | Vercel, Deno and Cloudflare relay issues                    | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | Installation, transports and the 129-tool reference         | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | Installation, transports and the 133-tool reference         | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server README](open-sse/mcp-server/README.md)                 | MCP tools, IDE configs, Python/TS/Go clients                | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)              | Document-to-Markdown MCP server integration                 | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrations index](docs/integrations/README.md)                  | External services and tools that integrate with OmniRoute   | `docs/integrations/README.md`              |

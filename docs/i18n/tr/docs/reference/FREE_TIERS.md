@@ -76,7 +76,7 @@ Aşağıdaki koşulların tümü geçerliyse bir satır ücretsiz rakamlara dahi
 
 Her genel sayımın anlamı:
 
-- **Ücretsiz erişime sahip sağlayıcılar** (bugün 78: API anahtarıyla 75, anahtarsız 1, araç hesabı üzerinden 2): erişim biçimine göre ücretsiz erişim sunan en az bir katalog satırına sahip sağlayıcılar.
+- **Ücretsiz erişime sahip sağlayıcılar** (bugün 79: API anahtarıyla 76, anahtarsız 1, araç hesabı üzerinden 2): erişim biçimine göre ücretsiz erişim sunan en az bir katalog satırına sahip sağlayıcılar.
 - **Ücretsiz erişime sahip katalog satırları** (bugün 214): sağlayıcı ve model başına bir satır.
 - **Yayımlanmış kotaya sahip havuzlar** (bugün 12): gerçek rakamın arkasındaki paylaşılan kotalar; her biri bir kez sayılır.
 - **Farklı ücretsiz modeller** (bugün 185): model kimliğine göre gruplanmış satırlar.

@@ -13,7 +13,7 @@ Hutoa endpoint moja inayoendana na OpenAI (`/v1/*`) na huelekeza trafiki kwenye 
 
 Uwezo mkuu:
 
-- Kiolesura cha API kinachoendana na OpenAI kwa CLI/zana (watoa huduma 541, moduli 159 za vitekelezaji)
+- Kiolesura cha API kinachoendana na OpenAI kwa CLI/zana (watoa huduma 590, moduli 159 za vitekelezaji)
 - Tafsiri ya maombi/majibu kati ya miundo ya watoa huduma
 - Fallback ya mchanganyiko wa modeli (mfuatano wa modeli nyingi)
 - Hatua za mchanganyiko zilizopangwa (`provider + model + connection`) zenye mpangilio wa wakati wa utekelezaji kupitia `compositeTiers`
@@ -33,7 +33,7 @@ Uwezo mkuu:
 - Usafishaji wa majibu kwa uoanifu mkali na OpenAI SDK
 - Usawazishaji wa majukumu (developer→system, system→user) kwa uoanifu kati ya watoa huduma
 - Ubadilishaji wa matokeo yaliyopangwa (json_schema → Gemini responseSchema)
-- Uhifadhi wa ndani wa watoa huduma, funguo, lakabu, michanganyiko, mipangilio, bei (moduli 213 za DB)
+- Uhifadhi wa ndani wa watoa huduma, funguo, lakabu, michanganyiko, mipangilio, bei (moduli 231 za DB)
 - Ufuatiliaji wa matumizi/gharama na uwekaji wa kumbukumbu za maombi
 - Usawazishaji wa hiari wa wingu kwa usawazishaji wa vifaa/ hali
 - Orodha ya kuruhusu/kuzuia IP kwa udhibiti wa ufikiaji wa API

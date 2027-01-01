@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 டொமைன் தொகுதிகள் (ஒவ்வொருவருக்கும் ஒன்று அல்லது அதற்கு மேற்பட்ட அட்டவணைகள் உள்ளன): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts` `files.ts` `domainState.ts` `encryption.ts` `evals.ts` `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts` `stateReset.ts` `settings.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
 
-`migrations/` 281 பதிப்பு `.sql` கோப்புகளை வைத்திருக்கிறது (ஐடெம்போடென்ட், பரிவர்த்தனை) மற்றும் துவக்கத்தில் `migrationRunner.ts` ஆல் செயல்படுத்தப்படுகிறது.
+`migrations/` 291 பதிப்பு `.sql` கோப்புகளை வைத்திருக்கிறது (ஐடெம்போடென்ட், பரிவர்த்தனை) மற்றும் துவக்கத்தில் `migrationRunner.ts` ஆல் செயல்படுத்தப்படுகிறது.
 
 இடம்பெயர்வுகள் முழுவதும் உருவாக்கப்பட்ட அட்டவணைகள் (மொத்தம் 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `opencode` `nlpcloud` `perplexity-web` `petals` `pollinations` `qoder` `devin-desktop` `claudeIdentity.ts` பதிவு) `index.ts`
 
-> குறிப்பு: இங்கே பட்டியலிடப்படாத வழங்குநர்கள் பொதுவான OpenAI-இணக்கமான செயல்பாட்டாளரைப் பயன்படுத்தி `default.ts` ஆல் வழங்கப்படுகிறார்கள். முழு வழங்குநர் பட்டியல் (541 வழங்குநர்கள்) `src/shared/constants/providers.ts` இல் உள்ளது.
+> குறிப்பு: இங்கே பட்டியலிடப்படாத வழங்குநர்கள் பொதுவான OpenAI-இணக்கமான செயல்பாட்டாளரைப் பயன்படுத்தி `default.ts` ஆல் வழங்கப்படுகிறார்கள். முழு வழங்குநர் பட்டியல் (590 வழங்குநர்கள்) `src/shared/constants/providers.ts` இல் உள்ளது.
 
 ### 4.3 `open-sse/translator/`
 

@@ -1,1 +1,0 @@
-- **feat(providers):** Add Hengpan AI Gateway with account-scoped model discovery ([#24623](https://github.com/cheaper-inference/OmniRoute/pull/24623)) — thanks @zhouwei8344

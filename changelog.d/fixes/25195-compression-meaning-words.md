@@ -1,1 +1,0 @@
-- English compression keeps “sure” and “no problem” in sentences such as “I am not sure” and “There is no problem with the schema.” It still removes short replies such as “Sure,” at the start of a clause. ([#25195](https://github.com/cheaper-inference/OmniRoute/pull/25195))

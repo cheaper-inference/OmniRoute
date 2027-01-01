@@ -1,1 +1,0 @@
-- **chore(quality):** the build-scope gate now fails above 24000 files instead of 18000. The release tip reached 17999 from test growth, not from a leaked worktree or vendored copy.

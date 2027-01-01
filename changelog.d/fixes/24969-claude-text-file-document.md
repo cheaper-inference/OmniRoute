@@ -1,1 +1,0 @@
-- **fix(translator):** A text file part, such as a CSV or a Markdown file, now reaches Claude models. The Anthropic API gets it as a document, and other providers that use the Claude format get its content as text. Before, it was removed without an error. ([#24969](https://github.com/cheaper-inference/OmniRoute/pull/24969)) — thanks @serenity-X

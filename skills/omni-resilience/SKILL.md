@@ -15,6 +15,17 @@ Monitor provider health, circuit-breaker states, p50/p95/p99 latency metrics, an
 
 ## Endpoints
 
+### GET /api/monitoring/api-key-bans
+
+Summarize banned API keys
+
+Returns the total number of banned API keys and up to five key labels with their recorded reason categories. A null reason means no category was recorded.
+
+```bash
+curl http://localhost:20128/api/monitoring/api-key-bans \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
 ### GET /api/monitoring/health
 
 System health check

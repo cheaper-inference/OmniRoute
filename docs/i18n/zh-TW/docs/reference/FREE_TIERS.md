@@ -76,7 +76,7 @@
 
 每個公共計數的含義：
 
-- **免費存取的提供者**(78 today: 75 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **免費存取的提供者**(79 today: 76 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **可免費存取的目錄行**（今天 214）：每個提供者和模型一行。
 - **已公佈配額的池**（今日12點）：實際數字後面的共享名額，每人計算一次。
 - **獨特的免費模型**（今天 185）：按模型ID分組的行。

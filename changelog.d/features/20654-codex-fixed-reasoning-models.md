@@ -1,1 +1,0 @@
-- **feat(codex):** the Codex page has an option that leaves the models with a fixed reasoning level (such as `gpt-6-sol-high`) out of its list and out of `/v1/models` when the model without the level is listed too. It is off until you turn it on, and the hidden names still work in requests ([#20654](https://github.com/cheaper-inference/OmniRoute/pull/20654)) — thanks @JxnLexn

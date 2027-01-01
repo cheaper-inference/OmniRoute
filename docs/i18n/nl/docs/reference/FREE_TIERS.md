@@ -75,7 +75,7 @@ Een rij telt mee voor de vrije cijfers als dit allemaal geldt:
 
 Wat elke publieke telling betekent:
 
-- **Aanbieders met gratis toegang** (78 vandaag: 75 met API sleutel, 1 zonder sleutel, 2 via een toolaccount): aanbieders met minimaal één catalogusregel die gratis toegang geeft, door hoe je deze bereikt.
+- **Aanbieders met gratis toegang** (79 vandaag: 76 met API sleutel, 1 zonder sleutel, 2 via een toolaccount): aanbieders met minimaal één catalogusregel die gratis toegang geeft, door hoe je deze bereikt.
 - **Catalogusrijen met gratis toegang** (214 vandaag): één rij per aanbieder en model.
 - **Pools met een gepubliceerd quotum** (12 vandaag): de gedeelde quota achter het werkelijke cijfer, elk één keer geteld.
 - **Verschillende gratis modellen** (185 vandaag): de rijen gegroepeerd op model ID.

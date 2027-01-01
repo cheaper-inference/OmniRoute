@@ -20,7 +20,7 @@ AgentBridge، OmniRoute کا MITM (Man-in-the-Middle) پراکسی ہے جو IDE
 
 اس کا مطلب ہے کہ آپ کر سکتے ہیں:
 
-- **کسی بھی ایجنٹ کو کسی بھی فراہم کنندہ کو ری روٹ کریں۔** : Copilot OpenAI سے بات کر رہے ہیں؟ اسے Anthropic Claude، Gemini، یا OmniRoute کے 541 فراہم کنندگان میں سے کسی پر بھیج دیں۔
+- **کسی بھی ایجنٹ کو کسی بھی فراہم کنندہ کو ری روٹ کریں۔** : Copilot OpenAI سے بات کر رہے ہیں؟ اسے Anthropic Claude، Gemini، یا OmniRoute کے 590 فراہم کنندگان میں سے کسی پر بھیج دیں۔
 - **ماڈل میپنگ کا اطلاق کریں۔** : ہینڈلر کی سطح پر شفاف طریقے سے `gemini-3-flash` → `claude-sonnet-4.7` ۔
 - **تمام ایجنٹ ٹریفک کا مشاہدہ کریں** : ہر روکی گئی درخواست [ٹریفک انسپکٹر](./TRAFFIC_INSPECTOR.md) کو شائع کی جاتی ہے۔
 - **OmniRoute لچک کا اطلاق کریں۔** : کومبو روٹنگ، سرکٹ بریکرز، فال بیکس، اور IDE ایجنٹ ٹریفک کے لیے لاگت سے باخبر رہنے کا کام بھی۔
@@ -333,7 +333,7 @@ AgentBridge کو سیریلائز کر سکتا ہے۔** آپریٹر ٹیون �
 | 6   | **Zed Industries** | ✅ معاونت یافتہ | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth      |
 | 7   | **Claude Code**    | ✅ معاونت یافتہ | `api.anthropic.com` (اختیاری)                                      | Anthropic کلید |
 | 8   | **Open Code**      | ✅ معاونت یافتہ | `openrouter.ai`, `api.openai.com` (zen کے راستے)                   | API کلید       |
-| 9   | **Trae**           | 🔍 زیرِ تحقیق   | طے ہونا باقی — §8 دیکھیں                                           | طے ہونا باقی   |
+| 9   | **Trae**           | 🔍 زیرِ تحقیق    | طے ہونا باقی — §8 دیکھیں                                           | طے ہونا باقی   |
 
 ### سیٹ اپ وزارڈ کے مراحل (فی ایجنٹ)
 
@@ -479,7 +479,7 @@ ipconfig /flushdns
 | طریقہ               | راستہ                                          | وضاحت                                                                                                                   |
 | ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | GET                 | `/api/tools/agent-bridge/state`                | عالمی سرور حالت + ہر ایجنٹ کی تشخیص/حالت                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents`               | رجسٹرڈ ایجنٹس کی فہرست (id، نام، hosts، قابلِ عمل ہونا، حالت)                                                           |
+| GET                 | `/api/tools/agent-bridge/agents`               | رجسٹرڈ ایجنٹس کی فہرست (id، نام، hosts، قابلِ عمل ہونا، حالت)                                                            |
 | GET                 | `/api/tools/agent-bridge/agents/{id}`          | ایک ایجنٹ کی حالت (ہدف کی تشکیل + تشخیص + محفوظ شدہ حالت)                                                               |
 | PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ایجنٹ کے لیے `setup_completed` اپ ڈیٹ کریں                                                                              |
 | GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ایجنٹ کے لیے تشخیصی پروب چلائیں (`installed`، `version?`، `path?`)                                                      |
@@ -489,7 +489,7 @@ ipconfig /flushdns
 | POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ڈیفالٹ بحال کریں: اس ایجنٹ کے DNS کی spoofing ختم کریں، اس کی میپنگز صاف کریں، اور اس کی حالت ری سیٹ کریں (§3.6 دیکھیں) |
 | POST                | `/api/tools/agent-bridge/server`               | سرور شروع/بند/دوبارہ شروع کریں (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                  |
 | GET                 | `/api/tools/agent-bridge/cert`                 | سرٹیفکیٹ کی حالت (`exists`، `trusted`، `path`)                                                                          |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM روٹ CA کو قابلِ اعتماد بنائیں (انسٹال کریں)                                                                        |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM روٹ CA کو قابلِ اعتماد بنائیں (انسٹال کریں)                                                                         |
 | DELETE              | `/api/tools/agent-bridge/cert`                 | MITM روٹ CA سے اعتماد ختم کریں (ہٹائیں) — idempotent (§3.6 دیکھیں)                                                      |
 | POST                | `/api/tools/agent-bridge/cert/regenerate`      | سرٹیفکیٹ ماڈل تبدیل کیے بغیر فعال سرٹیفکیٹ دوبارہ بنائیں (legacy leaf، یا روٹ-CA rotation — §3.1 دیکھیں)                |
 | GET                 | `/api/tools/agent-bridge/cert/download`        | فعال PEM سرٹیفکیٹ کو ڈاؤن لوڈ کے لیے اسٹریم کریں (روٹ-CA ماڈل کے تحت `ca.crt`، legacy-leaf انسٹالیشن پر `server.crt`)   |
@@ -498,8 +498,8 @@ ipconfig /flushdns
 | DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | صارف کا متعین کردہ ایک bypass پیٹرن ہٹائیں                                                                              |
 | GET                 | `/api/tools/agent-bridge/diagnose`             | capture-pipeline کا خودکار ٹیسٹ (§3.6 دیکھیں)                                                                           |
 | POST                | `/api/tools/agent-bridge/repair`               | لاوارث MITM سسٹم حالت کو واپس کریں (§3.6 دیکھیں)                                                                        |
-| GET                 | `/api/tools/agent-bridge/config`               | قابلِ منتقلی config JSON ایکسپورٹ کریں (§3.7 دیکھیں)                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | قابلِ منتقلی config JSON امپورٹ کریں (§3.7 دیکھیں)                                                                      |
+| GET                 | `/api/tools/agent-bridge/config`               | قابلِ منتقلی config JSON ایکسپورٹ کریں (§3.7 دیکھیں)                                                                     |
+| POST                | `/api/tools/agent-bridge/config`               | قابلِ منتقلی config JSON امپورٹ کریں (§3.7 دیکھیں)                                                                       |
 | GET                 | `/api/tools/agent-bridge/upstream-ca`          | تشکیل شدہ upstream CA راستہ حاصل کریں                                                                                   |
 | POST                | `/api/tools/agent-bridge/upstream-ca`          | upstream CA راستے کی توثیق کریں + اسے برقرار محفوظ کریں                                                                 |
 | POST                | `/api/tools/agent-bridge/upstream-ca/test`     | کسی upstream CA راستے کی صرف توثیق (dry-run) کریں — اسے محفوظ نہیں کیا جاتا                                             |

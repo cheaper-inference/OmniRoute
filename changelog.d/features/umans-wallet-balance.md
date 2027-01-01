@@ -1,1 +1,0 @@
-- **feat(dashboard):** display prepaid USD wallet balances on Umans AI compatible provider nodes (`api.code.umans.ai`) and forward custom compatible provider `iconUrl` values to Provider Limits cards ([#24256](https://github.com/cheaper-inference/OmniRoute/pull/24256) — thanks @b3nw)

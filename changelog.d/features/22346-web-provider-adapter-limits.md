@@ -1,1 +1,0 @@
-- **feat(models):** Report local adapter limits separately from model context for Gemini Web and ChatGPT Web. ([#22346](https://github.com/cheaper-inference/OmniRoute/pull/22346), closes [#22339](https://github.com/cheaper-inference/OmniRoute/issues/22339) — thanks @KiaroSama)

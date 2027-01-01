@@ -1,1 +1,0 @@
-- **fix(dashboard):** When ChatGPT sign-in cannot start, the dialog now says why and what to change: the dashboard is open over plain HTTP on the network, a proxy replaces the `Host` header, the dashboard login is off, or encryption is off.

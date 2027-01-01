@@ -4,7 +4,7 @@
 
 ---
 
-> Server tal-Protokoll tal-Kuntest Mudell b'129 għodda madwar operazzjonijiet ta' rotta, cache, kompressjoni, memorja, ħiliet, prokura, pool, Radar, u operazzjonijiet tas-sors tal-kuntest.
+> Server tal-Protokoll tal-Kuntest Mudell b'133 għodda madwar operazzjonijiet ta' rotta, cache, kompressjoni, memorja, ħiliet, prokura, pool, Radar, u operazzjonijiet tas-sors tal-kuntest.
 >
 > Sors tal-verità: `open-sse/mcp-server/server.ts` jgħodd ismijiet ta' għodda distinti `countUniqueMcpTools()`. Jingħaqad mad-definizzjonijiet kanoniċi `schemas/tools.ts` mal-memorja, ħiliet, ħiliet tal-aġenti, ħiliet GitHub, pool, gamification, plugin, Notion, Obsidian, corpus lokali, kompressjoni u moduli Rosebud. Għodda definita f'aktar minn modulu wieħed tgħodd darba. Għan-numru attwali, mexxi `npm run facts -- --key=code.mcpTools` minn checkout tas-sors.
 
@@ -426,7 +426,7 @@ MCP tool, prompt, u reġistri tar-riżorsi jistgħu jikkompressaw deskrizzjoniji
 
 Il-kompressjoni tad-deskrizzjoni tnaqqas il-metadata ta 'kull għodda;** tnaqqis tal-kardinalità tal-għodda** imur pass ieħor billi jnaqqas _kemm_ għodod jitħabbru għal kollox. Ir-reklamar ta' inqas għodod fil-manifest `tools/list` inaqqas l-ispiża tat-token għal kull talba li l-mudell tal-klijent iħallas għall-katalgu tal-għodda ("saff 5") kompressjoni. L-implimentazzjoni hija filtru pur, mingħajr stat `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), iwblat fil-linja ta 'reġistrazzjoni `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, off awtomatikament.** Il-filtru jaħdem biss meta mill-inqas waħda miż-żewġ varjabbli ambjentali tkun issettjata; bl-ebda sett, il-129 għodda kollha huma mħabbra mhux mibdula.
+**Opt-in, off awtomatikament.** Il-filtru jaħdem biss meta mill-inqas waħda miż-żewġ varjabbli ambjentali tkun issettjata; bl-ebda sett, il-133 għodda kollha huma mħabbra mhux mibdula.
 
 | Varjabbli        | Modalità                                                                                             |
 | :--------------- | :--------------------------------------------------------------------------------------------------- |

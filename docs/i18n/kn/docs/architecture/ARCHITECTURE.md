@@ -13,7 +13,7 @@ OmniRoute ಎಂಬುದು Next.js ಮೇಲೆ ನಿರ್ಮಿಸಲಾದ
 
 ಮುಖ್ಯ ಸಾಮರ್ಥ್ಯಗಳು:
 
-- CLI/tools ಗಾಗಿ OpenAI-compatible API surface (541 providers, 159 executor modules)
+- CLI/tools ಗಾಗಿ OpenAI-compatible API surface (590 providers, 159 executor modules)
 - Provider formats ಗಳ ನಡುವೆ request/response translation
 - Model combo fallback (ಬಹು-model sequence)
 - Structured combo steps (`provider + model + connection`) ಜೊತೆಗೆ `compositeTiers` ಮೂಲಕ runtime ordering
@@ -33,7 +33,7 @@ OmniRoute ಎಂಬುದು Next.js ಮೇಲೆ ನಿರ್ಮಿಸಲಾದ
 - Strict OpenAI SDK compatibility ಗಾಗಿ response sanitization
 - Cross-provider compatibility ಗಾಗಿ role normalization (developer→system, system→user)
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings ಮತ್ತು pricing ಗಾಗಿ local persistence (213 DB modules)
+- Providers, keys, aliases, combos, settings ಮತ್ತು pricing ಗಾಗಿ local persistence (231 DB modules)
 - Usage/cost tracking ಮತ್ತು request logging
 - Multi-device/state sync ಗಾಗಿ ಐಚ್ಛಿಕ cloud sync
 - API access control ಗಾಗಿ IP allowlist/blocklist

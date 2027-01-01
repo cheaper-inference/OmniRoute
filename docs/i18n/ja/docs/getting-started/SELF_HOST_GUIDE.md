@@ -39,7 +39,7 @@ OmniRoute 、プロファイル (`base`、 `web`、 `cli`、 `host`、 `cliproxy
 
 - Compose v2 プラグインを備えたDocker Engine 24 + (またはDocker Desktop 4.30 +)。
 - ~ 2 GB RAM無料 ( [「サイジング](#sizing-the-container)」を参照)。
-- サポートされているプロバイダー (OpenAI、 Anthropic、 Google、または[自由にアクセスできる 78 プロバイダー](./FREE-TIERS-GUIDE.md)の 1 つ) からのプロバイダーAPIキー。
+- サポートされているプロバイダー (OpenAI、 Anthropic、 Google、または[自由にアクセスできる 79 プロバイダー](./FREE-TIERS-GUIDE.md)の 1 つ) からのプロバイダーAPIキー。
 
 ビルド ツールチェーン、ノード、git clone は必要ありません。2 つのファイル (構成ファイルと環境テンプレート、ステップ 1) をダウンロードすると、イメージがプルされます。
 
@@ -128,7 +128,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-プロバイダーの選択については、[無料利用枠ガイド](./FREE-TIERS-GUIDE.md)を参照してください。 — OmniRoute 1 つのエンドポイントの背後に無料アクセスを持つ 78 のプロバイダーを配置するため、 `model: "auto"`を実行してリクエストごとに最適な無料オプションを選択できます。
+プロバイダーの選択については、[無料利用枠ガイド](./FREE-TIERS-GUIDE.md)を参照してください。 — OmniRoute 1 つのエンドポイントの背後に無料アクセスを持つ 79 のプロバイダーを配置するため、 `model: "auto"`を実行してリクエストごとに最適な無料オプションを選択できます。
 
 ---
 
@@ -313,6 +313,6 @@ docker compose --profile web up -d
 
 - [Dockerガイド](../guides/DOCKER_GUIDE.md)—プロファイル、キャディHTTPS、トンネル、イメージ タグ
 - 初めてユーザー向けの[クイック スタート](./QUICK-START.md)— 3 分パス
-- [無料利用枠ガイド](./FREE-TIERS-GUIDE.md)—無料アクセスが可能な 78 プロバイダー
+- [無料利用枠ガイド](./FREE-TIERS-GUIDE.md)—無料アクセスが可能な 79 プロバイダー
 - [プロバイダー ガイド](./PROVIDERS-GUIDE.md)—プロバイダーの接続と構成
 - —[トラブルシューティングの](../guides/TROUBLESHOOTING.md)詳細な問題解決

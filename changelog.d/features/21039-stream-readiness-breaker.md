@@ -1,1 +1,0 @@
-- **feat(combo):** Combos can count a provider that takes too long to start streaming as a provider failure, so the circuit breaker can pause it. Off by default; turn it on with `OMNIROUTE_CIRCUIT_BREAKER_TRACK_STREAM_TIMEOUT=true` or `trackStreamReadinessInCircuitBreaker` ([#21039](https://github.com/cheaper-inference/OmniRoute/pull/21039)) — thanks @Ardem2025

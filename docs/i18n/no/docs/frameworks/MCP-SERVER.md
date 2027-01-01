@@ -4,7 +4,7 @@
 
 ---
 
-> Modell Context Protocol server med 129 verktøy på tvers av ruting, cache, komprimering, minne, ferdigheter, proxy, pool, radar og kontekstkildeoperasjoner.
+> Modell Context Protocol server med 133 verktøy på tvers av ruting, cache, komprimering, minne, ferdigheter, proxy, pool, radar og kontekstkildeoperasjoner.
 >
 > Sannhetens kilde: `open-sse/mcp-server/server.ts` teller distinkte verktøynavn med `countUniqueMcpTools()`. Den forener de kanoniske definisjonene i `schemas/tools.ts` med modulene minne, ferdigheter, agentferdigheter, GitHub -ferdigheter, pool, gamification, plugin, Notion, Obsidian, lokalkorpus, komprimering og Rosebud. Et verktøy definert i mer enn én modul teller én gang. For gjeldende nummer, kjør `npm run facts -- --key=code.mcpTools` fra en kildekasse.
 
@@ -426,7 +426,7 @@ MCP verktøy-, ledetekst- og ressursregistre kan komprimere beskrivelser på reg
 
 Beskrivelseskomprimering krymper hvert verktøys metadata;** reduksjon av verktøykardinalitet** går ett skritt videre ved å redusere _hvor mange_ verktøy som i det hele tatt annonseres. Annonsering av færre verktøy i `tools/list` manifestet reduserer tokenkostnaden per forespørsel som kundens modell betaler for verktøykatalogen ("lag 5"-komprimering). Implementeringen er et rent, statsløst filter i `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), koblet inn i registreringssløyfen i `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, av som standard.** Filteret kjører bare når minst én av to miljøvariabler er satt; med ingen av settene annonseres alle 129-verktøyene uendret.
+**Opt-in, av som standard.** Filteret kjører bare når minst én av to miljøvariabler er satt; med ingen av settene annonseres alle 133-verktøyene uendret.
 
 | Variabel         | Modus                                                                                   |
 | :--------------- | :-------------------------------------------------------------------------------------- |

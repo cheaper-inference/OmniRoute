@@ -75,7 +75,7 @@ Una fila cuenta para las figuras libres cuando todo esto se cumple:
 
 Qué significa cada recuento público:
 
-- **Proveedores con acceso gratuito** (78 hoy: 75 con clave API, 1 sin clave, 2 a través de una cuenta de herramienta): proveedores con al menos una fila de catálogo que brinda acceso gratuito, según cómo se llega a ella.
+- **Proveedores con acceso gratuito** (79 hoy: 76 con clave API, 1 sin clave, 2 a través de una cuenta de herramienta): proveedores con al menos una fila de catálogo que brinda acceso gratuito, según cómo se llega a ella.
 - **Filas del catálogo con acceso gratuito.** (214 hoy): una fila por proveedor y modelo.
 - **Pools con cuota publicada** (12 hoy): las cuotas compartidas detrás de la cifra real, cada una contabilizada una vez.
 - **Distintos modelos gratuitos** (185 hoy): las filas agrupadas por modelo ID.

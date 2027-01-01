@@ -39,7 +39,7 @@ OmniRoute na-ebuga `docker-compose.yml` ọkaibe nwere profaịlụ (`base`, `we
 
 - Docker Engine 24 + (ma ọ bụ Docker Desktop 4.30 +) ya na ngwa mgbakwunye Compose v2.
 - ~ 2 GB RAM n'efu (lee [Nhazi](#sizing-the-container) ).
-- Igodo API onye na-eweta sitere na ndị na-eweta ọ bụla akwadoro (OpenAI, Anthropic, Google, ma ọ bụ otu n'ime [ndị na-eweta 78 nwere ohere efu](./FREE-TIERS-GUIDE.md) ).
+- Igodo API onye na-eweta sitere na ndị na-eweta ọ bụla akwadoro (OpenAI, Anthropic, Google, ma ọ bụ otu n'ime [ndị na-eweta 79 nwere ohere efu](./FREE-TIERS-GUIDE.md) ).
 
 Enweghị usoro ihe eji arụ ọrụ, enweghị Node, enweghị git clone achọrọ: ị na-ebudata faịlụ abụọ (faịlụ dere na ndebiri env, Nzọụkwụ 1) wee dọkpụrụ onyonyo a.
 
@@ -128,7 +128,7 @@ Ha atọ jikọtara** loopback naanị** na ndabara. Redis bu** ọ bụghị** 
 http://127.0.0.1:20128/v1
 ```
 
-Maka nhọrọ ndị na-eweta, hụ [Ntuziaka Tiers efu](./FREE-TIERS-GUIDE.md) — OmniRoute na-etinye ndị na-enye 78 ohere n'efu n'azụ otu njedebe, yabụ ị nwere ike ịgba `model: "auto"` ịhọrọ nhọrọ kacha mma n'efu maka arịrịọ ọ bụla.
+Maka nhọrọ ndị na-eweta, hụ [Ntuziaka Tiers efu](./FREE-TIERS-GUIDE.md) — OmniRoute na-etinye ndị na-enye 79 ohere n'efu n'azụ otu njedebe, yabụ ị nwere ike ịgba `model: "auto"` ịhọrọ nhọrọ kacha mma n'efu maka arịrịọ ọ bụla.
 
 ---
 
@@ -313,6 +313,6 @@ Maka akụkụ nleba anya ọkọnọ / onyonyo / ndabere, lee [SECURITY.md](../
 
 - [Docker Ntuziaka](../guides/DOCKER_GUIDE.md) — profaịlụ, Caddy HTTPS, tunnels, oyiyi mkpado
 - Ụzọ nkeji 3 [ngwa ngwa](./QUICK-START.md) — maka ndị ọrụ oge mbụ
-- [Ntuziaka Tiers efu](./FREE-TIERS-GUIDE.md) — 78 ndị na-eweta nwere ohere efu
+- [Ntuziaka Tiers efu](./FREE-TIERS-GUIDE.md) — 79 ndị na-eweta nwere ohere efu
 - [Ndị na-enye ntụziaka](./PROVIDERS-GUIDE.md) — ijikọ na ịhazi ndị na-eweta
 - [Ịchọpụta nsogbu](../guides/TROUBLESHOOTING.md) — mkpebi nsogbu miri emi

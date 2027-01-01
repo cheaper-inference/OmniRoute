@@ -1,1 +1,0 @@
-- **feat(providers):** Atlara is available as an API-key gateway provider (local-first, OpenAI-compatible API). Address its models with the prefix, as in `atlara/<model>` ([#22688](https://github.com/cheaper-inference/OmniRoute/pull/22688) — thanks @sachinkrgarg)
