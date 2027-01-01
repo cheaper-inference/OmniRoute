@@ -31,16 +31,19 @@ export const claudeProvider: RegistryEntry = {
     {
       id: "claude-fable-5-2",
       name: "Claude Fable 5.2",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {
       id: "claude-fable-5-1",
       name: "Claude Fable 5.1",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {
       id: "claude-fable-5",
       name: "Claude Fable 5",
+      contextLength: 1000000,
       // Opus 4.7+/Fable 5 reject non-default temperature/top_p/top_k with a 400 (sampling
       // is fixed; reasoning is steered by output_config.effort). Strip them before dispatch.
       ...claudeFixedSamplingCapabilities(),
@@ -48,6 +51,7 @@ export const claudeProvider: RegistryEntry = {
     {
       id: "claude-opus-5",
       name: "Claude Opus 5",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     // Opus 5.5 and 5.6 are listed after Opus 5 so the cc/ Opus default stays on a model stale live
@@ -55,21 +59,25 @@ export const claudeProvider: RegistryEntry = {
     {
       id: "claude-opus-5-5",
       name: "Claude Opus 5.5",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {
       id: "claude-opus-5-6",
       name: "Claude Opus 5.6",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {
       id: "claude-opus-4-8",
       name: "Claude Opus 4.8",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {
       id: "claude-opus-4-7",
       name: "Claude Opus 4.7",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {
@@ -111,6 +119,7 @@ export const claudeProvider: RegistryEntry = {
     {
       id: "claude-sonnet-5-6",
       name: "Claude Sonnet 5.6",
+      contextLength: 1000000,
       ...claudeFixedSamplingCapabilities(),
     },
     {

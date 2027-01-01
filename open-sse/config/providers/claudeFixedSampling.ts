@@ -1,7 +1,7 @@
 // Return fresh arrays for each model, including models exposed through both providers.
+// contextLength stays in each row: claude-context-1m-supported-models.test.ts reads it from the source text.
 export function claudeFixedSamplingCapabilities() {
   return {
-    contextLength: 1000000,
     maxOutputTokens: 128000,
     supportsReasoning: true,
     supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
