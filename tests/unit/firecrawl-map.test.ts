@@ -61,3 +61,14 @@ test("Firecrawl Map keeps upstream quota status and sanitizes connection errors"
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Firecrawl Map sanitizes string rejections before returning a gateway error", async (t) => {
+  t.mock.method(globalThis, "fetch", () => Promise.reject("connection failed at /private/path"));
+  const result = await firecrawlMap({ url: "https://example.com", limit: 1 }, { apiKey: "fc-key" });
+  assert.equal(result.status, 502);
+  assert.ok(result.data && typeof result.data === "object" && "error" in result.data);
+  const { error } = result.data;
+  assert.ok(typeof error === "string");
+  assert.match(error, /connection failed/);
+  assert.doesNotMatch(error, /\/private\/path/);
+});
