@@ -3,23 +3,30 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b15",
+    "batchId": "b16",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b15-d20321207db9",
-    "candidateSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
-    "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
-    "treeSha": "a952107ed2f4d8ad0aa0dc581c22f1ace25cdd84",
+    "candidateRef": "omni-queue/release-v3.8.58/b16-648601dbd79b",
+    "candidateSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+    "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+    "treeSha": "1a85f785ad22fb3037b7d1a8bec6dd6e38c35366",
     "prs": [
       {
-        "n": 25224,
-        "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
-        "title": "fix(release): render notes from finalized tag",
+        "n": 25383,
+        "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
+        "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T19:06:30Z"
+      },
+      {
+        "n": 25514,
+        "head": "2161aab8e97ecebfda194a37d0ebc9cb4971119e",
+        "title": "docs: fix environment reference Markdown tables",
         "author": "fabioKoruja00",
-        "labeledAt": "2027-01-01T18:50:52Z"
+        "labeledAt": "2027-01-01T19:07:30Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T18:51:50.762Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T19:18:17.528Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "792d17c29aa135b9625a28aac05390737e2df03e",
@@ -44,11 +51,24 @@
         "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
         "author": "serenity-X",
         "labeledAt": "2027-01-01T18:15:08Z"
+      },
+      {
+        "n": 25224,
+        "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
+        "title": "fix(release): render notes from finalized tag",
+        "author": "fabioKoruja00",
+        "labeledAt": "2027-01-01T18:50:52Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+      "ref": "omni-queue/release-v3.8.58/b15-d20321207db9",
+      "status": "green",
+      "startedAt": "2027-01-01T18:51:50.762Z",
+      "signatures": []
+    },
     {
       "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
       "ref": "omni-queue/release-v3.8.58/b14-47ddd6861661",
@@ -111,13 +131,6 @@
       "status": "green",
       "startedAt": "2027-01-01T15:41:58.214Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b1f651593bbf6ad220b3b1322c253fce15cee824",
-      "ref": "omni-queue/release-v3.8.58/b3-b1f651593bbf",
-      "status": "green",
-      "startedAt": "2027-01-01T15:35:56.652Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,8 +139,8 @@
   "counters": {
     "batchSeq": 16,
     "ciRuns": 16,
-    "landedPrs": 37,
-    "landedBatches": 12,
+    "landedPrs": 38,
+    "landedBatches": 13,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -954,71 +967,30 @@
       ],
       "sha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186907419"
-    }
-  ],
-  "updatedAt": "2027-01-01T19:20:39.889Z",
-  "lastFullReadAt": "2027-01-01T19:17:21.265Z",
-  "batchWindow": 7,
-  "stack": [
+    },
     {
-      "batchId": "b16",
-      "candidateRef": "omni-queue/release-v3.8.58/b16-648601dbd79b",
-      "candidateSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
-      "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
-      "compareSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-      "treeSha": "1a85f785ad22fb3037b7d1a8bec6dd6e38c35366",
+      "at": "2027-01-01T19:20:42.143Z",
+      "type": "land-blessed",
+      "batchId": "b15",
       "prs": [
-        {
-          "n": 25383,
-          "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
-          "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T19:06:30Z"
-        },
-        {
-          "n": 25514,
-          "head": "2161aab8e97ecebfda194a37d0ebc9cb4971119e",
-          "title": "docs: fix environment reference Markdown tables",
-          "author": "fabioKoruja00",
-          "labeledAt": "2027-01-01T19:07:30Z"
-        }
+        25224
       ],
-      "chainPrs": [
-        {
-          "n": 25222,
-          "head": "86cd94423fa8ef0dbfe4a034477a6ff20364449a",
-          "title": "docs(self-host): remove an unsafe reset command and fix the backup steps",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T18:04:19Z"
-        },
-        {
-          "n": 25246,
-          "head": "9a23e588cca3305d048be21f4c210d6bd6852a62",
-          "title": "fix(dashboard): handle unexpected input on the live connection",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T18:04:44Z"
-        },
-        {
-          "n": 25208,
-          "head": "eb936fa1d776e3a3cf8461532a9ea515739c1d1d",
-          "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T18:15:08Z"
-        },
-        {
-          "n": 25224,
-          "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
-          "title": "fix(release): render notes from finalized tag",
-          "author": "fabioKoruja00",
-          "labeledAt": "2027-01-01T18:50:52Z"
-        }
+      "sha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186907419"
+    },
+    {
+      "at": "2027-01-01T19:20:46.123Z",
+      "type": "landed",
+      "batchId": "b15",
+      "prs": [
+        25224
       ],
-      "startedAt": "2027-01-01T19:18:17.528Z",
-      "status": "testing"
+      "sha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186907419"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T19:20:39.889Z"
-  }
+  "updatedAt": "2027-01-01T19:20:54.647Z",
+  "lastFullReadAt": "2027-01-01T19:20:49.633Z",
+  "batchWindow": 7
 }
