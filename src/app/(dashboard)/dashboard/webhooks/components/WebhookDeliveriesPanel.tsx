@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { DeliveryStatusBadge } from "./shared/DeliveryStatusBadge";
 
 interface Delivery {
@@ -36,10 +37,10 @@ export function WebhookDeliveriesPanel({ webhookId, t }: WebhookDeliveriesPanelP
     setError(null);
     try {
       const res = await fetch(`/api/webhooks/${webhookId}/deliveries?limit=5`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("deliveries.loadFailed"));
+      const data: { error?: unknown; deliveries?: unknown } = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("deliveries.loadFailed")));
       setDeliveries(Array.isArray(data.deliveries) ? data.deliveries : []);
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("deliveries.loadFailed"));
     } finally {
       setLoading(false);

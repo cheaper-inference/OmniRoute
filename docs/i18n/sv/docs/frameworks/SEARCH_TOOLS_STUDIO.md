@@ -100,6 +100,8 @@ Kör samma query/URL över upp till** 4 leverantörer parallellt** (D22):
 
 ## Leverantörskatalog
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Sök och hämta
 
 De**DeepSeek Sök** kort hör under** Sök leverantörer** på `/dashboard/providers`, med både sök- och hämta-funktioner. Den använder de fristående DeepSeek verktygen APIs, oberoende av DeepSeek chattmodellen. Lägg till en DeepSeek API nyckel till `deepseek-search`, eller låt sök- och hämtarutter återanvända en aktiv `deepseek` -chattanslutning. Restriktioner för API-nyckelanslutningar gäller fortfarande för denna reserv.

@@ -318,6 +318,8 @@ Iwa iranti ni Docker:
 - Node nlo iye `--max-old-space-size` ti o kẹhin ti o kẹhin, nitorina eto `OMNIROUTE_MEMORY_MB` n ṣakoso opin okiti Docker ti o munadoko.
 - Nitoripe aworan nigbagbogbo ṣeto rẹ, ifilọlẹ ti ararẹ RAM-calibrated fallback ko kan labẹ Docker. Gbe soke ni gbangba fun fifuye iṣẹ (tabili ni isalẹ). `2048` tun kere ju fun aṣoju koodu `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Akoko ṣiṣe RAM fun awọn aṣoju ifaminsi
 
 1 GiB Docker aiyipada jẹ ilẹ dashboard/light-chat kan, kii ṣe iwọn iṣelọpọ kan. Awọn ara `POST /v1/responses` gigun (awọn ọgọọgọrun ti awọn ifiranṣẹ, awọn mewa ti awọn irinṣẹ) ṣe idaduro ọpọ awọn aworan inu-iranti lakoko funmorawon. Awọn ibeere ami-ami ~ 3 MiB / ~ 750k meji ti fagile V8 ni a** 12 GiB** aaye atijọ (`FATAL ERROR: Reached heap limit`) ati tun lu 16 GiB cgroup OOM. Wo [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ A lè fi àwọn paneli tunnel endpoint (Cloudflare, Tailscale, ngrok) hàn tàb
 Awọn aworan kanna ni a tẹjade si awọn ibi-ipamọ mẹta, pẹlu awọn idawọle ti ile-iṣọkan kanna: `cheaperinference/omniroute` (Docker Hub, agbari Inference ti o din owo, lati 3.8.53 lori), `ghcr.io/cheaper-inference/omniroute` ati ogún `diegosouzapw/omniroute`, eyiti o tọju itan-akọọlẹ fa rẹ ati tun gba gbogbo idasilẹ. Awọn imuṣiṣẹ `diegosouzapw/omniroute` ti o wa tẹlẹ tọju imudojuiwọn; yiyipada orukọ aworan jẹ iyan. ikanni itusilẹ ṣaaju `:next` / `:next-web` ni isalẹ jẹ atẹjade si `diegosouzapw/omniroute` ati GHCR nikan.
 
 Afihan ọpọlọpọ-Syeed: `linux/amd64` + `linux/arm64` abinibi (Apple Silicon, AWS Graviton, Rasipibẹri Pi). Docker yan faaji ti o baamu laifọwọyi; kọja `--platform linux/amd64` ti o ba nilo lati fi agbara mu apẹẹrẹ AMD64 lori awọn ogun ARM.
+
+<a id="release-channels"></a>
 
 ### Tu awọn ikanni
 

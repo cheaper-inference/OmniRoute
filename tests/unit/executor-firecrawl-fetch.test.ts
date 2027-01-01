@@ -49,7 +49,7 @@ test("firecrawlFetch routes to FIRECRAWL_BASE_URL when set", async () => {
       });
 
       assert.equal(result.success, true);
-      assert.equal(capturedUrl, "http://127.0.0.1:3002/v1/scrape");
+      assert.equal(capturedUrl, "http://127.0.0.1:3002/v2/scrape");
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -90,7 +90,7 @@ test("firecrawlFetch allows missing apiKey when FIRECRAWL_BASE_URL is custom", a
   });
 });
 
-test("firecrawlFetch forwards depth and selector to a self-hosted v1 endpoint", async () => {
+test("firecrawlFetch applies v2 waitFor/actions semantics and omits v1 maxDepth on self-hosted URLs", async () => {
   await withEnv({ FIRECRAWL_BASE_URL: "http://127.0.0.1:3002" }, async () => {
     const originalFetch = globalThis.fetch;
     let capturedBody: Record<string, unknown> = {};
@@ -110,8 +110,21 @@ test("firecrawlFetch forwards depth and selector to a self-hosted v1 endpoint", 
         credentials: { apiKey: "any-key" },
       });
 
-      assert.equal(capturedBody.maxDepth, 1);
-      assert.equal(capturedBody.waitFor, "article");
+      assert.equal(capturedBody.maxDepth, undefined);
+      assert.equal(capturedBody.waitFor, undefined);
+      assert.deepEqual(capturedBody.actions, [{ type: "wait", selector: "article" }]);
+
+      await firecrawlFetch({
+        url: "https://example.com",
+        format: "markdown",
+        depth: 0,
+        waitForSelector: "999999",
+        includeMetadata: false,
+        credentials: { apiKey: "any-key" },
+      });
+
+      assert.equal(capturedBody.waitFor, 60_000);
+      assert.equal(capturedBody.actions, undefined);
     } finally {
       globalThis.fetch = originalFetch;
     }

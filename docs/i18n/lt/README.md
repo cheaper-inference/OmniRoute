@@ -12,11 +12,11 @@
 
 **Sukūrė [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Niekada nenustokite programuoti. Kiekvienas DI įrankis → 541 teikėjas — daugiau nei 140 su nemokamu pasiūlymu — per vieną galinį tašką. Claude Code, Codex, Cursor, Cline, Copilot ir Antigravity į NEMOKAMĄ Claude / GPT / Gemini su automatiniu perjungimu. RTK + Caveman pakopinis glaudinimas sutaupo 15–95 % žetonų (~89 % vidutiniškai) — niekada nepasiekite limitų. 541 DI teikėjas · daugiau nei 140 su nemokamu pasiūlymu · 22 maršrutizavimo strategijos · pradėkite už 0 USD. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumuojant kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Niekada nenustokite programuoti. Kiekvienas DI įrankis → 590 teikėjas — daugiau nei 140 su nemokamu pasiūlymu — per vieną galinį tašką. Claude Code, Codex, Cursor, Cline, Copilot ir Antigravity į NEMOKAMĄ Claude / GPT / Gemini su automatiniu perjungimu. RTK + Caveman pakopinis glaudinimas sutaupo 15–95 % žetonų (~89 % vidutiniškai) — niekada nepasiekite limitų. 590 DI teikėjas · daugiau nei 140 su nemokamu pasiūlymu · 22 maršrutizavimo strategijos · pradėkite už 0 USD. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumuojant kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus"/>
 
 <br/>
 
-**~11,8 mlrd.\* nemokamų žetonų per mėnesį. 541 teikėjas, 78 su nemokama prieiga. 311 skirtingų nemokamų modelių.**
+**~11,8 mlrd.\* nemokamų žetonų per mėnesį. 590 teikėjas, 78 su nemokama prieiga. 312 skirtingų nemokamų modelių.**
 
 OmniRoute suteikia prieigą prie dešimčių DI teikėjų nemokamų planų per vieną `/v1` API, taip pat prie jūsų mokamų raktų ir bet kurio pasirinktinio su OpenAI suderinamo arba Anthropic galinio taško. Kiekvienai užklausai parenkamas maršrutas, o vienam teikėjui pasiekus limitą, pereinama prie kito. Sekami visi limitai, todėl žinote, kiek liko, o užklausų glaudinimas leidžia ilgiau naudoti kiekvieną limitą. Visa tai yra nemokama ir atvirojo kodo.
 
@@ -55,7 +55,7 @@ OmniRoute suteikia prieigą prie dešimčių DI teikėjų nemokamų planų per v
 
 ## ~11,8 mlrd.\* nemokamų žetonų per mėnesį iš trečiųjų šalių nemokamų planų
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute nemokamų planų biudžeto kortelė. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumuojant kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus; ~135 mln. per mėnesį, kiekvieną bendrą limitą skaičiuojant vieną kartą. Iki ~266 mln. pirmąjį mėnesį su vienkartiniais registracijos kreditais. 34 telkiniai su paskelbtu limitu ir 369 katalogo eilutės su nemokama prieiga per vieną galinį tašką, katalogas patikrintas 2026-12-16. Juosta rodo, iš kur gaunamas tikrasis skaičius — vienas segmentas kiekvienam telkiniui. Registracijos kreditai ir nemokami teikėjai be žetonų limito pateikiami atskirai ir į šį skaičių neįtraukiami. Tiesiogiai panaudoti ir likę žetonai pateikiami adresu /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute nemokamų planų biudžeto kortelė. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumuojant kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus; ~135 mln. per mėnesį, kiekvieną bendrą limitą skaičiuojant vieną kartą. Iki ~266 mln. pirmąjį mėnesį su vienkartiniais registracijos kreditais. 34 telkiniai su paskelbtu limitu ir 370 katalogo eilutės su nemokama prieiga per vieną galinį tašką, katalogas patikrintas 2026-12-16. Juosta rodo, iš kur gaunamas tikrasis skaičius — vienas segmentas kiekvienam telkiniui. Registracijos kreditai ir nemokami teikėjai be žetonų limito pateikiami atskirai ir į šį skaičių neįtraukiami. Tiesiogiai panaudoti ir likę žetonai pateikiami adresu /dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute suteikia prieigą prie dešimčių DI teikėjų nemokamų planų per v
 <div align="center">
   <b>🌐 67 kalbomis</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglų (en)" title="Anglų (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglų (en)" title="Anglų (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalų — Brazilija (pt-BR)" title="Portugalų — Brazilija (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalų (pt)" title="Portugalų (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Ispanų (es)" title="Ispanų (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Pažadas
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — vienas galinis taškas ir 541 teikėjas. Automatinis atsarginis perjungimas išlaiko maršrutizavimą, kol pasiekiamas kitas sveikas tikslas. Šeši ramsčiai: atsparus atsarginis perjungimas tarp 541 teikėjo · iki 95 % žetonų sutaupymas tinkamiems darbo krūviams · nuo 0 USD pradžiai su 140+ teikėjų, siūlančių nemokamą naudojimą, ir 59 pasikartojančiai / be rakto nemokamų visam laikui teikėjais · 39 CLI / agentų integracijos per vieną konfigūraciją · OpenAI, Claude, Gemini ir Responses API suderinamumas adresu /v1 · gamybinės valdymo priemonės, įskaitant grandinės pertraukiklius, TLS slėpimą, MCP su 129 įrankiais, A2A, atmintį, apsaugos taisykles, vertinimus ir daugiau nei 65 000 statinių testų deklaracijų daugiau nei 9 500 stebimų testų failų."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — vienas galinis taškas ir 590 teikėjas. Automatinis atsarginis perjungimas išlaiko maršrutizavimą, kol pasiekiamas kitas sveikas tikslas. Šeši ramsčiai: atsparus atsarginis perjungimas tarp 590 teikėjo · iki 95 % žetonų sutaupymas tinkamiems darbo krūviams · nuo 0 USD pradžiai su 140+ teikėjų, siūlančių nemokamą naudojimą, ir 60 pasikartojančiai / be rakto nemokamų visam laikui teikėjais · 39 CLI / agentų integracijos per vieną konfigūraciją · OpenAI, Claude, Gemini ir Responses API suderinamumas adresu /v1 · gamybinės valdymo priemonės, įskaitant grandinės pertraukiklius, TLS slėpimą, MCP su 133 įrankiais, A2A, atmintį, apsaugos taisykles, vertinimus ir daugiau nei 65 000 statinių testų deklaracijų daugiau nei 9 500 stebimų testų failų."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Uždrausti, pasibaigusio galiojimo ir kreditų nebeturintys ryšiai yra galinės
 
 ## Kuo „OmniRoute“ išsiskiria
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kuo OmniRoute išsiskiria — pagal datą pateikiama funkcijų momentinė nuotrauka, lyginanti su 9router, OpenRouter, CLIProxyAPI ir LiteLLM pagal 13 galimybių. OmniRoute: 541 teikėjas, daugiau nei 140 teikėjų su nemokamu pasiūlymu, 22 maršrutizavimo strategijos, 13 variklių žetonų glaudinimas, integruotas MCP serveris su 129 įrankiais, A2A agentų protokolas, nuolatinė atmintis, apsaugos taisyklės, debesijos agentai, TLS pirštų atspaudų slėpimas, Desktop/Termux/PWA ir 67 i18n sąsajos lokalės. OmniRoute licencijuojamas pagal MIT licenciją ir gali būti talpinamas savarankiškai. Konkurentų galimybės ir skaičiai gali keistis; žr. susietą metodiką."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kuo OmniRoute išsiskiria — pagal datą pateikiama funkcijų momentinė nuotrauka, lyginanti su 9router, OpenRouter, CLIProxyAPI ir LiteLLM pagal 13 galimybių. OmniRoute: 590 teikėjas, daugiau nei 140 teikėjų su nemokamu pasiūlymu, 22 maršrutizavimo strategijos, 13 variklių žetonų glaudinimas, integruotas MCP serveris su 133 įrankiais, A2A agentų protokolas, nuolatinė atmintis, apsaugos taisyklės, debesijos agentai, TLS pirštų atspaudų slėpimas, Desktop/Termux/PWA ir 67 i18n sąsajos lokalės. OmniRoute licencijuojamas pagal MIT licenciją ir gali būti talpinamas savarankiškai. Konkurentų galimybės ir skaičiai gali keistis; žr. susietą metodiką."/>
 
 <sub>📊 Visa metodika ir išsami informacija apie kiekvieną funkciją, palyginti su 9router, OpenRouter, CLIProxyAPI ir LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai ir Zoo Code nėra kataloge arba CLI manifeste. Sukonfigūruokite juos k
 
 <a id="ai-providers"></a>
 
-## 541 DI teikėjų, 78 su nemokama prieiga
+## 590 DI teikėjų, 78 su nemokama prieiga
 
 Kiekvienas skaičius skaičiuoja skirtingą dalyką. Nė vienas iš jų nepridedamas prie kito.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ką skaičiuoja kiekvienas skaičius. 541 užregistruotas teikėjas. Daugiau nei 140 pažymėti kaip siūlantys nemokamą prieigą. 78 suteikia nemokamą prieigą: 75 naudojant API raktą, 1 be rakto, 2 per įrankio paskyrą ir 0 per žiniatinklio pokalbį. 369 katalogo įrašai su nemokama prieiga, 311 unikalių nemokamų modelių, 40 pasikartojančių arba be rakto veikiančių teikėjų ir 34 telkiniai su paskelbta kvota. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumavus kiekvieną katalogo įrašą, įskaitant pasibaigusius pasiūlymus; ~135 mln. per mėnesį, kiekvieną bendrinamą kvotą skaičiuojant tik kartą."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ką skaičiuoja kiekvienas skaičius. 590 užregistruotas teikėjas. Daugiau nei 140 pažymėti kaip siūlantys nemokamą prieigą. 78 suteikia nemokamą prieigą: 75 naudojant API raktą, 1 be rakto, 2 per įrankio paskyrą ir 0 per žiniatinklio pokalbį. 370 katalogo įrašai su nemokama prieiga, 312 unikalių nemokamų modelių, 40 pasikartojančių arba be rakto veikiančių teikėjų ir 34 telkiniai su paskelbta kvota. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumavus kiekvieną katalogo įrašą, įskaitant pasibaigusius pasiūlymus; ~135 mln. per mėnesį, kiekvieną bendrinamą kvotą skaičiuojant tik kartą."/>
 
 <sub>Pokalbių katalogas: statiniai modelių sąrašai iš 255 teikėjų, 3 335 teikėjo / modelio poros, 1 614 skirtingų neapdorotų modelių ID.</sub>
 
@@ -769,7 +769,7 @@ Kiekvienas skaičius skaičiuoja skirtingą dalyką. Nė vienas iš jų neprided
   </tr>
 </table>
 
-<sub>Rodomi 18 iš 541 registruotų teikėjų. Peržiūrėkite juos visus [teikėjų žinyne](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Rodomi 18 iš 590 registruotų teikėjų. Peržiūrėkite juos visus [teikėjų žinyne](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ Surinkta 2026-12-23.
 | npm atsisiuntimai per pastarąsias 30 dienų   |   249,000+ | `omniroute`, 30 dienų iki surinkimo datos                                                                                   |
 | Docker ištraukimai, abu atvaizdai            | 2,688,000+ | `diegosouzapw/omniroute` ir `cheaperinference/omniroute`, nuo 2026 m. vasario                                               |
 | Visi „GitHub“ leidimų išteklių atsisiuntimai |   775,000+ | Diegimo programos ir naujinimo manifestai, šaltinio archyvai, SBOM bei pasirenkami paketai                                  |
-| „Discord“ nariai                             |      2,572 | Projekto „Discord“ serverio nariai                                                                                          |
-| „Telegram“ nariai                            |      2,410 | Projekto „Telegram“ grupės nariai                                                                                           |
+| „Discord“ nariai                             |      2,578 | Projekto „Discord“ serverio nariai                                                                                          |
+| „Telegram“ nariai                            |      2,414 | Projekto „Telegram“ grupės nariai                                                                                           |
 | „WhatsApp“ sekėjai                           |        379 | Projekto „WhatsApp“ kanalo sekėjai                                                                                          |
 | npm atsisiuntimai nuo pirmojo paskelbimo     | 1,450,000+ | `omniroute`, 2026 m. vasario 14 d. – lapkričio 15 d.                                                                        |
 | Docker ištraukimai, istorinis atvaizdas      |  2,167,893 | `diegosouzapw/omniroute`, 2026 m. vasaris – lapkričio 29 d.                                                                 |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Visavertis CLI, MCP ir A2A
 
-> OmniRoute pateikiamas su komandų eilutės klientu, turinčiu **91 aukščiausio lygio komandą ir komandų grupę** (754 komandas skaičiuojant subkomandas), **MCP serveriu su 129 įrankių ir 34 aprėptimis** bei **A2A agentu su 6 gebėjimais**. Skriptai, terminalai ir DI agentai gali valdyti tą patį tinklų sietuvą.
+> OmniRoute pateikiamas su komandų eilutės klientu, turinčiu **91 aukščiausio lygio komandą ir komandų grupę** (754 komandas skaičiuojant subkomandas), **MCP serveriu su 133 įrankių ir 34 aprėptimis** bei **A2A agentu su 6 gebėjimais**. Skriptai, terminalai ir DI agentai gali valdyti tą patį tinklų sietuvą.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agentas arba jūsų kodas gali valdyti maršrutizavimą, tiekėjus, derinius, po
 | Sąsaja                  | Galinis taškas arba komanda | Naudokite šiam tikslui                                                                               |
 | ----------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
 | MCP per stdio           | `omniroute --mcp`           | Claude Desktop, Cursor ir kiti vietiniai MCP klientai                                                |
-| MCP per Streamable HTTP | `/api/mcp/stream`           | Nuotoliniai MCP klientai: 129 įrankių, 34 aprėptys, kiekvienas iškvietimas įrašomas į audito žurnalą |
+| MCP per Streamable HTTP | `/api/mcp/stream`           | Nuotoliniai MCP klientai: 133 įrankių, 34 aprėptys, kiekvienas iškvietimas įrašomas į audito žurnalą |
 | MCP per SSE             | `/api/mcp/sse`              | Klientai, kurie vis dar naudoja SSE transportą                                                       |
 | A2A aptikimas           | `/.well-known/agent.json`   | Agent Card: nurodo kitiems agentams, ką gali OmniRoute                                               |
 | A2A vykdymas            | `POST /a2a`                 | JSON-RPC 2.0 užduotys, sinchroninės arba perduodamos srautu per SSE, naudojant 6 gebėjimus           |
@@ -1426,12 +1426,12 @@ Kūrėjų pavadinimai ir antraštės yra jų pačių. Kai kurie žada daugiau, n
 
 | <img width="2000" height="0" alt=""> Platforma | Vaizdo įrašai | Žinomos peržiūros |
 | ---------------------------------------------- | ------------: | ----------------: |
-| YouTube                                        |         2,528 |        17,527,377 |
-| Instagram                                      |           675 |        18,210,203 |
-| TikTok                                         |           825 |        13,668,846 |
-| **Iš viso**                                    |     **4,028** |    **49,406,426** |
+| YouTube                                        |         2,547 |        17,527,377 |
+| Instagram                                      |           680 |        18,210,203 |
+| TikTok                                         |           838 |        13,668,846 |
+| **Iš viso**                                    |     **4,065** |    **49,406,426** |
 
-2026-12-23 momentinė suvestinė: **4,028 unikalus vaizdo įrašas** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 žinomos peržiūros**, **2,481 kanalai ir profiliai**. Dublikatai sujungiami pagal kanoninį URL, išlaikant didžiausią skaičių; vaizdo įrašai, kurių peržiūrų skaičius dar nežinomas, neįtraukiami. Surinkimo laikas skirtingose platformose gali skirtis.
+2026-12-23 momentinė suvestinė: **4,065 unikalus vaizdo įrašas** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 žinomos peržiūros**, **2,505 kanalai ir profiliai**. Dublikatai sujungiami pagal kanoninį URL, išlaikant didžiausią skaičių; vaizdo įrašai, kurių peržiūrų skaičius dar nežinomas, neįtraukiami. Surinkimo laikas skirtingose platformose gali skirtis.
 
 ### Jei sukūrėte vaizdo įrašą
 
@@ -1482,10 +1482,10 @@ Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](../../../pack
   <tr><td nowrap><b>Vykdymo aplinka</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x nuo 22.22.2 ir 24.x–26.x). Bun 1.4.5 yra fiksuotas tik keliems kūrimo scenarijams paleisti ir atsarginiam suderinamumo keliui; tai nėra palaikoma vykdymo aplinka</td></tr>
   <tr><td nowrap><b>Kalba</b></td><td>TypeScript 6 programai ir srautinio perdavimo varikliui (<code>src/</code> ir <code>open-sse/</code>); <code>omniroute</code> CLI faile <code>bin/</code> yra ES modulio JavaScript</td></tr>
   <tr><td nowrap><b>Struktūra</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 su įtrauktu Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalavimu per better-sqlite3, naudojant atsarginių tvarkyklių grandinę — 178 modulių kataloge <code>src/lib/db/</code>, 281 migracija</td></tr>
+  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalavimu per better-sqlite3, naudojant atsarginių tvarkyklių grandinę — 231 modulių kataloge <code>src/lib/db/</code>, 291 migracija</td></tr>
   <tr><td nowrap><b>Atmintis</b></td><td>SQLite FTS5 viso teksto paieška + int8 kvantuoti vektoriniai įterpiniai su tipiniu nykimu; pasirinktinai Qdrant</td></tr>
   <tr><td nowrap><b>Schemos</b></td><td>Zod 4 — API sutartys ir MCP įrankių įvesties bei išvesties tikrinimas</td></tr>
-  <tr><td nowrap><b>Protokolai</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 įrankių) + A2A v0.3 (JSON-RPC 2.0 + SSE) su A2A v1.0 kliento suderinamumu</td></tr>
+  <tr><td nowrap><b>Protokolai</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 įrankių) + A2A v0.3 (JSON-RPC 2.0 + SSE) su A2A v1.0 kliento suderinamumu</td></tr>
   <tr><td nowrap><b>Srautinis perdavimas</b></td><td>Serverio siunčiami įvykiai (SSE) + WebSocket tiltas (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Glaudinimas</b></td><td>15 integruotų variklių, įskaitant RTK, Caveman, LLMLingua-2 (ONNX, pagal numatytuosius nustatymus TinyBERT), headroom ir OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentifikavimas ir sauga</b></td><td>OAuth 2.0 (PKCE) + JWT + API raktai + MCP aprėpties autentifikavimas · pasirinktinai Entra ID, OIDC ir TOTP prisijungimas · AES-256-GCM ramybės būsenoje · DOMPurify</td></tr>
@@ -1499,6 +1499,8 @@ Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](../../../pack
 </table>
 
 <br/>
+
+<a id="documentation"></a>
 
 ## Dokumentacija
 
@@ -1627,7 +1629,7 @@ Išlaidų įvertinimas, kvotos stebėjimas, komandos biudžetai ir nemokamos pak
 | [Raktų šablonai](../../guides/KEY-TEMPLATES.md)                              | Pakartotinai naudojamos, paslapčių neturinčios API rakto nustatymų momentinės kopijos | `docs/guides/KEY-TEMPLATES.md`             |
 | [Talpyklinių įvesčių ataskaitos](../../ops/CACHED_INPUT_REPORTING.md)        | Kaip talpyklos nuskaitymo žetonai rodomi analizėje                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kvotų telemetrija](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                       | Teikėjo kvotų telemetrija ir apskaita                                                 | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Nemokami lygiai ir nemokamų žetonų biudžetas](docs/reference/FREE_TIERS.md) | 34 telkiniai su paskelbta kvota ir 369 katalogo eilutės su nemokama prieiga           | `docs/reference/FREE_TIERS.md`             |
+| [Nemokami lygiai ir nemokamų žetonų biudžetas](docs/reference/FREE_TIERS.md) | 34 telkiniai su paskelbta kvota ir 370 katalogo eilutės su nemokama prieiga           | `docs/reference/FREE_TIERS.md`             |
 | [Nemokamų teikėjų reitingai](docs/guides/FREE_PROVIDER_RANKINGS.md)          | „Arena ELO“ reitingai ir nemokamų teikėjų patikimumas naudojant realų srautą          | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Stebėjimas ir stebimumas](docs/ops/MONITORING_GUIDE.md)                     | Būklės galiniai taškai, metrikos ir žurnalai                                          | `docs/ops/MONITORING_GUIDE.md`             |
 | [Stebėjimo ir sąnaudų naršymas](docs/architecture/MONITORING_SECTIONS.md)    | Stebėjimo ir sąnaudų puslapių struktūra                                               | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1743,7 +1745,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP ir debesijos agentai. Tema: **API ir agentų pr
 | [Greitosios pradžios kodo pavyzdžiai](../../../examples/quickstart/README.md) | Paruošti kopijuoti ir įklijuoti Python, Node.js, PHP ir cURL scenarijai | `examples/quickstart/README.md`            |
 | [Relay posistemės strategija](docs/reference/RELAY_BACKEND_STRATEGY.md)       | Trys relay režimai adresu `/api/v1/relay/chat/completions`              | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay trikčių šalinimas](docs/reference/RELAY_TROUBLESHOOTING.md)            | Vercel, Deno ir Cloudflare relay problemos                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP serverio vadovas](docs/frameworks/MCP-SERVER.md)                         | Diegimas, perdavimo būdai ir 129 įrankių informacinis žinynas           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP serverio vadovas](docs/frameworks/MCP-SERVER.md)                         | Diegimas, perdavimo būdai ir 133 įrankių informacinis žinynas           | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP serverio README](../../../open-sse/mcp-server/README.md)                 | MCP įrankiai, IDE konfigūracijos, Python/TS/Go klientai                 | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Dokumentų konvertavimo į Markdown MCP serverio integracija              | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integracijų rodyklė](../../integrations/README.md)                           | Išorinės paslaugos ir įrankiai, integruojami su OmniRoute               | `docs/integrations/README.md`              |
@@ -2414,7 +2416,7 @@ MIT licencija – išsamią informaciją rasite [LICENSE](../../../LICENSE).
 
 **[⬆ Grįžti į viršų](#omniroute--the-free-ai-gateway)** · Sukurta ❤️ atvirojo kodo DI bendruomenei.
 
-<sub>Sukūrė <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT licencija · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Sukūrė <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT licencija · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions įjungta bendruomenės klausimams ir atsakymams -->

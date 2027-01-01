@@ -69,4 +69,14 @@ export const APIKEY_PROVIDERS_COVERAGE_N5 = {
     "The Free plan includes 10,000 credits a month (about US$1) and five requests per four hours. An administrator must approve new accounts. Eligible chat models per route are unconfirmed (checked 2026-12-07).",
     "Use your API key at https://api.router9.com/v1 after an administrator approves your account. Resale requires written permission."
   ),
+  openkodo: coverageN5Provider(
+    "openkodo",
+    "OpenKodo",
+    "#0E7490",
+    "OK",
+    "https://openkodo.ai",
+    false,
+    "Coding-agent subscription plans (Lite $4.99, Go $9.9, Pro $19.9) plus a 1:1 Wallet bundle prepaid usage at vendor list price. No free tier or free catalog rows (checked 2026-12-19).",
+    "Use https://api.openkodo.ai/v1 with an ok_live_ key. GET /v1/models is public. Plans meter usage at vendor list price; the 5h/7d windows are shares of the plan, not dollar balances."
+  ),
 };

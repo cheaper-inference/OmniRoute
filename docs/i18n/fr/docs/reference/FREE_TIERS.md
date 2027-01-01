@@ -42,6 +42,8 @@ Ces chiffres décrivent les comptes tiers distincts et les conditions d'éligibi
 
 Le plus grand** documenté** contributeurs au chiffre réel aujourd'hui : `groq` 24M (4 plafonds par modèle), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` ne compte plus : ses modèles gratuits répertoriés ont été retirés du catalogue. `longcat` ne compte plus non plus : son offre LongCat-2 est marquée comme discontinuée.
 
+<a id="correction-november-2026"></a>
+
 ## Correction, novembre 2026
 
 Jusqu'à cette version, cette page et le README indiquaient 1,62 milliard de jetons gratuits par mois. C'était faux. Quatre pools en transportaient 93 %, et tous les quatre avaient changé chez le fournisseur tandis que notre catalogue restait le même. Le chiffre réel aujourd’hui est ~ 135 millions de jetons gratuits par mois. Le tableau place ce qui a changé chez chaque fournisseur à côté de ce qui s'est mal passé.
@@ -73,13 +75,15 @@ Une ligne compte pour les chiffres libres lorsque tout cela est vrai :
 
 Ce que signifie chaque décompte public :
 
-- **Fournisseurs avec accès gratuit** (78 aujourd'hui : 75 avec une clé API, 1 sans clé, 2 via un compte outil) : fournisseurs avec au moins une ligne de catalogue qui donne un accès gratuit, selon la manière dont vous y accédez.
+- **Fournisseurs avec accès gratuit** (79 aujourd'hui : 76 avec une clé API, 1 sans clé, 2 via un compte outil) : fournisseurs avec au moins une ligne de catalogue qui donne un accès gratuit, selon la manière dont vous y accédez.
 - **Lignes du catalogue en accès libre** (214 aujourd'hui) : une ligne par fournisseur et par modèle.
 - **Pools avec un quota publié** (12 aujourd'hui) : les quotas partagés derrière le chiffre réel, chacun comptait une fois.
 - **Modèles gratuits distincts** (185 aujourd'hui) : les lignes regroupées par modèle ID.
 - **Marqué avec une offre gratuite** (140 + aujourd'hui) : chaque fournisseur dont l'entrée de registre porte `hasFree`, y compris les fournisseurs de recherche, de voix et de médias, les essais et les crédits d'inscription.
 
 Chaque décompte est catalogué, et non testé par appel : il indique ce que le catalogue répertorie, et non pas que chaque itinéraire répond immédiatement.
+
+<a id="how-we-count"></a>
 
 ## Comment nous comptons
 

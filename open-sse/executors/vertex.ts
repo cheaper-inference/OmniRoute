@@ -3,6 +3,7 @@ import {
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
 import { PROVIDERS } from "../config/constants.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import {
   getVertexHost,
   getVertexModelTransport,
@@ -311,6 +312,27 @@ function synthesizeClaudeSse(response: Record<string, unknown>): string {
           },
         });
       }
+      // Anthropic needs the signed thinking back unchanged on the next turn of a tool use.
+      if (typeof block.signature === "string" && block.signature) {
+        events.push({
+          event: "content_block_delta",
+          data: {
+            type: "content_block_delta",
+            index,
+            delta: { type: "signature_delta", signature: block.signature },
+          },
+        });
+      }
+      events.push({ event: "content_block_stop", data: { type: "content_block_stop", index } });
+    } else if (block.type === "redacted_thinking") {
+      events.push({
+        event: "content_block_start",
+        data: {
+          type: "content_block_start",
+          index,
+          content_block: { type: "redacted_thinking", data: block.data },
+        },
+      });
       events.push({ event: "content_block_stop", data: { type: "content_block_stop", index } });
     }
   });
@@ -335,6 +357,33 @@ function stripVertexTrailingModelTurns(model: string, body: unknown): void {
   const { contents } = body as Record<string, unknown>;
   if (Array.isArray(contents)) {
     stripTrailingGeminiModelTurns(contents);
+  }
+}
+
+/** Vertex billing-tier routing headers a client (Gemini CLI in Vertex mode) may send. */
+const VERTEX_ROUTING_HEADERS = [
+  "X-Vertex-AI-LLM-Request-Type",
+  "X-Vertex-AI-LLM-Shared-Request-Type",
+] as const;
+const VERTEX_ROUTING_VALUE = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/**
+ * VERTEX_ROUTING_HEADER_FORWARD_ENABLED: copy the two routing headers from the client request to
+ * the Vertex call. They pick the dedicated or flex tier, which changes billing, so the flag is off
+ * by default. Only a plain token value is forwarded.
+ */
+function forwardVertexRoutingHeaders(
+  headers: Record<string, string>,
+  clientHeaders: Record<string, string> | null | undefined
+): void {
+  if (!clientHeaders || !isRegisteredFeatureFlagEnabled("VERTEX_ROUTING_HEADER_FORWARD_ENABLED")) {
+    return;
+  }
+  const byName = new Map(Object.entries(clientHeaders).map(([k, v]) => [k.toLowerCase(), v]));
+  for (const name of VERTEX_ROUTING_HEADERS) {
+    const value = byName.get(name.toLowerCase());
+    const token = typeof value === "string" ? value.trim() : "";
+    if (VERTEX_ROUTING_VALUE.test(token)) headers[name] = token;
   }
 }
 
@@ -440,7 +489,11 @@ export class VertexExecutor extends BaseExecutor {
     return buildProjectScopedVertexUrl(canonicalModel, stream, project, region, opaqueApiKey);
   }
 
-  buildHeaders(credentials: VertexUrlCredentials, stream = true) {
+  buildHeaders(
+    credentials: VertexUrlCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null
+  ) {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (credentials.accessToken) {
       headers["Authorization"] = `Bearer ${credentials.accessToken}`;
@@ -452,6 +505,7 @@ export class VertexExecutor extends BaseExecutor {
     if (stream) {
       headers["Accept"] = "text/event-stream";
     }
+    forwardVertexRoutingHeaders(headers, clientHeaders);
     return headers;
   }
 }

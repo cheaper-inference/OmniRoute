@@ -12,11 +12,11 @@
 
 **Utworzona przez [Diego Souzę](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nigdy nie przestawaj programować. Każde narzędzie AI → 541 dostawców — 140+ z bezpłatną ofertą — przez jeden endpoint. Claude Code, Codex, Cursor, Cline, Copilot i Antigravity w bezpłatne Claude / GPT / Gemini z automatycznym przełączaniem awaryjnym. Kompresja warstwowa RTK + Caveman oszczędza 15–95% tokenów (średnio ~89%) — nigdy nie osiągaj limitów. 541 dostawców AI · 140+ z bezpłatną ofertą · 22 strategie routingu · $0 na start. ~11,8B bezpłatnych tokenów miesięcznie po zsumowaniu każdego wiersza katalogu, w tym zakończonych ofert"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nigdy nie przestawaj programować. Każde narzędzie AI → 590 dostawców — 140+ z bezpłatną ofertą — przez jeden endpoint. Claude Code, Codex, Cursor, Cline, Copilot i Antigravity w bezpłatne Claude / GPT / Gemini z automatycznym przełączaniem awaryjnym. Kompresja warstwowa RTK + Caveman oszczędza 15–95% tokenów (średnio ~89%) — nigdy nie osiągaj limitów. 590 dostawców AI · 140+ z bezpłatną ofertą · 22 strategie routingu · $0 na start. ~11,8B bezpłatnych tokenów miesięcznie po zsumowaniu każdego wiersza katalogu, w tym zakończonych ofert"/>
 
 <br/>
 
-**~11,8B\* bezpłatnych tokenów miesięcznie. 541 dostawców, 78 z bezpłatnym dostępem. 311 różnych bezpłatnych modeli.**
+**~11,8B\* bezpłatnych tokenów miesięcznie. 590 dostawców, 78 z bezpłatnym dostępem. 312 różnych bezpłatnych modeli.**
 
 OmniRoute udostępnia bezpłatne pule dziesiątek dostawców AI za pośrednictwem jednego interfejsu API `/v1`, wraz z płatnymi kluczami oraz dowolnym niestandardowym endpointem zgodnym z OpenAI lub Anthropic. Dla każdego żądania wybiera trasę i przechodzi do kolejnego dostawcy, gdy jeden z nich osiągnie swój limit. Śledzi każdy limit, dzięki czemu wiesz, ile jeszcze pozostało, a kompresja promptów pozwala wykorzystać każdy limit dłużej. Wszystko to jest bezpłatne i ma otwarty kod źródłowy.
 
@@ -55,7 +55,7 @@ OmniRoute udostępnia bezpłatne pule dziesiątek dostawców AI za pośrednictwe
 
 ## ~11,8B\* bezpłatnych tokenów miesięcznie w bezpłatnych pulach dostawców zewnętrznych
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Karta bezpłatnego budżetu OmniRoute. ~11,8B bezpłatnych tokenów miesięcznie po zsumowaniu każdego wiersza katalogu, w tym zakończonych ofert; ~135M miesięcznie przy jednokrotnym uwzględnieniu każdego współdzielonego limitu. Do ~266M w pierwszym miesiącu dzięki jednorazowym kredytom za rejestrację. 34 pule z opublikowanym limitem oraz 369 wierszy katalogu z bezpłatnym dostępem za jednym endpointem, katalog skontrolowany 2026-12-16. Pasek pokazuje, skąd pochodzi rzeczywista liczba — jeden segment na pulę. Kredyty za rejestrację i bezpłatni dostawcy bez limitu tokenów są wymienieni osobno i nigdy nie są do niej dodawani. Aktualnie wykorzystane i pozostałe tokeny są dostępne pod /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Karta bezpłatnego budżetu OmniRoute. ~11,8B bezpłatnych tokenów miesięcznie po zsumowaniu każdego wiersza katalogu, w tym zakończonych ofert; ~135M miesięcznie przy jednokrotnym uwzględnieniu każdego współdzielonego limitu. Do ~266M w pierwszym miesiącu dzięki jednorazowym kredytom za rejestrację. 34 pule z opublikowanym limitem oraz 370 wierszy katalogu z bezpłatnym dostępem za jednym endpointem, katalog skontrolowany 2026-12-16. Pasek pokazuje, skąd pochodzi rzeczywista liczba — jeden segment na pulę. Kredyty za rejestrację i bezpłatni dostawcy bez limitu tokenów są wymienieni osobno i nigdy nie są do niej dodawani. Aktualnie wykorzystane i pozostałe tokeny są dostępne pod /dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute udostępnia bezpłatne pule dziesiątek dostawców AI za pośrednictwe
 <div align="center">
   <b>🌐 W 67 językach</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Obietnica
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Jeden endpoint i 541 dostawców. Automatyczny fallback utrzymuje routing, dopóki dostępny jest inny zdrowy cel. Sześć filarów: odporny fallback między 541 dostawcami · do 95% oszczędności tokenów w kwalifikujących się obciążeniach · $0 na start z ponad 140 dostawcami z bezpłatną ofertą i 59 dostawcami oferującymi bezpłatny dostęp bezterminowo, bez cyklicznych opłat i kluczy · 39 integracji CLI/agentów przez jedną konfigurację · zgodność z OpenAI, Claude, Gemini i Responses API pod adresem /v1 · kontrolki produkcyjne obejmujące wyłączniki obwodu, TLS stealth, MCP z 129 narzędziami, A2A, pamięć, guardrails, ewaluacje oraz ponad 65 000 statycznych deklaracji testów w ponad 9500 śledzonych plikach testowych."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Jeden endpoint i 590 dostawców. Automatyczny fallback utrzymuje routing, dopóki dostępny jest inny zdrowy cel. Sześć filarów: odporny fallback między 590 dostawcami · do 95% oszczędności tokenów w kwalifikujących się obciążeniach · $0 na start z ponad 140 dostawcami z bezpłatną ofertą i 60 dostawcami oferującymi bezpłatny dostęp bezterminowo, bez cyklicznych opłat i kluczy · 39 integracji CLI/agentów przez jedną konfigurację · zgodność z OpenAI, Claude, Gemini i Responses API pod adresem /v1 · kontrolki produkcyjne obejmujące wyłączniki obwodu, TLS stealth, MCP z 133 narzędziami, A2A, pamięć, guardrails, ewaluacje oraz ponad 65 000 statycznych deklaracji testów w ponad 9500 śledzonych plikach testowych."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Połączenia zablokowane, wygasłe i bez kredytów znajdują się w stanach term
 
 ## Co wyróżnia OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Co wyróżnia OmniRoute — aktualny na daną datę przegląd funkcji w porównaniu z 9router, OpenRouter, CLIProxyAPI i LiteLLM w zakresie 13 możliwości. OmniRoute: 541 dostawców, ponad 140 dostawców z bezpłatną ofertą, 22 strategie routingu, kompresja tokenów z wykorzystaniem 13 silników, wbudowany serwer MCP ze 129 narzędziami, protokół agentów A2A, trwała pamięć, guardrails, agenci chmurowi, stealth odcisku TLS, Desktop/Termux/PWA oraz 67 lokalizacji interfejsu i18n. OmniRoute jest objęty licencją MIT i można go hostować samodzielnie. Możliwości i liczby dotyczące konkurencyjnych rozwiązań mogą się zmieniać; zobacz podaną metodologię."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Co wyróżnia OmniRoute — aktualny na daną datę przegląd funkcji w porównaniu z 9router, OpenRouter, CLIProxyAPI i LiteLLM w zakresie 13 możliwości. OmniRoute: 590 dostawców, ponad 140 dostawców z bezpłatną ofertą, 22 strategie routingu, kompresja tokenów z wykorzystaniem 13 silników, wbudowany serwer MCP ze 133 narzędziami, protokół agentów A2A, trwała pamięć, guardrails, agenci chmurowi, stealth odcisku TLS, Desktop/Termux/PWA oraz 67 lokalizacji interfejsu i18n. OmniRoute jest objęty licencją MIT i można go hostować samodzielnie. Możliwości i liczby dotyczące konkurencyjnych rozwiązań mogą się zmieniać; zobacz podaną metodologię."/>
 
 <sub>📊 Pełna metodologia i szczegóły poszczególnych funkcji w porównaniu z 9router, OpenRouter, CLIProxyAPI i LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai i Zoo Code nie znajdują się w katalogu ani w manifeście CLI. Skonfig
 
 <a id="ai-providers"></a>
 
-## 541 dostawców AI, 78 z bezpłatnym dostępem
+## 590 dostawców AI, 78 z bezpłatnym dostępem
 
 Każda liczba oznacza coś innego. Żadna z nich nie jest dodawana do innej.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Co oznacza każda liczba. 541 zarejestrowanych dostawców. Ponad 140 oznaczonych jako oferujące bezpłatną usługę. 78 z bezpłatnym dostępem: 75 za pomocą klucza API, 1 bez klucza, 2 przez konto narzędzia i 0 przez czat internetowy. 369 wierszy katalogu z bezpłatnym dostępem, 311 odrębnych bezpłatnych modeli, 40 cyklicznych dostawców lub dostawców niewymagających klucza oraz 34 pule z opublikowanym limitem. Około 11,8 mld bezpłatnych tokenów miesięcznie po zsumowaniu każdego wiersza katalogu, wliczając zakończone oferty; około 135 mln miesięcznie przy liczeniu każdej współdzielonej puli tylko raz."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Co oznacza każda liczba. 590 zarejestrowanych dostawców. Ponad 140 oznaczonych jako oferujące bezpłatną usługę. 78 z bezpłatnym dostępem: 75 za pomocą klucza API, 1 bez klucza, 2 przez konto narzędzia i 0 przez czat internetowy. 370 wierszy katalogu z bezpłatnym dostępem, 312 odrębnych bezpłatnych modeli, 40 cyklicznych dostawców lub dostawców niewymagających klucza oraz 34 pule z opublikowanym limitem. Około 11,8 mld bezpłatnych tokenów miesięcznie po zsumowaniu każdego wiersza katalogu, wliczając zakończone oferty; około 135 mln miesięcznie przy liczeniu każdej współdzielonej puli tylko raz."/>
 
 <sub>Katalog czatu: statyczne listy modeli od 255 dostawców, 3 335 par dostawca/model, 1 614 odrębnych identyfikatorów surowych modeli.</sub>
 
@@ -769,7 +769,7 @@ Każda liczba oznacza coś innego. Żadna z nich nie jest dodawana do innej.
   </tr>
 </table>
 
-<sub>Pokazano 18 z 541 zarejestrowanych dostawców. Zobacz wszystkie w [Reference dostawców](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Pokazano 18 z 590 zarejestrowanych dostawców. Zobacz wszystkie w [Reference dostawców](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ Zebrano 2026-12-23.
 | Pobrania npm, ostatnie 30 dni           |   249,000+ | `omniroute`, 30 dni przed datą zebrania danych                                                              |
 | Pobrania obrazów Dockera, oba obrazy    | 2,688,000+ | `diegosouzapw/omniroute` i `cheaperinference/omniroute`, od lutego 2026                                     |
 | Wszystkie pobrania zasobów wydań GitHub |   775,000+ | Instalatory oraz manifesty aktualizacji, archiwa źródłowe, SBOM-y i opcjonalne pakiety                      |
-| Członkowie Discorda                     |      2,572 | Członkowie serwera Discord projektu                                                                         |
-| Członkowie Telegrama                    |      2,410 | Członkowie grupy Telegram projektu                                                                          |
+| Członkowie Discorda                     |      2,578 | Członkowie serwera Discord projektu                                                                         |
+| Członkowie Telegrama                    |      2,414 | Członkowie grupy Telegram projektu                                                                          |
 | Obserwujący WhatsApp                    |        379 | Obserwujący kanał WhatsApp projektu                                                                         |
 | Pobrania npm od pierwszej publikacji    | 1,450,000+ | `omniroute`, 14 lutego – 15 listopada 2026                                                                  |
 | Pobrania historycznego obrazu Dockera   |  2,167,893 | `diegosouzapw/omniroute`, luty – 29 listopada 2026                                                          |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Pełny interfejs CLI, MCP i A2A
 
-> OmniRoute zawiera klienta wiersza poleceń z **91 poleceniami najwyższego poziomu i grupami poleceń** (754 polecenia po uwzględnieniu podpoleceń), **serwer MCP ze 129 narzędziami i 34 zakresami** oraz **agenta A2A z 6 umiejętnościami**. Skrypty, terminale i agenci AI mogą obsługiwać tę samą bramę.
+> OmniRoute zawiera klienta wiersza poleceń z **91 poleceniami najwyższego poziomu i grupami poleceń** (754 polecenia po uwzględnieniu podpoleceń), **serwer MCP ze 133 narzędziami i 34 zakresami** oraz **agenta A2A z 6 umiejętnościami**. Skrypty, terminale i agenci AI mogą obsługiwać tę samą bramę.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agent lub własny kod może obsługiwać routing, dostawców, zestawy, pamięć 
 | Interfejs                 | Punkt końcowy lub polecenie | Zastosowanie                                                                                |
 | ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
 | MCP przez stdio           | `omniroute --mcp`           | Claude Desktop, Cursor i inni lokalni klienci MCP                                           |
-| MCP przez Streamable HTTP | `/api/mcp/stream`           | Zdalni klienci MCP: 129 narzędzi, 34 zakresy, każde wywołanie zapisywane w dzienniku audytu |
+| MCP przez Streamable HTTP | `/api/mcp/stream`           | Zdalni klienci MCP: 133 narzędzi, 34 zakresy, każde wywołanie zapisywane w dzienniku audytu |
 | MCP przez SSE             | `/api/mcp/sse`              | Klienci, którzy nadal korzystają z transportu SSE                                           |
 | Wykrywanie A2A            | `/.well-known/agent.json`   | Karta agenta: informuje innych agentów o możliwościach OmniRoute                            |
 | Wykonywanie A2A           | `POST /a2a`                 | Zadania JSON-RPC 2.0, synchroniczne lub strumieniowane przez SSE, obejmujące 6 umiejętności |
@@ -1427,12 +1427,12 @@ Tytuły i opisy twórców należą do nich. Niektóre obiecują więcej, niż gw
 
 | <img width="2000" height="0" alt=""> Platforma |     Filmy | Znane wyświetlenia |
 | ---------------------------------------------- | --------: | -----------------: |
-| YouTube                                        |     2,528 |         17,527,377 |
-| Instagram                                      |       675 |         18,210,203 |
-| TikTok                                         |       825 |         13,668,846 |
-| **Razem**                                      | **4,028** |     **49,406,426** |
+| YouTube                                        |     2,547 |         17,527,377 |
+| Instagram                                      |       680 |         18,210,203 |
+| TikTok                                         |       838 |         13,668,846 |
+| **Razem**                                      | **4,065** |     **49,406,426** |
 
-Stan na dzień 2026-12-23: **4,028 unikalnych filmów** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 znanych wyświetleń**, **2,481 kanałów i profili**. Duplikaty są scalane według kanonicznego adresu URL, z zachowaniem najwyższej liczby; filmy, dla których nie ma jeszcze liczby wyświetleń, nie są uwzględniane. Czasy zbierania danych różnią się w zależności od platformy.
+Stan na dzień 2026-12-23: **4,065 unikalnych filmów** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 znanych wyświetleń**, **2,505 kanałów i profili**. Duplikaty są scalane według kanonicznego adresu URL, z zachowaniem najwyższej liczby; filmy, dla których nie ma jeszcze liczby wyświetleń, nie są uwzględniane. Czasy zbierania danych różnią się w zależności od platformy.
 
 ### Jeśli nagrałeś film
 
@@ -1483,10 +1483,10 @@ Informacje o tym, z czego zbudowano OmniRoute, zgodnie z deklaracją w [`package
   <tr><td nowrap><b>Środowisko uruchomieniowe</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 oraz 24.x do 26.x). Bun 1.4.5 jest przypięty wyłącznie do uruchamiania kilku skryptów kompilacji oraz ścieżki zgodności działającej w trybie best effort; nie jest obsługiwanym środowiskiem uruchomieniowym</td></tr>
   <tr><td nowrap><b>Język</b></td><td>TypeScript 6 dla aplikacji i silnika strumieniowania (<code>src/</code> oraz <code>open-sse/</code>); interfejs wiersza poleceń <code>omniroute</code> w <code>bin/</code> to JavaScript w modułach ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, wraz z dołączonym zestawem interfejsu użytkownika Keak CI (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Baza danych</b></td><td>SQLite z rejestrowaniem WAL przez better-sqlite3, z łańcuchem awaryjnego przełączania sterowników — 178 modułów w <code>src/lib/db/</code>, 281 migracji</td></tr>
+  <tr><td nowrap><b>Baza danych</b></td><td>SQLite z rejestrowaniem WAL przez better-sqlite3, z łańcuchem awaryjnego przełączania sterowników — 231 modułów w <code>src/lib/db/</code>, 291 migracji</td></tr>
   <tr><td nowrap><b>Pamięć</b></td><td>Wyszukiwanie pełnotekstowe SQLite FTS5 + wektory osadzeń kwantyzowane do int8 z typowanym wygaszaniem; opcjonalnie Qdrant</td></tr>
   <tr><td nowrap><b>Schematy</b></td><td>Zod 4 — kontrakty API oraz walidacja danych wejściowych/wyjściowych narzędzi MCP</td></tr>
-  <tr><td nowrap><b>Protokoły</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 narzędzi) + A2A v0.3 (JSON-RPC 2.0 + SSE) ze zgodnością klienta A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protokoły</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 narzędzi) + A2A v0.3 (JSON-RPC 2.0 + SSE) ze zgodnością klienta A2A v1.0</td></tr>
   <tr><td nowrap><b>Strumieniowanie</b></td><td>Server-Sent Events (SSE) + most WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Kompresja</b></td><td>15 wbudowanych silników, w tym RTK, Caveman, LLMLingua-2 (ONNX, domyślnie TinyBERT), headroom i OmniGlyph</td></tr>
   <tr><td nowrap><b>Uwierzytelnianie i bezpieczeństwo</b></td><td>OAuth 2.0 (PKCE) + JWT + klucze API + uwierzytelnianie zakresowe MCP · opcjonalne logowanie za pomocą Entra ID, OIDC i TOTP · AES-256-GCM w spoczynku · DOMPurify</td></tr>
@@ -1630,7 +1630,7 @@ Szacowanie kosztów, śledzenie limitów, budżety zespołów i dane dotyczące 
 | [Szablony kluczy](../../guides/KEY-TEMPLATES.md)                                    | Wielokrotnego użytku, pozbawione sekretów migawki ustawień kluczy API            | `docs/guides/KEY-TEMPLATES.md`             |
 | [Raportowanie buforowanych danych wejściowych](../../ops/CACHED_INPUT_REPORTING.md) | Jak tokeny odczytane z pamięci podręcznej są wyświetlane w analityce             | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetria limitów](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                             | Telemetria limitów dostawcy a rozliczenia                                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Bezpłatne poziomy i budżet bezpłatnych tokenów](docs/reference/FREE_TIERS.md)      | 34 pul z opublikowanym limitem i 369 pozycji katalogu z bezpłatnym dostępem      | `docs/reference/FREE_TIERS.md`             |
+| [Bezpłatne poziomy i budżet bezpłatnych tokenów](docs/reference/FREE_TIERS.md)      | 34 pul z opublikowanym limitem i 370 pozycji katalogu z bezpłatnym dostępem      | `docs/reference/FREE_TIERS.md`             |
 | [Rankingi bezpłatnych dostawców](docs/guides/FREE_PROVIDER_RANKINGS.md)             | Rankingi Arena ELO i niezawodność bezpłatnych dostawców przy rzeczywistym ruchu  | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitorowanie i obserwowalność](docs/ops/MONITORING_GUIDE.md)                      | Punkty końcowe stanu, metryki i dzienniki                                        | `docs/ops/MONITORING_GUIDE.md`             |
 | [Nawigacja po monitorowaniu i kosztach](docs/architecture/MONITORING_SECTIONS.md)   | Struktura stron monitorowania i kosztów                                          | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1746,7 +1746,7 @@ API HTTP, OpenAPI, MCP, A2A, ACP i agenci chmurowi. Temat: **API i protokoły ag
 | [Przykłady kodu Quickstart](../../../examples/quickstart/README.md)           | Skrypty Python, Node.js, PHP i cURL do kopiowania i wklejania         | `examples/quickstart/README.md`            |
 | [Strategia backendu relay](docs/reference/RELAY_BACKEND_STRATEGY.md)          | Trzy tryby relay dla `/api/v1/relay/chat/completions`                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Rozwiązywanie problemów z relay](docs/reference/RELAY_TROUBLESHOOTING.md)    | Problemy z relay w Vercel, Deno i Cloudflare                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Przewodnik po serwerze MCP](docs/frameworks/MCP-SERVER.md)                   | Instalacja, transporty i dokumentacja 129 narzędzi                    | `docs/frameworks/MCP-SERVER.md`            |
+| [Przewodnik po serwerze MCP](docs/frameworks/MCP-SERVER.md)                   | Instalacja, transporty i dokumentacja 133 narzędzi                    | `docs/frameworks/MCP-SERVER.md`            |
 | [README serwera MCP](../../../open-sse/mcp-server/README.md)                  | Narzędzia MCP, konfiguracje IDE, klienci Python/TS/Go                 | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Integracja serwera MCP do konwersji dokumentów na Markdown            | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Indeks integracji](../../integrations/README.md)                             | Usługi zewnętrzne i narzędzia integrujące się z OmniRoute             | `docs/integrations/README.md`              |
@@ -2417,7 +2417,7 @@ Licencja MIT — szczegóły znajdziesz w pliku [LICENSE](../../../LICENSE).
 
 **[⬆ Powrót na górę](#omniroute--the-free-ai-gateway)** · Stworzone ❤️ dla społeczności open source AI.
 
-<sub>Utworzone przez <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licencja MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Utworzone przez <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Licencja MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Dyskusje GitHub włączone na potrzeby pytań i odpowiedzi społeczności -->

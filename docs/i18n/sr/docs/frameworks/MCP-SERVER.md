@@ -4,7 +4,7 @@
 
 ---
 
-> Server protokola konteksta modela sa 129 alata za rutiranje, keširanje, kompresiju, memoriju, veštine, proksi, pul, Radar i operacije izvora konteksta.
+> Server protokola konteksta modela sa 133 alata za rutiranje, keširanje, kompresiju, memoriju, veštine, proksi, pul, Radar i operacije izvora konteksta.
 >
 > Извор истине: `open-sse/mcp-server/server.ts` броји различите називе алата са `countUniqueMcpTools()`. Он спаја канонске дефиниције у `schemas/tools.ts` са модулима меморије, вештина, вештина агента, GitHub вештина, пула, гамификације, додатка, Notion, Obsidian, локалног корпуса, компресије и Росебуд. Алат дефинисан у више од једног модула се рачуна једном. За тренутни број, покрените `npm run facts -- --key=code.mcpTools` из изворног преузимања.
 
@@ -434,7 +434,7 @@ Registri MCP alata, promptova i resursa mogu komprimovati opise u trenutku regis
 
 Kompresija opisa smanjuje metapodatke svakog alata; **smanjenje kardinalnosti alata** ide korak dalje smanjujući _koliko_ alata se uopšte objavljuje. Oglašavanje manjeg broja alata u `tools/list` manifestu smanjuje troškove tokena po zahtevu koje klijentov model plaća za katalog alata ("kompresija sloja 5"). Implementacija je čisti, bezstanja filter u `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), povezan sa petljom registracije u `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, podrazumevano isključeno.** Filter se pokreće samo kada je postavljena bar jedna od dve promenljive okruženja; ako nijedna nije postavljena, svih 129 alata se objavljuje nepromenjeno.
+**Opt-in, podrazumevano isključeno.** Filter se pokreće samo kada je postavljena bar jedna od dve promenljive okruženja; ako nijedna nije postavljena, svih 133 alata se objavljuje nepromenjeno.
 
 | Varijabla        | Režim                                                                                   |
 | :--------------- | :-------------------------------------------------------------------------------------- |

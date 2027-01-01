@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { requireAdminForNewAddress } from "@/lib/api/savedCredentialAddress";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
   deleteLogExportDestination,
@@ -19,6 +20,7 @@ import { updateDestinationSchema } from "@/lib/logExport/destinationSchemas";
 import {
   encryptDestinationConfig,
   decryptDestinationConfig,
+  keepsSecretAtNewAddress,
   mergeDestinationConfig,
   requiresEncryptionKey,
 } from "@/lib/logExport/secrets";
@@ -35,7 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Log export destination not found" }, { status: 404 });
     }
     return NextResponse.json({ destination: toDestinationView(destination) });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to read log export destination" },
       { status: 500 }
@@ -72,11 +74,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       // The UI sends a placeholder for secrets it did not retype; retain those values.
       // Validate secret syntax on plaintext, not ciphertext. Only the parsed, re-encrypted
       // result is persisted or projected; omitted secrets and placeholders retain their value.
-      const merged = mergeDestinationConfig(
-        existing.type,
-        decryptDestinationConfig(existing.type, existing.config),
-        data.config
-      );
+      const storedConfig = decryptDestinationConfig(existing.type, existing.config);
+      const scopeError =
+        keepsSecretAtNewAddress(existing.type, storedConfig, data.config) &&
+        (await requireAdminForNewAddress(request, { alwaysRequireAuth: true }));
+      if (scopeError) return scopeError;
+      const merged = mergeDestinationConfig(existing.type, storedConfig, data.config);
       const parsedConfig = destinationType.configSchema.safeParse(merged);
       if (!parsedConfig.success) {
         return NextResponse.json(
@@ -122,7 +125,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Log export destination not found" }, { status: 404 });
     }
     return NextResponse.json({ destination: toDestinationView(updated) });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to update log export destination" },
       { status: 500 }
@@ -140,7 +143,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "Log export destination not found" }, { status: 404 });
     }
     return NextResponse.json({ deleted: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to delete log export destination" },
       { status: 500 }

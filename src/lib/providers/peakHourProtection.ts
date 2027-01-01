@@ -35,8 +35,16 @@ const DAY_BY_UTC_INDEX: PeakHourProtectionDay[] = ["sun", "mon", "tue", "wed", "
 const MINUTES_PER_DAY = 24 * 60;
 const MAX_WINDOWS = 16;
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isJsonRecord(value) ? value : {};
 }
 
 function parseUtcTimeMinutes(value: unknown): number | null {
@@ -58,11 +66,11 @@ function formatUtcTimeMinutes(minutes: number): string {
 }
 
 function normalizeDays(value: unknown): PeakHourProtectionDay[] | undefined {
-  if (!Array.isArray(value)) return undefined;
+  if (!isUnknownArray(value)) return undefined;
   const days = value
     .map((day) => (typeof day === "string" ? day.trim().toLowerCase() : ""))
     .filter((day): day is PeakHourProtectionDay =>
-      (PEAK_HOUR_PROTECTION_DAYS as readonly string[]).includes(day)
+      PEAK_HOUR_PROTECTION_DAYS.some((allowed) => allowed === day)
     );
   const unique = Array.from(new Set(days));
   return unique.length > 0 ? unique : undefined;
@@ -70,7 +78,7 @@ function normalizeDays(value: unknown): PeakHourProtectionDay[] | undefined {
 
 export function normalizePeakHourProtection(value: unknown): PeakHourProtectionConfig | null {
   const record = asRecord(value);
-  const rawWindows = Array.isArray(record.windows) ? record.windows : [];
+  const rawWindows = isUnknownArray(record.windows) ? record.windows : [];
   const windows: PeakHourWindow[] = [];
 
   for (const entry of rawWindows.slice(0, MAX_WINDOWS)) {

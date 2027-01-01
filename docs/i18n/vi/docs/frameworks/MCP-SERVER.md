@@ -4,7 +4,7 @@
 
 ---
 
-> Máy chủ Model Context Protocol với 129 công cụ cho các thao tác định tuyến, bộ nhớ đệm, nén, bộ nhớ, kỹ năng, proxy, pool, Radar và nguồn ngữ cảnh.
+> Máy chủ Model Context Protocol với 133 công cụ cho các thao tác định tuyến, bộ nhớ đệm, nén, bộ nhớ, kỹ năng, proxy, pool, Radar và nguồn ngữ cảnh.
 >
 > Nguồn sự thật: `open-sse/mcp-server/server.ts` đếm các tên công cụ riêng biệt bằng `countUniqueMcpTools()`. Nó kết hợp các định nghĩa chuẩn trong `schemas/tools.ts` với bộ nhớ, kỹ năng, kỹ năng tác nhân, kỹ năng GitHub, nhóm, trò chơi, plugin, Notion, Obsidian, kho ngữ liệu cục bộ, mô-đun nén và Rosebud. Một công cụ được xác định trong nhiều mô-đun được tính một lần. Đối với số hiện tại, hãy chạy `npm run facts -- --key=code.mcpTools` từ kiểm tra nguồn.
 
@@ -434,7 +434,7 @@ Các registry công cụ, prompt và tài nguyên MCP có thể nén phần mô 
 
 Việc nén mô tả giúp thu nhỏ siêu dữ liệu của từng công cụ; **giảm số lượng công cụ** tiến thêm một bước bằng cách giảm _số lượng_ công cụ được công bố. Việc quảng bá ít công cụ hơn trong manifest `tools/list` làm giảm chi phí token trên mỗi yêu cầu mà mô hình của máy khách phải trả cho danh mục công cụ (nén "lớp 5"). Phần triển khai là một bộ lọc thuần túy, không trạng thái trong `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), được tích hợp vào vòng lặp đăng ký trong `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Tùy chọn bật, mặc định tắt.** Bộ lọc chỉ chạy khi có ít nhất một trong hai biến môi trường được thiết lập; khi không có biến nào được thiết lập, toàn bộ 129 công cụ được công bố mà không thay đổi.
+**Tùy chọn bật, mặc định tắt.** Bộ lọc chỉ chạy khi có ít nhất một trong hai biến môi trường được thiết lập; khi không có biến nào được thiết lập, toàn bộ 133 công cụ được công bố mà không thay đổi.
 
 | Biến             | Chế độ                                                                                                                        |
 | :--------------- | :---------------------------------------------------------------------------------------------------------------------------- |

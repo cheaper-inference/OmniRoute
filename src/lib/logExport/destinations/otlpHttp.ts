@@ -462,7 +462,7 @@ function createClient(config: OtlpHttpConfig) {
           ok: true,
           detail: `OTLP/HTTP status ${status}`,
         };
-      } catch (error) {
+      } catch (error: unknown) {
         // post() emits only exporter-owned messages, never collector response text.
         return { ok: false, detail: safeExportError(error) };
       }
@@ -507,6 +507,7 @@ export const otlpHttpDestination: LogExportDestinationType<OtlpHttpConfig> = {
   labelFallback: "OTLP/HTTP traces",
   descriptionFallback: "Call logs to an OpenTelemetry backend, optionally mapped to Langfuse.",
   secretFields: ["headers", "identitySalt"],
+  delivery: { addressField: "endpoint", secretFields: ["headers"] },
   configSchema: otlpHttpConfigSchema,
   initializeConfig: (config) => ({
     ...config,

@@ -20,15 +20,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "de_hedging",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:ich denke dass|ich glaube dass|es scheint dass|vielleicht|wahrscheinlich|moeglicherweise|möglicherweise)(?![\\p{L}\\p{N}_])\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "flags": "giu"
-    },
-    {
       "name": "de_filler_adverbs",
       "pattern": "(?<![\\p{L}\\p{N}_])(?:grundsaetzlich|grundsätzlich|eigentlich|buchstaeblich|buchstäblich|einfach)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
@@ -57,7 +48,7 @@
     },
     {
       "name": "de_qualifiers",
-      "pattern": "\\b(?:ein bisschen|etwas|irgendwie|mehr oder weniger)\\b\\s*",
+      "pattern": "\\b(?:ein bisschen|etwas)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",

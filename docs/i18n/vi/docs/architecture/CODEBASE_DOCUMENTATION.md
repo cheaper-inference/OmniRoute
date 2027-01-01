@@ -346,7 +346,7 @@ Các module miền (mỗi module sở hữu một hoặc nhiều bảng): `apiKe
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` chứa 168 tệp `.sql` được đánh phiên bản (idempotent, có tính giao dịch) và được
+`migrations/` chứa 291 tệp `.sql` được đánh phiên bản (idempotent, có tính giao dịch) và được
 `migrationRunner.ts` thực thi khi khởi động.
 
 Các bảng được tạo trong toàn bộ các migration (tổng cộng 123 bảng):
@@ -505,7 +505,7 @@ trực tiếp hoặc thông qua `DefaultExecutor` hay một executor khác; các
 (helper identity dùng chung) và `index.ts` (registry).
 
 > Lưu ý: các provider không được liệt kê ở đây được phục vụ bởi `default.ts` sử dụng executor
-> Trình thực thi tương thích với OpenAI. Danh mục nhà cung cấp đầy đủ (541 nhà cung cấp) có tại
+> Trình thực thi tương thích với OpenAI. Danh mục nhà cung cấp đầy đủ (590 nhà cung cấp) có tại
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

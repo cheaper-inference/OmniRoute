@@ -12,11 +12,11 @@
 
 **በ [Diego Souza](https://github.com/diegosouzapw) የተፈጠረ**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ኮድ መጻፍን በፍጹም አታቁም። እያንዳንዱ የAI መሣሪያ → 541 አቅራቢዎች — 140+ ነፃ አማራጭ ያላቸው — በአንድ endpoint። Claude Code፣ Codex፣ Cursor፣ Cline፣ Copilot እና Antigravity ወደ FREE Claude / GPT / Gemini በራስ-ሰር fallback። RTK + Caveman የተደራረበ መጭመቂያ 15–95% ቶከኖችን (~89% በአማካይ) ይቆጥባል — ገደቦችን በፍጹም አትመታም። 541 የAI አቅራቢዎች · 140+ ነፃ አማራጭ ያላቸው · 22 የማዞሪያ ስልቶች · ለመጀመር $0። በካታሎግ ረድፍ ሁሉ በመደመር በወር ~11.8B ነፃ ቶከኖች፣ ያበቁ አማራጮችንም ጨምሮ"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ኮድ መጻፍን በፍጹም አታቁም። እያንዳንዱ የAI መሣሪያ → 590 አቅራቢዎች — 140+ ነፃ አማራጭ ያላቸው — በአንድ endpoint። Claude Code፣ Codex፣ Cursor፣ Cline፣ Copilot እና Antigravity ወደ FREE Claude / GPT / Gemini በራስ-ሰር fallback። RTK + Caveman የተደራረበ መጭመቂያ 15–95% ቶከኖችን (~89% በአማካይ) ይቆጥባል — ገደቦችን በፍጹም አትመታም። 590 የAI አቅራቢዎች · 140+ ነፃ አማራጭ ያላቸው · 22 የማዞሪያ ስልቶች · ለመጀመር $0። በካታሎግ ረድፍ ሁሉ በመደመር በወር ~11.8B ነፃ ቶከኖች፣ ያበቁ አማራጮችንም ጨምሮ"/>
 
 <br/>
 
-**በወር ~11.8B\* ነፃ ቶከኖች። 541 አቅራቢዎች፣ 78 ነፃ መዳረሻ ያላቸው። 311 የተለያዩ ነፃ ሞዴሎች።**
+**በወር ~11.8B\* ነፃ ቶከኖች። 590 አቅራቢዎች፣ 78 ነፃ መዳረሻ ያላቸው። 312 የተለያዩ ነፃ ሞዴሎች።**
 
 OmniRoute የበርካታ የAI አቅራቢዎችን ነፃ ደረጃዎች ከክፍያ ቁልፎችዎ እና ከማንኛውም ብጁ OpenAI-compatible ወይም Anthropic endpoint ጋር በአንድ `/v1` API ጀርባ ያቀርባል። ለእያንዳንዱ ጥያቄ መንገድ ይመርጣል፤ አንድ አቅራቢ ገደቡን ሲደርስም ወደ ቀጣዩ ይሻገራል። እያንዳንዱን ኮታ ይከታተላል፣ ስለዚህ ምን ያህል እንደቀረ ያውቃሉ፤ የprompt መጭመቂያም እያንዳንዱ ኮታ ረዘም እንዲቆይ ያደርጋል። ይህ ሁሉ ነፃ እና ክፍት ምንጭ ነው።
 
@@ -55,7 +55,7 @@ OmniRoute የበርካታ የAI አቅራቢዎችን ነፃ ደረጃዎች ከ
 
 ## ~11.8B\* ነፃ ቶከኖች / በወር በሶስተኛ-ወገን ነፃ ደረጃዎች ላይ
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="የOmniRoute ነፃ ደረጃ በጀት ካርድ። በካታሎግ ረድፍ ሁሉ በመደመር በወር ~11.8B ነፃ ቶከኖች፣ ያበቁ አማራጮችንም ጨምሮ፤ እያንዳንዱን የተጋራ ኮታ አንድ ጊዜ ብቻ ሲቆጥሩ በወር ~135M። አንድ ጊዜ ብቻ በሚሰጡ የምዝገባ ክሬዲቶች በመጀመሪያዎ ወር እስከ ~266M። የታተመ ኮታ ያላቸው 34 ፑሎች እና ነፃ መዳረሻ ያላቸው 369 የካታሎግ ረድፎች በአንድ endpoint ጀርባ፣ ካታሎጉ በ2026-12-16 ተመርምሯል። አሞሌው እውነተኛው አኃዝ ከየት እንደሚመጣ ያሳያል፤ ለእያንዳንዱ ፑል አንድ ክፍል። የምዝገባ ክሬዲቶች እና የቶከን ገደብ የሌላቸው ነፃ አቅራቢዎች ተለይተው ተዘርዝረዋል፣ እና በፍጹም ወደ ድምሩ አይጨመሩም። በ /dashboard/free-tiers ላይ በቀጥታ የተጠቀሙትን እና የቀሩትን ቶከኖች ይመልከቱ።"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="የOmniRoute ነፃ ደረጃ በጀት ካርድ። በካታሎግ ረድፍ ሁሉ በመደመር በወር ~11.8B ነፃ ቶከኖች፣ ያበቁ አማራጮችንም ጨምሮ፤ እያንዳንዱን የተጋራ ኮታ አንድ ጊዜ ብቻ ሲቆጥሩ በወር ~135M። አንድ ጊዜ ብቻ በሚሰጡ የምዝገባ ክሬዲቶች በመጀመሪያዎ ወር እስከ ~266M። የታተመ ኮታ ያላቸው 34 ፑሎች እና ነፃ መዳረሻ ያላቸው 370 የካታሎግ ረድፎች በአንድ endpoint ጀርባ፣ ካታሎጉ በ2026-12-16 ተመርምሯል። አሞሌው እውነተኛው አኃዝ ከየት እንደሚመጣ ያሳያል፤ ለእያንዳንዱ ፑል አንድ ክፍል። የምዝገባ ክሬዲቶች እና የቶከን ገደብ የሌላቸው ነፃ አቅራቢዎች ተለይተው ተዘርዝረዋል፣ እና በፍጹም ወደ ድምሩ አይጨመሩም። በ /dashboard/free-tiers ላይ በቀጥታ የተጠቀሙትን እና የቀሩትን ቶከኖች ይመልከቱ።"/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute የበርካታ የAI አቅራቢዎችን ነፃ ደረጃዎች ከ
 <div align="center">
   <b>🌐 በ67 ቋንቋዎች</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ፖርቱጋልኛ — ብራዚል (pt-BR)" title="ፖርቱጋልኛ — ብራዚል (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ፖርቱጋልኛ (pt)" title="ፖርቱጋልኛ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ስፓኒሽ (es)" title="ስፓኒሽ (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # ተስፋው
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ተስፋው — አንድ ኤንድፖይንት እና 541 አቅራቢዎች። ሌላ ጤናማ መዳረሻ እስካለ ድረስ ራስ-ሰር መተካት መላኪያውን ያስቀጥላል። ስድስት ምሰሶዎች፦ በ541 አቅራቢዎች መካከል የሚደረግ ጠንካራ መተካት · ብቁ በሆኑ የስራ ጫናዎች ላይ እስከ 95% የቶከን ቁጠባ · በነፃ አማራጭ ከ140+ አቅራቢዎች ጋር ለመጀመር $0 እና 59 ተደጋጋሚ/ከቁልፍ ነፃ ለዘላለም ነፃ አቅራቢዎች · በአንድ ቅንብር በኩል 39 CLI/agent ውህደቶች · በ /v1 ላይ ከOpenAI፣ Claude፣ Gemini እና Responses API ጋር ተኳኋኝነት · circuit breakers፣ TLS stealth፣ MCP 129 tools፣ A2A፣ memory፣ guardrails፣ evals እና በ9,500+ በተከታተሉ የሙከራ ፋይሎች ውስጥ ከ65,000+ የማይለዋወጡ የሙከራ መግለጫዎችን ያካተቱ የምርት አካባቢ ቁጥጥሮች።"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ተስፋው — አንድ ኤንድፖይንት እና 590 አቅራቢዎች። ሌላ ጤናማ መዳረሻ እስካለ ድረስ ራስ-ሰር መተካት መላኪያውን ያስቀጥላል። ስድስት ምሰሶዎች፦ በ590 አቅራቢዎች መካከል የሚደረግ ጠንካራ መተካት · ብቁ በሆኑ የስራ ጫናዎች ላይ እስከ 95% የቶከን ቁጠባ · በነፃ አማራጭ ከ140+ አቅራቢዎች ጋር ለመጀመር $0 እና 60 ተደጋጋሚ/ከቁልፍ ነፃ ለዘላለም ነፃ አቅራቢዎች · በአንድ ቅንብር በኩል 39 CLI/agent ውህደቶች · በ /v1 ላይ ከOpenAI፣ Claude፣ Gemini እና Responses API ጋር ተኳኋኝነት · circuit breakers፣ TLS stealth፣ MCP 133 tools፣ A2A፣ memory፣ guardrails፣ evals እና በ9,500+ በተከታተሉ የሙከራ ፋይሎች ውስጥ ከ65,000+ የማይለዋወጡ የሙከራ መግለጫዎችን ያካተቱ የምርት አካባቢ ቁጥጥሮች።"/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ CLI ከ22 ስትራቴጂዎች ውስጥ 15ቱን ይቀበላል። ዳሽቦ�
 
 ## OmniRouteን የሚለየው ምንድን ነው?
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteን የሚለየው ምንድን ነው — በ13 ችሎታዎች ላይ ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር የተደረገ የቀን ማህተም ያለው የባህሪያት ንጽጽር። OmniRoute፦ 541 አቅራቢዎች፣ ነፃ አቅርቦት ያላቸው ከ140 በላይ አቅራቢዎች፣ 22 የማዘዋወሪያ ስልቶች፣ 13-ሞተር የቶከን ጭመቃ፣ 129 መሳሪያዎች ያለው አብሮ የተሰራ MCP አገልጋይ፣ A2A የወኪል ፕሮቶኮል፣ ዘላቂ ማህደረ ትውስታ፣ የጥበቃ መመሪያዎች፣ የደመና ወኪሎች፣ የTLS አሻራ ስውርነት፣ Desktop/Termux/PWA እና 67 የi18n UI አካባቢያዊ ቋንቋዎች። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ማስተናገድ የሚችሉት ነው። የተወዳዳሪዎች ችሎታዎችና ቁጥሮች ሊለወጡ ይችላሉ፤ የተገናኘውን የአሰራር ዘዴ ይመልከቱ።"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteን የሚለየው ምንድን ነው — በ13 ችሎታዎች ላይ ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር የተደረገ የቀን ማህተም ያለው የባህሪያት ንጽጽር። OmniRoute፦ 590 አቅራቢዎች፣ ነፃ አቅርቦት ያላቸው ከ140 በላይ አቅራቢዎች፣ 22 የማዘዋወሪያ ስልቶች፣ 13-ሞተር የቶከን ጭመቃ፣ 133 መሳሪያዎች ያለው አብሮ የተሰራ MCP አገልጋይ፣ A2A የወኪል ፕሮቶኮል፣ ዘላቂ ማህደረ ትውስታ፣ የጥበቃ መመሪያዎች፣ የደመና ወኪሎች፣ የTLS አሻራ ስውርነት፣ Desktop/Termux/PWA እና 67 የi18n UI አካባቢያዊ ቋንቋዎች። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ማስተናገድ የሚችሉት ነው። የተወዳዳሪዎች ችሎታዎችና ቁጥሮች ሊለወጡ ይችላሉ፤ የተገናኘውን የአሰራር ዘዴ ይመልከቱ።"/>
 
 <sub>📊 ሙሉ የአሰራር ዘዴ እና በእያንዳንዱ ባህሪ ላይ ዝርዝር ንጽጽር ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 
 <a id="ai-providers"></a>
 
-## 541 የAI አቅራቢዎች፣ 78 ነፃ መዳረሻ ያላቸው
+## 590 የAI አቅራቢዎች፣ 78 ነፃ መዳረሻ ያላቸው
 
 እያንዳንዱ ቁጥር የተለየ ነገር ይቆጥራል። ከሌላ ቁጥር ጋር አንድ ላይ አይደመርም።
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="እያንዳንዱ ቁጥር የሚቆጥረው። 541 የተመዘገቡ አቅራቢዎች። ከ140 በላይ ነፃ አማራጭ እንዳላቸው የተመለከቱ። 78 ነፃ መዳረሻ ያላቸው፦ 75 በAPI ቁልፍ፣ 1 ያለ ቁልፍ፣ 2 በመሣሪያ መለያ እና 0 በድር ውይይት። 369 ካታሎግ ረድፎች ነፃ መዳረሻ ያላቸው፣ 311 የተለያዩ ነፃ ሞዴሎች፣ 40 ተደጋጋሚ ወይም ቁልፍ የማያስፈልጋቸው አቅራቢዎች እና የታተመ ኮታ ያላቸው 34 ፑሎች። በየወሩ ወደ 11.8B ነፃ ቶከኖች፣ እያንዳንዱን የካታሎግ ረድፍ በመደመር፣ ያበቁ አማራጮችን ጨምሮ፤ የተጋራ ኮታን እያንዳንዱን አንድ ጊዜ ብቻ ሲቆጥሩ በየወሩ ወደ 135M ያህል።"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="እያንዳንዱ ቁጥር የሚቆጥረው። 590 የተመዘገቡ አቅራቢዎች። ከ140 በላይ ነፃ አማራጭ እንዳላቸው የተመለከቱ። 78 ነፃ መዳረሻ ያላቸው፦ 75 በAPI ቁልፍ፣ 1 ያለ ቁልፍ፣ 2 በመሣሪያ መለያ እና 0 በድር ውይይት። 370 ካታሎግ ረድፎች ነፃ መዳረሻ ያላቸው፣ 312 የተለያዩ ነፃ ሞዴሎች፣ 40 ተደጋጋሚ ወይም ቁልፍ የማያስፈልጋቸው አቅራቢዎች እና የታተመ ኮታ ያላቸው 34 ፑሎች። በየወሩ ወደ 11.8B ነፃ ቶከኖች፣ እያንዳንዱን የካታሎግ ረድፍ በመደመር፣ ያበቁ አማራጮችን ጨምሮ፤ የተጋራ ኮታን እያንዳንዱን አንድ ጊዜ ብቻ ሲቆጥሩ በየወሩ ወደ 135M ያህል።"/>
 
 <sub>የውይይት ካታሎግ፦ ከ255 አቅራቢዎች የተውጣጡ የማይለዋወጡ የሞዴል ዝርዝሮች፣ 3,335 የአቅራቢ/ሞዴል ጥንዶች፣ 1,614 የተለያዩ ጥሬ የሞዴል መለያዎች።</sub>
 
@@ -769,7 +769,7 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
   </tr>
 </table>
 
-<sub>ከተመዘገቡት 541 አቅራቢዎች ውስጥ 18 ታይተዋል። ሁሉንም በ[የአቅራቢዎች ማጣቀሻ](docs/reference/PROVIDER_REFERENCE.md) ይመልከቱ።</sub>
+<sub>ከተመዘገቡት 590 አቅራቢዎች ውስጥ 18 ታይተዋል። ሁሉንም በ[የአቅራቢዎች ማጣቀሻ](docs/reference/PROVIDER_REFERENCE.md) ይመልከቱ።</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 | npm ማውረዶች፣ ባለፉት 30 ቀናት           |   249,000+ | `omniroute`፣ ከመሰብሰቢያው ቀን በፊት ያሉት 30 ቀናት                                                  |
 | Docker መሳቢያዎች፣ ሁለቱም ምስሎች         | 2,688,000+ | `diegosouzapw/omniroute` እና `cheaperinference/omniroute`፣ ከFebruary 2026 ጀምሮ             |
 | ሁሉም የGitHub ልቀት ንብረት ማውረዶች       |   775,000+ | ጫኚዎች እንዲሁም የዝማኔ ማኒፌስቶች፣ የምንጭ ማህደሮች፣ SBOMዎች እና አማራጭ ጥቅሎች                                  |
-| የDiscord አባላት                    |      2,572 | የፕሮጀክቱ የDiscord አገልጋይ አባላት                                                               |
-| የTelegram አባላት                   |      2,410 | የፕሮጀክቱ የTelegram ቡድን አባላት                                                                |
+| የDiscord አባላት                    |      2,578 | የፕሮጀክቱ የDiscord አገልጋይ አባላት                                                               |
+| የTelegram አባላት                   |      2,414 | የፕሮጀክቱ የTelegram ቡድን አባላት                                                                |
 | የWhatsApp ተከታዮች                  |        379 | የፕሮጀክቱ የWhatsApp ቻናል ተከታዮች                                                               |
 | npm ማውረዶች ከመጀመሪያ ህትመት ጀምሮ        | 1,450,000+ | `omniroute`፣ 14 February – 15 November 2026                                              |
 | Docker መሳቢያዎች፣ ታሪካዊ ምስል          |  2,167,893 | `diegosouzapw/omniroute`፣ February – 29 November 2026                                    |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## ሙሉ CLI፣ MCP እና A2A
 
-> OmniRoute ከ**91 ከፍተኛ-ደረጃ ትዕዛዞች እና የትዕዛዝ ቡድኖች** (ንዑስ ትዕዛዞችን ሲቆጥሩ 754 ትዕዛዞች) ያለው የትዕዛዝ-መስመር ደንበኛ፣ **129 መሣሪያዎች እና 34 ወሰኖች** ያሉት **MCP አገልጋይ**፣ እና **6 ችሎታዎች** ያሉት **A2A ወኪል** ይዞ ይመጣል። ስክሪፕቶች፣ ተርሚናሎች እና AI ወኪሎች ሁሉም ተመሳሳይ ጌትዌይን መስራት ይችላሉ።
+> OmniRoute ከ**91 ከፍተኛ-ደረጃ ትዕዛዞች እና የትዕዛዝ ቡድኖች** (ንዑስ ትዕዛዞችን ሲቆጥሩ 754 ትዕዛዞች) ያለው የትዕዛዝ-መስመር ደንበኛ፣ **133 መሣሪያዎች እና 34 ወሰኖች** ያሉት **MCP አገልጋይ**፣ እና **6 ችሎታዎች** ያሉት **A2A ወኪል** ይዞ ይመጣል። ስክሪፕቶች፣ ተርሚናሎች እና AI ወኪሎች ሁሉም ተመሳሳይ ጌትዌይን መስራት ይችላሉ።
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -982,6 +982,8 @@ omniroute doctor          # ውቅር፣ የውሂብ ጎታ፣ ወደቦች፣ 
 ```
 
 ዓለም-አቀፉ `--output table|json|jsonl|csv` ባንዲራ ተመሳሳይ ትዕዛዞችን ከስክሪፕቶች እና CI ጋር እንዲጠቀሙ ያደርጋል።
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### የርቀት ሁነታ፦ CLI በላፕቶፕዎ፣ OmniRoute በአገልጋይ ላይ
 
@@ -1019,7 +1021,7 @@ omniroute contexts use default                   # ወደ አካባቢያዊ አ
 | በይነገጽ                | መጨረሻ ነጥብ ወይም ትዕዛዝ          | ለምን ይጠቀሙበታል                                                       |
 | -------------------- | -------------------------- | ----------------------------------------------------------------- |
 | MCP በstdio           | `omniroute --mcp`          | Claude Desktop፣ Cursor እና ሌሎች የአካባቢ MCP ደንበኞች                     |
-| MCP በStreamable HTTP | `/api/mcp/stream`          | የርቀት MCP ደንበኞች፦ 129 መሣሪያዎች፣ 34 ወሰኖች፣ እያንዳንዱ ጥሪ በኦዲት መዝገብ ውስጥ ይጻፋል |
+| MCP በStreamable HTTP | `/api/mcp/stream`          | የርቀት MCP ደንበኞች፦ 133 መሣሪያዎች፣ 34 ወሰኖች፣ እያንዳንዱ ጥሪ በኦዲት መዝገብ ውስጥ ይጻፋል |
 | MCP በSSE             | `/api/mcp/sse`             | አሁንም SSE ትራንስፖርትን ለሚጠቀሙ ደንበኞች                                     |
 | A2A ግኝት              | `/.well-known/agent.json`  | የወኪል ካርድ፦ OmniRoute ምን ማድረግ እንደሚችል ለሌሎች ወኪሎች ይነግራል                |
 | A2A አፈጻጸም            | `POST /a2a`                | በ6 ችሎታዎች ላይ JSON-RPC 2.0 ተግባራት፣ በSSE በተመሳሳይ ጊዜ ወይም በዥረት የሚተላለፉ    |
@@ -1421,12 +1423,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> መድረክ |     ቪዲዮዎች |     የታወቁ እይታዎች |
 | ----------------------------------------- | --------: | -------------: |
-| YouTube                                   |     2,528 |     17,527,377 |
-| Instagram                                 |       675 |     18,210,203 |
-| TikTok                                    |       825 |     13,668,846 |
-| **ጠቅላላ**                                  | **4,028** | **49,406,426** |
+| YouTube                                   |     2,547 |     17,527,377 |
+| Instagram                                 |       680 |     18,210,203 |
+| TikTok                                    |       838 |     13,668,846 |
+| **ጠቅላላ**                                  | **4,065** | **49,406,426** |
 
-የ2026-12-23 ቅጽበታዊ መረጃ፦ **4,028 ልዩ ቪዲዮዎች** (YouTube 2,528 · TikTok 825 · Instagram 675)፣ **49,406,426 የታወቁ እይታዎች**፣ **2,481 ቻናሎች እና መገለጫዎች**። የተደጋገሙ ነገሮች በመደበኛ URL መሠረት ይዋሃዳሉ፤ ከፍተኛው ቆጠራ ይጠበቃል። እስካሁን የእይታ ቆጠራ የሌላቸው ቪዲዮዎች አይቆጠሩም። የስብስብ ጊዜዎች እንደ መድረኩ ይለያያሉ።
+የ2026-12-23 ቅጽበታዊ መረጃ፦ **4,065 ልዩ ቪዲዮዎች** (YouTube 2,547 · TikTok 838 · Instagram 680)፣ **49,406,426 የታወቁ እይታዎች**፣ **2,505 ቻናሎች እና መገለጫዎች**። የተደጋገሙ ነገሮች በመደበኛ URL መሠረት ይዋሃዳሉ፤ ከፍተኛው ቆጠራ ይጠበቃል። እስካሁን የእይታ ቆጠራ የሌላቸው ቪዲዮዎች አይቆጠሩም። የስብስብ ጊዜዎች እንደ መድረኩ ይለያያሉ።
 
 ### ቪዲዮ ከሠሩ
 
@@ -1477,10 +1479,10 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>የማስኬጃ አካባቢ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ከ 22.22.2 ጀምሮ፣ እና 24.x እስከ 26.x)። Bun 1.4.5 የተወሰኑ የግንባታ ስክሪፕቶችን ለማስኬድ እና ምርጥ-ጥረት የተኳኋኝነት መንገድን ለማቅረብ ብቻ ተወስኗል፤ የሚደገፍ የማስኬጃ አካባቢ አይደለም</td></tr>
   <tr><td nowrap><b>ቋንቋ</b></td><td>TypeScript 6 ለመተግበሪያው እና ለዥረት ሞተሩ (<code>src/</code> እና <code>open-sse/</code>)፤ በ <code>bin/</code> ውስጥ ያለው <code>omniroute</code> CLI ደግሞ ES-module JavaScript ነው</td></tr>
   <tr><td nowrap><b>ፍሬምወርክ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4፣ ከተካተተው Keak CI UI Kit (<code>packages/ui-kit</code>) ጋር</td></tr>
-  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 178 modules፣ 281 migrations</td></tr>
+  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 231 modules፣ 291 migrations</td></tr>
   <tr><td nowrap><b>ማስታወሻ</b></td><td>SQLite FTS5 ሙሉ-ጽሑፍ ፍለጋ + int8-quantized የቬክተር ኢምቤዲንጎች ከተየበ መቀነስ ጋር፤ Qdrant እንደ አማራጭ</td></tr>
   <tr><td nowrap><b>ስኪማዎች</b></td><td>Zod 4 — የ API ኮንትራቶች እና የ MCP መሣሪያ ግቤት/ውጤት ማረጋገጫ</td></tr>
-  <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 129 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>
+  <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 133 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>
   <tr><td nowrap><b>ዥረት</b></td><td>Server-Sent Events (SSE) + WebSocket ድልድይ (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>መጭመቂያ</b></td><td>RTK፣ Caveman፣ LLMLingua-2 (ONNX፣ TinyBERT በነባሪ)፣ headroom እና OmniGlyphን ጨምሮ 15 አብሮገነብ ሞተሮች</td></tr>
   <tr><td nowrap><b>ማረጋገጫ እና ደህንነት</b></td><td>OAuth 2.0 (PKCE) + JWT + API ቁልፎች + MCP የተወሰነ ማረጋገጫ · Entra ID፣ OIDC እና TOTP መግቢያ እንደ አማራጭ · AES-256-GCM በማከማቻ ላይ · DOMPurify</td></tr>
@@ -1624,7 +1626,7 @@ OmniRouteን በላፕቶፕ፣ VPS፣ የኮንቴይነር መድረክ ወይ
 | [የቁልፍ አብነቶች](../../guides/KEY-TEMPLATES.md)                   | እንደገና ሊያገለግሉ የሚችሉ፣ ሚስጥራዊ መረጃ የሌላቸው የAPI ቁልፍ ቅንብሮች ቅጽበታዊ ቅጂዎች  | `docs/guides/KEY-TEMPLATES.md`             |
 | [የተሸጎጠ ግብዓት ሪፖርት](../../ops/CACHED_INPUT_REPORTING.md)        | ከመሸጎጫ የተነበቡ ቶከኖች በትንታኔዎች ውስጥ እንዴት እንደሚታዩ                      | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [የኮታ ቴሌሜትሪ](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | የአቅራቢ ኮታ ቴሌሜትሪ ከሂሳብ አያያዝ ጋር ሲነጻጸር                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [ነጻ ደረጃዎች እና የነጻ ቶከን በጀት](docs/reference/FREE_TIERS.md)       | የታተመ ኮታ ያላቸው 34 ስብስቦች እና ነጻ መዳረሻ ያላቸው 369 የካታሎግ ረድፎች          | `docs/reference/FREE_TIERS.md`             |
+| [ነጻ ደረጃዎች እና የነጻ ቶከን በጀት](docs/reference/FREE_TIERS.md)       | የታተመ ኮታ ያላቸው 34 ስብስቦች እና ነጻ መዳረሻ ያላቸው 370 የካታሎግ ረድፎች          | `docs/reference/FREE_TIERS.md`             |
 | [የነጻ አቅራቢዎች ደረጃ ሰንጠረዥ](docs/guides/FREE_PROVIDER_RANKINGS.md) | የArena ELO ደረጃዎች እና ለነጻ አቅራቢዎች በእውነተኛ ትራፊክ ላይ የተመሠረተ አስተማማኝነት | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [ክትትል እና ታዛቢነት](docs/ops/MONITORING_GUIDE.md)                 | የጤና መዳረሻ ነጥቦች፣ መለኪያዎች እና ምዝግቦች                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [የክትትል እና የወጪ አሰሳ](docs/architecture/MONITORING_SECTIONS.md)  | የክትትል እና የወጪ ገጾች አወቃቀር                                        | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1740,7 +1742,7 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 | [ፈጣን መጀመሪያ የኮድ ምሳሌዎች](../../../examples/quickstart/README.md)     | ቀጥታ ለመቅዳትና ለመለጠፍ የሚችሉ Python፣ Node.js፣ PHP እና cURL ስክሪፕቶች | `examples/quickstart/README.md`            |
 | [የRelay የጀርባ ክፍል ስትራቴጂ](docs/reference/RELAY_BACKEND_STRATEGY.md) | ለ`/api/v1/relay/chat/completions` ያሉት ሦስት የRelay ሁነታዎች    | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [የRelay መላ ፍለጋ](docs/reference/RELAY_TROUBLESHOOTING.md)          | የVercel፣ Deno እና Cloudflare relay ችግሮች                    | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [የMCP Server መመሪያ](docs/frameworks/MCP-SERVER.md)                 | መጫን፣ ትራንስፖርቶች እና የ129 መሣሪያዎች ማጣቀሻ                         | `docs/frameworks/MCP-SERVER.md`            |
+| [የMCP Server መመሪያ](docs/frameworks/MCP-SERVER.md)                 | መጫን፣ ትራንስፖርቶች እና የ133 መሣሪያዎች ማጣቀሻ                         | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server README](../../../open-sse/mcp-server/README.md)       | MCP tools፣ IDE configs፣ Python/TS/Go clients              | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)            | የሰነድ-ወደ-Markdown MCP server ውህደት                          | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [የውህደቶች ማውጫ](../../integrations/README.md)                        | ከOmniRoute ጋር የሚዋሃዱ ውጫዊ አገልግሎቶች እና መሣሪያዎች                 | `docs/integrations/README.md`              |
@@ -2411,7 +2413,7 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
 
 **[⬆ ወደ ላይ ተመለስ](#omniroute--the-free-ai-gateway)** · ለክፍት-ምንጭ AI ማህበረሰብ በ❤️ የተሰራ።
 
-<sub>በ<a href="https://github.com/diegosouzapw">Diego Souza</a> የተፈጠረ · OmniRoute v3.8.56 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>በ<a href="https://github.com/diegosouzapw">Diego Souza</a> የተፈጠረ · OmniRoute v3.8.57 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- የGitHub ውይይቶች ለማህበረሰቡ ጥያቄና መልስ ነቅተዋል -->

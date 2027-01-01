@@ -73,7 +73,7 @@ export async function getAdobeModels(
           // The upstream answered but offered no usable model.
           { code: "EMPTY_CATALOG" }
         );
-  } catch (error) {
+  } catch (error: unknown) {
     return fallback(
       `Adobe Firefly discovery unavailable: ${sanitizeErrorMessage(
         error instanceof Error ? error.message : String(error)

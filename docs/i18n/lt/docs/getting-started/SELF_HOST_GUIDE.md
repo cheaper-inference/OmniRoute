@@ -39,7 +39,7 @@ OmniRoute pristato sudėtingą `docker-compose.yml` su profiliais (`base`, `web`
 
 - Docker Engine 24 + (arba Docker Desktop 4.30 +) su Compose v2 papildiniu.
 - ~ 2 GB RAM nemokama (žr. [Dydžių nustatymas](#sizing-the-container) ).
-- Teikėjo API raktas iš bet kurio palaikomo teikėjo (OpenAI, Anthropic, Google arba vieno iš [78 teikėjų, turinčių nemokamą prieigą](./FREE-TIERS-GUIDE.md) ).
+- Teikėjo API raktas iš bet kurio palaikomo teikėjo (OpenAI, Anthropic, Google arba vieno iš [79 teikėjų, turinčių nemokamą prieigą](./FREE-TIERS-GUIDE.md) ).
 
 Nereikia kūrimo įrankių grandinės, mazgo, git klono: atsisiunčiate du failus (sukūrimo failą ir env šabloną, 1 veiksmas) ir vaizdas ištraukiamas.
 
@@ -128,7 +128,7 @@ Visi trys prisiriša prie** tik atgalinis ryšys** pagal nutylėjimą. Redis yra
 http://127.0.0.1:20128/v1
 ```
 
-Norėdami pasirinkti teikėją, žr. [nemokamų pakopų vadovą.](./FREE-TIERS-GUIDE.md) — OmniRoute siūlo 78 teikėjus, turinčius nemokamą prieigą už vieno galutinio taško, todėl galite paleisti `model: "auto"` ir pasirinkti geriausią nemokamą parinktį pagal užklausą.
+Norėdami pasirinkti teikėją, žr. [nemokamų pakopų vadovą.](./FREE-TIERS-GUIDE.md) — OmniRoute siūlo 79 teikėjus, turinčius nemokamą prieigą už vieno galutinio taško, todėl galite paleisti `model: "auto"` ir pasirinkti geriausią nemokamą parinktį pagal užklausą.
 
 ---
 
@@ -313,6 +313,6 @@ Visą tiekimo grandinės / vaizdo / priklausomybės audito dimensiją rasite [SE
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiliai, Caddy HTTPS, tuneliai, vaizdo žymos
 - [Greita pradžia](./QUICK-START.md) — 3 minučių kelias pirmą kartą naudotojams
-- [Nemokamas pakopų vadovas](./FREE-TIERS-GUIDE.md) — 78 teikėjai su nemokama prieiga
+- [Nemokamas pakopų vadovas](./FREE-TIERS-GUIDE.md) — 79 teikėjai su nemokama prieiga
 - [Teikėjų vadovas](./PROVIDERS-GUIDE.md) — jungiantis ir konfigūruojant teikėjus
 - [Trikčių šalinimas](../guides/TROUBLESHOOTING.md) — gilesnis problemos sprendimas

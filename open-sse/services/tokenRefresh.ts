@@ -19,6 +19,7 @@ import { getCodexAuthIdentityHeaders } from "../config/codexClient.ts";
 import { runCommittedWithProxyContext } from "../utils/proxyFetch.ts";
 import { sanitizeErrorMessage } from "../utils/errorSanitization.ts";
 import { serializeRefresh, rotationGroupFor } from "./refreshSerializer.ts";
+import { getActiveVacuum, waitForVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import { preservesRefreshTokenOnUnrecoverable } from "./refreshTokenPreservation.ts";
 import {
@@ -69,8 +70,8 @@ import { refreshCodexToken } from "./tokenRefresh/providers/codex.ts";
 import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
-import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
+import { refreshGrokBuildToken } from "./tokenRefresh/providers/grokCli.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
 import { refreshGitHubToken } from "./tokenRefresh/providers/github.ts";
@@ -89,7 +90,6 @@ export {
   refreshCodexToken,
   refreshCursorToken,
   refreshOpenferenceToken,
-  refreshRenderhourToken,
   refreshKiroToken,
   refreshQoderToken,
   refreshGitHubToken,
@@ -490,8 +490,6 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "openference":
       return await refreshOpenferenceToken(credentials.refreshToken, log, proxyConfig);
-    case "renderhour":
-      return await refreshRenderhourToken(credentials.refreshToken, log, proxyConfig);
 
     case "qwenwork":
     case "qwenwork-enterprise":
@@ -521,6 +519,14 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "kimi-coding":
       return await refreshKimiCodingToken(
+        credentials.refreshToken,
+        credentials.providerSpecificData,
+        log,
+        proxyConfig
+      );
+
+    case "grok-cli":
+      return await refreshGrokBuildToken(
         credentials.refreshToken,
         credentials.providerSpecificData,
         log,
@@ -572,7 +578,6 @@ export function supportsTokenRefresh(provider) {
     "claude",
     "codex",
     "openference",
-    "renderhour",
     "qoder",
     "qwenwork",
     "qwenwork-enterprise",
@@ -823,6 +828,16 @@ async function _getAccessTokenWithStalenessCheck(
   proxyConfig,
   onLateResult
 ) {
+  // A refresh can consume the stored token, and a VACUUM blocks saving its replacement. Wait before
+  // taking the lane, so that a timeout leaves no refresh behind to run later. Half of the mutex
+  // bound leaves time for the refresh itself.
+  if (!(await waitForVacuum(refreshMutexMaxMs / 2))) {
+    log?.warn?.(
+      "TOKEN_REFRESH",
+      `Refresh for ${provider} not started: a database VACUUM is running`
+    );
+    return null;
+  }
   return serializeRefresh(
     provider,
     () => _refreshWithFreshCredentials(provider, credentials, log, proxyConfig),
@@ -869,6 +884,17 @@ function rememberRejectedRefresh(key: string, provider: string, result) {
   rejectedRefreshTokens.set(key, { result, until: Date.now() + REJECTED_REFRESH_TTL_MS });
 }
 
+/** True when the server already rejected this refresh token: nothing is left to wait for. */
+export function isRejectedRefreshToken(
+  provider: string,
+  refreshToken: string | null | undefined,
+  credentials: { providerSpecificData?: Record<string, unknown> }
+): boolean {
+  if (!refreshToken) return false;
+  const key = getRefreshCacheKey(refreshIdentity(provider, credentials), refreshToken);
+  return skipRejectedRefresh(key, provider, null) !== null;
+}
+
 /** QwenWork Enterprise cannot refresh until its tenant host is known. */
 function lacksQwenworkEnterpriseHost(
   provider: string,
@@ -892,17 +918,19 @@ function refreshIdentity(
 /**
  * Reuse a newer token persisted for this connection (another instance may have refreshed it).
  * Returns { result } when the caller must return it, or undefined to continue refreshing.
+ * `storedRow` is the connection row when the caller already read it.
  */
 async function resolveFromDbConnection(
   provider,
   credentials,
   identity: string,
-  log
+  log,
+  storedRow = null
 ): Promise<{ result: unknown } | undefined> {
   if (!credentials.connectionId) return undefined;
   try {
     const { getProviderConnectionById } = await import("@/lib/db/providers");
-    const dbConnection = await getProviderConnectionById(credentials.connectionId);
+    const dbConnection = storedRow ?? (await getProviderConnectionById(credentials.connectionId));
     if (
       provider === "qwenwork-enterprise" &&
       dbConnection?.refreshToken &&
@@ -984,7 +1012,8 @@ async function observeRefreshOutcome(
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
   const identity = refreshIdentity(provider, credentials);
   const rotated = lookupRotation(identity, credentials.refreshToken);
-  if (rotated) {
+  const newerLogin = rotated && (await readNewerStoredLogin(rotated.result, credentials, identity));
+  if (rotated && !newerLogin) {
     log?.info?.(
       "TOKEN_REFRESH",
       `Rotation map hit for ${provider}. Returning cached rotated tokens (avoids family-revoke).`
@@ -992,13 +1021,17 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
     return rotated.result;
   }
 
-  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log);
+  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log, newerLogin);
   if (fromDb) return fromDb.result as Awaited<ReturnType<typeof _getAccessTokenInternal>>;
 
   // The server already rejected this exact refresh token as dead; do not present it again.
   const rejectedKey = getRefreshCacheKey(identity, credentials.refreshToken);
   const skipped = skipRejectedRefresh(rejectedKey, provider, log);
   if (skipped) return skipped;
+
+  // A VACUUM that started while this refresh was queued: the refresh before it may have used the
+  // stored token without being able to save the new one.
+  if (getActiveVacuum()) return null;
 
   const oldRefreshToken = credentials.refreshToken;
   const result = await observeRefreshOutcome(
@@ -1028,6 +1061,25 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
   }
 
   return result;
+}
+
+/**
+ * The connection row when its login rotated again after this cached rotation, else null. The
+ * cached tokens are used by then, and a caller that saves them would undo the newer login.
+ */
+async function readNewerStoredLogin(cached: { refreshToken: string }, credentials, identity) {
+  if (!credentials.connectionId) return null;
+  try {
+    const { getProviderConnectionById } = await import("@/lib/db/providers");
+    const row = await getProviderConnectionById(credentials.connectionId);
+    const stored = row?.refreshToken;
+    if (!stored || stored === credentials.refreshToken || stored === cached.refreshToken)
+      return null;
+    // The cache already saw this stored token used: the row is behind, not newer.
+    return lookupRotation(identity, stored) ? null : row;
+  } catch {
+    return null; // unreadable row: keep the cached tokens, as without this check
+  }
 }
 
 /**

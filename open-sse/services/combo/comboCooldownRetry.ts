@@ -180,6 +180,8 @@ export interface ResolveComboCooldownDecisionInput {
   ) => ComboCooldownLockInfo | null;
   /** Derives the wait (ms) from the retry-after hint (computeClosestRetryAfter). */
   computeWaitMs: (retryAfter: unknown) => number | null;
+  /** Reason of a target whose lock already ran out (findFreedModels). */
+  freedReason?: string | null;
 }
 
 export interface ResolveComboCooldownDecisionResult extends ShouldWaitForComboCooldownResult {
@@ -195,6 +197,27 @@ export interface ResolveComboCooldownDecisionResult extends ShouldWaitForComboCo
  */
 export const COMBO_COOLDOWN_WAIT_MARGIN_MS = 50;
 
+function findSoonestLock(
+  targets: ReadonlyArray<ComboCooldownTarget>,
+  lookupLock: ResolveComboCooldownDecisionInput["lookupLock"]
+): ComboCooldownLockInfo | null {
+  let best: ComboCooldownLockInfo | null = null;
+  for (const target of targets) {
+    const provider = typeof target.provider === "string" ? target.provider : "";
+    if (!provider) continue;
+    const connectionId = typeof target.connectionId === "string" ? target.connectionId : "";
+    const info = lookupLock(provider, connectionId, target);
+    if (!info) continue;
+    const remainingMs = toFiniteWaitMs(info.remainingMs);
+    if (remainingMs <= 0) continue;
+    if (!best || remainingMs < best.remainingMs) {
+      best = { reason: info.reason, remainingMs };
+    }
+  }
+
+  return best;
+}
+
 /**
  * Resolve, from the combo targets and the crystallized retry-after, whether the
  * quota-share combo should wait and re-dispatch. Picks the locked target with
@@ -204,7 +227,8 @@ export const COMBO_COOLDOWN_WAIT_MARGIN_MS = 50;
  * remaining time is authoritative (it already folds in a longer upstream hint
  * via selectLockoutCooldownMs), and we honor an even longer hint if present. The
  * ceiling check in shouldWaitForComboCooldown then gates on that real duration,
- * so only genuinely SHORT cooldowns are waited. Pure given the injected
+ * so only genuinely SHORT cooldowns are waited. A target that already came back
+ * (`freedReason`) needs only the margin, whatever the others still ask for. Pure given the injected
  * `lookupLock`/`computeWaitMs` — no I/O, no clock — so it is unit-testable.
  */
 export function resolveComboCooldownWaitDecision(
@@ -218,37 +242,30 @@ export function resolveComboCooldownWaitDecision(
     settings,
     lookupLock,
     computeWaitMs,
+    freedReason,
   } = input;
 
   // Short-circuit before any lookup when the feature is off.
   if (!settings.enabled) return { wait: false, waitMs: 0, reason: null };
 
-  let best: { reason: unknown; remainingMs: number } | null = null;
-  for (const target of targets) {
-    const provider = typeof target.provider === "string" ? target.provider : "";
-    if (!provider) continue;
-    const connectionId = typeof target.connectionId === "string" ? target.connectionId : "";
-    const info = lookupLock(provider, connectionId, target);
-    if (!info) continue;
-    const remainingMs =
-      typeof info.remainingMs === "number" && Number.isFinite(info.remainingMs)
-        ? info.remainingMs
-        : 0;
-    if (remainingMs <= 0) continue;
-    if (!best || remainingMs < best.remainingMs) {
-      best = { reason: info.reason, remainingMs };
-    }
+  if (freedReason) {
+    const waitMs = COMBO_COOLDOWN_WAIT_MARGIN_MS;
+    const decision = shouldWaitForComboCooldown({
+      reason: freedReason,
+      waitMs,
+      attempt,
+      budgetLeftMs,
+      settings,
+    });
+    return { ...decision, reason: freedReason };
   }
 
+  const best = findSoonestLock(targets, lookupLock);
   if (!best) return { wait: false, waitMs: 0, reason: null };
 
   // Wait long enough to actually clear the lock: the larger of the lock's own
   // remaining time and the upstream retry-after hint, plus a small margin.
-  const rawHintWaitMs = computeWaitMs(earliestRetryAfter);
-  const hintWaitMs =
-    typeof rawHintWaitMs === "number" && Number.isFinite(rawHintWaitMs) && rawHintWaitMs > 0
-      ? rawHintWaitMs
-      : 0;
+  const hintWaitMs = toFiniteWaitMs(computeWaitMs(earliestRetryAfter));
   const waitMs = Math.max(best.remainingMs, hintWaitMs) + COMBO_COOLDOWN_WAIT_MARGIN_MS;
 
   const decision = shouldWaitForComboCooldown({

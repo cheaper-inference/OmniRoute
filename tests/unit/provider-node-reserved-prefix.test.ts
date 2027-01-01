@@ -309,7 +309,45 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
-  assert.equal(RESERVED_PREFIX_COUNT, 605);
+  // Telnyx reserves its ID, which is also its alias (605 → 606).
+  // fastrun registers id == alias "fastrun" (+1: 606 → 607).
+  // megabrain is retired at its operator's request: its id "megabrain" and alias "mb"
+  // leave the REGISTRY walk (607 → 605) and join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (605 → 607), so the count stays and a stale pin still fails closed.
+  // renderhour is retired at its operator's request. It served media only, so it was never in
+  // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
+  // Moondream registers id == alias (608 → 609).
+  // Clarifai, Lambda AI, Galadriel, CrofAI, PlayHT and the duplicate gitlawb-gmi entry are
+  // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
+  // "clarifai" and "playht" were not reserved before (609 → 611).
+  // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (611 → 616).
+  // Coze China registers id == alias (616 → 617).
+  // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 617 → 618).
+  // Atlara reserves its id "atlara" and alias "atl" (618 → 620).
+  // Flatkey, Hengpan AI Gateway and Hopscotch register id == alias (620 → 623).
+  // CrowLLM, Scenepond, Sidehop, Ainestra Cloud, PopNow, SparkRay, OpenKodo and NodeHelix register
+  // id == alias; Voight reserves its id and the alias "vgt" (623 → 633).
+  // DropRouter uses the same provider ID and alias (633 → 634).
+  assert.equal(RESERVED_PREFIX_COUNT, 634);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("droprouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("popnow"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("sparkray"), true);
+  assert.equal(isReservedProviderPrefix("SparkRay"), false);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainestra"), true);
+  for (const id of [
+    "clarifai",
+    "lambda-ai",
+    "lambda",
+    "galadriel",
+    "crof",
+    "playht",
+    "gitlawb-gmi",
+    "glb-gmi",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
@@ -318,17 +356,23 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(isReservedProviderPrefix(" TASW "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("openkodo"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nodehelix"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fastrun"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("hopscotch"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -347,6 +391,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("aigrow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -369,6 +415,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dagon"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("telnyx"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);
@@ -382,6 +429,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("voight"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("vgt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
@@ -396,6 +445,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("empiriolabs"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
+  assert.equal(isReservedProviderPrefix(" MB "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trustedrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("inf-code"), true);

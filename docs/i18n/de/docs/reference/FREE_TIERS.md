@@ -42,6 +42,8 @@ Diese Zahlen beschreiben separate Drittanbieterkonten und Berechtigungsbedingung
 
 Größte** dokumentiert** Mitwirkende an der tatsächlichen Zahl heute: `groq` 24 Mio. (4 Obergrenzen pro Modell), `cloudflare-ai` 23 Mio., `xkiro` 15 Mio., `plugsky` 7,5 Mio. `api-airforce` zählt nicht mehr: Die aufgeführten kostenlosen Modelle wurden aus dem Katalog entfernt. Auch `longcat` zählt nicht mehr: Das Angebot LongCat-2.0 ist als eingestellt gekennzeichnet.
 
+<a id="correction-november-2026"></a>
+
 ## Korrektur, November 2026
 
 Bis zu dieser Veröffentlichung gaben diese Seite und die README an, 1,62 Milliarden kostenlose Token pro Monat zu erhalten. Das war falsch. Vier Pools trugen 93 % davon, und alle vier hatten beim Anbieter gewechselt, während unser Katalog derselbe blieb. Die tatsächliche Zahl beträgt heute 135 Mio. ~ kostenlose Token pro Monat. In der Tabelle wird angezeigt, was sich bei jedem Anbieter geändert hat, neben dem, was wir falsch gemacht haben.
@@ -73,13 +75,15 @@ Eine Reihe zählt zu den freien Figuren, wenn alles zutrifft:
 
 Was jede öffentliche Zählung bedeutet:
 
-- **Anbieter mit kostenlosem Zugang** (78 heute: 75 mit einem API Schlüssel, 1 ohne Schlüssel, 2 über ein Tool-Konto): Anbieter mit mindestens einer Katalogzeile, die freien Zugriff ermöglicht, je nachdem, wie Sie diese erreichen.
+- **Anbieter mit kostenlosem Zugang** (79 heute: 76 mit einem API Schlüssel, 1 ohne Schlüssel, 2 über ein Tool-Konto): Anbieter mit mindestens einer Katalogzeile, die freien Zugriff ermöglicht, je nachdem, wie Sie diese erreichen.
 - **Katalogzeilen mit freiem Zugriff** (heute 214): eine Zeile pro Anbieter und Modell.
 - **Pools mit einem veröffentlichten Kontingent** (heute 12): Die geteilten Quoten hinter der tatsächlichen Zahl werden jeweils einmal gezählt.
 - **Verschiedene kostenlose Modelle** (heute 185): die nach Modell ID gruppierten Zeilen.
 - **Mit einem kostenlosen Angebot gekennzeichnet** (140 + heute): Jeder Anbieter, dessen Registrierungseintrag `hasFree` enthält, einschließlich Such-, Sprach- und Medienanbietern, Testversionen und Anmeldeguthaben.
 
 Jede Zählung wird katalogisiert und nicht pro Anruf getestet: Es steht, was im Katalog aufgeführt ist, und nicht, dass jede Route gerade antwortet.
+
+<a id="how-we-count"></a>
 
 ## Wie wir zählen
 

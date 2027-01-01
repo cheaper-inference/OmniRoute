@@ -12,6 +12,7 @@
 const RESPONSES_TOOL_ITEM_TYPES = new Set([
   "function_call",
   "custom_tool_call",
+  "tool_search_call",
   "local_shell_call",
   "mcp_call",
   "computer_call",
@@ -71,7 +72,9 @@ function geminiCandidatesCarryOutput(candidates: unknown[]): boolean {
       isRecord(candidate) && isRecord(candidate.content) ? candidate.content.parts : null;
     return (
       Array.isArray(parts) &&
-      parts.some((part) => isRecord(part) && (hasText(part.text) || isRecord(part.functionCall)))
+      parts.some(
+        (part: unknown) => isRecord(part) && (hasText(part.text) || isRecord(part.functionCall))
+      )
     );
   });
 }

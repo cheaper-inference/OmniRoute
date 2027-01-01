@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import useThemeStore from "@/store/themeStore";
 import { applyThemeColor } from "@/shared/utils/themeColorMeta";
 
-export function ThemeProvider({ children }) {
+export function ThemeProvider({ children }: { children: ReactNode }) {
   const { initTheme } = useThemeStore();
   const pathname = usePathname();
 

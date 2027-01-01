@@ -13,7 +13,7 @@ Se tarjoaa yhden OpenAI-yhteensopivan päätepisteen (`/v1/*`) ja reitittää li
 
 Keskeiset ominaisuudet:
 
-- OpenAI-yhteensopiva API-pinta CLI-työkaluille (541 palveluntarjoajaa, 159 suoritusmoduulia)
+- OpenAI-yhteensopiva API-pinta CLI-työkaluille (590 palveluntarjoajaa, 159 suoritusmoduulia)
 - Pyyntöjen ja vastausten käännös palveluntarjoajien muotojen välillä
 - Malliyhdistelmän varajärjestely (usean mallin sarja)
 - Rakenteiset yhdistelmävaiheet (`provider + model + connection`), joiden suoritusjärjestys määräytyy ajonaikaisesti kohteen `compositeTiers` perusteella
@@ -33,7 +33,7 @@ Keskeiset ominaisuudet:
 - Vastausten puhdistus tiukan OpenAI SDK -yhteensopivuuden varmistamiseksi
 - Roolien normalisointi (developer→system, system→user) palveluntarjoajien välisen yhteensopivuuden varmistamiseksi
 - Rakenteisen tulosteen muunnos (json_schema → Gemini responseSchema)
-- Palveluntarjoajien, avainten, aliasten, yhdistelmien, asetusten ja hinnoittelun paikallinen tallennus (122 tietokantamoduulia)
+- Palveluntarjoajien, avainten, aliasten, yhdistelmien, asetusten ja hinnoittelun paikallinen tallennus (231 tietokantamoduulia)
 - Käytön ja kustannusten seuranta sekä pyyntöjen kirjaus
 - Valinnainen pilvisynkronointi useiden laitteiden ja tilan synkronointia varten
 - IP-sallittujen ja -estettyjen luettelo API-käytön hallintaa varten

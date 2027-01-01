@@ -16,6 +16,7 @@ import {
   getProviderConnectionById,
   updateProviderConnection,
 } from "@/lib/db/providers";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
@@ -23,6 +24,7 @@ import * as tokenRefresh from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { createProviderLimiter } from "@/lib/providerConcurrencyLimiter";
 import { ROTATION_LOCK_GROUP } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import { pickMaskedDisplayValue } from "@/shared/utils/maskEmail";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
@@ -40,6 +42,7 @@ import {
   isInRefreshBackoff,
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
 import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
@@ -53,8 +56,7 @@ const EXPIRED_RETRY_MAX = 3; // max retry attempts for expired connections befor
 const ROTATING_REFRESH_PROVIDERS = new Set(Object.keys(ROTATION_LOCK_GROUP));
 
 export function shouldNullRefreshTokenAfterUnrecoverable(provider: unknown): boolean {
-  const id = String(provider || "").toLowerCase();
-  return ROTATING_REFRESH_PROVIDERS.has(id) && !preservesRefreshTokenOnUnrecoverable(id);
+  return clearsRefreshTokenOnUnrecoverable(provider);
 }
 
 const EXPIRED_RETRY_BACKOFF_MIN = 5; // backoff between expired retries (minutes)
@@ -592,7 +594,7 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   // after the network call: an inference request may have set a cooldown meanwhile.
   const current = await getProviderConnectionById(connectionId);
   const rateLimitedUntil = current?.rateLimitedUntil;
-  if (typeof rateLimitedUntil === "string" && Date.parse(rateLimitedUntil) > Date.now()) {
+  if (typeof rateLimitedUntil === "string" && cooldownUntilMs(rateLimitedUntil) > Date.now()) {
     return {};
   }
   // Nor that the account passed Google's "verify your account" check: while the
@@ -618,7 +620,8 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
 }
 
 export async function checkConnection(conn: any) {
-  if (!conn?.id) return;
+  // The check saves its result and any new token, and a VACUUM blocks writes: the next sweep retries.
+  if (!conn?.id || getActiveVacuum()) return;
 
   const latestConnection = (await getCachedProviderConnectionById(conn.id)) || conn;
   conn = latestConnection;
@@ -1117,6 +1120,7 @@ export async function checkConnection(conn: any) {
             try {
               const persistedConnection = await updateProviderConnection(conn.id, updateData, {
                 expectedRefreshToken: presentedRefreshToken(),
+                keepRefusal: true,
               });
               if (!persistedConnection) return;
             } catch (dbErr) {
@@ -1148,7 +1152,7 @@ export async function checkConnection(conn: any) {
       const transientNow = new Date().toISOString();
       const updateData = buildTransientRefreshRetryUpdate(conn, transientNow);
       try {
-        await updateProviderConnection(conn.id, updateData);
+        await updateProviderConnection(conn.id, updateData, { keepRefusal: true });
       } catch (dbErr) {
         logWarn(
           `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after transient error` +
@@ -1164,7 +1168,7 @@ export async function checkConnection(conn: any) {
       const failNow = new Date().toISOString();
       const updateData = buildRefreshFailureUpdate(conn, failNow);
       try {
-        await updateProviderConnection(conn.id, updateData);
+        await updateProviderConnection(conn.id, updateData, { keepRefusal: true });
       } catch (dbErr) {
         logWarn(
           `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after permanent error` +
@@ -1229,7 +1233,7 @@ export async function checkConnection(conn: any) {
     const errorLabel = failure.code || failure.error;
     const psd = getPsd(conn);
 
-    await updateProviderConnection(conn.id, {
+    const expiredUpdate = {
       lastHealthCheckAt: now,
       testStatus: "expired",
       lastError: isRotatingProvider
@@ -1250,7 +1254,8 @@ export async function checkConnection(conn: any) {
       // artifact — nulling it caused #3679 (the connection reports "No valid refresh
       // token available" and can never recover even after re-activation). Preserve it.
       ...(shouldNullRefreshTokenAfterUnrecoverable(conn.provider) ? { refreshToken: null } : {}),
-    });
+    };
+    await updateProviderConnection(conn.id, expiredUpdate, { keepRefusal: true });
     logError(
       `${LOG_PREFIX} ✗ ${conn.provider}/${getConnectionLogLabel(conn)} — ` +
         `Refresh token is permanently invalid (${errorLabel}). ` +
@@ -1303,6 +1308,7 @@ export async function checkConnection(conn: any) {
 
       const persistedConnection = await updateProviderConnection(conn.id, updateData, {
         expectedRefreshToken: presentedRefreshToken(),
+        keepRefusal: true,
       });
       if (!persistedConnection) return;
     }
@@ -1324,7 +1330,7 @@ export async function checkConnection(conn: any) {
     });
   } else {
     const updateData = buildRefreshFailureUpdate(conn, now);
-    await updateProviderConnection(conn.id, updateData);
+    await updateProviderConnection(conn.id, updateData, { keepRefusal: true });
     logWarn(
       `${LOG_PREFIX} ✗ ${conn.provider}/${getConnectionLogLabel(conn)} refresh failed` +
         (conn.testStatus === "expired"

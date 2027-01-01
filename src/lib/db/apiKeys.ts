@@ -1,3 +1,4 @@
+import { parseApiKeyBanReason } from "@/shared/constants/apiKeyBanReasons";
 /**
  * db/apiKeys.js — API key management.
  */
@@ -7,15 +8,22 @@ import {
   type ApiKeyCodexServiceMode,
 } from "../../shared/constants/codexServiceMode";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { v4 as uuidv4 } from "uuid";
 import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess, keyHasGroupModelRules } from "./apiKeyGroups";
+import {
+  checkKeyModelAccess,
+  createListingGroupAccess,
+  getKeyGroupsForApiKey,
+  keyHasGroupModelRules,
+} from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
+import { deleteServedResponsesForKey } from "./responsesServedStores";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { SYNTHETIC_ENV_API_KEY_ID } from "@/shared/constants/apiKeyIdentities";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
@@ -32,9 +40,8 @@ import {
 } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
-import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
-import { evaluateModelAccess } from "@/domain/modelAccessPolicy";
-import { getProviderNodePrefixSync } from "./providers/nodePrefix";
+import { evaluateModelAccess, type ModelAccessLookups } from "@/domain/modelAccessPolicy";
+import { customProviderModelForms, getPublicNodePrefix } from "./apiKeys/customProviderModelForms";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
 import {
   isLaunchSessionToken,
@@ -101,7 +108,7 @@ import {
   normalizeApiKeyPermissionsUpdate,
   type ApiKeyPermissionsUpdate,
 } from "./apiKeys/permissionsUpdate";
-import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./readCache";
+import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./cacheInvalidation";
 import { KeyTemplateError } from "./keyTemplates/errors.ts";
 import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
@@ -116,6 +123,7 @@ import {
   isSystemApiKeySecret,
 } from "./apiKeys/systemKey";
 import { getRequiredApiKeyId } from "@/shared/utils/requiredApiKeyContext";
+import { registerRequiredApiKeyMetadataFn } from "@/shared/utils/requiredApiKeyBridge";
 
 // ──────────────── Performance Optimizations ────────────────
 
@@ -381,11 +389,14 @@ function markApiKeyUsed(db: ApiKeysDbLike, id: unknown, now: number): void {
   const lastUpdate = _lastUsedUpdateCache.get(id);
   if (lastUpdate && now - lastUpdate < LAST_USED_UPDATE_TTL) return;
 
-  db.prepare("UPDATE api_keys SET last_used_at = @lastUsedAt WHERE id = @id").run({
-    id,
-    lastUsedAt: new Date(now).toISOString(),
+  // Throttled only after a write, so a use skipped during a VACUUM is recorded by the next check.
+  skipDuringVacuum(() => {
+    db.prepare("UPDATE api_keys SET last_used_at = @lastUsedAt WHERE id = @id").run({
+      id,
+      lastUsedAt: new Date(now).toISOString(),
+    });
+    _lastUsedUpdateCache.set(id, now);
   });
-  _lastUsedUpdateCache.set(id, now);
 }
 
 function evictIfNeeded<TKey, TValue>(cache: Map<TKey, TValue>) {
@@ -461,7 +472,8 @@ export async function isModelBlockedByPatterns(
   modelId: string
 ): Promise<boolean> {
   if (!blockedModels?.length) return false;
-  const candidates = await getModelPermissionCandidates(modelId);
+  const forms = [modelId, ...customProviderModelForms(modelId)];
+  const candidates = (await Promise.all(forms.map(getModelPermissionCandidates))).flat();
   return blockedModels.some((pattern) => modelPatternMatches(pattern, candidates));
 }
 
@@ -617,6 +629,23 @@ export async function getExclusiveLeaseConnectionIds(): Promise<Set<string>> {
   return new Set(rows.flatMap((row) => parseAllowedConnections(row.allowed_connections)));
 }
 
+/** Same reading of `expires_at` as key validation: a value that is not a date never expires. */
+function isPastTimestamp(value: string | null | undefined): boolean {
+  return Boolean(value) && Date.parse(String(value)) <= Date.now();
+}
+
+/** The first of `keys` whose own policy allows `model`; null without a model or a match. */
+async function findKeyAllowingModel(
+  keys: Array<{ key?: string }>,
+  model: string | null | undefined
+): Promise<string | null> {
+  if (!model) return null;
+  for (const { key } of keys) {
+    if (key && (await isModelAllowedForKey(key, model))) return key;
+  }
+  return null;
+}
+
 /**
  * Select an API key for internal OmniRoute operations (combo health checks,
  * cloud-sync verify pings, etc.).
@@ -634,21 +663,29 @@ export async function getExclusiveLeaseConnectionIds(): Promise<Set<string>> {
  *   1. Active, non-revoked key whose `scopes` includes "manage"
  *      (management keys are by policy not subject to model allowlists).
  *   2. Active, non-revoked key with empty allowedModels (allow-all).
- *   3. Active, non-revoked key with the most recent `lastUsedAt`.
+ *   3. Active, non-revoked key with the most recent `lastUsedAt`. With a
+ *      `model`, the keys that allow it come first. Not for the Agent Bridge,
+ *      which goes straight to rule 4.
  *   4. First active, non-revoked key (legacy fallback — preserves prior
  *      behavior when no key matches the better rules above).
  *
- * The selector is deliberately conservative: it never promotes a revoked,
+ * The selector is deliberately conservative: it never promotes a revoked, expired,
  * inactive, banned, or hard-lease key, and it never widens a key's allowedModels.
  */
 export async function pickApiKeyForInternalUse(
-  purpose: "combo-health-check" | "cloud-sync-verify" | "internal-probe" = "internal-probe"
+  purpose:
+    | "combo-health-check"
+    | "cloud-sync-verify"
+    | "agent-bridge"
+    | "internal-probe" = "internal-probe",
+  model?: string | null
 ): Promise<string | null> {
   try {
     const keys = (await getClientApiKeys()) as Array<{
       key?: string;
       isActive?: boolean;
       revokedAt?: string | null;
+      expiresAt?: string | null;
       isBanned?: boolean;
       scopes?: string[];
       modelAccessMode?: ModelAccessMode;
@@ -660,6 +697,7 @@ export async function pickApiKeyForInternalUse(
       Boolean(k.key) &&
       k.isActive !== false &&
       !k.revokedAt &&
+      !isPastTimestamp(k.expiresAt) &&
       k.isBanned !== true &&
       !k.scopes?.includes(EXCLUSIVE_LEASE_SCOPE);
 
@@ -679,13 +717,21 @@ export async function pickApiKeyForInternalUse(
     );
     if (allowAllKey?.key) return allowAllKey.key;
 
+    // The Agent Bridge keeps the first usable key: last use does not decide there.
+    if (purpose === "agent-bridge") return keys.find(isUsable)?.key ?? null;
+
     // 3. Most recently used (proxy for "the user actually wants this one
     //    working right now").
-    const byRecency = [...keys].filter(isUsable).sort((a, b) => {
-      const aT = typeof a.lastUsedAt === "number" ? a.lastUsedAt : 0;
-      const bT = typeof b.lastUsedAt === "number" ? b.lastUsedAt : 0;
-      return bT - aT;
-    });
+    //    `lastUsedAt` is the ISO string that markApiKeyUsed writes. A number bound to the TEXT
+    //    column comes back as "<ms>.0", so read an epoch text first and then a date string.
+    const usedAtMs = (k: (typeof keys)[number]) => {
+      const epoch = Number(k.lastUsedAt);
+      const ms = Number.isFinite(epoch) ? epoch : Date.parse(String(k.lastUsedAt));
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const byRecency = [...keys].filter(isUsable).sort((a, b) => usedAtMs(b) - usedAtMs(a));
+    const fittingKey = await findKeyAllowingModel(byRecency, model);
+    if (fittingKey) return fittingKey;
     if (byRecency[0]?.key) return byRecency[0].key;
 
     // 4. Legacy fallback: first active key. Keeps the function working
@@ -1047,6 +1093,8 @@ export async function updateApiKeyPermissions(
     throttleDelayMs?: number | null;
     rateLimits?: string | null;
     isBanned?: number;
+    banTime?: string;
+    banReason?: string | null;
     maxSessions?: number;
     expiresAt?: string | null;
     scopes?: string;
@@ -1162,6 +1210,18 @@ export async function updateApiKeyPermissions(
   if (normalized.isBanned !== undefined) {
     updates.push("is_banned = @isBanned");
     params.isBanned = normalized.isBanned ? 1 : 0;
+    params.banTime = new Date().toISOString();
+    updates.push(
+      "banned_at = CASE WHEN @isBanned = 0 THEN NULL WHEN is_banned = 1 THEN banned_at ELSE @banTime END"
+    );
+    params.banReason = parseApiKeyBanReason(normalized.banReason);
+    updates.push(
+      `ban_reason = CASE
+        WHEN @isBanned = 0 THEN NULL
+        WHEN @banReason IS NOT NULL THEN @banReason
+        WHEN is_banned = 1 THEN ban_reason
+        ELSE NULL END`
+    );
   }
 
   if (normalized.expiresAt !== undefined) {
@@ -1397,6 +1457,7 @@ export async function updateApiKeyPermissions(
 
   if (normalized.noLog !== undefined) {
     setNoLog(id, normalized.noLog);
+    if (normalized.noLog) deleteServedResponsesForKey(id);
   }
 
   // Invalidate per-key policy and filtered model-catalog caches after the atomic write.
@@ -1419,6 +1480,7 @@ export async function deleteApiKey(id: string) {
 
   db.prepare("DELETE FROM domain_budgets WHERE api_key_id = ?").run(id);
   db.prepare("DELETE FROM domain_cost_history WHERE api_key_id = ?").run(id);
+  deleteServedResponsesForKey(id);
   deleteOverridesForKey(id);
   sqliteBudgetCounterStore.deleteSubject("key", id);
   setNoLog(id, false);
@@ -1974,12 +2036,8 @@ const MODEL_ACCESS_LOOKUPS = {
   findPublishedModel,
   isPublishedModelHidden,
   checkGroupAccess: checkKeyModelAccess,
-  // A node whose prefix shadows a built-in provider is routed to that provider,
-  // so its prefix form names a different model (cf. blockedModelForms, #12899).
-  getProviderNodePrefix: (providerId: string) => {
-    const prefix = getProviderNodePrefixSync(providerId);
-    return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
-  },
+  getProviderNodePrefix: getPublicNodePrefix,
+  getCustomProviderForms: customProviderModelForms,
   isDeniedUnderCanonicalProvider,
 };
 
@@ -2033,6 +2091,32 @@ export async function isModelAllowedForKey(
   resolvedModelId?: string | null,
   scopedKeyId?: string
 ): Promise<boolean> {
+  return decideModelForKey(MODEL_ACCESS_LOOKUPS, key, modelId, resolvedModelId, scopedKeyId);
+}
+
+/**
+ * An `isModelAllowedForKey` for one model listing (#24671): same decision, with the key's groups
+ * read once instead of two to six times per model. Create one per listing, never keep it.
+ */
+export function createListingModelAccess(): typeof isModelAllowedForKey {
+  const checkGroupAccess = createListingGroupAccess();
+  const lookups: ModelAccessLookups = {
+    ...MODEL_ACCESS_LOOKUPS,
+    checkGroupAccess,
+    isDeniedUnderCanonicalProvider: (keyId, provider, modelId) =>
+      isDeniedUnderCanonicalProvider(keyId, provider, modelId, checkGroupAccess),
+  };
+  return (key, modelId, resolvedModelId, scopedKeyId) =>
+    decideModelForKey(lookups, key, modelId, resolvedModelId, scopedKeyId);
+}
+
+async function decideModelForKey(
+  lookups: ModelAccessLookups,
+  key: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null,
+  scopedKeyId?: string
+): Promise<boolean> {
   // If no key provided, allow (request may be using different auth method like JWT)
   // If no modelId provided, deny (invalid request)
   if (!key) return true;
@@ -2063,11 +2147,7 @@ export async function isModelAllowedForKey(
   const metadata = await getModelPolicyMetadata(key, requiredKeyId);
   if (!metadata) return false;
 
-  const decision = await evaluateModelAccess(
-    metadata,
-    { modelId, resolvedModelId },
-    MODEL_ACCESS_LOOKUPS
-  );
+  const decision = await evaluateModelAccess(metadata, { modelId, resolvedModelId }, lookups);
 
   // Preserve the cache boundary: early block/publication denials were never cached.
   if (cacheable && decision.reason === "permissions") {
@@ -2110,3 +2190,5 @@ export function resetApiKeyState() {
 }
 
 registerDbStateResetter(resetApiKeyState);
+
+registerRequiredApiKeyMetadataFn((apiKey, apiKeyId) => getRequiredApiKeyMetadata(apiKey, apiKeyId));

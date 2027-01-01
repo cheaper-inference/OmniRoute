@@ -1,4 +1,5 @@
 import { getWebSessionCredentialRequirement } from "@/shared/providers/webSessionCredentials";
+import { resolveProviderId } from "@/shared/constants/providers";
 
 /**
  * Token-kind web-session providers (`getWebSessionCredentialRequirement(...).kind ===
@@ -21,6 +22,8 @@ const TOKEN_AWARE_VALIDATED_WEB_SESSION_PROVIDERS = new Set([
   "kimi-web",
   "copilot-m365-web",
   "copilot-web",
+  "syntx",
+  "twinmind",
   "zai-web",
 ]);
 
@@ -28,7 +31,6 @@ export function shouldUseApiKeyConnectionTest(authType: unknown, providerId: unk
   if (authType === "apikey") return true;
   if (authType !== "cookie") return false;
   if (getWebSessionCredentialRequirement(providerId)?.kind !== "token") return false;
-  return (
-    typeof providerId === "string" && TOKEN_AWARE_VALIDATED_WEB_SESSION_PROVIDERS.has(providerId)
-  );
+  if (typeof providerId !== "string") return false;
+  return TOKEN_AWARE_VALIDATED_WEB_SESSION_PROVIDERS.has(resolveProviderId(providerId));
 }

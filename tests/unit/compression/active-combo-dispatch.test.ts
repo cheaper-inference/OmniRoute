@@ -18,7 +18,12 @@ const combos = {
 };
 
 function cfg(overrides: Partial<CompressionConfig> = {}): CompressionConfig {
-  return { ...DEFAULT_COMPRESSION_CONFIG, enabled: true, ...overrides };
+  return {
+    ...DEFAULT_COMPRESSION_CONFIG,
+    enabled: true,
+    allowLossyByDefault: false,
+    ...overrides,
+  };
 }
 
 describe("active named combo resolution (Phase 2)", () => {

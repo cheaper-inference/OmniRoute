@@ -16,6 +16,7 @@ import {
 
 const baseConfig: CompressionConfig = {
   enabled: true,
+  allowLossyByDefault: false,
   defaultMode: "lite",
   autoTriggerTokens: 0,
   cacheMinutes: 5,
@@ -36,6 +37,7 @@ function engineConfig(
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,
+    allowLossyByDefault: false,
     engines,
     enginesExplicit: true,
     ...overrides,
@@ -205,6 +207,7 @@ describe("engines map drives dispatch ONLY when explicit", () => {
     const legacy: CompressionConfig = {
       ...DEFAULT_COMPRESSION_CONFIG,
       enabled: true,
+      allowLossyByDefault: false,
       defaultMode: "lite",
       engines: { rtk: { enabled: true }, caveman: { enabled: true, level: "full" } },
       enginesExplicit: false,
@@ -295,6 +298,16 @@ describe("applyCompression", () => {
     assert.equal(result.compressed, false);
     assert.equal(result.stats, null);
     assert.deepEqual(result.body, body);
+  });
+
+  it("restores Responses string input after lite compression", () => {
+    const body = { model: "example", input: "test\n\n\n\nmessage" };
+    const result = applyCompression(body, "lite");
+    assert.equal(result.compressed, true);
+    assert.equal(typeof result.body.input, "string");
+    assert.notEqual(result.body.input, body.input);
+    assert.equal(result.body.model, body.model);
+    assert.ok(!("messages" in result.body));
   });
 
   it("applies lite compression for lite mode", () => {

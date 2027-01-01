@@ -322,7 +322,7 @@ Hifadhidata ya Singleton SQLite (`getDbInstance()` katika `core.ts`, uandishi wa
 
 Moduli za kikoa (kila moja inamiliki jedwali moja au zaidi): `apiKeys.ts`, `backup.ts`, `batches.ts` `evals.ts` `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts` `readCache.ts` `quotaSnapshots.ts` `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` inashikilia faili 168 za `.sql` (zisizo na uwezo, shughuli) na inatekelezwa na `migrationRunner.ts` kwenye buti.
+`migrations/` inashikilia faili 291 za `.sql` (zisizo na uwezo, shughuli) na inatekelezwa na `migrationRunner.ts` kwenye buti.
 
 Majedwali yaliyoundwa kote katika uhamaji (jumla ya 123):
 
@@ -429,7 +429,7 @@ Moduli za watekelezaji wa kiwango cha juu 170 (`*.ts` minus `base.ts`, `index.ts
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `vertex`, plus `devin-desktop`(msaidizi `qoder` utambulisho ulioshirikiwa) na `claudeIdentity.ts` (usajili) `index.ts`
 
-> Kumbuka: watoa huduma ambao hawajaorodheshwa hapa wanahudumiwa na `default.ts` kwa kutumia kitekelezaji kinachoendana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 541) wanaishi `src/shared/constants/providers.ts`.
+> Kumbuka: watoa huduma ambao hawajaorodheshwa hapa wanahudumiwa na `default.ts` kwa kutumia kitekelezaji kinachoendana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 590) wanaishi `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 

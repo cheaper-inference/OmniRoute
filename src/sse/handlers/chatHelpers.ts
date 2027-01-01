@@ -12,6 +12,7 @@ import {
   withModalityBridgeResponseHeaders,
   type ModalityBridgeResponseHeaders,
 } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
 import {
   clearAccountError,
   markAccountUnavailable,
@@ -27,8 +28,9 @@ import {
   prepareBuiltinAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import * as log from "../utils/logger";
-import { updateProviderCredentials } from "../services/tokenRefresh";
+import { saveCredentialsForRequest } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { noteUpstreamAnswer } from "./chat/claudeLimitHeaders.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
@@ -60,17 +62,22 @@ import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamF
 import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
-import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
+import { preferSonnetForClaudeCode } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { getComboOverBuiltInRoute, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import {
   createVirtualAutoCombo,
+  emptyAutoRouteResponse,
+  explainForKey,
   resolveAutoRoutingState,
   unknownAutoComboResponse,
+  type RouteKey,
 } from "./autoRouting";
+import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
+import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
   runWithProxyContext,
@@ -92,11 +99,13 @@ import { resolveUseUpstream429BreakerHints } from "../../shared/utils/providerHi
 import { resolveProviderId } from "../../shared/constants/providers";
 import { classifyProviderProbeResult } from "./providerProbeClassification";
 import { markProviderProbeResponse } from "../../shared/utils/providerProbeResult";
+import { markLocalModelPolicyResponse } from "../../shared/utils/resolvedModelAccess";
 import {
   isAutoRequestResolvedCapabilitiesEnabled,
   isFeatureFlagEnabled,
 } from "../../shared/utils/featureFlags";
 
+import { isProxyPathFailure } from "./chatPredicates";
 import { noteProxyOutcome } from "./proxyOutcomeMemory";
 import { logProxyJournal } from "./proxyJournal";
 import type { AttemptJournalEntry } from "./proxyJournal";
@@ -161,30 +170,32 @@ export async function resolveModelOrError(
   modelStr: string,
   body: any,
   endpointPath: string = "",
-  requestHeaders: Record<string, unknown> | null | undefined = null
+  requestHeaders: Record<string, unknown> | null | undefined = null,
+  resolveAutoAlias?: ((suffix: string) => Promise<VirtualAutoCombo | Response | null>) | null,
+  key?: RouteKey | null
 ) {
   const isReservedModel = isReservedComboName(modelStr);
-  if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
-    const combo = await resolveStoredAutoCombo(modelStr);
+  const saved = await resolveStoredAutoCombo(modelStr);
+  if (saved || (isReservedModel && !isBuiltInAutoRoute(modelStr))) {
     const model = modelStr.toLowerCase();
-    return combo
-      ? { combo, provider: "auto", model: model.slice("auto/".length), isVirtualAutoCombo: false }
-      : { error: unknownAutoComboResponse(model) };
+    if (!saved) return { error: unknownAutoComboResponse(model) };
+    const suffix = model.slice("auto/".length);
+    return { combo: saved, provider: "auto", model: suffix, isVirtualAutoCombo: false };
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
-    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
-    if (claudeCodeCombo) {
-      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
-    }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
-    const combo = await createVirtualAutoCombo(state, null);
+    const combo = await createVirtualAutoCombo(state, null, key);
     if (combo instanceof Response) return { error: combo };
-    if (combo?.models?.length)
+    if (combo?.models?.length) {
+      preferSonnetForClaudeCode(requestHeaders, state, combo);
       return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
     return {
-      error: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "No connected providers match 'auto'."),
+      error: combo
+        ? emptyAutoRouteResponse(modelStr, combo)
+        : errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "No connected providers match 'auto'."),
     };
   }
 
@@ -263,6 +274,13 @@ export async function resolveModelOrError(
     if (!isReservedModel) {
       const combo = await getComboForModel(modelStr);
       if (combo) return { combo, provider: "auto", model: suffix, isVirtualAutoCombo: false };
+      // An alias never stands for a saved combo of the auto namespace.
+      if (await getComboOverBuiltInRoute(`auto/${suffix}`)) {
+        return { error: unknownAutoComboResponse(modelStr) };
+      }
+      const route = await resolveAutoAlias?.(suffix);
+      if (route instanceof Response) return { error: route };
+      if (route) return { combo: route, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     }
 
     // One pool preparation shared by the attempt below and the fuzzy fallbacks,
@@ -277,7 +295,10 @@ export async function resolveModelOrError(
       }));
 
     try {
-      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared);
+      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared, {
+        route: `auto/${suffix}`,
+        apiKeyId: key?.id,
+      });
       const poolSize = virtualCombo.candidatePool?.length || 0;
       log.info(
         "AUTO",
@@ -288,9 +309,7 @@ export async function resolveModelOrError(
       // zero connected candidates. An empty virtual combo has no targets to
       // dispatch to, so downstream combo routing stalls on an empty set.
       if (poolSize === 0) {
-        const msg = `No connected providers match '${modelStr}'. Connect a provider whose models satisfy this category/tier, or use a different auto combo.`;
-        log.warn("AUTO", msg, { model: modelStr });
-        return { error: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, msg) };
+        return { error: emptyAutoRouteResponse(modelStr, await explainForKey(virtualCombo, key)) };
       }
       return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     } catch (err) {
@@ -303,12 +322,18 @@ export async function resolveModelOrError(
         const virtualCombo = await createBuiltinAutoCombo(
           candidate,
           candidate.replace(/^auto\/?/, ""),
-          loadPrepared
+          loadPrepared,
+          { route: candidate, apiKeyId: key?.id }
         );
         log.info(
           "AUTO",
           `"auto/${suffix}" → built-in virtual combo "${candidate}" (fuzzy, ${virtualCombo.candidatePool?.length || 0} candidates)`
         );
+        if (isEmptyClosedRoute(virtualCombo)) {
+          return {
+            error: emptyAutoRouteResponse(modelStr, await explainForKey(virtualCombo, key)),
+          };
+        }
         return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
       } catch {
         /* Try next fuzzy candidate */
@@ -460,8 +485,8 @@ export async function checkPipelineGates(
     failureThreshold: providerProfile.failureThreshold ?? providerProfile.circuitBreakerThreshold,
     degradationThreshold: providerProfile.degradationThreshold,
     resetTimeout: providerProfile.resetTimeoutMs ?? providerProfile.circuitBreakerReset,
-    // A local stream lifecycle error never reached the provider.
-    isFailure: (e) => !isLocalStreamLifecycleError(e),
+    // A local stream error or a dead proxy never reached the provider.
+    isFailure: (e) => !isProxyPathFailure(e) && !isLocalStreamLifecycleError(e),
     onStateChange: (name: string, from: string, to: string) =>
       log.info("CIRCUIT", `${name}: ${from} → ${to}`),
     ...(useHints429
@@ -587,6 +612,7 @@ export async function executeChatWithBreaker({
   comboStrategy,
   isCombo,
   isVirtualAutoCombo = false,
+  comboNoLog = false,
   comboStepId,
   comboExecutionKey,
   extendedContext,
@@ -597,6 +623,7 @@ export async function executeChatWithBreaker({
   providerProfile,
   cachedSettings,
   skipUpstreamRetry = false,
+  skipSameUrl429Retry = false,
   accountFailoverAvailable = false,
   trafficType = "production",
   correlationId = null,
@@ -688,10 +715,12 @@ export async function executeChatWithBreaker({
       comboStrategy,
       isCombo,
       isVirtualAutoCombo,
+      comboNoLog,
       comboStepId,
       comboExecutionKey,
       cachedSettings,
       skipUpstreamRetry,
+      skipSameUrl429Retry,
       accountFailoverAvailable,
       trafficType: normalizedTrafficType,
       correlationId,
@@ -719,7 +748,7 @@ export async function executeChatWithBreaker({
         // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
         // refreshed belong to that account, not to the one selected first.
         const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
-        await updateProviderCredentials(
+        await saveCredentialsForRequest(
           servedId,
           {
             accessToken: newCreds.accessToken,
@@ -734,7 +763,16 @@ export async function executeChatWithBreaker({
             isActive: newCreds.isActive,
           },
           undefined,
-          provider
+          provider,
+          // A renewed ChatGPT Web login carries the stored login the request opened: the write
+          // applies only while the connection still holds it, in the same transaction.
+          newCreds.expectedApiKey !== undefined ||
+            newCreds.expectedProviderSpecificData !== undefined
+            ? {
+                expectedApiKey: newCreds.expectedApiKey,
+                expectedProviderSpecificData: newCreds.expectedProviderSpecificData,
+              }
+            : undefined
         );
       },
       onRequestSuccess: async () => {
@@ -749,7 +787,15 @@ export async function executeChatWithBreaker({
         if (served.connectionId) {
           clearRequestRejectedStreak(served.connectionId, model);
         }
-        await clearAccountError(served.connectionId, served);
+        const servedRateLimitedUntil =
+          typeof served.rateLimitedUntil === "string" ? Date.parse(served.rateLimitedUntil) : NaN;
+        const preserveOpencodeGoPlanLimit =
+          Number.isFinite(servedRateLimitedUntil) &&
+          servedRateLimitedUntil > Date.now() &&
+          isOpencodeGoPlanLimitExemptForModel(served, provider, model);
+        if (!preserveOpencodeGoPlanLimit) {
+          await clearAccountError(served.connectionId, served);
+        }
         await clearAntigravityVerificationUrl(
           provider,
           served.connectionId,
@@ -785,10 +831,12 @@ export async function executeChatWithBreaker({
         // A 200 stream cut without an upstream status is a transport event, not an
         // account refusal: a real refusal carries its own status/code and keeps cooling.
         // A missing terminal found after the stream was recorded as served (#22014) is
-        // the same kind of upstream drop, so it only moves the session pin.
+        // the same kind of upstream drop, so it only moves the session pin. The passthrough
+        // stream reports that verdict itself (stream_early_eof): same rule.
         if (
           failure?.afterCompletion === true ||
           failure?.code === "stream_idle_timeout" ||
+          failure?.code === "stream_early_eof" ||
           (failure?.code === "stream_terminated" &&
             Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
           // Post-commit transport cut. The pipeline codes are only ever stamped by
@@ -852,7 +900,11 @@ export async function executeChatWithBreaker({
         runWithProxyContext(proxyInfo?.proxy || null, () =>
           invokeChatCoreWithContext(persistentMeta, coreParams)
         )
-      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
+      ).then((result) => {
+        const connectionId = refreshedCredentials?.connectionId || credentials.connectionId;
+        noteUpstreamAnswer({ provider, connectionId, apiKeyInfo, isCombo }, result);
+        return markCredentialRefreshRejected(result, credentialRefreshRejected);
+      });
 
     const tlsTrackingIdentity = {
       provider,
@@ -1037,6 +1089,15 @@ export function handleNoCredentials(
   correlationId?: string | null,
   lastErrorCode?: string | null
 ) {
+  if (credentials?.clientVersionRefusal) {
+    log.warn("AUTH", credentials.clientVersionRefusal);
+    // Combos keep the 404: a 400 is a hard stop there, and another target may accept the client.
+    return errorResponse(
+      isCombo ? HTTP_STATUS.NOT_FOUND : HTTP_STATUS.BAD_REQUEST,
+      credentials.clientVersionRefusal,
+      { code: "client_version_unsupported" }
+    );
+  }
   if (credentials?.modelUnavailable) {
     return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
       code: "model_not_found",
@@ -1069,7 +1130,15 @@ export function handleNoCredentials(
       `[${provider}] ${count} connection(s) exist but are excluded by ` +
       `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
     log.warn("AUTH", message);
-    return errorResponse(HTTP_STATUS.FORBIDDEN, message);
+    // The refusal is decided here, before any upstream call. The code is for the
+    // caller; the local marker is what the combo executor trusts, because a
+    // provider can send the same code. An unmarked 403 feeds the global model
+    // lockout (403 is in modelLockoutSettings.errorCodes), so one request from a
+    // connection-restricted key would park the (provider, connection, model)
+    // lane for every OTHER key until the cooldown expires.
+    return markLocalModelPolicyResponse(
+      errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" })
+    );
   }
   if (!excludeConnectionId) {
     // Ported from upstream decolua/9router#336 (Ibrahim Ryan): surface as 404

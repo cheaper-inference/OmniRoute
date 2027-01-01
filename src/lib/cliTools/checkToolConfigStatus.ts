@@ -18,11 +18,23 @@ import {
   hasUnownedOmniRoutePiProvider,
   readPiModelsJson,
 } from "@/shared/services/piConfig";
+import { readAtomCodeOmniRouteBaseUrl } from "@/shared/services/cliRuntimeAtomCode";
 import { isOmniRouteCustomModel } from "@/shared/services/droidCustomModels";
 import { isOmniRouteClaudeBaseUrl } from "@/shared/services/claudeGatewayUrls";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { tryParseCodexConfig } from "./codexContextWindow";
 
 const { apiPort } = getRuntimePorts();
+
+/** The key in OmniRoute's provider entry of Codex's config.toml, where Codex reads it. */
+function codexProviderKey(content: string): unknown {
+  const providers = tryParseCodexConfig(content)?.model_providers as
+    Record<string, Record<string, unknown> | undefined> | undefined;
+  return providers?.omniroute?.experimental_bearer_token;
+}
+
+const isUsableCodexKey = (key: unknown) =>
+  typeof key === "string" && key.length >= 20 && !key.includes("****");
 
 /** True when `url` is this OmniRoute: a loopback host on the API port. */
 function pointsAtThisOmniRoute(url: unknown): boolean {
@@ -128,6 +140,11 @@ export async function checkToolConfigStatus(
       return entryStatus(settings.provider.api_base);
     }
 
+    if (toolId === "atomcode") {
+      const baseUrl = readAtomCodeOmniRouteBaseUrl(content);
+      return baseUrl ? entryStatus(baseUrl) : "not_configured";
+    }
+
     // Codex uses TOML config — parse as raw text, not JSON
     if (toolId === "codex") {
       const lower = content.toLowerCase();
@@ -136,16 +153,14 @@ export async function checkToolConfigStatus(
         lower.includes(`localhost:${apiPort}`) ||
         lower.includes(`127.0.0.1:${apiPort}`);
       if (!hasOmniRoute) return "not_configured";
+      if (isUsableCodexKey(codexProviderKey(content))) return "configured";
 
-      // Also verify auth.json has an API key (not masked/empty)
+      // Older configs keep the key in auth.json only (not masked/empty)
       try {
         const authPath = configPath.replace(/config\.toml$/, "auth.json");
         const authContent = await fs.readFile(authPath, "utf-8");
         const auth = JSON.parse(authContent) as Record<string, unknown>;
-        const apiKey = (auth?.OPENAI_API_KEY as string) || "";
-        if (!apiKey || apiKey.includes("****") || apiKey.length < 20) {
-          return "not_configured";
-        }
+        if (!isUsableCodexKey(auth?.OPENAI_API_KEY)) return "not_configured";
       } catch {
         return "not_configured";
       }

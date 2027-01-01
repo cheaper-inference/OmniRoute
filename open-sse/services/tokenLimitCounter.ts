@@ -13,7 +13,9 @@
  */
 
 import { getDbInstance } from "../../src/lib/db/core.ts";
+import { retryAfterVacuum } from "../utils/activeVacuum.ts";
 import {
+  modelUsageFilter,
   readKimiBudgetHistory,
   resetWindowIfElapsed,
   getWindowUsage,
@@ -86,12 +88,13 @@ export function seedWindowUsageFromHistory(
 
   let row: unknown;
   if (limit.scopeType === "model") {
+    const filter = modelUsageFilter(db, limit.scopeValue);
     row = db
       .prepare(
         `SELECT ${tokenSum} FROM usage_history
-         WHERE api_key_id = ? AND model = ? AND timestamp >= ?${upperClause}`
+         WHERE api_key_id = ? AND ${filter.sql} AND timestamp >= ?${upperClause}`
       )
-      .get(limit.apiKeyId, limit.scopeValue, ...bounds);
+      .get(limit.apiKeyId, ...filter.args, ...bounds);
   } else if (limit.scopeType === "provider") {
     row = db
       .prepare(
@@ -301,7 +304,7 @@ export function recordTokenUsage(
 
   // Schedule off the hot path; never await, never block the stream.
   Promise.resolve()
-    .then(() => {
+    .then(async () => {
       const now = Date.now();
       const limits = getTokenLimitsForRequest(apiKeyId, provider || "", model || "");
       if (!limits || limits.length === 0) return;
@@ -310,6 +313,7 @@ export function recordTokenUsage(
       const applied: Array<{ limitId: string; windowStart: string; total: number }> = [];
 
       const tx = db.transaction(() => {
+        applied.length = 0;
         for (const limit of limits) {
           if (limit.metric === "input" || limit.metric === "output") continue;
 
@@ -353,7 +357,7 @@ export function recordTokenUsage(
       });
 
       try {
-        tx();
+        await retryAfterVacuum(tx);
         // Update the read accelerator to the new authoritative totals.
         for (const a of applied) {
           syncCache(a.limitId, a.windowStart, a.total);

@@ -121,7 +121,7 @@ Nested guides also exist next to the code they describe: `open-sse/services/AGEN
 | `eslint.complexity.config.mjs`            | Standalone config with only core `complexity` + `max-lines-per-function` (used by tests)      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier rules and exclusions                                                                 |
 | `.editorconfig`                           | Editor defaults (2-space indentation)                                                         |
-| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`)                                                    |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), files it skips in `.markdownlint-cli2.jsonc`      |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), vocabulary in `.vale/`                            |
 
 ### Tests, evaluation and coverage
@@ -272,11 +272,11 @@ Top-level modules worth knowing:
 | Path                  | Purpose                                                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                |
-| `db/migrations/`      | Numbered, idempotent `.sql` migrations (236 files at the time of writing; `check-migration-numbering.mjs` guards numbering) |
+| `db/migrations/`      | Numbered, idempotent `.sql` migrations (291 files at the time of writing; `check-migration-numbering.mjs` guards numbering) |
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                    |
 | `db/repositories/`    | SQLite repository implementations (combos, playground presets, routing config)                                              |
-| `db/<domain>.ts`      | About 175 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
+| `db/<domain>.ts`      | About 231 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -585,8 +585,9 @@ Full matrix: `CONTRIBUTING.md` → "Running Tests" and [COVERAGE_PLAN.md](../ops
 | Path                                               | Purpose                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, templates for deployment, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, `secret.example.yaml`)                       |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Cluster-specific overlays (ingress, storage class, resources, probes)                                        |
+| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, network policy, `secret.example.yaml`)       |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Cluster-specific overlays (storage class, resources, probes)                                                 |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress for ingress-nginx or Traefik, each with its NetworkPolicy allow rule                          |
 
 See [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

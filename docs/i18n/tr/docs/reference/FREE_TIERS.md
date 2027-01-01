@@ -43,6 +43,8 @@ Bu rakamlar katalog genelindeki ayrı üçüncü taraf hesaplarını ve uygunluk
 
 Bugün gerçek rakama en büyük **belgelenmiş** katkıları yapanlar: `groq` 24M (model başına 4 sınır), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` artık hesaba katılmıyor: listelenen ücretsiz modelleri katalogdan kaldırıldı. `longcat` de artık hesaba katılmıyor: LongCat-2.0 teklifi kullanımdan kaldırıldı olarak işaretlendi.
 
+<a id="correction-november-2026"></a>
+
 ## Düzeltme, Kasım 2026
 
 Bu sürüme kadar bu sayfa ve README ayda 1,62 milyar bedava token diyordu. Bu yanlıştı. Dört havuz bunun %93'ünü taşıdı ve kataloğumuz aynı kalırken dördü de sağlayıcıda değişti. Bugünün gerçek rakamı ayda 135 milyon ~ ücretsiz tokendir. Tablo, her sağlayıcıda değişenleri, yanlış yaptığımız şeylerin yanına koyuyor.
@@ -74,13 +76,15 @@ Aşağıdaki koşulların tümü geçerliyse bir satır ücretsiz rakamlara dahi
 
 Her genel sayımın anlamı:
 
-- **Ücretsiz erişime sahip sağlayıcılar** (bugün 78: API anahtarıyla 75, anahtarsız 1, araç hesabı üzerinden 2): erişim biçimine göre ücretsiz erişim sunan en az bir katalog satırına sahip sağlayıcılar.
+- **Ücretsiz erişime sahip sağlayıcılar** (bugün 79: API anahtarıyla 76, anahtarsız 1, araç hesabı üzerinden 2): erişim biçimine göre ücretsiz erişim sunan en az bir katalog satırına sahip sağlayıcılar.
 - **Ücretsiz erişime sahip katalog satırları** (bugün 214): sağlayıcı ve model başına bir satır.
 - **Yayımlanmış kotaya sahip havuzlar** (bugün 12): gerçek rakamın arkasındaki paylaşılan kotalar; her biri bir kez sayılır.
 - **Farklı ücretsiz modeller** (bugün 185): model kimliğine göre gruplanmış satırlar.
 - **Ücretsiz teklif içeren olarak işaretlenmiş sağlayıcılar** (bugün 140+): arama, ses ve medya sağlayıcıları, denemeler ve kayıt kredileri dahil olmak üzere kayıt defteri girdisinde `hasFree` bulunan her sağlayıcı.
 
 Her sayım çağrı başına test edilmez, kataloglanır: her rotanın şu anda yanıt verdiğini değil, kataloğun ne listelediğini belirtir.
+
+<a id="how-we-count"></a>
 
 ## Nasıl sayıyoruz
 

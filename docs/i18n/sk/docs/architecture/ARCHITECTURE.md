@@ -13,7 +13,7 @@ Poskytuje jediný koncový bod kompatibilný s OpenAI (`/v1/*`) a smeruje prevá
 
 Hlavné možnosti:
 
-- Povrch API kompatibilný s OpenAI pre CLI/nástroje (541 poskytovateľov, 159 modulov vykonávania)
+- Povrch API kompatibilný s OpenAI pre CLI/nástroje (590 poskytovateľov, 159 modulov vykonávania)
 - Preklad požiadaviek/odpovedí medzi formátmi poskytovateľov
 - Záložné smerovanie kombinácie modelov (sekvencia viacerých modelov)
 - Štruktúrované kroky kombinácie (`provider + model + connection`) s radením za behu podľa `compositeTiers`
@@ -33,7 +33,7 @@ Hlavné možnosti:
 - Sanitizácia odpovedí pre prísnu kompatibilitu s OpenAI SDK
 - Normalizácia rolí (developer→system, system→user) pre kompatibilitu medzi poskytovateľmi
 - Konverzia štruktúrovaného výstupu (json_schema → Gemini responseSchema)
-- Lokálna perzistencia poskytovateľov, kľúčov, aliasov, kombinácií, nastavení a cien (122 modulov DB)
+- Lokálna perzistencia poskytovateľov, kľúčov, aliasov, kombinácií, nastavení a cien (231 modulov DB)
 - Sledovanie využitia/nákladov a zaznamenávanie požiadaviek
 - Voliteľná cloudová synchronizácia pre synchronizáciu medzi zariadeniami/stavov
 - Zoznam povolených/blokovaných IP adries na riadenie prístupu k API

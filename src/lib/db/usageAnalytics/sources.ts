@@ -4,6 +4,8 @@ import {
   archivedCacheUnknownSql,
 } from "../cacheReadSql";
 import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../usageEvidenceAggregates";
+import { buildAggregatedBillingFilterWhere, buildRawBillingFilterWhere } from "./billingFilterSql";
+import type { AnalyticsBillingFilter } from "@/lib/usage/subscriptionBilling";
 /**
  * db/usageAnalytics/sources.ts — Pure SQL source-string builders for usage analytics.
  *
@@ -23,7 +25,7 @@ export interface BuildUnifiedSourceOptions {
   sinceIso: string | null;
   /** ISO-8601 timestamp upper bound. Null = no upper bound. */
   untilIso: string | null;
-  /** YYYY-MM-DD date string: rows older than this have been rolled up to daily_usage_summary. */
+  /** YYYY-MM-DD retention boundary, used to prefer summaries for overlapping, unmarked days. */
   rawCutoffDate: string;
   /**
    * SQL condition fragment for API-key filtering, e.g.
@@ -33,6 +35,8 @@ export interface BuildUnifiedSourceOptions {
   apiKeyWhere: string;
   /** Named-param entries for the apiKey placeholders (apiKey0, apiKey1, …). */
   apiKeyParams: AnalyticsParams;
+  /** Optional billing-type filter ("all" | "api" | "subscription"). Defaults to "all". */
+  billingFilter?: AnalyticsBillingFilter;
 }
 
 export interface UnifiedSourceResult {
@@ -89,6 +93,25 @@ const ARCHIVED_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql(
   `cached_input_unknown_requests IS NOT NULL AND (${ARCHIVED_CACHE_UNKNOWN_SQL}) = 0`
 );
 
+// Input on rows without a cache reading: the row's whole input when the reading is missing,
+// 0 when it is known, and NULL when the row cannot prove either. These read the stored
+// columns, not the validated ones: an invalid reading is not a missing one.
+const RAW_UNCLASSIFIED_INPUT_SQL = `CASE
+            WHEN typeof(tokens_input) <> 'integer' OR tokens_input NOT BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN NULL
+            WHEN tokens_cache_read IS NULL THEN tokens_input
+            WHEN typeof(tokens_cache_read) = 'integer' AND tokens_cache_read BETWEEN 0 AND tokens_input THEN 0
+            ELSE NULL
+          END`;
+const ARCHIVED_UNCLASSIFIED_INPUT_SQL = `CASE
+            WHEN typeof(total_input_tokens) <> 'integer' OR total_input_tokens NOT BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN NULL
+            WHEN cached_input_unknown_requests = 0
+              AND typeof(total_cache_read_tokens) = 'integer'
+              AND total_cache_read_tokens BETWEEN 0 AND total_input_tokens THEN 0
+            WHEN cached_input_unknown_requests = total_requests AND total_requests > 0
+              AND total_cache_read_tokens IS NULL THEN total_input_tokens
+            ELSE NULL
+          END`;
+
 /**
  * Columns that let a query give the same answer whether it reads event rows or rows
  * already grouped by `materializeAnalyticsRollup` (./rollup): an exact token total
@@ -120,6 +143,7 @@ const RAW_SELECT_COLUMNS = `
           ${RAW_CACHE_READ_SQL} as tokens_cache_read,
           ${RAW_CACHE_READ_SQL} as cached_input_tokens,
           ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          ${RAW_UNCLASSIFIED_INPUT_SQL} as unclassified_input_tokens,
           tokens_cache_creation,
           tokens_reasoning,
           service_tier,
@@ -137,27 +161,71 @@ const RAW_SELECT_COLUMNS = `
           1 as requests,
           ${RAW_ROLLUP_COLUMNS}`;
 
-/**
- * Summaries are included only when the window starts before rawCutoffDate and no
- * api_key filter is active; the raw rows are then floored at rawCutoffDate.
- */
-function includesSummaries(opts: BuildUnifiedSourceOptions): boolean {
-  const sinceDate = opts.sinceIso?.split("T")[0] ?? null;
-  return (!sinceDate || sinceDate < opts.rawCutoffDate) && !opts.apiKeyWhere;
+/** The billing filter on raw rows: one condition, or none for "all". */
+function rawBillingConditions({ billingFilter = "all" }: BuildUnifiedSourceOptions): string[] {
+  return [buildRawBillingFilterWhere(billingFilter)].filter(Boolean);
 }
 
-/**
- * The raw rows in the window that `buildUnifiedSource` leaves out: when it includes
- * summaries, rows stamped before rawCutoffDate (kept until retention deletes them).
- * Queries that read usage_history directly still count them. Null when there are none
- * to add. Same columns as the unified source.
- */
-export function buildRawRowsBeforeCutoff(
-  opts: BuildUnifiedSourceOptions
-): UnifiedSourceResult | null {
-  if (!includesSummaries(opts)) return null;
-  const params: AnalyticsParams = { rawCutoff: opts.rawCutoffDate };
-  const conditions = ["timestamp < @rawCutoff"];
+/** The billing filter on archived days, which only know the provider. */
+function archivedBillingConditions({ billingFilter = "all" }: BuildUnifiedSourceOptions): string[] {
+  return [buildAggregatedBillingFilterWhere(billingFilter)].filter(Boolean);
+}
+
+/** Daily summaries have no key ownership and must never enter a key-scoped report. */
+function includesSummaries(opts: BuildUnifiedSourceOptions): boolean {
+  return !opts.apiKeyWhere;
+}
+
+// Read the archive watermark (see getUsagePurgeMark) in the same SQL snapshot as
+// the report rows. The cleanup process updates the watermark with the data it covers.
+const PURGE_MARK_CTE = `WITH usage_purge_mark AS (
+  SELECT json_extract(value, '$.day') AS day, json_extract(value, '$.id') AS id
+  FROM key_value
+  WHERE namespace = 'usageRollup' AND key = 'usageHistoryPurgedBefore'
+    AND CASE WHEN json_valid(value) THEN
+      json_type(value, '$.day') = 'text' AND json_type(value, '$.id') = 'integer'
+    ELSE 0 END
+)`;
+
+const PURGED_BEFORE = "(SELECT day FROM usage_purge_mark)";
+const COUNTED_THROUGH = "(SELECT id FROM usage_purge_mark)";
+const RAW_MATCHES_SUMMARY = `
+  COALESCE(NULLIF(LOWER(usage_history.provider), ''), 'unknown') = LOWER(daily_usage_summary.provider)
+  AND COALESCE(NULLIF(LOWER(usage_history.model), ''), 'unknown') = LOWER(daily_usage_summary.model)`;
+
+// For a purged day, a late row may not have reached the summary yet. On an
+// unmarked day, prefer an overlapping summary only beyond the retention boundary.
+const RAW_COVERED_BY_SUMMARY = `(
+  CASE WHEN timestamp < ${PURGED_BEFORE} THEN id <= ${COUNTED_THROUGH}
+       ELSE timestamp < @rawCutoffDate END
+  AND EXISTS (
+    SELECT 1 FROM daily_usage_summary
+    WHERE date = DATE(usage_history.timestamp) AND ${RAW_MATCHES_SUMMARY}
+  )
+)`;
+
+// `npm run backfill-aggregation` stores the number of quota readings of a day in the same
+// table. Those rows name no model and carry no tokens and no usage evidence.
+const SUMMARY_COUNTS_REQUESTS = `(
+  estimated_requests IS NOT NULL OR model <> 'unknown'
+  OR total_input_tokens + total_output_tokens > 0
+)`;
+
+// Look for overlap across the whole UTC bucket, not just the requested time or
+// billing filter. Otherwise the archive could reintroduce raw rows those filters excluded.
+const SUMMARY_NOT_REPLACED_BY_RAW = `(
+  date < @rawCutoffDate OR (
+    ${SUMMARY_COUNTS_REQUESTS} AND (date < ${PURGED_BEFORE} OR NOT EXISTS (
+      SELECT 1 FROM usage_history
+      WHERE timestamp >= daily_usage_summary.date
+        AND timestamp < DATE(daily_usage_summary.date, '+1 day')
+        AND ${RAW_MATCHES_SUMMARY}
+    ))
+  )
+)`;
+
+function rawWindow(opts: BuildUnifiedSourceOptions, params: AnalyticsParams): string[] {
+  const conditions = rawBillingConditions(opts);
   if (opts.sinceIso) {
     conditions.push("timestamp >= @since");
     params.since = opts.sinceIso;
@@ -166,10 +234,63 @@ export function buildRawRowsBeforeCutoff(
     conditions.push("timestamp <= @until");
     params.until = opts.untilIso;
   }
+  if (opts.apiKeyWhere) {
+    conditions.push(opts.apiKeyWhere);
+    Object.assign(params, opts.apiKeyParams);
+  }
+  return conditions;
+}
+
+function summaryWindow(opts: BuildUnifiedSourceOptions, params: AnalyticsParams): string {
+  const conditions = archivedBillingConditions(opts);
+  if (opts.sinceIso) {
+    conditions.push("date >= @sinceDate");
+    params.sinceDate = opts.sinceIso.split("T")[0];
+  }
+  if (opts.untilIso) {
+    conditions.push("date <= @untilDate");
+    params.untilDate = opts.untilIso.split("T")[0];
+  }
+  conditions.push(SUMMARY_NOT_REPLACED_BY_RAW);
+  return where(conditions);
+}
+
+function where(conditions: string[]): string {
+  return conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+}
+
+/** Only probes whether the window has unattributed archived usage, not its totals. */
+export function buildArchivedCoverageProbe(opts: BuildUnifiedSourceOptions) {
+  const params: AnalyticsParams = { rawCutoffDate: opts.rawCutoffDate };
+  const summaryWhere = summaryWindow(opts, params);
   return {
-    unifiedSource: `(SELECT ${RAW_SELECT_COLUMNS}
+    sql: `${PURGE_MARK_CTE}
+      SELECT 1 FROM daily_usage_summary ${summaryWhere} AND total_requests > 0 LIMIT 1`,
+    params,
+  };
+}
+
+/**
+ * The raw rows omitted in favor of a summary. Queries that need raw-only
+ * dimensions still read these alongside the unified source's raw rows.
+ */
+export function buildRawRowsBeforeCutoff(
+  opts: BuildUnifiedSourceOptions
+): UnifiedSourceResult | null {
+  if (!includesSummaries(opts)) return null;
+  const params: AnalyticsParams = { rawCutoffDate: opts.rawCutoffDate };
+  const conditions = rawWindow(opts, params);
+  // Give SQLite a timestamp upper bound so a recent, raw-only window need not
+  // scan its events a second time looking for rows that an archive replaced.
+  conditions.push(
+    `timestamp < MAX(@rawCutoffDate, COALESCE(${PURGED_BEFORE}, ''))`,
+    RAW_COVERED_BY_SUMMARY
+  );
+  return {
+    unifiedSource: `(${PURGE_MARK_CTE}
+        SELECT ${RAW_SELECT_COLUMNS}
         FROM usage_history
-        WHERE ${conditions.join(" AND ")}
+        ${where(conditions)}
       )`,
     unifiedParams: params,
   };
@@ -185,48 +306,16 @@ export function buildRawRowsBeforeCutoff(
  * the subquery — no additional outer WHERE is needed.
  */
 export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSourceResult {
-  const { sinceIso, untilIso, rawCutoffDate, apiKeyWhere, apiKeyParams } = opts;
-  const sinceDate = sinceIso?.split("T")[0] ?? null;
   const needsAggregated = includesSummaries(opts);
-
   const unifiedParams: AnalyticsParams = {};
-
-  // Floor raw rows at rawCutoffDate when summary rows are included to avoid double-counting.
-  const rawConditions: string[] = [];
+  const rawConditions = rawWindow(opts, unifiedParams);
   if (needsAggregated) {
-    rawConditions.push("timestamp >= @rawCutoff");
-    unifiedParams.rawCutoff = rawCutoffDate;
-  } else if (sinceIso) {
-    rawConditions.push("timestamp >= @since");
-    unifiedParams.since = sinceIso;
+    rawConditions.push(`NOT ${RAW_COVERED_BY_SUMMARY}`);
+    unifiedParams.rawCutoffDate = opts.rawCutoffDate;
   }
-  if (untilIso) {
-    rawConditions.push("timestamp <= @until");
-    unifiedParams.until = untilIso;
-  }
-  if (apiKeyWhere) {
-    rawConditions.push(apiKeyWhere);
-    Object.assign(unifiedParams, apiKeyParams);
-  }
-  const rawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
-
-  // Aggregated leg: bounded strictly before rawCutoffDate so it never overlaps raw.
-  const aggConditions: string[] = [];
-  if (needsAggregated) {
-    if (sinceIso) {
-      aggConditions.push("date >= @sinceDate");
-      unifiedParams.sinceDate = sinceDate!;
-    }
-    if (untilIso) {
-      aggConditions.push("date <= @untilDate");
-      unifiedParams.untilDate = untilIso.split("T")[0];
-    }
-    aggConditions.push("date < @rawCutoffDate");
-    unifiedParams.rawCutoffDate = rawCutoffDate;
-  }
-  const aggWhere = aggConditions.length > 0 ? `WHERE ${aggConditions.join(" AND ")}` : "";
+  const rawWhere = where(rawConditions);
   const unifiedSource = needsAggregated
-    ? `(
+    ? `(${PURGE_MARK_CTE}
         SELECT ${RAW_SELECT_COLUMNS}
         FROM usage_history
         ${rawWhere}
@@ -240,6 +329,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           0 as tokens_cache_read,
           ${ARCHIVED_CACHE_READ_SQL} as cached_input_tokens,
           ${ARCHIVED_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          ${ARCHIVED_UNCLASSIFIED_INPUT_SQL} as unclassified_input_tokens,
           0 as tokens_cache_creation,
           0 as tokens_reasoning,
           'standard' as service_tier,
@@ -257,7 +347,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           total_requests as requests,
           ${SUMMARY_ROLLUP_COLUMNS}
         FROM daily_usage_summary
-        ${aggWhere}
+        ${summaryWindow(opts, unifiedParams)}
        )`
     : `(SELECT ${RAW_SELECT_COLUMNS}
         FROM usage_history
@@ -272,40 +362,17 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
  * than the main analytics query — no connection_id / api_key columns needed).
  */
 export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSourceResult {
-  const { sinceIso, rawCutoffDate, apiKeyWhere, apiKeyParams } = opts;
-  const sinceDate = sinceIso?.split("T")[0] ?? null;
-
-  const needsAggregated = (!sinceDate || sinceDate < rawCutoffDate) && !apiKeyWhere;
-
+  const needsAggregated = includesSummaries(opts);
   const presetParams: AnalyticsParams = {};
-
-  const rawConditions: string[] = [];
+  const rawConditions = rawWindow(opts, presetParams);
   if (needsAggregated) {
-    rawConditions.push("timestamp >= @presetRawCutoff");
-    presetParams.presetRawCutoff = rawCutoffDate;
-  } else if (sinceIso) {
-    rawConditions.push("timestamp >= @presetSince");
-    presetParams.presetSince = sinceIso;
+    rawConditions.push(`NOT ${RAW_COVERED_BY_SUMMARY}`);
+    presetParams.rawCutoffDate = opts.rawCutoffDate;
   }
-  if (apiKeyWhere) {
-    rawConditions.push(apiKeyWhere);
-    Object.assign(presetParams, apiKeyParams);
-  }
-  const presetRawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
-
-  const aggConditions: string[] = [];
-  if (needsAggregated) {
-    if (sinceIso) {
-      aggConditions.push("date >= @presetSinceDate");
-      presetParams.presetSinceDate = sinceDate!;
-    }
-    aggConditions.push("date < @presetRawCutoffDate");
-    presetParams.presetRawCutoffDate = rawCutoffDate;
-  }
-  const presetAggWhere = aggConditions.length > 0 ? `WHERE ${aggConditions.join(" AND ")}` : "";
+  const presetRawWhere = where(rawConditions);
 
   const unifiedSource = needsAggregated
-    ? `(
+    ? `(${PURGE_MARK_CTE}
         SELECT timestamp, provider, model, service_tier,
           tokens_input, tokens_output,
           ${RAW_CACHE_READ_SQL} as tokens_cache_read, tokens_cache_creation, tokens_reasoning,
@@ -326,7 +393,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
           ${SUMMARY_COST_COLUMNS},
           1 as is_aggregated
         FROM daily_usage_summary
-        ${presetAggWhere}
+        ${summaryWindow(opts, presetParams)}
       )`
     : `(SELECT timestamp, provider, model, service_tier,
           tokens_input, tokens_output,

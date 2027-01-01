@@ -15,8 +15,10 @@ import {
   type CodexConnectionFence,
 } from "./codexConnectionFences";
 
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
+import { retryAfterVacuum, skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
@@ -25,9 +27,16 @@ import {
   modelAvailabilityRevision,
   type ProviderConnectionRecord,
 } from "./providers/lazyConnectionView";
-import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
-import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
+import { getCachedRawProviderConnections } from "./readCache";
+import {
+  ensureDbReadCacheLoaders,
+  getDbReadCacheLoader,
+  invalidateDbCache,
+  registerDbReadCacheLoaders,
+} from "./cacheInvalidation";
+import { invalidateConnectionUpdate, type UpdateOpts } from "./cacheInvalidation";
 import { reorderConnections } from "./providers/deletion";
+import { getProviderNodes } from "./providers/nodes";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
 import {
@@ -44,14 +53,18 @@ import {
   lateRefreshTokenExpectedFor,
   noteLateRefreshTokenWritten,
 } from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
-import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
+import { registerRpdStore } from "@omniroute/open-sse/services/rateLimitManager/rpdStore.ts";
+import { applyAutomaticDisableMarker, keepDisableMarkers } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
-import { bumpProxyConfigGeneration, getSettings } from "./settings";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+import { rpdCounterStore } from "./rpdCounters";
+
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
   getStoredManagementPassword,
@@ -72,8 +85,11 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
+import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
+import { insertIfProviderAbsent, readCreateIfProviderAbsent } from "./providers/insertIfAbsent";
 import { sameM365Account } from "@/lib/providers/m365Identity";
+import { hasQuarantineMembership } from "./securityQuarantineStorage";
 import {
   notifyOnExpiredTransition,
   type ConnectionAuthFailureContext,
@@ -135,7 +151,10 @@ async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<voi
   if (!trimmed) return;
 
   try {
-    const settings = (await getSettings()) as JsonRecord;
+    await ensureDbReadCacheLoaders();
+    const getSettingsLoader = getDbReadCacheLoader("getSettings");
+    if (!getSettingsLoader) throw new Error("DB read-cache loader not registered: getSettings");
+    const settings = (await getSettingsLoader()) as JsonRecord;
     const stored = getStoredManagementPassword(settings);
     // Only a stored bcrypt hash is comparable. A fresh install that has never
     // bootstrapped a password has nothing to collide with.
@@ -168,6 +187,7 @@ interface StatementLike<TRow = unknown> {
 interface DbLike {
   prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
   transaction: <T>(fn: () => T) => () => T;
+  immediate: (fn: () => void) => void;
 }
 
 // Real column set for provider_connections (must match the CREATE TABLE in
@@ -540,7 +560,26 @@ function findExistingCookieConnection(
   return null;
 }
 
+// A refused activation must not erase why the connection was off. Check
+// membership inside the write transaction, for edits and re-imports alike.
+function preserveQuarantine(
+  db: DbLike,
+  id: string,
+  previous: JsonRecord,
+  merged: JsonRecord,
+  persistence: JsonRecord = merged
+) {
+  if (!hasQuarantineMembership(db, id)) return;
+  const kept = keepDisableMarkers(previous.providerSpecificData, merged.providerSpecificData);
+  merged.isActive = false;
+  merged.providerSpecificData = kept;
+  persistence.isActive = false;
+  persistence.providerSpecificData = kept;
+}
+
 export async function createProviderConnection(data: JsonRecord) {
+  const { createIfProviderAbsent, connectionData } = readCreateIfProviderAbsent(data);
+  data = connectionData;
   // Omission must remain omission through the existing-row merge (including
   // internal callers that supply an optional property with value undefined).
   if (data.proxyEnabled === undefined) {
@@ -565,7 +604,10 @@ export async function createProviderConnection(data: JsonRecord) {
   const workspaceId = toStringOrNull(providerSpecificData.workspaceId);
   const chatgptUserId = toStringOrNull(providerSpecificData.chatgptUserId);
 
-  if (data.authType === "oauth" && data.provider === "chatgpt") {
+  if (createIfProviderAbsent) {
+    // This mode never enters any identity deduplication or upsert path.
+    data = { ...data, isActive: false, testStatus: "unknown" };
+  } else if (data.authType === "oauth" && data.provider === "chatgpt") {
     existing = findChatGptConnectionByRegistration(providerSpecificData);
   } else if (data.authType === "oauth" && data.provider === "copilot-m365-web") {
     const candidates = db
@@ -647,6 +689,10 @@ export async function createProviderConnection(data: JsonRecord) {
       // organization with the same email and the same accountUUID, so
       // organizationUUID is what separates the accounts.
       const incomingOrganizationUuid = toStringOrNull(providerSpecificData.organizationUUID);
+      const incomingAccountUuid =
+        data.provider === "claude" && isFeatureFlagEnabled("CLAUDE_REAUTH_IDENTITY_ENABLED")
+          ? toStringOrNull(providerSpecificData.accountUUID)
+          : null;
       const emailMatches = db
         .prepare(
           "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND email = ?"
@@ -658,7 +704,8 @@ export async function createProviderConnection(data: JsonRecord) {
             row,
             incomingUsername,
             incomingProfileArn,
-            incomingOrganizationUuid
+            incomingOrganizationUuid,
+            incomingAccountUuid
           )
         ) || null;
     }
@@ -751,6 +798,7 @@ export async function createProviderConnection(data: JsonRecord) {
       }
     }
     db.transaction(() => {
+      preserveQuarantine(db, existingId, decryptedExisting, merged, persistence);
       if (promotedCodexIdentity) {
         reconcileCodexUsageHistory(db, {
           connectionId: existingId,
@@ -897,11 +945,17 @@ export async function createProviderConnection(data: JsonRecord) {
   }
 
   const providerId = toStringOrNull(data.provider);
-  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
-  db.transaction(() => {
-    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
-    if (providerId) reorderConnections(db, providerId);
-  })();
+  if (createIfProviderAbsent) {
+    insertIfProviderAbsent(db, providerId, () =>
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }))
+    );
+  } else {
+    // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+    db.transaction(() => {
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+      if (providerId) reorderConnections(db, providerId);
+    })();
+  }
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 
@@ -1100,7 +1154,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   validateProbeState?: (current: JsonRecord | null) => void;
   disabledMediaKinds?: ConnectionMediaKind[];
   mediaServiceChange?: MediaServiceChange;
-  /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
+  /** #16190, #21725: this write records a permanent ban, so the health sweep never retests it. */
   permanentBan?: boolean;
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
@@ -1112,6 +1166,10 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
+  /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
+  keepRefusal?: boolean;
+  /** An operator's edit or a new sign-in: may bring back a refused account that stayed on. */
+  liftRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1119,6 +1177,12 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * overwrite a credential an operator replaced in the meantime.
    */
   expectedProviderSpecificData?: Record<string, unknown>;
+  /**
+   * Apply the write only while apiKey still holds this exact (decrypted) value. The comparison
+   * runs inside the same transaction as the write, so a login saved by a running turn cannot
+   * replace one an operator saved after the turn read the row.
+   */
+  expectedApiKey?: string | null;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
   mergeApiKey?: (currentApiKey: string | null, incomingApiKey: string) => string;
@@ -1191,7 +1255,7 @@ function buildMergedConnectionUpdate(
   // #16190: with CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED on, an automated switch-off is
   // marked so the health sweep can retest it; a permanent-ban switch-off is always marked
   // so that sweep never retests it, whenever the flag is turned on.
-  if (typeof data.isActive === "boolean") {
+  if (typeof data.isActive === "boolean" || opts?.permanentBan) {
     merged.providerSpecificData = applyAutomaticDisableMarker(
       merged.providerSpecificData,
       existingCamel.isActive,
@@ -1259,8 +1323,50 @@ function storedRefreshTokenDiffers(
       refreshToken: existingCamel.refreshToken as string | null | undefined,
     }).refreshToken ?? null;
   if (wanted.every((token) => token === current)) return false;
+  // A refresh that lost the race for a single-use token clears it and marks the row expired.
+  // That is not a newer login, so the winner's tokens must still be saved. Only the health check
+  // clears it, with source "oauth" and only for some providers. In any other case an empty token
+  // is a newer sign-in that has none, so the write is skipped.
+  if (
+    current === null &&
+    existingCamel.testStatus === "expired" &&
+    existingCamel.lastErrorSource === "oauth" &&
+    clearsRefreshTokenOnUnrecoverable(existingCamel.provider)
+  )
+    return false;
   console.warn(
     "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
+    { connectionId: id }
+  );
+  return true;
+}
+
+/** True when either credential the write is fenced on no longer holds the expected value. */
+function storedCredentialFenceDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  return (
+    storedProviderSpecificDataDiffers(existingCamel, opts) ||
+    storedApiKeyDiffers(id, existingCamel, opts)
+  );
+}
+
+/** True when apiKey no longer holds the exact value the write expects. */
+function storedApiKeyDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  if (!opts || opts.expectedApiKey === undefined) return false;
+  const current =
+    typeof existingCamel.apiKey === "string"
+      ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
+      : null;
+  if (current === (opts.expectedApiKey ?? null)) return false;
+  console.warn(
+    "[Providers] skipped a connection write: the stored apiKey changed since the write was computed",
     { connectionId: id }
   );
   return true;
@@ -1302,6 +1408,11 @@ export function isCurrentModelRefusal(id: string): boolean {
   return isCurrentApiKeyFailure(id, "model");
 }
 
+/** A new credential may already have replaced the stored one at the provider: it must be saved. */
+function hasNewCredential(data: JsonRecord): boolean {
+  return Boolean(data.refreshToken || data.accessToken || data.apiKey);
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1319,7 +1430,7 @@ export async function updateProviderConnection(
   // and then write the consumed refresh token back over its replacement.
   // Version checks, read/merge and write share one lock. A newer failure may
   // arrive during validation; it must survive even when a valid token rotates.
-  const applied = db.transaction(() => {
+  const write = db.transaction(() => {
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
     if (!existing) {
       opts?.validateProbeState?.(null);
@@ -1331,14 +1442,16 @@ export async function updateProviderConnection(
     if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
-    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
+    const kept = withoutRefusalReset(data, existingCamel, opts);
+    const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
+    preserveQuarantine(db, id, existingCamel, merged);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (storedProviderSpecificDataDiffers(existingCamel, opts)) return null;
+    if (storedCredentialFenceDiffers(id, existingCamel, opts)) return null;
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
@@ -1349,7 +1462,8 @@ export async function updateProviderConnection(
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
-  })();
+  });
+  const applied = hasNewCredential(data) ? await retryAfterVacuum(write) : write();
   if (!applied) return null;
   noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;
@@ -1411,9 +1525,11 @@ export {
 // one connection by id and patches its providerSpecificData gets both functions
 // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
 registerCoolingOptOutResolver(isConnectionCoolingDisabled);
+registerRpdStore(rpdCounterStore);
 
 registerConnectionStore({
   getProviderConnectionById,
+  updateProviderConnection,
   mergeConnectionProviderSpecificData,
   mergeDispatchedApiKeyHealth,
   codexFences,
@@ -1446,18 +1562,22 @@ export async function touchConnectionLastUsed(
   if (!id) return;
   const db = getDbInstance() as unknown as DbLike;
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE provider_connections SET
+  skipDuringVacuum(() =>
+    db
+      .prepare(
+        `UPDATE provider_connections SET
       last_used_at = @lastUsedAt,
       consecutive_use_count = @consecutiveUseCount,
       updated_at = @updatedAt
     WHERE id = @id`
-  ).run({
-    lastUsedAt: now,
-    consecutiveUseCount,
-    updatedAt: now,
-    id,
-  });
+      )
+      .run({
+        lastUsedAt: now,
+        consecutiveUseCount,
+        updatedAt: now,
+        id,
+      })
+  );
 }
 
 /**
@@ -1509,7 +1629,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id`
+    WHERE id = @id AND backoff_level > 0`
   ).run({
     updatedAt: now,
     id,
@@ -1532,6 +1652,10 @@ export async function getDistinctGroups(): Promise<string[]> {
   return rows.map((r) => String(r.group ?? "")).filter(Boolean);
 }
 
+export {
+  isProviderAlreadyExistsError,
+  supportsAtomicProviderCreation,
+} from "./providers/insertIfAbsent";
 export { autoMigrateLegacyEncryptedConnections, getGheCopilotHosts } from "./providers/migrations";
 export {
   deleteProviderConnection,
@@ -1565,3 +1689,12 @@ export {
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";
+
+// Cached-reader loaders for readCache (see ./cacheInvalidation): registered
+// here so readCache never dynamically imports this module (mega-SCC).
+registerDbReadCacheLoaders({
+  getProviderConnections: (filter) => getProviderConnections(filter ?? {}),
+  getRawProviderConnections: (filter) => getRawProviderConnections(filter ?? {}),
+  getProviderConnectionById: (id) => getProviderConnectionById(id),
+  getProviderNodes: (filter) => getProviderNodes(filter ?? {}),
+});

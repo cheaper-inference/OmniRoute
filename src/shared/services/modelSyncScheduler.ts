@@ -11,9 +11,11 @@
 import { randomUUID } from "node:crypto";
 import { Agent, buildConnector, fetch as undiciFetch, type Dispatcher } from "undici";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { getCodexSchedule, registerModelSyncBridge } from "./modelSyncBridge";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { isBannedTestStatus, isSwitchedOffOrBanned } from "@/shared/utils/parkedStatus";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { getProcessStore } from "@/shared/utils/processSingleton";
 
@@ -253,7 +255,7 @@ async function getAutoSyncConnections(): Promise<
     const connections = await getProviderConnections();
     const autoSyncConnections: Array<{ id: string; provider: string; name?: string }> = [];
     for (const conn of connections) {
-      if (!conn.isActive && conn.isActive !== undefined) continue;
+      if (isSwitchedOffOrBanned(conn)) continue;
       if (
         typeof conn.id === "string" &&
         (await isConnectionUnavailableToAuxiliaryActivity(conn.id))
@@ -351,11 +353,12 @@ export function startConnectionModelSync(connection: {
   provider?: unknown;
   name?: unknown;
   isActive?: unknown;
+  testStatus?: unknown;
   providerSpecificData?: unknown;
 }): void {
   const { id, provider } = connection;
   if (typeof id !== "string" || !id || typeof provider !== "string") return;
-  if (connection.isActive === false) return;
+  if (connection.isActive === false || isBannedTestStatus(connection.testStatus)) return;
   const psd =
     connection.providerSpecificData && typeof connection.providerSpecificData === "object"
       ? (connection.providerSpecificData as Record<string, unknown>)
@@ -511,13 +514,16 @@ export function startModelSyncScheduler(
   timers.startup.unref?.();
 
   // Codex-only: revalidate catalog only on first-start or app upgrade (not every boot).
-  void import("./codexCatalogRevalidation")
-    .then(({ scheduleCodexCatalogRevalidation }) => {
-      scheduleCodexCatalogRevalidation({ apiBaseUrl: trustedApiBaseUrl });
-    })
-    .catch(() => {
-      // silent
-    });
+  void (async () => {
+    let schedule = getCodexSchedule();
+    if (!schedule) {
+      const loaded = await import("./codexCatalogRevalidation");
+      schedule = loaded.scheduleCodexCatalogRevalidation;
+    }
+    schedule({ apiBaseUrl: trustedApiBaseUrl });
+  })().catch(() => {
+    // silent
+  });
 
   // Then run on the regular interval, phase-shifted against cleanup.ts's
   // own 6h scheduler (#13973). The period stays `effectiveIntervalMs`; only
@@ -577,3 +583,8 @@ export async function getLastModelSyncTime(): Promise<string | null> {
     return null;
   }
 }
+
+registerModelSyncBridge({
+  fetchModelSyncInternal,
+  resolveModelSyncInternalBaseUrl,
+});

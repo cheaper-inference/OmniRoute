@@ -2,7 +2,7 @@
  * Integration tests for GET /api/search/providers — extended catalog (F4).
  *
  * Tests:
- * - Returns 35 items total (26 search + 9 fetch providers).
+ * - Returns all search and fetch providers.
  * - Each item carries the correct `kind` field.
  * - Status reflects actual DB credential state:
  *   - "configured"  when an active, non-rate-limited connection exists.
@@ -48,13 +48,15 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 27 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 40 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
-// desearch-search (#22502).
-const EXPECTED_SEARCH_COUNT = 27;
-const EXPECTED_FETCH_COUNT = 10;
+// desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
+// serpbase-search, fastcrw, apiserpent-search, dataforseo-search, mojeek-search, epochal-search,
+// contextdev-search, tinyfish, olostep-search, upapi-search.
+const EXPECTED_SEARCH_COUNT = 40;
+const EXPECTED_FETCH_COUNT = 15;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -140,7 +142,7 @@ test("search-providers-catalog: returns 401 for unauthenticated requests when au
   assert.ok(!bodyStr.includes(" at /"), "error body must not contain stack trace");
 });
 
-test("search-providers-catalog: returns 35 providers (26 search + 9 fetch)", async () => {
+test("search-providers-catalog: returns all search and fetch providers", async () => {
   const req = await buildAuthRequest();
   const res = await route.GET(req);
 
@@ -210,8 +212,10 @@ test("search-providers-catalog: marks the search providers that answer with no c
   const keyless = providers.filter((p: { keyless?: boolean }) => p.keyless);
   assert.deepEqual(keyless.map((p: { id: string }) => p.id).toSorted(), [
     "context7",
+    "contextdev-search",
     "duckduckgo-free",
     "keenable-search",
+    "wikipedia-search",
   ]);
   assert.ok(keyless.every((p: { kind: string }) => p.kind === "search"));
 });
@@ -310,6 +314,19 @@ test("search-providers-catalog: fetch providers have correct metadata", async ()
   assert.ok(ids.includes("anysearch-search"), "anysearch-search must be present");
   assert.ok(ids.includes("parallel-search"), "parallel-search must be present");
   assert.ok(ids.includes("keenable-search"), "keenable-search must be present");
+  assert.ok(ids.includes("outcrawl"), "outcrawl must be present");
+  assert.ok(ids.includes("fastcrw"), "fastcrw must be present");
+
+  const epochal = fetchProviders.find((p: { id: string }) => p.id === "epochal-search");
+  assert.equal(epochal?.name, "Epochal Fetch");
+  assert.deepEqual(epochal?.fetchFormats, ["markdown"]);
+
+  const contextdev = fetchProviders.find((p: { id: string }) => p.id === "contextdev-search");
+  assert.deepEqual(contextdev?.fetchFormats, ["markdown", "html", "links", "screenshot"]);
+
+  const olostep = fetchProviders.find((p: { id: string }) => p.id === "olostep-search");
+  assert.equal(olostep?.name, "Olostep Scrape");
+  assert.deepEqual(olostep?.fetchFormats, ["markdown", "html"]);
 
   const firecrawl = fetchProviders.find((p: { id: string }) => p.id === "firecrawl");
   assert.equal(firecrawl.name, "Firecrawl");

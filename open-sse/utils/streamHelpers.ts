@@ -14,6 +14,7 @@
 import { FORMATS } from "../translator/formats.ts";
 import { hasAnyReasoningSignal } from "./reasoningFields.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { createClaudeTurnGuard } from "./claudeFrameGuard.ts";
 
 type SSEPayloadOptions = {
   eventType?: string;
@@ -38,9 +39,11 @@ type GeminiStreamPart = Record<string, unknown> & {
 };
 
 type SSEDataLineNormalizer = {
+  /** Something is left to judge at the end of the stream. */
   hasPending: () => boolean;
   normalize: (lines: string[], final?: boolean) => string[];
-  invalid: () => boolean;
+  /** A frame broke the turn. With `ended`, also a stream that only extra frames or text closed. */
+  invalid: (ended?: boolean) => boolean;
   stopped: () => boolean;
   /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
   hasHeldStop: () => boolean;
@@ -143,27 +146,6 @@ function extractSseDataLine(line: string): string | null {
 
 const MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
-type ClaudeFrameVerdict = { kind: "invalid" } | { kind: "stop"; payload: SSEJsonPayload } | null;
-
-/**
- * Validate one native Claude frame against the shared SSE framing rules.
- * A named `event:` must agree with the payload `type`; an event with no data is
- * only legal when it is not a phantom `message_stop`.
- */
-function claudeFrameVerdict(passthroughLines: string[], dataLines: string[]): ClaudeFrameVerdict {
-  const named = passthroughLines.filter((line) => line.startsWith("event:"));
-  const event = named.length ? named[named.length - 1].slice(6).trim() : "";
-  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
-  const badPayload =
-    dataLines.length > 0 &&
-    (!isRecord(parsed) ||
-      typeof parsed.type !== "string" ||
-      (event !== "" && event !== parsed.type));
-  const payloadlessStop = dataLines.length === 0 && event === "message_stop";
-  if (badPayload || payloadlessStop) return { kind: "invalid" };
-  return parsed?.type === "message_stop" ? { kind: "stop", payload: parsed } : null;
-}
-
 function partitionEventLines(eventLines: string[]) {
   const dataLines: string[] = [];
   const passthroughLines: string[] = [];
@@ -175,6 +157,18 @@ function partitionEventLines(eventLines: string[]) {
   return { dataLines, passthroughLines };
 }
 
+/**
+ * One data line is already a whole payload: forward its text and leave parsing to the consumer,
+ * since a parse and stringify here only repeats what the consumer does next. A payload
+ * normalizer (the DeepSeek DSML rewrite) needs the parsed object, so it never takes this path.
+ */
+function forwardsSingleDataLineVerbatim(
+  dataLines: string[],
+  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
+): boolean {
+  return !normalizePayload && dataLines.length === 1 && Boolean(dataLines[0].trim());
+}
+
 function emitNormalizedFrame(
   output: string[],
   eventLines: string[],
@@ -184,6 +178,10 @@ function emitNormalizedFrame(
   encode: (payload: SSEJsonPayload) => string
 ) {
   output.push(...passthroughLines);
+  if (forwardsSingleDataLineVerbatim(dataLines, normalizePayload)) {
+    output.push(`data: ${dataLines[0].trim()}`);
+    return;
+  }
   const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
   if (parsed) {
     output.push(...(normalizePayload ? normalizePayload(parsed).map(encode) : [encode(parsed)]));
@@ -227,9 +225,7 @@ export function createSSEDataLineNormalizer(
 ): SSEDataLineNormalizer {
   let pendingEventLines: string[] = [];
   let pendingBytes = 0;
-  let invalid = false;
-  let stopped = false;
-  let heldStop: string[] | null = null;
+  const turn = createClaudeTurnGuard(options.holdClaudeStop);
   const encode = (payload: SSEJsonPayload) =>
     payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
   const resetPending = () => {
@@ -241,7 +237,7 @@ export function createSSEDataLineNormalizer(
     pendingBytes +=
       Buffer.byteLength(normalizedLine, "utf8") + (normalizedLine && pendingBytes ? 1 : 0);
     if (options.guardClaude && pendingBytes > MAX_FRAME_BYTES) {
-      invalid = true;
+      turn.fail();
       return true;
     }
     pendingEventLines.push(normalizedLine);
@@ -252,27 +248,13 @@ export function createSSEDataLineNormalizer(
     if (pendingEventLines.length === 0) return;
     const eventLines = pendingEventLines.filter((line) => line.trim().length > 0);
     const { dataLines, passthroughLines } = partitionEventLines(eventLines);
-
-    if (options.guardClaude) {
-      const verdict = claudeFrameVerdict(passthroughLines, dataLines);
-      if (verdict?.kind === "invalid") {
-        invalid = true;
-        resetPending();
-        return;
-      }
-      if (verdict?.kind === "stop") {
-        stopped = true;
-        // Claude-format clients require a clean EOF before the success terminal
-        // is released; translated clients keep the provider's original timing.
-        if (options.holdClaudeStop) {
-          heldStop = [...passthroughLines, encode(verdict.payload), ""];
-          resetPending();
-          return;
-        }
-      }
+    const frame = options.guardClaude
+      ? turn.accept(passthroughLines, dataLines)
+      : { lines: passthroughLines, data: dataLines };
+    if (frame) {
+      emitNormalizedFrame(output, eventLines, frame.lines, frame.data, normalizePayload, encode);
+      output.push("");
     }
-    emitNormalizedFrame(output, eventLines, passthroughLines, dataLines, normalizePayload, encode);
-    output.push("");
     resetPending();
   };
 
@@ -280,11 +262,11 @@ export function createSSEDataLineNormalizer(
     shouldFlushBeforeFieldLine(pendingEventLines, trimmed, Boolean(options.guardClaude));
 
   return {
-    invalid: () => invalid,
-    stopped: () => stopped,
-    hasHeldStop: () => heldStop !== null,
+    invalid: turn.invalid,
+    stopped: turn.stopped,
+    hasHeldStop: turn.hasHeldStop,
     hasPending() {
-      return pendingEventLines.length > 0;
+      return pendingEventLines.length > 0 || turn.endsInNoise();
     },
     normalize(lines: string[], final = false) {
       const output: string[] = [];
@@ -299,12 +281,11 @@ export function createSSEDataLineNormalizer(
         // named-event/type check.
         if (normalizedLine === "") {
           flush(output);
-          if (invalid) break;
+          if (turn.invalid()) break;
         }
       }
-      if (final && options.guardClaude && heldStop && !invalid && !pendingEventLines.length) {
-        output.push(...heldStop);
-        heldStop = null;
+      if (final && !turn.invalid() && !pendingEventLines.length) {
+        output.push(...turn.takeHeldStop());
       }
       if (final && normalizePayload) output.push(...normalizePayload(null).map(encode), "");
       return output;
@@ -373,6 +354,7 @@ function hasOpenAICompatibleStreamValue(parsed: Record<string, unknown>): boolea
     if (typeof delta.content === "string" && delta.content.length > 0) return true;
     if (typeof delta.refusal === "string" && delta.refusal.length > 0) return true;
     if (hasAnyReasoningSignal(delta)) return true;
+    if (hasPartValue(delta.images)) return true;
     return Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0;
   });
 }
@@ -424,6 +406,8 @@ function hasGeminiCandidateStreamValue(parsed: Record<string, unknown>): boolean
     return parts.some((part) => {
       if (!isRecord(part)) return false;
       if (typeof part.text === "string" && part.text.length > 0) return true;
+      const inline = part.inlineData ?? part.inline_data;
+      if (isRecord(inline) && hasPartValue(inline.data)) return true;
       return isRecord(part.functionCall) || isRecord(part.executableCode);
     });
   });
@@ -473,7 +457,7 @@ export function isKnownNonClaudeStreamPayload(
 }
 
 /** True when a content part holds a non-empty string besides its `type`, at any depth. */
-function hasPartValue(value: unknown): boolean {
+export function hasPartValue(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return typeof value === "string" && value !== "";
   return Object.entries(value).some(([key, entry]) => key !== "type" && hasPartValue(entry));
 }

@@ -42,6 +42,8 @@ Dawn iċ-ċifri jiddeskrivu kontijiet separati ta’ partijiet terzi u kundizzjo
 
 L-akbar** dokumentat** kontributuri għaċ-ċifra reali llum: `groq` 24M (4 tappijiet għal kull mudell), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` m'għadux jgħodd: il-mudelli ħielsa elenkati tagħha ġew irtirati mill-katalgu. `longcat` m'għadux jgħodd lanqas: l-offerta tagħha LongCat-2.0 hija mmarkata mhux kontinwata.
 
+<a id="correction-november-2026"></a>
+
 ## Korrezzjoni, Novembru 2026
 
 Sa dan ir-rilaxx, din il-paġna u ż- README qalu 1.62 biljun tokens b'xejn fix-xahar. Dak kien ħażin. Erba 'pools iġorru 93% minnha, u l-erba' kienu nbidlu fil-fornitur filwaqt li l-katalgu tagħna baqa' l-istess. Iċ-ċifra reali llum hija ~ 135M tokens b'xejn fix-xahar. It-tabella tpoġġi dak li nbidel f'kull fornitur ħdejn dak li aħna ħażinna.
@@ -73,13 +75,15 @@ Ringiela tgħodd għall-figuri ħielsa meta dan kollu jgħodd:
 
 Xi jfisser kull għadd pubbliku:
 
-- **Fornituri b'aċċess b'xejn** (78 illum: 75 b'ċavetta API, 1 mingħajr ċavetta, 2 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
+- **Fornituri b'aċċess b'xejn** (79 illum: 76 b'ċavetta API, 1 mingħajr ċavetta, 2 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
 - **Ringieli tal-katalogu b'aċċess ħieles** (214 illum): ringiela waħda għal kull fornitur u mudell.
 - **Pools bi kwota ppubblikata** (12 illum): il-kwoti kondiviżi wara ċ-ċifra reali, kull waħda magħduda darba.
 - **Mudelli distinti b'xejn** (185 illum): ir-ringieli miġbura skond il-mudell ID.
 - **Immarkat b'offerta b'xejn** (140 + illum): kull fornitur li d-dħul fir-reġistru tiegħu jġorr `hasFree`, inklużi fornituri ta' tfittxija, vuċi u midja, provi u krediti ta' reġistrazzjoni.
 
 Kull għadd huwa katalogat, mhux ittestjat għal kull sejħa: jgħid dak li jelenka l-katalgu, mhux li kull rotta twieġeb issa.
+
+<a id="how-we-count"></a>
 
 ## Kif ngħoddu
 

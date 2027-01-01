@@ -44,7 +44,7 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   septor: 1_200_000,
   meldport: 3_000_000,
   lucidity: 1_920_000,
-  synap: 1_500_000,
+  synap: 900_000,
   "bee-heossi": 2_000_000,
   miapi: 80_000,
   hanzo: 1_200_000,
@@ -98,6 +98,9 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   ai21: "avoid",
   iflytek: "avoid",
   coze: "avoid",
+  // https://docs.coze.cn/guides_terms-of-service.md (2026-12-26): personal, non-commercial use only,
+  // and section 5.4 prohibits automated use.
+  "coze-cn": "avoid",
   // GitHub Copilot: OmniRoute uses api.githubcopilot.com endpoints that are not
   // published as a general third-party inference API. Personal use via a self-hosted
   // proxy is neither expressly permitted nor expressly forbidden in GitHub's terms

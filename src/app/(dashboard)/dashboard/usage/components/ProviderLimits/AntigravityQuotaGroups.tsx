@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Progress } from "@omniroute/ui-kit/progress";
+import { getAntigravityQuotaFamily } from "@omniroute/open-sse/services/antigravityQuotaFamily";
 
-import { formatCountdown, getBarColor } from "./utils";
+import { formatCountdown, getBarColor, getQuotaVisibilityKey } from "./utils";
 import Button from "@/shared/components/Button";
+import Icon from "@/shared/components/Icon";
 
 export type QuotaWindow = {
   remainingPercentage?: number;
@@ -136,8 +139,13 @@ function QuotaWindowRow({
   window?: QuotaWindow;
   now?: number;
 }) {
+  const t = useTranslations("usage");
   if (!window) {
-    return <p className="text-xs text-text-muted">{label}: unavailable from upstream</p>;
+    return (
+      <p className="text-xs text-text-muted">
+        {label}: {t("noQuotaData")}
+      </p>
+    );
   }
 
   const remaining = Math.max(0, Math.min(100, Number(window.remainingPercentage) || 0));
@@ -146,7 +154,9 @@ function QuotaWindowRow({
     <div className="flex flex-col gap-1">
       <div className="flex justify-between text-2xs text-text-main">
         <span>{label}</span>
-        <span className="font-medium">{Math.round(remaining)}% left</span>
+        <span className="font-medium">
+          {t("providerQuotaTotalPercent", { percent: Math.round(remaining) })}
+        </span>
       </div>
       <Progress
         semantics="meter"
@@ -156,7 +166,76 @@ function QuotaWindowRow({
         animate={false}
         aria-label={label}
       />
-      {countdown ? <span className="text-3xs text-text-muted">Resets in {countdown}</span> : null}
+      {countdown ? (
+        <span className="text-3xs text-text-muted">
+          {t("resetsIn")} {countdown}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Display-only identity, independent of model names and translated group labels. */
+export function antigravityGroupVisibilityRow(group: QuotaGroup) {
+  return {
+    modelKey: `quota-group:${group.id}`,
+    name: group.displayName,
+    displayName: group.displayName,
+  };
+}
+
+/** Match only presentation rows; never change the provider's quota enforcement. */
+export function antigravityQuotaBelongsToGroup(
+  quota: { modelKey?: string; name?: string },
+  group: QuotaGroup
+): boolean {
+  const key = getQuotaVisibilityKey(quota);
+  if (
+    group.models?.includes(key) ||
+    key === `${group.id}_session` ||
+    key === `${group.id}_weekly`
+  ) {
+    return true;
+  }
+  const families: Record<string, string> = {
+    gemini: "gemini",
+    claude_gpt: "claude",
+    gemini_4_argon: "argon",
+  };
+  return families[group.id] === getAntigravityQuotaFamily(key);
+}
+
+function AntigravityGroupHeader({
+  group,
+  hideLabel,
+  onHideGroup,
+}: {
+  group: QuotaGroup;
+  hideLabel: string;
+  onHideGroup?: (group: QuotaGroup) => void;
+}) {
+  const label = `${hideLabel}: ${group.displayName}`;
+  return (
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <h4 className="ci-heading" data-size="xs">
+        {group.displayName}
+      </h4>
+      {onHideGroup && (
+        <Button
+          variant="ghost"
+          size="icon-2xs"
+          tone="muted"
+          className="shrink-0"
+          title={label}
+          aria-label={label}
+          onClick={(event) => {
+            event.stopPropagation();
+            onHideGroup(group);
+          }}
+        >
+          <Icon name="visibility_off" size={16} />
+        </Button>
+      )}
     </div>
   );
 }
@@ -164,15 +243,23 @@ function QuotaWindowRow({
 export default function AntigravityQuotaGroups({
   groups,
   now,
+  hiddenKeys = [],
+  onHideGroup,
+  hideLabel = "Hide this quota row",
 }: {
   groups: QuotaGroup[];
   now?: number;
+  hiddenKeys?: string[];
+  onHideGroup?: (group: QuotaGroup) => void;
+  hideLabel?: string;
 }) {
+  const t = useTranslations("usage");
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   return (
     <div className="flex flex-col gap-3">
       {groups.map((group) => {
+        if (hiddenKeys.includes(antigravityGroupVisibilityRow(group).modelKey)) return null;
         const models = group.models || [];
         const expanded = expandedGroups[group.id] === true;
         const visibleModels = expanded ? models : models.slice(0, 4);
@@ -181,15 +268,17 @@ export default function AntigravityQuotaGroups({
             key={group.id}
             className="rounded-md border border-border/60 bg-bg-subtle/40 p-2"
           >
-            <h4 className="ci-heading mb-2" data-size="xs">
-              {group.displayName}
-            </h4>
+            <AntigravityGroupHeader group={group} hideLabel={hideLabel} onHideGroup={onHideGroup} />
             <div className="flex flex-col gap-2">
-              <QuotaWindowRow label="5 hour" window={group.windows?.session} now={now} />
-              <QuotaWindowRow label="Weekly" window={group.windows?.weekly} now={now} />
+              <QuotaWindowRow
+                label={t("healthFiveHour")}
+                window={group.windows?.session}
+                now={now}
+              />
+              <QuotaWindowRow label={t("weekly")} window={group.windows?.weekly} now={now} />
             </div>
             <div className="mt-2 border-t border-border/40 pt-2 text-2xs text-text-muted">
-              <p>Models available: {models.length}</p>
+              <p>{t("antigravityModelsAvailable", { count: models.length })}</p>
               {visibleModels.map((model) => (
                 <p key={model} className="truncate text-text-main" title={model}>
                   {formatModelName(model)}
@@ -202,7 +291,7 @@ export default function AntigravityQuotaGroups({
                   className="mt-1 h-auto min-h-0 px-0 py-0 text-primary hover:underline"
                   onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: true }))}
                 >
-                  Show {models.length - visibleModels.length} more
+                  {t("showMoreQuotas", { count: models.length - visibleModels.length })}
                 </Button>
               ) : expanded && models.length > 4 ? (
                 <Button
@@ -213,7 +302,7 @@ export default function AntigravityQuotaGroups({
                     setExpandedGroups((current) => ({ ...current, [group.id]: false }))
                   }
                 >
-                  Show less
+                  {t("showLessQuotas")}
                 </Button>
               ) : null}
             </div>

@@ -503,6 +503,24 @@ test("sampling guard precedes the function tools guard", async () => {
   assert.equal(source.temperature, 0.4);
 });
 
+test("#16440 GPT-6 Luna function tools reach Chat Completions with reasoning off", async () => {
+  const model = "gpt-6-luna";
+  const out = await prepareUpstreamBody({
+    translatedBody: {
+      model,
+      messages: [{ role: "user", content: "Read the file." }],
+      tools: [{ type: "function", function: { name: "read_file", parameters: {} } }],
+      reasoning_effort: "high",
+    },
+    modelToCall: model,
+    provider: "openai",
+    targetFormat: FORMATS.OPENAI,
+    credentials: null,
+    originModel: model,
+  });
+  assert.equal(out.reasoning_effort, "none");
+});
+
 for (const provider of ["xiaomi-mimo", "opencode-go"]) {
   test(`${provider} cleanup runs after default selection without restoring explicit choices`, async () => {
     const options = {
@@ -1396,4 +1414,31 @@ test("#20639 a payload rule that turns thinking on after normalization drops the
   } finally {
     resetPayloadRulesConfigForTests();
   }
+});
+
+test("a manual budget becomes the effort only for a Claude target without an effort header", async () => {
+  const model = "claude-opus-5";
+  const prepare = (extra: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody: { max_tokens: 4096, thinking: { type: "enabled", budget_tokens: 1024 } },
+      rawBody: { thinking: { type: "enabled", budget_tokens: 1024 } },
+      modelToCall: model,
+      provider: "anthropic",
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      originModel: model,
+      ...extra,
+    });
+
+  assert.deepEqual((await prepare({})).output_config, { effort: "low" });
+  // The header may set the effort later, so the budget must not take its place.
+  const withHeader = await prepare({
+    clientRawRequest: { headers: { "x-omniroute-effort": "max" } },
+  });
+  assert.equal(withHeader.output_config, undefined);
+  const openAiShaped = await prepare({
+    provider: "openai-compatible-relay",
+    targetFormat: FORMATS.OPENAI,
+  });
+  assert.equal(openAiShaped.output_config, undefined);
 });

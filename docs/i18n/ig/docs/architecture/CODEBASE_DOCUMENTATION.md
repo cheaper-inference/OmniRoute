@@ -316,7 +316,7 @@ Singleton SQLite nchekwa data (`getDbInstance()` na `core.ts`, akwụkwọ akụ
 
 Modul ngalaba (nke ọ bụla nwere otu tebụl ma ọ `creditBalance.ts` karịa): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts` `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `databaseSettings.ts`, `detailedLogs.ts` `upstreamProxy.ts` `domainState.ts` `tierConfig.ts` `encryption.ts` `evals.ts` `migrationRunner.ts` `registeredKeys.ts` `modelComboMappings.ts` `syncTokens.ts` `models.ts` `readCache.ts` `oneproxy.ts` `reasoningCache.ts` `prompts.ts` `versionManager.ts` `providers.ts` `stats.ts` `providerLimits.ts` `stateReset.ts` `proxies.ts` `settings.ts` `quotaSnapshots.ts` `secrets.ts` `healthCheck.ts` `files.ts` `jsonMigration.ts` `sessionAccountAffinity.ts` `webhooks.ts`
 
-`migrations/` na-ejide faịlụ `.sql` ụdị 168 (idempotent, azụmahịa) ma `migrationRunner.ts` na-egbu ya na buut.
+`migrations/` na-ejide faịlụ `.sql` ụdị 291 (idempotent, azụmahịa) ma `migrationRunner.ts` na-egbu ya na buut.
 
 Tebụl ndị emepụtara n'ofe mbugharị (ngụkọta 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> Mara: Ndị na-enye ndị na-edepụtaghị ebe a bụ ndị `default.ts` na-eje ozi site na iji onye mmebe OpenAI dakọtara. Katalọgụ ndị na-eweta ọrụ (541 na-enye) bi na `src/shared/constants/providers.ts`.
+> Mara: Ndị na-enye ndị na-edepụtaghị ebe a bụ ndị `default.ts` na-eje ozi site na iji onye mmebe OpenAI dakọtara. Katalọgụ ndị na-eweta ọrụ (590 na-enye) bi na `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 

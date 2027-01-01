@@ -42,6 +42,8 @@ Estes números descrevem contas de terceiros separadas e condições de elegibil
 
 O maior** documentado** contribuintes para o número real hoje: `groq` 24 milhões (4 limites por modelo), `cloudflare-ai` 23 milhões, `xkiro` 15 milhões, `plugsky` 7,5 milhões. `api-airforce` já não conta: os seus modelos gratuitos listados foram retirados do catálogo. `longcat` também já não conta: a sua oferta LongCat-2. 0 está marcada como descontinuada.
 
+<a id="correction-november-2026"></a>
+
 ## Correção, novembro de 2026
 
 Até este lançamento, esta página e o README diziam 1,62 mil milhões de tokens grátis por mês. Isso estava errado. Quatro pools representavam 93% do mesmo, e todos os quatro mudaram de fornecedor enquanto o nosso catálogo se manteve o mesmo. O número real hoje é ~ 135 milhões de tokens grátis por mês. A tabela coloca o que mudou em cada fornecedor ao lado do que errámos.
@@ -73,13 +75,15 @@ Uma linha conta para os números livres quando tudo isto é válido:
 
 O que significa cada contagem pública:
 
-- **Os fornecedores com acesso gratuito** (78 hoje: 75 com chave API, 1 sem chave, 2 através de conta ferramenta): fornecedores com pelo menos uma linha de catálogo que dá acesso gratuito, pela forma como se acede.
+- **Os fornecedores com acesso gratuito** (79 hoje: 76 com chave API, 1 sem chave, 2 através de conta ferramenta): fornecedores com pelo menos uma linha de catálogo que dá acesso gratuito, pela forma como se acede.
 - **Linhas do catálogo com acesso gratuito** (214 hoje): uma linha por fornecedor e modelo.
 - **Pools com quota publicada** (12 hoje): as quotas partilhadas atrás do valor real, cada uma contada uma vez.
 - **Modelos gratuitos distintos** (185 hoje): as linhas agrupadas pelo modelo ID.
 - **Sinalizado com uma oferta gratuita** (140 + hoje): todos os fornecedores cuja entrada de registo contém `hasFree`, incluindo fornecedores de pesquisa, voz e media, avaliações e créditos de inscrição.
 
 Cada contagem é catalogada, não testada por chamada: diz o que o catálogo lista, e não que cada rota serve agora.
+
+<a id="how-we-count"></a>
 
 ## Como contamos
 

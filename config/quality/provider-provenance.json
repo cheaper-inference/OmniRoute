@@ -63,7 +63,6 @@
     "cheaperinference",
     "chenzk",
     "chutes",
-    "clarifai",
     "claude",
     "claude-web",
     "cline",
@@ -88,7 +87,6 @@
     "copilot-m365-web",
     "copilot-web",
     "coze",
-    "crof",
     "cursor",
     "cursor-api",
     "dahl",
@@ -141,7 +139,6 @@
     "g4f-nvidia",
     "g4f-ollama",
     "g4f-pollinations",
-    "galadriel",
     "gemini",
     "gemini-web",
     "getgoapi",
@@ -152,7 +149,6 @@
     "gitlab",
     "gitlab-duo",
     "gitlawb",
-    "gitlawb-gmi",
     "gladia",
     "glm",
     "glm-cn",
@@ -194,7 +190,6 @@
     "kimi-search",
     "kimi-web",
     "kiro",
-    "lambda-ai",
     "laozhang",
     "lemonade",
     "leonardo",
@@ -215,7 +210,6 @@
     "magnific",
     "maritalk",
     "maxai",
-    "megabrain",
     "meganova-ai",
     "meta-llama",
     "minimax",
@@ -280,7 +274,6 @@
     "piapi",
     "pioneer",
     "plamo",
-    "playht",
     "poe",
     "poe-web",
     "poixe-ai",
@@ -297,7 +290,6 @@
     "recraft",
     "regolo",
     "reka",
-    "renderhour",
     "replicate",
     "requesty",
     "rev-ai",
@@ -546,8 +538,8 @@
       "addedOn": "2026-12-06",
       "discoveredVia": "provider-page",
       "sourceUrl": "https://synap402.com/api/account/free-tier",
-      "checkedAt": "2026-12-06",
-      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":50000,\"dailyRequests\":10}",
+      "checkedAt": "2026-12-31",
+      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":30000,\"dailyRequests\":25}",
       "tos": {
         "verdict": "caution",
         "url": "https://synap402.com/ai/terms.html",
@@ -1908,9 +1900,544 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "pixelrouter",
+      "addedOn": "2026-12-18",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://pixelrouter.ai/docs.md",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Use https://pixelrouter.ai as the API origin. Send `Authorization: Bearer <key>` and `Content-Type: application/json` for JSON bodies."
+    },
+    {
+      "providerId": "serpsearch-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpsearch.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The free tier includes 1,000 requests/month with no credit card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpsearch.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "outcrawl",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://outcrawl.ai/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "1,000 credits a month No card needed. Search: 5 credits per 10 results",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://outcrawl.ai/legal/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "wikipedia-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Unauthenticated bot requests with a compliant User-Agent header | 200",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "serpbase-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpbase.dev/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Every new account starts with 500 free credits, no card needed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpbase.dev/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "fastcrw",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.fastcrw.com/credit-costs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The FREE plan gives 1000 free credits once, for the lifetime of the account, not monthly, and they never reset: 500 at signup and up to 500 more from onboarding tasks.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://fastcrw.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "apiserpent-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apiserpent.com/docs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "New Web credit: $0.60/1K API calls Default",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://apiserpent.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "dataforseo-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://dataforseo.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "You can sign up for free and use your $1 trial credit available to new accounts for trying our APIs",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://dataforseo.com/terms-of-service",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "fastrun",
+      "addedOn": "2026-12-18",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.fastrun.si/api-reference/introduction",
+      "checkedAt": "2026-12-18",
+      "checkedExcerpt": "The fastrun API follows OpenAI's API. Requests and responses have the same shape, so OpenAI SDKs and tools work with only the base URL, key and model changed."
+    },
+    {
+      "providerId": "pinecone",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.pinecone.io/reference/api/database-limits/rate-limits.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The Starter plan includes 5 million embedding tokens per model and 500 rerank requests every month.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.pinecone.io/legal/master-subscription-agreement/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "contextual-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.contextual.ai/admin-setup/pricing-billing.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts start with a single credit of 25 US dollars.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://contextual.ai/legal/terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "lumenfall",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://lumenfall.ai/models/black-forest-labs/flux.1-schnell-fp8",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The flux.1-schnell-fp8 model is offered free of charge at up to 1024x1024.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://lumenfall.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "moondream",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://moondream.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Each workspace gets 5 US dollars of credit every month.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://moondream.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "vidu",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://platform.vidu.com/docs/overview/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Vidu bills video by the second in prepaid credits, and no free credit is confirmed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://platform.vidu.com/docs/terms-and-policies/terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "varosity",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://varosity.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts can get one credit of 1.50 US dollars after confirming an email, one per company email domain.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://varosity.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "speechify",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://speechify.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with 500,000 characters per month, or 333,000 on simba-3.5, and no card.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://speechify.com/terms-ai-voice-api/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "speechflow",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://speechflow.io/pricing/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with 30 minutes of API transcription per month and no card.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://speechflow.io/user-service.html",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "lemonfox",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.lemonfox.ai",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Speech and transcription APIs on a $5 monthly plan whose first month is free.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.lemonfox.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "unreal-speech",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://unrealspeech.com",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "Free characters are reset on the 1st of every month, and published audio needs a link to the site. The pricing page gives 250,000 characters.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://unrealspeech.com/terms",
+        "checkedAt": "2026-12-26"
+      }
+    },
+    {
+      "providerId": "rime",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://rime.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with $50 of credit renewed every month and no card.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://rime.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "typecast",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://typecast.ai/pricing/api/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free API plan with 15,000 credits per month for non-commercial use with attribution.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://help.typecast.ai/en/articles/11872662-typecast-api-terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "camb-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.camb.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with 20,000 credits granted once and up to 500 characters per generation.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.camb.ai/terms-conditions",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "smallest-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.smallest.ai/overview/administration/subscription-plans.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Pay-as-you-go accounts start with $1 in credits.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://smallest.ai/terms-of-service",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "voicegain",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.voicegain.ai/developers",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts get $50 in credits without a card.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/voicegain/platform/blob/043da5903d3f7b9e9b664bae99c556a5a0d5a3fb/TERMS-OF-SERVICE.md",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "google-cloud-tts",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://cloud.google.com/text-to-speech/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Monthly free characters by voice family, from 1 million to 4 million, on projects with billing enabled.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://cloud.google.com/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "google-cloud-speech",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://cloud.google.com/speech-to-text/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The first 60 minutes of each month are free on projects with billing enabled.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://cloud.google.com/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "eu-jev",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://eu-jev.com",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Admitted new accounts get a single promotional credit of 5 euros.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://eu-jev.com/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "aisenseapi",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.aisense.no/free-public-api-decide-api-endpoint",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Model mode needs no key and takes 60 requests a minute and 1,000 a day from each IP address.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.aisense.no/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "laya",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://github.com/NandhaKishorM/laya",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Laya is an Apache-2.0 decisions server that each person runs on their own machine.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/NandhaKishorM/laya",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "fastgpt-cloud",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://fastgpt.io/price",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The free plan includes 100 AI credits and allows 30 requests a minute.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://doc.fastgpt.io/guide/version/cloud/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "mojeek-search",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.mojeek.com/services/search/web-search-api/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts need a bank card, and the size of the starting credit is not published.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.mojeek.com/about/legal/api-terms.html",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "coze-cn",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.coze.cn/developer_guides_coze_api_overview.md",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "Each account has 500 free API calls in total, and they do not renew.",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://docs.coze.cn/guides_terms-of-service.md",
+        "checkedAt": "2026-12-26"
+      }
+    },
+    {
+      "providerId": "iask",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://iask.ai/api",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The API is paid, from 1.20 US dollars per 1,000 answers, and no free credit is published.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://iask.ai/terms_of_use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "tts-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://tts.ai/pricing/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free accounts get 10,000 characters a month, for personal and non-commercial use only.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://tts.ai/terms/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "akashml",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://akashml.com/docs/getting-started/introduction.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The free credit is for the Playground, and an API key needs paid credit first.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://akashml.com/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "flatkey",
+      "addedOn": "2026-12-28",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.flatkey.ai/api-reference/overview",
+      "checkedAt": "2026-12-28",
+      "checkedExcerpt": "The Flatkey API is a REST API that is fully compatible with the OpenAI API specification. API requests go to `https://router.flatkey.ai/v1`"
+    },
+    {
+      "providerId": "scenepond",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://open.scenepond.ai/en/docs",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Connect your application to an enabled model using the gateway URL and a Scenepond API key.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://open.scenepond.ai/en/user-agreement",
+        "checkedAt": "2026-12-29"
+      }
+    },
+    {
+      "providerId": "ainestra",
+      "addedOn": "2026-12-27",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+      "checkedAt": "2026-12-27",
+      "checkedExcerpt": "call GET https://api.ainestracloud.com/v1/models with your key to inspect your real-time model allowlist",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://ainestracloud.com/terms/",
+        "checkedAt": "2026-12-27"
+      }
+    },
+    {
+      "providerId": "popnow",
+      "addedOn": "2026-12-27",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://popnow.ai/docs/chat",
+      "checkedAt": "2026-12-27",
+      "checkedExcerpt": "Point any OpenAI SDK at https://api.popnow.ai/v1 with a sk-popnow-... Bearer key for frontier chat models billed in USD.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://popnow.ai/terms",
+        "checkedAt": "2026-12-29"
+      }
+    },
+    {
+      "providerId": "sparkray",
+      "addedOn": "2026-12-26",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "One API and Studio for image, video, audio and language models. Pay as you go from one USD balance, with no subscription.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://sparkray.ai/legal/terms",
+        "checkedAt": "2026-12-26"
+      }
+    },
+    {
+      "providerId": "openkodo",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://openkodo.ai/pricing",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Go $9.9 covers up to $120 of usage a month",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://openkodo.ai/legal/terms",
+        "checkedAt": "2026-12-19"
+      }
+    },
+    {
+      "providerId": "nodehelix",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Public surface of the NodeHelix AI Gateway. Chat follows the OpenAI Chat Completions format, so OpenAI client libraries work by changing the base URL and the API key."
+    },
+    {
+      "providerId": "upapi-search",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://upapi.io/apis/search/web-search",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Search the web and get structured results (titles, URLs, snippets)."
     }
   ],
   "contributorPending": [
+    "crowllm",
     "atlascloud",
     "jembatanai",
     "qwenwork",
@@ -1942,9 +2469,22 @@
     "inf-code",
     "aigrow",
     "dagon",
+    "telnyx",
     "wavespeed",
     "mistral-vibe",
-    "deepseek-search"
+    "deepseek-search",
+    "olostep-search",
+    "epochal-search",
+    "fluence",
+    "droprouter",
+    "atlara",
+    "hopscotch",
+    "contextdev-search",
+    "rapid-mlx",
+    "hengpan",
+    "imagineart",
+    "voight",
+    "sidehop"
   ],
   "factsByProvider": {
     "nutrient": {
@@ -5998,7 +6538,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://synap402.com/api/account/free-tier",
-          "checkedAt": "2026-12-06"
+          "checkedAt": "2026-12-31"
         }
       ],
       "historicalGaps": []
@@ -12420,6 +12960,3096 @@
           "source": "listing-api",
           "sourceUrl": "https://gw.lunaroute.com/v1/models",
           "checkedAt": "2026-12-16"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpsearch-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "outcrawl": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/legal/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "wikipedia-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpbase-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fastcrw": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fastcrw.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "apiserpent-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "dataforseo-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dataforseo.com/terms-of-service",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fastrun": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/api-reference/introduction",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/authentication",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "evren": {
+      "evidence": [
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-asr-1.7b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "voxcpm2", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-embedding-8b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-reranker-8b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-guard-4b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "pinecone": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.pinecone.io/legal/master-subscription-agreement/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/pinecone-io/pinecone-api/refs/heads/main/2026-10/inference_2026-10.oas.yaml",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/pinecone-io/pinecone-api/refs/heads/main/2026-10/inference_2026-10.oas.yaml",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "contextual-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://contextual.ai/legal/terms-of-use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.contextual.ai/api-reference/openapi.json",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.contextual.ai/api-reference/openapi.json",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "lumenfall": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://lumenfall.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lumenfall.ai/quickstart.md",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lumenfall.ai/quickstart.md",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "moondream": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://moondream.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moondream3.1-9B-A2B",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://moondream.ai/pricing",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "vidu": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/terms-and-policies/terms-of-use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/api-reference/video-models/vidu-q3/text-to-video",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/api-reference/video-models/vidu-q3/text-to-video",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "varosity": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/docs/agent-video-sdk",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/docs/agent-video-sdk",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "speechify": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://speechify.com/terms-ai-voice-api/",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "speechflow": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://speechflow.io/user-service.html",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "lemonfox": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.lemonfox.ai/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "unreal-speech": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://unrealspeech.com/terms",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "unreal-speech-v8", "field": "freeEligibility" },
+          "source": "official-doc",
+          "sourceUrl": "https://unrealspeech.com/pricing",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "rime": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://rime.ai/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "typecast": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://help.typecast.ai/en/articles/11872662-typecast-api-terms-of-use",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "camb-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.camb.ai/terms-conditions",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "smallest-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://smallest.ai/terms-of-service",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "voicegain": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/voicegain/platform/blob/043da5903d3f7b9e9b664bae99c556a5a0d5a3fb/TERMS-OF-SERVICE.md",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "google-cloud-tts": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://cloud.google.com/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "google-cloud-speech": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://cloud.google.com/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "eu-jev": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://eu-jev.com/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://eu-jev.com/docs",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://eu-jev.com/docs",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "aisenseapi": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aisense.no/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aisense.no/free-public-api-decide-api-endpoint",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aisense.no/custom-apis",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "laya": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/NandhaKishorM/laya",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://nandhakishorm.github.io/laya/http-api/",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "fastgpt-cloud": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/guide/version/cloud/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/openapi/reference/chat-controller/v2-chat-completions.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/openapi/reference/chat-controller/v2-chat-completions.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "fastgpt-app", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/openapi/reference/chat-controller/v2-chat-completions.md",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "mojeek-search": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mojeek.com/about/legal/api-terms.html",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "coze-cn": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.coze.cn/guides_terms-of-service.md",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.coze.cn/developer_guides_chat_v3.md",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.coze.cn/developer_guides_chat_v3.md",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "iask": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://iask.ai/terms_of_use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.iask.ai/reference",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.iask.ai/reference",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "question", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.iask.ai/reference",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "tts-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://tts.ai/terms/",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "akashml": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/getting-started/introduction.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/api-reference/models/get-v1-models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/getting-started/introduction.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "zai-org/GLM-5.3", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moonshotai/Kimi-K3.1-Pro", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "openai/gpt-oss-120b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "openai/gpt-oss-20b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "meta-llama/Llama-3.3-70B-Instruct",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Qwen/Qwen3.6-35B-A3B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Qwen/Qwen3.8-27B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Qwen/Qwen4-35B-A3B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Amazon-FMR/Ergo", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "flatkey": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flatkey.ai/api-reference/overview",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flatkey.ai/api-reference/models",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flatkey.ai/api-reference/authentication",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4-1-flash-1214", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-1-flash-1214",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-1-flash-1214",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-5.4", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-5.4", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-5.4", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "kimi-k3.1-pro", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "kimi-k3.1-pro", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "kimi-k3.1-pro", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen4-max", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen4-max", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen4-max", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "MiniMax-M4", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "MiniMax-M4", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "MiniMax-M4", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "scenepond": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/user-agreement",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/docs",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/openapi.json",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/docs",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6.1-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ainestra": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ainestracloud.com/terms/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-terra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "kimi-k3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "popnow": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/terms",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "sparkray": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/legal/terms",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "openkodo": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/legal/terms",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.openkodo.ai/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "nodehelix": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
         }
       ],
       "historicalGaps": []

@@ -12,11 +12,11 @@
 
 **द्वारा निर्मित: [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — कोडिंग कभी न रोकें। हर AI टूल → 541 प्रदाता — 140+ निःशुल्क ऑफ़र के साथ — एक endpoint के ज़रिए। Claude Code, Codex, Cursor, Cline, Copilot और Antigravity को ऑटो-फ़ॉलबैक के साथ FREE Claude / GPT / Gemini में बदलें। RTK + Caveman स्टैक्ड कंप्रेशन 15–95% टोकन (~89% औसत) बचाता है — सीमाओं से कभी न टकराएँ। 541 AI प्रदाता · 140+ निःशुल्क ऑफ़र के साथ · 22 रूटिंग रणनीतियाँ · शुरू करने के लिए $0। हर कैटलॉग पंक्ति को जोड़ने पर प्रति माह ~11.8B निःशुल्क टोकन, समाप्त ऑफ़र भी शामिल"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — कोडिंग कभी न रोकें। हर AI टूल → 590 प्रदाता — 140+ निःशुल्क ऑफ़र के साथ — एक endpoint के ज़रिए। Claude Code, Codex, Cursor, Cline, Copilot और Antigravity को ऑटो-फ़ॉलबैक के साथ FREE Claude / GPT / Gemini में बदलें। RTK + Caveman स्टैक्ड कंप्रेशन 15–95% टोकन (~89% औसत) बचाता है — सीमाओं से कभी न टकराएँ। 590 AI प्रदाता · 140+ निःशुल्क ऑफ़र के साथ · 22 रूटिंग रणनीतियाँ · शुरू करने के लिए $0। हर कैटलॉग पंक्ति को जोड़ने पर प्रति माह ~11.8B निःशुल्क टोकन, समाप्त ऑफ़र भी शामिल"/>
 
 <br/>
 
-**प्रति माह ~11.8B\* निःशुल्क टोकन। 541 प्रदाता, 78 निःशुल्क एक्सेस के साथ। 311 विशिष्ट निःशुल्क मॉडल।**
+**प्रति माह ~11.8B\* निःशुल्क टोकन। 590 प्रदाता, 78 निःशुल्क एक्सेस के साथ। 312 विशिष्ट निःशुल्क मॉडल।**
 
 OmniRoute दर्जनों AI प्रदाताओं के निःशुल्क टियर को आपके पेड कीज़ और किसी भी कस्टम OpenAI-संगत या Anthropic endpoint के साथ एकल `/v1` API के पीछे उपलब्ध कराता है। यह हर अनुरोध के लिए एक रूट चुनता है और किसी प्रदाता की सीमा पूरी होने पर अगले प्रदाता पर चला जाता है। यह हर कोटा ट्रैक करता है, ताकि आपको पता रहे कि कितना शेष है, और prompt compression हर कोटे को अधिक समय तक चलने देता है। यह सब निःशुल्क और ओपन सोर्स है।
 
@@ -55,7 +55,7 @@ OmniRoute दर्जनों AI प्रदाताओं के निः�
 
 ## तृतीय-पक्ष निःशुल्क टियर में प्रति माह ~11.8B\* निःशुल्क टोकन
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute निःशुल्क-टियर बजट कार्ड। हर कैटलॉग पंक्ति को जोड़ने पर प्रति माह ~11.8B निःशुल्क टोकन, समाप्त ऑफ़र भी शामिल; हर साझा कोटे को एक बार गिनने पर प्रति माह ~135M। एक बार मिलने वाले साइनअप क्रेडिट के साथ आपके पहले महीने में ~266M तक। प्रकाशित कोटे वाले 34 पूल और निःशुल्क एक्सेस वाली 369 कैटलॉग पंक्तियाँ एक endpoint के पीछे, कैटलॉग का ऑडिट 2026-12-16 को किया गया। बार दिखाता है कि वास्तविक आँकड़ा कहाँ से आता है, हर पूल के लिए एक खंड। साइनअप क्रेडिट और टोकन सीमा के बिना निःशुल्क प्रदाता अलग सूचीबद्ध हैं और इसमें कभी जोड़े नहीं जाते। /dashboard/free-tiers पर लाइव उपयोग किए गए और शेष टोकन।"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute निःशुल्क-टियर बजट कार्ड। हर कैटलॉग पंक्ति को जोड़ने पर प्रति माह ~11.8B निःशुल्क टोकन, समाप्त ऑफ़र भी शामिल; हर साझा कोटे को एक बार गिनने पर प्रति माह ~135M। एक बार मिलने वाले साइनअप क्रेडिट के साथ आपके पहले महीने में ~266M तक। प्रकाशित कोटे वाले 34 पूल और निःशुल्क एक्सेस वाली 370 कैटलॉग पंक्तियाँ एक endpoint के पीछे, कैटलॉग का ऑडिट 2026-12-16 को किया गया। बार दिखाता है कि वास्तविक आँकड़ा कहाँ से आता है, हर पूल के लिए एक खंड। साइनअप क्रेडिट और टोकन सीमा के बिना निःशुल्क प्रदाता अलग सूचीबद्ध हैं और इसमें कभी जोड़े नहीं जाते। /dashboard/free-tiers पर लाइव उपयोग किए गए और शेष टोकन।"/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute दर्जनों AI प्रदाताओं के निः�
 <div align="center">
   <b>🌐 67 भाषाओं में</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="अंग्रेज़ी (en)" title="अंग्रेज़ी (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="अंग्रेज़ी (en)" title="अंग्रेज़ी (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="पुर्तगाली — ब्राज़ील (pt-BR)" title="पुर्तगाली — ब्राज़ील (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="पुर्तगाली (pt)" title="पुर्तगाली (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="स्पेनी (es)" title="स्पेनी (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # वादा
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="वादा — एक एंडपॉइंट और 541 प्रदाता। जब कोई अन्य स्वस्थ लक्ष्य उपलब्ध रहता है, तो स्वचालित फ़ॉलबैक रूटिंग जारी रखता है। छह स्तंभ: 541 प्रदाताओं में लचीला फ़ॉलबैक · योग्य वर्कलोड पर 95% तक टोकन बचत · 140+ प्रदाताओं के साथ शुरुआत करने के लिए $0, जिनमें मुफ़्त ऑफ़र वाले प्रदाता और हमेशा के लिए मुफ़्त 59 recurring/keyless प्रदाता शामिल हैं · एक कॉन्फ़िगरेशन के ज़रिए 39 CLI/agent इंटीग्रेशन · /v1 पर OpenAI, Claude, Gemini और Responses API संगतता · सर्किट ब्रेकर, TLS stealth, MCP 129 टूल, A2A, मेमोरी, guardrails, evals और 9,500+ ट्रैक किए गए टेस्ट फ़ाइलों में 65,000+ static test declarations सहित प्रोडक्शन नियंत्रण।"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="वादा — एक एंडपॉइंट और 590 प्रदाता। जब कोई अन्य स्वस्थ लक्ष्य उपलब्ध रहता है, तो स्वचालित फ़ॉलबैक रूटिंग जारी रखता है। छह स्तंभ: 590 प्रदाताओं में लचीला फ़ॉलबैक · योग्य वर्कलोड पर 95% तक टोकन बचत · 140+ प्रदाताओं के साथ शुरुआत करने के लिए $0, जिनमें मुफ़्त ऑफ़र वाले प्रदाता और हमेशा के लिए मुफ़्त 60 recurring/keyless प्रदाता शामिल हैं · एक कॉन्फ़िगरेशन के ज़रिए 39 CLI/agent इंटीग्रेशन · /v1 पर OpenAI, Claude, Gemini और Responses API संगतता · सर्किट ब्रेकर, TLS stealth, MCP 133 टूल, A2A, मेमोरी, guardrails, evals और 9,500+ ट्रैक किए गए टेस्ट फ़ाइलों में 65,000+ static test declarations सहित प्रोडक्शन नियंत्रण।"/>
 
 <br/>
 <br/>
@@ -301,7 +301,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 CLI 22 में से 15 रणनीतियों को स्वीकार करता है। डैशबोर्ड और कॉम्बो API सभी 22 को स्वीकार करते हैं।
 
-| Strategy            | Behavior                                                                                                                                                                                              |
+| रणनीति              | व्यवहार                                                                                                                                                                                                |
 | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auto`              | 16-फ़ैक्टर Auto-Combo स्कोरर के साथ उम्मीदवारों को लाइव रैंक करें।                                                                                                                                               |
 | `cache-optimized`   | उस खाते को प्राथमिकता दें जिसके कैश में प्रॉम्प्ट प्रीफ़िक्स होने की सबसे अधिक संभावना हो।                                                                                                                             |
@@ -366,7 +366,7 @@ CLI 22 में से 15 रणनीतियों को स्वीका
 
 ## OmniRoute को अलग क्या बनाता है
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute को अलग क्या बनाता है — 13 क्षमताओं में 9router, OpenRouter, CLIProxyAPI और LiteLLM की तुलना में दिनांकित फीचर स्नैपशॉट। OmniRoute: 541 प्रदाता, मुफ़्त ऑफ़र वाले 140+ प्रदाता, 22 रूटिंग रणनीतियाँ, 13-इंजन टोकन कंप्रेशन, 129 टूल वाला बिल्ट-इन MCP सर्वर, A2A एजेंट प्रोटोकॉल, स्थायी मेमोरी, गार्डरेल्स, क्लाउड एजेंट्स, TLS फ़िंगरप्रिंट स्टील्थ, Desktop/Termux/PWA और 67 i18n UI लोकेल। OmniRoute MIT-लाइसेंस प्राप्त और स्वयं होस्ट करने योग्य है। प्रतिस्पर्धियों की क्षमताएँ और संख्या बदल सकती हैं; लिंक की गई कार्यप्रणाली देखें।"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute को अलग क्या बनाता है — 13 क्षमताओं में 9router, OpenRouter, CLIProxyAPI और LiteLLM की तुलना में दिनांकित फीचर स्नैपशॉट। OmniRoute: 590 प्रदाता, मुफ़्त ऑफ़र वाले 140+ प्रदाता, 22 रूटिंग रणनीतियाँ, 13-इंजन टोकन कंप्रेशन, 133 टूल वाला बिल्ट-इन MCP सर्वर, A2A एजेंट प्रोटोकॉल, स्थायी मेमोरी, गार्डरेल्स, क्लाउड एजेंट्स, TLS फ़िंगरप्रिंट स्टील्थ, Desktop/Termux/PWA और 67 i18n UI लोकेल। OmniRoute MIT-लाइसेंस प्राप्त और स्वयं होस्ट करने योग्य है। प्रतिस्पर्धियों की क्षमताएँ और संख्या बदल सकती हैं; लिंक की गई कार्यप्रणाली देखें।"/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI और LiteLLM की तुलना में पूरी कार्यप्रणाली और प्रति-फीचर विवरण → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -650,7 +650,7 @@ omniroute configure codex   # also: claude opencode qwen aider goose gemini whyc
 | [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json      |
 | [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml             |
 | [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json       |
-| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive auth profile                  |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive प्रमाणीकरण प्रोफ़ाइल             |
 | [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | कुछ नहीं; Cursor सेटिंग चरण प्रिंट करता है |
 | [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo इंपोर्ट JSON और autoImport पॉइंटर  |
 | [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json          |
@@ -728,11 +728,11 @@ deyin.ai और Zoo Code कैटलॉग या CLI manifest में नह
 
 <a id="ai-providers"></a>
 
-## 541 AI प्रदाता, 78 की निःशुल्क पहुँच के साथ
+## 590 AI प्रदाता, 78 की निःशुल्क पहुँच के साथ
 
 हर संख्या कुछ अलग गिनती है। इनमें से किसी को भी दूसरी संख्या में नहीं जोड़ा गया है।
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="हर संख्या क्या गिनती है। 541 पंजीकृत प्रदाता। 140+ पर निःशुल्क ऑफ़र का चिह्न लगा है। निःशुल्क पहुँच वाले 78: 75 में API कुंजी के साथ, 1 में कुंजी के बिना, 2 में किसी टूल खाते के माध्यम से और 0 में वेब चैट के माध्यम से। निःशुल्क पहुँच वाली 369 कैटलॉग पंक्तियाँ, 311 अलग-अलग निःशुल्क मॉडल, 40 आवर्ती या कुंजीरहित प्रदाता और प्रकाशित कोटा वाले 34 पूल। हर कैटलॉग पंक्ति को जोड़ने पर प्रति माह ~11.8B निःशुल्क टोकन, समाप्त ऑफ़र सहित; प्रत्येक साझा कोटे को एक बार गिनने पर प्रति माह ~135M।"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="हर संख्या क्या गिनती है। 590 पंजीकृत प्रदाता। 140+ पर निःशुल्क ऑफ़र का चिह्न लगा है। निःशुल्क पहुँच वाले 78: 75 में API कुंजी के साथ, 1 में कुंजी के बिना, 2 में किसी टूल खाते के माध्यम से और 0 में वेब चैट के माध्यम से। निःशुल्क पहुँच वाली 370 कैटलॉग पंक्तियाँ, 312 अलग-अलग निःशुल्क मॉडल, 40 आवर्ती या कुंजीरहित प्रदाता और प्रकाशित कोटा वाले 34 पूल। हर कैटलॉग पंक्ति को जोड़ने पर प्रति माह ~11.8B निःशुल्क टोकन, समाप्त ऑफ़र सहित; प्रत्येक साझा कोटे को एक बार गिनने पर प्रति माह ~135M।"/>
 
 <sub>चैट कैटलॉग: 255 प्रदाताओं की स्थिर मॉडल सूचियाँ, 3,335 प्रदाता/मॉडल युग्म, 1,614 अलग-अलग मूल मॉडल ID।</sub>
 
@@ -769,7 +769,7 @@ deyin.ai और Zoo Code कैटलॉग या CLI manifest में नह
   </tr>
 </table>
 
-<sub>541 पंजीकृत प्रदाताओं में से 18 दिखाए गए हैं। इन सभी को [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md) में देखें।</sub>
+<sub>590 पंजीकृत प्रदाताओं में से 18 दिखाए गए हैं। इन सभी को [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md) में देखें।</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ deyin.ai और Zoo Code कैटलॉग या CLI manifest में नह
 | npm डाउनलोड, पिछले 30 दिनों में      |   249,000+ | `omniroute`, संग्रह तिथि से पहले के 30 दिन                                                        |
 | Docker पुल, दोनों इमेज              | 2,688,000+ | `diegosouzapw/omniroute` और `cheaperinference/omniroute`, फ़रवरी 2026 से                       |
 | सभी GitHub रिलीज़ एसेट डाउनलोड     |   775,000+ | इंस्टॉलर और अपडेट मैनिफ़ेस्ट, स्रोत आर्काइव, SBOM और वैकल्पिक पैक                                        |
-| Discord सदस्य                     |      2,572 | प्रोजेक्ट के Discord सर्वर के सदस्य                                                                 |
-| Telegram सदस्य                    |      2,410 | प्रोजेक्ट के Telegram समूह के सदस्य                                                                 |
+| Discord सदस्य                     |      2,578 | प्रोजेक्ट के Discord सर्वर के सदस्य                                                                 |
+| Telegram सदस्य                    |      2,414 | प्रोजेक्ट के Telegram समूह के सदस्य                                                                 |
 | WhatsApp फ़ॉलोअर                  |        379 | प्रोजेक्ट के WhatsApp चैनल के फ़ॉलोअर                                                               |
 | npm डाउनलोड, पहली प्रकाशन तिथि से  | 1,450,000+ | `omniroute`, 14 फ़रवरी – 15 नवंबर 2026                                                         |
 | Docker पुल, ऐतिहासिक इमेज          |  2,167,893 | `diegosouzapw/omniroute`, फ़रवरी – 29 नवंबर 2026                                               |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## पूर्ण CLI, MCP और A2A
 
-> OmniRoute एक कमांड-लाइन क्लाइंट के साथ आता है जिसमें **91 शीर्ष-स्तरीय कमांड और कमांड समूह** (सबकमांड गिनने पर 754 कमांड), **129 टूल और 34 स्कोप वाला MCP सर्वर**, और **6 स्किल वाला A2A एजेंट** शामिल हैं। स्क्रिप्ट, टर्मिनल और AI एजेंट सभी एक ही गेटवे को संचालित कर सकते हैं।
+> OmniRoute एक कमांड-लाइन क्लाइंट के साथ आता है जिसमें **91 शीर्ष-स्तरीय कमांड और कमांड समूह** (सबकमांड गिनने पर 754 कमांड), **133 टूल और 34 स्कोप वाला MCP सर्वर**, और **6 स्किल वाला A2A एजेंट** शामिल हैं। स्क्रिप्ट, टर्मिनल और AI एजेंट सभी एक ही गेटवे को संचालित कर सकते हैं।
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ omniroute contexts use default                   # लोकल सर्वर 
 | इंटरफ़ेस                  | एंडपॉइंट या कमांड             | इसका उपयोग                                                      |
 | ---------------------- | -------------------------- | --------------------------------------------------------------- |
 | stdio पर MCP           | `omniroute --mcp`          | Claude Desktop, Cursor और अन्य लोकल MCP क्लाइंट                    |
-| Streamable HTTP पर MCP | `/api/mcp/stream`          | रिमोट MCP क्लाइंट: 129 टूल, 34 स्कोप, हर कॉल ऑडिट लॉग में लिखी जाती है |
+| Streamable HTTP पर MCP | `/api/mcp/stream`          | रिमोट MCP क्लाइंट: 133 टूल, 34 स्कोप, हर कॉल ऑडिट लॉग में लिखी जाती है |
 | SSE पर MCP             | `/api/mcp/sse`             | वे क्लाइंट जो अभी भी SSE ट्रांसपोर्ट का उपयोग करते हैं                   |
 | A2A डिस्कवरी            | `/.well-known/agent.json`  | Agent Card: अन्य एजेंट को बताता है कि OmniRoute क्या कर सकता है       |
 | A2A निष्पादन            | `POST /a2a`                | JSON-RPC 2.0 कार्य, 6 स्किल में, सिंक्रोनस या SSE पर स्ट्रीम किए गए     |
@@ -1210,8 +1210,8 @@ API कुंजी:  [डैशबोर्ड → API Keys से प्रा
 > omniroute
 > ```
 >
-> npm consumer tree SQLite prebuild, platform-specific wreq binding,
-> और optional ONNX CPU runtime प्रदान करता है। यदि आप पहले से CLI credentials
+> npm consumer tree SQLite प्रीबिल्ड, प्लेटफ़ॉर्म-विशिष्ट wreq बाइंडिंग,
+> और वैकल्पिक ONNX CPU runtime प्रदान करता है। यदि आप पहले से CLI credentials
 > system keychain में संग्रहीत करते हैं, तो उस binding को स्पष्ट रूप से तैयार करने के लिए
 > `omniroute runtime repair --keytar` चलाएँ। [npm install troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) देखें।
 >
@@ -1222,12 +1222,12 @@ API कुंजी:  [डैशबोर्ड → API Keys से प्रा
     <td valign="top" width="50%">
       <b>इंस्टॉल करने के अन्य तरीके</b><br/>
       Docker, source, pnpm, Arch Linux और desktop app।<br/>
-      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Setup Guide → Install Methods</a> · <a href="docs/guides/DOCKER_GUIDE.md">Docker Guide</a></sub>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">सेटअप गाइड → इंस्टॉल करने के तरीके</a> · <a href="docs/guides/DOCKER_GUIDE.md">Docker गाइड</a></sub>
     </td>
     <td valign="top" width="50%">
       <b>कुछ काम नहीं कर रहा?</b><br/>
       <code>omniroute doctor</code> database और server health endpoint की जाँच करता है।<br/>
-      <sub><a href="docs/guides/TROUBLESHOOTING.md">Troubleshooting</a></sub>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">समस्या निवारण</a></sub>
     </td>
   </tr>
 </table>
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet सेटअप।
 
 | <img width="2000" height="0" alt=""> प्लेटफ़ॉर्म |    वीडियो |        ज्ञात व्यू |
 | -------------------------------------------- | --------: | -------------: |
-| YouTube                                      |     2,528 |     17,527,377 |
-| Instagram                                    |       675 |     18,210,203 |
-| TikTok                                       |       825 |     13,668,846 |
-| **कुल**                                       | **4,028** | **49,406,426** |
+| YouTube                                      |     2,547 |     17,527,377 |
+| Instagram                                    |       680 |     18,210,203 |
+| TikTok                                       |       838 |     13,668,846 |
+| **कुल**                                       | **4,065** | **49,406,426** |
 
-2026-12-23 का स्नैपशॉट: **4,028 अद्वितीय वीडियो** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ज्ञात व्यू**, **2,481 चैनल और प्रोफ़ाइल**। डुप्लिकेट को canonical URL के आधार पर मर्ज किया जाता है और सबसे अधिक संख्या रखी जाती है; जिन वीडियो के व्यू की संख्या अभी उपलब्ध नहीं है, उन्हें नहीं गिना जाता। संग्रहण का समय प्लेटफ़ॉर्म के अनुसार अलग-अलग होता है।
+2026-12-23 का स्नैपशॉट: **4,065 अद्वितीय वीडियो** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ज्ञात व्यू**, **2,505 चैनल और प्रोफ़ाइल**। डुप्लिकेट को canonical URL के आधार पर मर्ज किया जाता है और सबसे अधिक संख्या रखी जाती है; जिन वीडियो के व्यू की संख्या अभी उपलब्ध नहीं है, उन्हें नहीं गिना जाता। संग्रहण का समय प्लेटफ़ॉर्म के अनुसार अलग-अलग होता है।
 
 ### अगर आपने कोई वीडियो बनाया है
 
@@ -1458,9 +1458,9 @@ Linux/systemd Quadlet सेटअप।
 | ✈️ **Telegram**                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                               |
 | 🟢 **WhatsApp — 🌍 Global**                  | [समूह में शामिल हों](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                    |
 | 🟢 **WhatsApp — 🇧🇷 Brasil**                  | [समूह में प्रवेश करें](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                     |
-| 🌍 **Website**                               | [omniroute.online](https://omniroute.online)                                                                         |
-| 🌍 **🌍StHub OmniRoute Community (free)**    | [StHub पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                 |
-| 📦 **Source code**                           | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                             |
+| 🌍 **वेबसाइट**                                | [omniroute.online](https://omniroute.online)                                                                         |
+| 🌍 **🌍StHub OmniRoute समुदाय (निःशुल्क)**      | [StHub पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                 |
+| 📦 **सोर्स कोड**                              | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                             |
 | 🐛 **बग की रिपोर्ट करें**                       | [इश्यू खोलें](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` का आउटपुट संलग्न करें            |
 | 🤝 **योगदान करें**                             | [CONTRIBUTING.md](CONTRIBUTING.md) · [ब्रांचिंग और रिलीज़ मॉडल](docs/ops/BRANCHING_MODEL.md) · कोई `good first issue` चुनें |
 | 💚 **प्रोजेक्ट का समर्थन करें**                    | [समर्थन के तरीके ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                  |
@@ -1483,10 +1483,10 @@ Linux/systemd Quadlet सेटअप।
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 से, और 24.x से 26.x तक)। Bun 1.4.5 को केवल कुछ बिल्ड स्क्रिप्ट चलाने और सर्वोत्तम-प्रयास संगतता पथ के लिए पिन किया गया है; यह समर्थित रनटाइम नहीं है</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>ऐप और स्ट्रीमिंग इंजन के लिए TypeScript 6 (<code>src/</code> और <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> में ES-मॉड्यूल JavaScript है</td></tr>
   <tr><td nowrap><b>फ़्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, साथ में विक्रेता-समाविष्ट Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 के माध्यम से WAL journaling वाला SQLite, driver fallback chain के साथ — <code>src/lib/db/</code> में 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 के माध्यम से WAL journaling वाला SQLite, driver fallback chain के साथ — <code>src/lib/db/</code> में 231 modules, 291 migrations</td></tr>
   <tr><td nowrap><b>मेमोरी</b></td><td>SQLite FTS5 फुल-टेक्स्ट सर्च + टाइप्ड डीके के साथ int8-क्वांटाइज़्ड वेक्टर एम्बेडिंग; वैकल्पिक Qdrant</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — API कॉन्ट्रैक्ट और MCP टूल इनपुट/आउटपुट सत्यापन</td></tr>
-  <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 टूल) + A2A v0.3 (JSON-RPC 2.0 + SSE), साथ में A2A v1.0 क्लाइंट संगतता</td></tr>
+  <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 टूल) + A2A v0.3 (JSON-RPC 2.0 + SSE), साथ में A2A v1.0 क्लाइंट संगतता</td></tr>
   <tr><td nowrap><b>स्ट्रीमिंग</b></td><td>सर्वर-सेंट इवेंट्स (SSE) + WebSocket ब्रिज (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>कंप्रेशन</b></td><td>15 अंतर्निर्मित इंजन, जिनमें RTK, Caveman, LLMLingua-2 (डिफ़ॉल्ट रूप से ONNX, TinyBERT), headroom और OmniGlyph शामिल हैं</td></tr>
   <tr><td nowrap><b>प्रमाणीकरण एवं सुरक्षा</b></td><td>OAuth 2.0 (PKCE) + JWT + API कुंजियाँ + MCP स्कोप्ड ऑथ · वैकल्पिक Entra ID, OIDC और TOTP साइन-इन · रेस्ट पर AES-256-GCM · DOMPurify</td></tr>
@@ -1630,7 +1630,7 @@ Linux/systemd Quadlet सेटअप।
 | [कुंजी टेम्पलेट](../../guides/KEY-TEMPLATES.md)                         | API कुंजी सेटिंग के पुन: उपयोग योग्य, सीक्रेट-रहित स्नैपशॉट             | `docs/guides/KEY-TEMPLATES.md`             |
 | [कैश किए गए इनपुट की रिपोर्टिंग](../../ops/CACHED_INPUT_REPORTING.md)  | विश्लेषण में कैश-पठन टोकन कैसे दिखाए जाते हैं                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [कोटा टेलीमेट्री](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                  | प्रदाता कोटा टेलीमेट्री बनाम लेखांकन                               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [मुफ़्त स्तर और मुफ़्त-टोकन बजट](docs/reference/FREE_TIERS.md)            | प्रकाशित कोटा वाले 34 पूल और मुफ़्त पहुँच वाली कैटलॉग की 369 पंक्तियाँ   | `docs/reference/FREE_TIERS.md`             |
+| [मुफ़्त स्तर और मुफ़्त-टोकन बजट](docs/reference/FREE_TIERS.md)            | प्रकाशित कोटा वाले 34 पूल और मुफ़्त पहुँच वाली कैटलॉग की 370 पंक्तियाँ   | `docs/reference/FREE_TIERS.md`             |
 | [मुफ़्त प्रदाता रैंकिंग](docs/guides/FREE_PROVIDER_RANKINGS.md)           | मुफ़्त प्रदाताओं के लिए Arena ELO रैंकिंग और वास्तविक-ट्रैफ़िक विश्वसनीयता | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [निगरानी और अवलोकनीयता](docs/ops/MONITORING_GUIDE.md)              | स्वास्थ्य एंडपॉइंट, मेट्रिक्स और लॉग                                 | `docs/ops/MONITORING_GUIDE.md`             |
 | [निगरानी और लागत नेविगेशन](docs/architecture/MONITORING_SECTIONS.md) | निगरानी और लागत पृष्ठों की संरचना                                | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1746,8 +1746,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP और cloud agents। विषय: **APIs औ
 | [त्वरित शुरुआत के कोड उदाहरण](../../../examples/quickstart/README.md)   | कॉपी-पेस्ट करने योग्य Python, Node.js, PHP और cURL स्क्रिप्ट         | `examples/quickstart/README.md`            |
 | [Relay बैकएंड रणनीति](docs/reference/RELAY_BACKEND_STRATEGY.md)       | `/api/v1/relay/chat/completions` के लिए तीन Relay मोड          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay समस्या निवारण](docs/reference/RELAY_TROUBLESHOOTING.md)       | Vercel, Deno और Cloudflare Relay समस्याएँ                       | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP सर्वर मार्गदर्शिका](docs/frameworks/MCP-SERVER.md)                | इंस्टॉलेशन, ट्रांसपोर्ट और 129-टूल संदर्भ                              | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP सर्वर README](../../../open-sse/mcp-server/README.md)           | MCP tools, IDE configs, Python/TS/Go clients                  | `open-sse/mcp-server/README.md`            |
+| [MCP सर्वर मार्गदर्शिका](docs/frameworks/MCP-SERVER.md)                | इंस्टॉलेशन, ट्रांसपोर्ट और 133-टूल संदर्भ                              | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP सर्वर README](../../../open-sse/mcp-server/README.md)           | MCP टूल, IDE कॉन्फ़िगरेशन, Python/TS/Go क्लाइंट                     | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)              | दस्तावेज़-से-Markdown MCP सर्वर एकीकरण                             | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [एकीकरण अनुक्रमणिका](../../integrations/README.md)                    | OmniRoute के साथ एकीकृत होने वाली बाहरी सेवाएँ और टूल               | `docs/integrations/README.md`              |
 | [A2A सर्वर मार्गदर्शिका](docs/frameworks/A2A-SERVER.md)                | एजेंट कार्ड, टास्क, कौशल और स्ट्रीमिंग                               | `docs/frameworks/A2A-SERVER.md`            |
@@ -1778,7 +1778,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP और cloud agents। विषय: **APIs औ
 | [Webhooks](docs/frameworks/WEBHOOKS.md)                               | प्लेटफ़ॉर्म इवेंट पर HTTP webhooks                                  | `docs/frameworks/WEBHOOKS.md`            |
 | [Log Export](docs/frameworks/LOG-EXPORT.md)                           | कॉल लॉग को analytics stores में निरंतर निर्यात करना               | `docs/frameworks/LOG-EXPORT.md`          |
 | [Evals](docs/frameworks/EVALS.md)                                     | रूटिंग और मॉडल की गुणवत्ता का बेंचमार्क                              | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)             | LLM-aware HTTPS traffic debugger                              | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)             | LLM-जागरूक HTTPS ट्रैफ़िक डीबगर                                   | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
 | [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)             | डैशबोर्ड playground                                             | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
 | [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)         | एक ही studio में web search और fetch providers                  | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
 | [Radar](docs/frameworks/RADAR.md)                                     | वैकल्पिक हस्ताक्षरित free-model catalog overlay                   | `docs/frameworks/RADAR.md`               |
@@ -2326,7 +2326,9 @@ OmniRoute दिग्गजों के कंधों पर खड़ा �
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>इसकी action-first, ADHD-friendly response style को पाँच भाषाओं में OmniRoute की concise output style के रूप में अपनाया गया।</td></tr>
 </table>
 
-### Compact formats, token research & code-aware tooling
+<a id="compact-formats-token-research--code-aware-tooling"></a>
+
+### कॉम्पैक्ट प्रारूप, टोकन शोध और कोड-जागरूक टूलिंग
 
 <table>
   <tr><th align="left">प्रोजेक्ट</th><th align="center">⭐</th><th align="left">इसने OmniRoute को कैसे प्रेरित किया</th></tr>
@@ -2415,7 +2417,7 @@ MIT लाइसेंस - विवरण के लिए [LICENSE](../../../
 
 **[⬆ शीर्ष पर वापस जाएँ](#omniroute--the-free-ai-gateway)** · ओपन-सोर्स AI समुदाय के लिए ❤️ से बनाया गया।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा बनाया गया · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा बनाया गया · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- समुदाय के प्रश्नोत्तर के लिए GitHub Discussions सक्षम है -->

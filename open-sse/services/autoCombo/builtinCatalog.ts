@@ -3,7 +3,7 @@ import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilities"
 import type { AutoVariant } from "./autoPrefix";
 import { VALID_VARIANTS } from "./autoPrefix";
 import type { AutoComboSpec, PreparedVirtualAutoComboInputs } from "./virtualFactory";
-import { parseAutoSuffix, type AutoCategory, type AutoTier } from "./suffixComposition";
+import { AUTO_TIERS, parseAutoSuffix, type AutoCategory, type AutoTier } from "./suffixComposition";
 import { isValidModelFamily, AUTO_FAMILY_IDS, type ModelFamily } from "./modelFamily";
 
 export { AUTO_FAMILY_IDS };
@@ -98,16 +98,30 @@ export function resolveAutoVariant(modelStr: string, suffix: string): ResolvedAu
   return { recognized: false };
 }
 
+const TIER_NAMES: ReadonlySet<string> = new Set(AUTO_TIERS);
+
 /**
- * Recognize any built-in `auto/*` id: a flat-variant template (legacy) OR a
- * `auto/<category>[:<tier>]` suffix (#4235 Phase B). Used by the chat handler to
- * decide whether an `auto/` model is a valid built-in before materializing it.
+ * Parse `<family>[:<tier>]` (`gpt-sol`, `gpt-sol:subscription`). Returns null when either part is
+ * unknown. As with the categories, any valid pair resolves, but only the bare families are listed.
+ */
+export function parseFamilySuffix(suffix: string): { family: ModelFamily; tier?: AutoTier } | null {
+  const [family, tier, ...rest] = suffix.split(":");
+  if (!isValidModelFamily(family) || rest.length > 0) return null;
+  if (tier === undefined) return { family };
+  return TIER_NAMES.has(tier) ? { family, tier: tier as AutoTier } : null;
+}
+
+/**
+ * Recognize any built-in `auto/*` id: a flat-variant template (legacy), a
+ * `auto/<category>[:<tier>]` suffix (#4235 Phase B) OR a `auto/<family>[:<tier>]`
+ * suffix. Used by the chat handler to decide whether an `auto/` model is a valid
+ * built-in before materializing it.
  */
 export function isRecognizedBuiltinAuto(modelStr: string, suffix: string): boolean {
   return (
     resolveAutoVariant(modelStr, suffix).recognized ||
     parseAutoSuffix(suffix).valid ||
-    isValidModelFamily(suffix)
+    parseFamilySuffix(suffix) !== null
   );
 }
 
@@ -118,11 +132,11 @@ export function isRecognizedBuiltinAuto(modelStr: string, suffix: string): boole
  *
  * Two shapes qualify as paid-tier:
  *   - flat variants prefixed `auto/pro-*` (e.g. `auto/pro-coding`)
- *   - suffix variants with the `:pro` tier (e.g. `auto/coding:pro`)
+ *   - suffix variants with the `:pro` tier (e.g. `auto/coding:pro`, `auto/gpt:pro`)
  *
  * Non-`pro` `auto/*` ids (auto/coding, auto/best-*, auto/coding:free, …) keep
  * their advertised status; the candidate-pool filter in `virtualFactory` (#6512)
- * already excludes paid backends from them at request time. `auto/<family>` ids
+ * already excludes paid backends from them at request time. Bare `auto/<family>` ids
  * are unaffected — the family is a backend selector, not a tier.
  */
 export function isPaidTierAutoId(autoId: string): boolean {
@@ -130,18 +144,19 @@ export function isPaidTierAutoId(autoId: string): boolean {
   const suffix = autoId.slice("auto/".length);
   if (suffix.startsWith("pro-")) return true;
   const parsed = parseAutoSuffix(suffix);
-  return parsed.valid && parsed.tier === "pro";
+  return (parsed.valid ? parsed.tier : parseFamilySuffix(suffix)?.tier) === "pro";
 }
 
 /**
  * Resolved spec for a built-in `auto/*` id: either a flat variant (legacy) or
  * a category/tier overlay (#4235 Phase B). Category `vision`/`multimodal` adds
- * a candidate filter so the virtual combo only scores vision-capable models.
+ * a candidate filter so the virtual combo only scores vision-capable models. A
+ * family takes the same tiers as a category.
  */
 export type BuiltinAutoSpec =
   | { variant: AutoVariant | undefined }
   | { category: AutoCategory; tier?: AutoTier }
-  | { family: ModelFamily };
+  | { family: ModelFamily; tier?: AutoTier };
 
 /**
  * Vision-flavored flat ids that MUST resolve to the `vision` category (candidate
@@ -169,7 +184,8 @@ export function resolveBuiltinAutoSpec(modelStr: string, suffix: string): Builti
     return { variant: resolved.variant };
   }
 
-  if (isValidModelFamily(suffix)) return { family: suffix };
+  const familySpec = parseFamilySuffix(suffix);
+  if (familySpec) return familySpec;
 
   const parsed = parseAutoSuffix(suffix);
   if (parsed.valid) {
@@ -218,6 +234,23 @@ export function isBuiltInAutoRoute(model: string): boolean {
   return id === "auto" || isResolvableBuiltinAutoId(id);
 }
 
+/** Families added after saved combos could already hold their name. */
+const LATER_FAMILIES: ReadonlySet<ModelFamily> = new Set<ModelFamily>([
+  "claude-fable",
+  "gemini-carbon",
+  "gemini-neon",
+  "gemini-hydrogen",
+  "gpt-astra",
+  "gpt-sol",
+]);
+
+/** A built-in route that gives way to a saved combo of its name: a later family, or any tier. */
+export function yieldsToSavedCombo(model: string): boolean {
+  const id = model.toLowerCase();
+  const spec = id.startsWith("auto/") ? parseFamilySuffix(id.slice("auto/".length)) : null;
+  return spec !== null && (spec.tier !== undefined || LATER_FAMILIES.has(spec.family));
+}
+
 /** The `(variant, spec)` pair `createBuiltinAutoCombo` hands to the virtual factory. */
 export type BuiltinAutoMaterialization = {
   variant: AutoVariant | undefined;
@@ -258,7 +291,22 @@ export function resolveBuiltinAutoMaterialization(
   if (parsed.valid) {
     return { variant: undefined, spec: { category: parsed.category, tier: parsed.tier } };
   }
-  return { variant: undefined, spec: { family: spec.family } };
+  return { variant: undefined, spec };
+}
+
+/**
+ * Pure: the route an alias of `auto/<suffix>` stands for, and the arguments it is built with, or
+ * null when the suffix names no built-in. A suffix that is enough by itself keeps the alias as the
+ * name; otherwise the name is the catalog id, `auto/best-<suffix>` before `auto/<suffix>`.
+ */
+export function resolveBuiltinAutoAlias(alias: string, suffix: string) {
+  const direct = resolveBuiltinAutoMaterialization(alias, suffix);
+  if (direct) return { name: alias, route: `auto/${suffix}`, materialization: direct };
+  for (const route of [`auto/best-${suffix}`, `auto/${suffix}`]) {
+    const materialization = resolveBuiltinAutoMaterialization(route, route.slice("auto/".length));
+    if (materialization) return { name: route, route, materialization };
+  }
+  return null;
 }
 
 /**
@@ -281,10 +329,12 @@ export async function prepareBuiltinAutoComboInputs(
 export type BuiltinAutoComboPreparedSource =
   PreparedVirtualAutoComboInputs | (() => Promise<PreparedVirtualAutoComboInputs>);
 
+/** `asked` is the route the request stands for: the accounts its key excluded there stay out. */
 export async function createBuiltinAutoCombo(
   modelStr: string,
   suffix: string,
-  prepared?: BuiltinAutoComboPreparedSource
+  prepared?: BuiltinAutoComboPreparedSource,
+  asked?: { route: string; apiKeyId?: string }
 ) {
   const materialization = resolveBuiltinAutoMaterialization(modelStr, suffix);
   if (!materialization) {
@@ -299,9 +349,10 @@ export async function createBuiltinAutoCombo(
     : typeof prepared === "function"
       ? await prepared()
       : prepared;
+  const forKey = asked ? [asked.apiKeyId, asked.route] : [];
   const virtualCombo = inputs
-    ? await createVirtualAutoComboFromPrepared(inputs, variant, spec)
-    : await createVirtualAutoCombo(variant, spec);
+    ? await createVirtualAutoComboFromPrepared(inputs, variant, spec, ...forKey)
+    : await createVirtualAutoCombo(variant, spec, ...forKey);
   virtualCombo.name = modelStr;
   virtualCombo.id = modelStr;
   return virtualCombo;

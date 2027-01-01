@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
-  "version": "3.8.56",
-  "providers": 541,
-  "providerReferenceTotal": 541,
-  "migrations": 281,
+  "version": "3.8.57",
+  "providers": 590,
+  "providerReferenceTotal": 590,
+  "migrations": 291,
+  "dbModules": 231,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -13,24 +14,24 @@
     "functions": 72.02,
     "branches": 65.08
   },
-  "executors": 196,
-  "oauthProviders": 36,
+  "executors": 225,
+  "oauthProviders": 34,
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
-    "freeSteady": 135411000,
-    "entries": 738,
-    "freeFirst": 266411000,
+    "freeSteady": 134811000,
+    "entries": 739,
+    "freeFirst": 265811000,
     "freeGated": 12016666,
     "freePools": 36,
     "engines": 13,
-    "cliTotal": 40,
-    "cliCode": 29,
+    "cliTotal": 41,
+    "cliCode": 30,
     "cliAgent": 11,
-    "mcpTools": 129,
-    "mcpScopes": 34,
-    "providers": 541,
-    "freeForever": 59,
+    "mcpTools": 133,
+    "mcpScopes": 35,
+    "providers": 590,
+    "freeForever": 60,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -39,21 +40,21 @@
       "reliability-first",
       "chaos-mode"
     ],
-    "catalogDate": "2026-12-16",
+    "catalogDate": "2026-12-31",
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
     "trainsOnPrompts": 67,
-    "freeTierCount": 86,
-    "freeTierReg": 86,
-    "manifestFreeTier": 86,
+    "freeTierCount": 87,
+    "freeTierReg": 87,
+    "manifestFreeTier": 87,
     "freeTierBudget": {
-      "steady": 135411000,
-      "first": 266411000,
+      "steady": 134811000,
+      "first": 265811000,
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 36,
-      "modelCount": 738,
+      "modelCount": 739,
       "discontinued": 322,
       "avoidProviders": 11,
       "pools": [
@@ -154,12 +155,6 @@
           "caps": 0
         },
         {
-          "provider": "synap",
-          "name": "Synap402",
-          "tokens": 1500000,
-          "caps": 0
-        },
-        {
           "provider": "bazaarlink",
           "name": "BazaarLink",
           "tokens": 1440000,
@@ -205,6 +200,12 @@
           "provider": "septor",
           "name": "Septor Labs",
           "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "synap",
+          "name": "Synap402",
+          "tokens": 900000,
           "caps": 0
         },
         {
@@ -290,35 +291,38 @@
       ],
       "gatedProviderNames": ["Aion Labs", "GigaChat", "ModelScope"]
     },
-    "headlineSteady": 135386000,
-    "headlineFirst": 266386000,
+    "headlineSteady": 134786000,
+    "headlineFirst": 265786000,
     "headlineGated": 12016666,
     "headlineSocialGated": 230500000,
-    "rowSumLive": 680166666,
+    "rowSumLive": 679566666,
     "rowSumRetired": 11099000000,
-    "rowSumTotal": 11779166666,
+    "rowSumTotal": 11778566666,
     "rowSumRetiredShare": 0.9423,
     "freeProviders": {
-      "total": 78,
-      "apiKey": 75,
+      "total": 79,
+      "apiKey": 76,
       "keyless": 1,
       "toolAccount": 2,
       "webChat": 0
     },
-    "freeModels": 311,
-    "freeAccessRows": 369,
+    "freeModels": 312,
+    "freeAccessRows": 370,
     "freePublishedPools": 34,
-    "hasFreeProviders": 185,
+    "hasFreeProviders": 215,
     "freeSearchProviders": {
-      "providers": 10,
+      "providers": 18,
       "unit": "requests",
-      "quota": 103500
+      "quota": 105700
     },
     "freeAudioProviders": {
-      "providers": 8,
+      "providers": 20,
       "unit": "native",
       "quota": {
-        "credits": 30000
+        "characters": 760000,
+        "credits": 45000,
+        "minutes": 30,
+        "usd": 50
       }
     },
     "headlineSteadyLabel": "~135M",
@@ -326,12 +330,12 @@
     "rowSumLiveLabel": "~680M",
     "rowSumTotalLabel": "~11.8B",
     "publicFreeTierBudget": {
-      "steady": 135386000,
-      "first": 266386000,
+      "steady": 134786000,
+      "first": 265786000,
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 32,
-      "modelCount": 663,
+      "modelCount": 664,
       "discontinued": 294,
       "avoidProviders": 0,
       "pools": [
@@ -432,12 +436,6 @@
           "caps": 0
         },
         {
-          "provider": "synap",
-          "name": "Synap402",
-          "tokens": 1500000,
-          "caps": 0
-        },
-        {
           "provider": "bazaarlink",
           "name": "BazaarLink",
           "tokens": 1440000,
@@ -483,6 +481,12 @@
           "provider": "septor",
           "name": "Septor Labs",
           "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "synap",
+          "name": "Synap402",
+          "tokens": 900000,
           "caps": 0
         },
         {
@@ -689,14 +693,6 @@
         "models": "8"
       },
       {
-        "provider": "synap",
-        "freeType": "recurring",
-        "realTokensPerMonth": "~1.5M",
-        "firstMonthCredit": "—",
-        "tos": "caution",
-        "models": "1"
-      },
-      {
         "provider": "bazaarlink",
         "freeType": "recurring",
         "realTokensPerMonth": "~1.4M",
@@ -759,6 +755,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "47"
+      },
+      {
+        "provider": "synap",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~900K",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
       },
       {
         "provider": "cohere",
@@ -1081,6 +1085,14 @@
         "models": "1"
       },
       {
+        "provider": "moondream",
+        "freeType": "credit (rec.)",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
         "provider": "dahl",
         "freeType": "signup credit",
         "realTokensPerMonth": "—",
@@ -1248,6 +1260,53 @@
         "tos": "avoid",
         "models": "3"
       }
-    ]
+    ],
+    "freeFetchProviders": {
+      "providers": 1,
+      "unit": "native",
+      "quota": {
+        "urls": 30000
+      }
+    },
+    "freeMediaProviders": {
+      "providers": 9,
+      "unit": "native",
+      "quota": {
+        "requests": 25500,
+        "credits": 10000,
+        "usd": 5,
+        "tokens": 5000000
+      },
+      "byKind": {
+        "ocr": {
+          "providers": 5,
+          "quota": {
+            "requests": 25000,
+            "credits": 10000,
+            "usd": 5
+          }
+        },
+        "embedding": {
+          "providers": 1,
+          "quota": {
+            "tokens": 5000000
+          }
+        },
+        "rerank": {
+          "providers": 2,
+          "quota": {
+            "requests": 500
+          }
+        },
+        "image": {
+          "providers": 1,
+          "quota": {}
+        },
+        "video": {
+          "providers": 1,
+          "quota": {}
+        }
+      }
+    }
   }
 }

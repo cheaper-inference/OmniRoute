@@ -1,3 +1,4 @@
+import { readDiscoveryReconciliation } from "@/lib/providerModels/discoveryReconciliation";
 import { requireRosebudLocalPeer, requireRosebudSyncAccess } from "@/lib/rosebud/authorization";
 import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
@@ -7,6 +8,7 @@ import {
   deleteImportedCustomModels,
   deleteSyncedAvailableModelsForProvider,
   getSyncedAvailableModelsForConnection,
+  type SyncedAvailableModel,
 } from "@/lib/db/models";
 import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { resolveEffectiveAvailableModels } from "@/shared/utils/modelListResolution";
@@ -29,7 +31,10 @@ import {
 import { autoSyncCodexProfilesFromLiveCatalog } from "@/lib/cli-helper/codexProfileAutoSync";
 import { autoSyncClaudeProfilesFromLiveCatalog } from "@/lib/cli-helper/claudeProfileAutoSync";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
+import {
+  selectModelIdsServedByAnotherProvider,
+  selectPrefixOnlyModelIds,
+} from "@omniroute/open-sse/services/model.ts";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import {
   fetchVolcPlanModels,
@@ -654,6 +659,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const modelSource = toNonEmptyString(modelsData.source)?.toLowerCase() || "unknown";
     const modelWarning = toNonEmptyString(modelsData.warning);
+    const reconciliation = readDiscoveryReconciliation(modelsData.discoveryReconciliation);
+    const diagnostics = reconciliation ? { discoveryReconciliation: reconciliation } : {};
     // The reason of the failed discovery travels with the refusal: the operator
     // sees WHY the catalog could not be synced, not only that it was not.
     const modelCause = toNonEmptyString(modelsData.error);
@@ -686,6 +693,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         {
           error: responseError,
           source: modelSource,
+          ...diagnostics,
           ...(modelWarning ? { warning: modelWarning } : {}),
           ...(hasDiscoveryFailure ? { discoveryFailure } : {}),
         },
@@ -693,7 +701,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       );
     }
 
-    const allFetchedModels = Array.isArray(modelsData.models)
+    // The models route kept the stored catalog over a short live list. Its `models` omits the
+    // version-gated rows, so importing them would delete what the route just kept.
+    const keptSyncedModels =
+      asRecord(modelsData.discovery).storedCatalogKept === true
+        ? await getSyncedAvailableModelsForConnection(logProvider, id)
+        : undefined;
+    const listedModels = Array.isArray(modelsData.models)
       ? modelsData.models
           .map((model) => {
             const record = asRecord(model);
@@ -705,6 +719,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           })
           .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
       : [];
+    const allFetchedModels: Array<SyncedAvailableModel | (JsonRecord & { id: string })> =
+      keptSyncedModels ?? listedModels;
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -730,6 +746,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
         baseUrl: asRecord(connection.providerSpecificData).baseUrl,
+        keptSyncedModels,
       })
     );
 
@@ -906,16 +923,27 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const catalogBefore = [...previousSyncedAvailableModels, ...previousModels];
     const catalogAfter = [...effectiveAvailableModels, ...persistedModels];
     const addedModelIds = modelIdsMissingFrom(catalogBefore, catalogAfter);
+    // The dashboard gives an added model a bare alias unless it is listed here. A name
+    // another connected provider already serves stays with that provider.
+    const prefixOnlyModelIds = [
+      ...new Set([
+        ...selectPrefixOnlyModelIds(logProvider, addedModelIds),
+        ...(await selectModelIdsServedByAnotherProvider(logProvider, addedModelIds)),
+      ]),
+    ];
 
     return NextResponse.json({
       ok: true,
       provider: logProvider,
       mode,
       source: modelSource,
+      ...diagnostics,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
+      // Not a refresh: discovery kept the stored catalog (see the models route).
+      ...(keptSyncedModels ? { storedCatalogKept: true } : {}),
       addedModelIds,
-      prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
+      prefixOnlyModelIds,
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,
       freeFilterEmpty,

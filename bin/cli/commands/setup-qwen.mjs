@@ -17,8 +17,10 @@ import {
   mergeQwenCodeSettings,
   normalizeQwenCodeBaseUrl,
 } from "../../../src/shared/services/qwenCodeConfig.ts";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 import { createPrompt, printError, printHeading, printInfo, printSuccess } from "../io.mjs";
 
 /** Resolve base URL and key from flags, active context, then local defaults. */
@@ -26,7 +28,7 @@ export function resolveQwenTarget(opts = {}) {
   let root = opts.remote ? String(opts.remote) : "";
   let context;
 
-  if (!root || !(opts.apiKey ?? opts["api-key"])) {
+  if (!root) {
     try {
       context = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
     } catch {
@@ -40,12 +42,7 @@ export function resolveQwenTarget(opts = {}) {
     root = `http://localhost:${port}`;
   }
 
-  const apiKey =
-    opts.apiKey ??
-    opts["api-key"] ??
-    contextCredentialFor(context, root) ??
-    process.env.OMNIROUTE_API_KEY ??
-    "sk_omniroute";
+  const apiKey = toolApiKey(opts, root) || "sk_omniroute";
 
   return { baseUrl: normalizeQwenCodeBaseUrl(root), apiKey };
 }
@@ -146,7 +143,7 @@ export async function runSetupQwenCommand(opts = {}) {
     mkdirSync(path.dirname(settingsPath), { recursive: true, mode: 0o700 });
     mkdirSync(path.dirname(envPath), { recursive: true, mode: 0o700 });
     writeAtomic(settingsPath, settingsText);
-    writeAtomic(envPath, envText, 0o600);
+    writeToolKeyFile(envPath, envText, (file, text) => writeAtomic(file, text, 0o600));
     printSuccess(`Wrote ${settingsPath}`);
     printSuccess(`Updated ${envPath} (OMNIROUTE_API_KEY only)`);
     printInfo('Run: qwen   (or headless: qwen -p "reply OK")');
@@ -173,8 +170,8 @@ export function registerSetupQwen(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupQwenCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupQwenCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exitCode = code;
     });
 }

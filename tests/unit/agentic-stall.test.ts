@@ -385,6 +385,37 @@ describe("classifyAgenticStallResponse", () => {
     delete process.env.OMNIROUTE_AGENTIC_STALL_FAILOVER;
   });
 
+  test("mixed request and response blocks preserve the tool result and narration", async () => {
+    const verdict = await classifyAgenticStallResponse({
+      body: {
+        tools: TOOLS,
+        messages: [
+          null,
+          { role: "user", content: [false, null, { type: "tool_result", content: "ok" }] },
+        ],
+      },
+      response: jsonResponse({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { content: [null, { text: 42 }, { text: STALL_TEXT }] },
+          },
+        ],
+      }),
+    });
+    assert.equal(verdict?.signature, AGENTIC_STALL_SIGNATURE);
+  });
+
+  test("a missing first choice does not promote a later stall candidate", async () => {
+    const verdict = await classifyAgenticStallResponse({
+      body: openAiToolTailBody(),
+      response: jsonResponse({
+        choices: [null, { finish_reason: "stop", message: { content: STALL_TEXT } }],
+      }),
+    });
+    assert.equal(verdict, null);
+  });
+
   test("OpenAI JSON: stop + summary, no tool_calls, tool tail → STALL", async () => {
     const verdict = await classifyAgenticStallResponse({
       body: openAiToolTailBody(),

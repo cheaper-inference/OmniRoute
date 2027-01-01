@@ -17,6 +17,7 @@ import {
   isCodexPersonalAccessToken,
   redactSecret,
 } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import {
   createProviderConnection,
   getProviderConnections,
@@ -304,7 +305,10 @@ async function importOneCodexRecord(
       // Keep operator-managed state (priority and providerSpecificData) when
       // the upsert matches an existing connection.
       const payload = preserveExistingCodexConnectionState(norm.payload, connections);
-      conn = await createProviderConnection(payload as Record<string, unknown>);
+      // The validation above may have used the imported refresh token, so the new one must be saved.
+      conn = await retryAfterVacuum(() =>
+        createProviderConnection(payload as Record<string, unknown>)
+      );
     }
     return {
       index,

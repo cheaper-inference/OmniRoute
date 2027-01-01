@@ -8,6 +8,8 @@ lastUpdated: 2026-11-17
 
 > **For Users**: Looking for a quick start? See the [Auto-Combo User Guide](../getting-started/AUTO-COMBO-GUIDE.md) for simple explanations and examples.
 
+<!-- -->
+
 > Self-managing model chains with adaptive scoring + zero-config auto-routing
 
 ## Zero-Config Auto-Routing (`auto/` prefix)
@@ -21,7 +23,7 @@ No combo creation is required. Use `auto` or an `auto/` variant directly in your
 | `auto`              | Eligible provider models, LKGP strategy and balanced weights                                                                           |
 | `auto/coding`       | Quality-first weights for coding tasks                                                                                                 |
 | `auto/fast`         | Favors lower latency and healthy providers                                                                                             |
-| `auto/cheap`        | Cost-saver weights: favors lower catalog prices; keeps LKGP stickiness, not a strict cheapest-first sort                               |
+| `auto/cheap`        | Cost-saver weights: scores the models of the last known good provider; price weighs most, but it is not a strict cheapest-first sort   |
 | `auto/subscription` | Plan-included quota only, verified live; an empty pool returns HTTP 503, never a billed fallback                                       |
 | `auto/thrifty`      | subscription → keyless → free → cheap → premium, one rung at a time; can bill                                                          |
 | `auto/offline`      | Favors quota availability and provider health (`offline-friendly` pack); not offline inference — requests still go to remote providers |
@@ -30,10 +32,21 @@ No combo creation is required. Use `auto` or an `auto/` variant directly in your
 | `auto/chaos`        | Parallel panel with one model per provider, up to five by default, returning one answer                                                |
 
 The weight variants retain LKGP stickiness, so `fast` and `cheap` express preferences rather
-than guaranteeing the lowest latency or price on every request. `auto/chaos` makes multiple
+than guaranteeing the lowest latency or price on every request. Within the last known good
+provider, only the routes that weigh price most score the models; the others use the first one in
+the pool. `auto/chaos` makes multiple
 upstream calls. `auto/thrifty` may use paid capacity; returning to plan quota depends on
 renewed eligibility and the connection cooldown, not just the reset time. See
 [Subscription-first routing](./SUBSCRIPTION_LADDER.md).
+
+Claude Code has its own order on plain `auto`: Claude Sonnet gets up to two tries, the second on
+another account if there is one, and then the request goes on in the usual order, starting with
+another provider if one fits the request. A Sonnet model that is too small for the request, or not
+known to read its images, does not go first. A conversation keeps the same Sonnet model while it
+answers. Picking a **Default Auto Variant** other than "Last Known Good Provider" (Settings →
+Routing) turns this off, but that default applies to plain `auto` from every client. Other clients
+and the `auto/…` routes keep their order. When the Vision Bridge moves an image request to a vision
+model, that still comes first.
 
 ### Category × Tier Composition (`auto/<category>:<tier>`)
 
@@ -53,14 +66,44 @@ OpenRouter-style suffixes separate **what kind of route** (category) from **how 
 Any valid `auto/<category>[:<tier>]` resolves on demand; a curated subset is advertised in
 `/v1/models` and the dashboard (`AUTO_SUFFIX_VARIANTS` in
 `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtering is **fail-closed by
-default**: if no eligible models match, the virtual combo has an empty pool and the chat
-resolver returns HTTP 503 (`src/sse/handlers/chatHelpers.ts`). The filter is
+default**: if no eligible models match, the route is
+[refused with HTTP 503](#when-an-auto-route-is-refused-http-503). The filter is
 `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
 `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` restores the legacy category/tier fallback
 to the full pool when the filter matches nothing; this can discard the requested tier or
-capability constraint. Model-family filters never use that fallback, and subscription-only
-routing still requires verified plan-included capacity.
+capability constraint. Model-family filters never use that fallback, subscription-only
+routing still requires verified plan-included capacity, and a route closed by an operator
+setting or by an account exclusion of the API key stays closed.
+
+### Model Families and Tiers
+
+`auto/<family>` keeps only the models of one family, from any connected provider. The exception is
+`auto/zai`, which keeps the models of the z.ai provider. The families are `MODEL_FAMILIES` in
+`open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` and the dashboard list each family that
+a connected account can serve.
+
+Some families are one line of a wider family:
+
+| Wider family  | Keeps              | One line of it                                                   |
+| ------------- | ------------------ | ---------------------------------------------------------------- |
+| `auto/gpt`    | every GPT model    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini` | every Gemini model | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+The Claude families (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` and
+`auto/claude-fable`) do not share models.
+
+A family takes the same tiers as a category. The route then keeps the models that match both parts:
+
+| Example                     | Resolves to                                             |
+| --------------------------- | ------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | GPT Sol models, only on accounts whose plan covers them |
+| `auto/claude-opus:cheap`    | Claude Opus models, cost-saver weights                  |
+| `auto/gpt:free`             | GPT models, free tier only                              |
+
+Any valid `auto/<family>:<tier>` resolves on demand, but only the bare families are listed. Without
+a tier, a family uses the default weights. When no connected model fits, the route is
+[refused with HTTP 503](#when-an-auto-route-is-refused-http-503).
 
 > **Live model intelligence:** auto-routing fitness is informed by live **Arena ELO** rankings + **models.dev** tier data when the `ARENA_ELO_SYNC_ENABLED` flag is on (falls back to the static fitness map otherwise).
 
@@ -87,6 +130,11 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Builds a **virtual combo** in-memory (not stored in DB)
 6. Routes using the selected variant's weight profile + LKGP strategy
 
+Known tool-call-only models (ScaleDown Toolcall and Toolcall Fast on OpenRouter, ScaleDown Toolcall
+on Kilo Code) are excluded from automatically discovered candidates, including catalog fallback: they
+cannot produce a final text answer. Direct model requests and explicitly configured combo targets
+remain available.
+
 **Key properties:**
 
 - ✅ **Always-on:** No toggle, no combo creation, no configuration needed
@@ -94,6 +142,58 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅ **Session stickiness:** LKGP ensures last successful provider is prioritized
 - ✅ **Multi-account aware:** Logical provider/model candidates retain eligible account allowlists
 - ✅ **No saved combo required:** The virtual configuration stays in memory; normal routing metrics and runtime state can still persist
+
+### When an `auto` route is refused (HTTP 503)
+
+Some `auto` routes are **closed**: when nobody can serve them, OmniRoute answers HTTP 503
+instead of filling the route from the rest of the active catalog. The request reaches no
+provider, and the global fallback model does not answer for it either. An empty route is
+closed when:
+
+- it filters by model family (`auto/glm`), by capability (`auto/vision`) or by the
+  `free`/`pro` tier (`auto/coding:free`), or it is `auto/subscription`;
+- an operator setting decides who may serve: `freeAccessPolicy: "strict"` always does, and
+  `hidePaidModels`, a model visibility list and `excludeTosAvoid` do when they skip a model of a
+  connected account, even one that is paused or that `auto` leaves out;
+- the API key excludes an account on that channel (see the next section).
+
+Any other empty route still expands to the active connections.
+
+When only a missing quota reading leaves a closed route empty, the request first asks for the
+quota, renewing the account's expired sign-in if it has to. It waits up to 2.5 seconds, then
+checks the route again before it is refused.
+
+A route closed only by a setting or by the key, with no filter of its own, also waits for a locked
+model to come back, up to 90 seconds by default, but only for the locks a
+[combo waits for](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). The lock left by a
+429 from a provider without per-model limits in OmniRoute (OpenAI or Mistral, for example) is not
+one of them. For such a lock, and for a paused account, the refusal is immediate and carries the
+time left.
+
+The message gives the reason without naming accounts. The reason looks only at the accounts the
+key can use:
+
+| Reason                                                        | What helps                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The remaining quota is not known yet                          | Try again shortly; if it goes on, sign in to the account again                                          |
+| The matching accounts are paused                              | Try again when the pause ends                                                                           |
+| The matching accounts have no quota left                      | Try again after the reset                                                                               |
+| The connected accounts belong to providers marked ToS "avoid" | Turn on "Include providers marked ToS: avoid in auto" on the Combos page, or request the model directly |
+| The current routing settings, or the key, leave nobody        | Change them, or connect another account                                                                 |
+| No connected provider matches                                 | Connect one, or use a different route                                                                   |
+
+When the wait is known, the answer carries `Retry-After`. `x-should-retry: false` tells the
+client not to repeat the request, because the wait is unknown or longer than 60 seconds. A
+streaming request that waited may already have its connection open: it receives the same reason
+as an error event, without these headers.
+
+A model alias of an `auto` route gets the same refusal, the same wait for the quota and the same
+excluded accounts. It may be refused at once where the route itself would wait for a locked model.
+
+A step of a stored combo is not refused: when its route is empty the next step answers, and if no
+step can, the global fallback model still may. A plain `auto` step waits for the quota first; an
+`auto/…` step does not. The accounts the key excluded from a route stay out of it also as a step,
+and as the global fallback model.
 
 ### Per-key candidate control (#7819, Level 1+2)
 
@@ -104,7 +204,8 @@ the existing resilience reads (never raw breaker `state`):
 
 - provider circuit breaker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
 - connection cooldown — `rateLimitedUntil` / `testStatus` on the resolved
-  `provider_connections` row
+  `provider_connections` row (the `unavailable` status can outlast the pause by about a minute,
+  while routes already use the account)
 - model lockout — `isModelLocked(provider, connectionId, model)`
 
 Each candidate also carries this API key's `excluded` flag. Exclusions are stored
@@ -115,7 +216,9 @@ identity — and enforced at the candidate-pool chokepoint in
 `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
 The filter is **fail-open**: an unset apiKeyId/channel or a DB lookup failure both
 leave the pool unfiltered, so an operator with no overrides configured sees routing
-byte-identical to before this feature.
+byte-identical to before this feature. Once a key does exclude an account on a channel, an
+empty pool stays empty there: the request is
+[refused](#when-an-auto-route-is-refused-http-503) instead of reaching the excluded account.
 
 **Deferred to a follow-up issue:** per-candidate weights + explicit ordering (Level 3
 — feeds into the existing weighted/priority strategy paths) and pinning a specific
@@ -234,6 +337,44 @@ Two common pitfalls:
 - **`openrouter/auto` is a real paid OpenRouter product** ("Auto Best Available"), not an OmniRoute alias. It is the single static model entry of the OpenRouter registry (`open-sse/config/providers/registry/openrouter/index.ts`) and is billed separately. Use Settings → Routing → Hide paid models to exclude it from `auto` pools.
 
 See [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) and [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for the original confusion this documents.
+
+### Confirmed-overload fallback for priority chat combos
+
+Set `config.fallbackOnlyOnConfirmedOverload` to `true` on a priority combo with exactly two
+explicit `kind: "model"` steps. The setting is off by default and changes nothing on other
+combos. It applies when calling that top-level chat combo directly, not to expanded nested
+combo references, other endpoint routes, or global combo defaults.
+
+The second step is eligible only after a structured `provider_overloaded` rejection from
+OpenAI-compatible JSON or an SSE error before output. HTTP status alone, missing credentials,
+policy and budget errors, and errors after content, reasoning or a tool call do not qualify.
+A short bounded probe treats unknown formats as ineligible. This combo has no global fallback or
+speculative dispatch. Both legs still run the normal authorization, connection selection and
+request policy checks, so a rate-limited account hands over to the next account of the same model.
+A confirmed overload ends its leg at once, without trying the other accounts. The second model
+gets the original messages, without a universal handoff note or summary.
+
+### Pick a combo from the prompt
+
+With `PROMPT_TAG_ROUTING_ENABLED` on (it is off by default), a `[tag]` at the start of a user message names the combo that answers. The client keeps one model selected, and the person switches combos while typing:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+This request goes to the `audit-pro` combo, and the provider receives `review the patch`.
+
+- The tag is the combo name, with or without `combo/`. Upper and lower case count only when two combos have the same name otherwise.
+- The newest tag holds until another one is typed. The client has to send the whole conversation, as agent clients do.
+- A tag that names no combo is plain text: `[see the docs]` stays in the prompt. So does the name of an inactive combo, of a combo with no chat models, or of one the API key may not use.
+- The request has to ask for a combo or an `auto` route. A concrete model always wins, also when a model→combo mapping sends it to a combo.
+- A pinned API key, `X-Route-Model`, a pre-request hook, task or web-search routing and a reasoning rule keep their choice.
+- A message that is only a tag still picks the combo, but keeps its text, because some providers refuse an empty message.
+
+Anyone who can write the prompt can pick any combo the API key may use. Limit the combos of the key when other people write the prompts.
 
 ## How It Works (Persisted Auto-Combos)
 
@@ -384,13 +525,23 @@ OmniRoute's combo engine supports **22 routing strategies** (declared in `src/sh
 | `cache-optimized`   | Prefer the eligible connection likely to hold the prompt prefix in cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                      |
 | `fusion` 🧬         | Fan out to a panel of models in parallel, then synthesize one answer via a judge (see below)                                                                                                                                                                                                                                            |
 | `pipeline`          | Run targets sequentially, threading each step's output into the next step's input; only the final answer is returned (#6396)                                                                                                                                                                                                            |
-| `jev`               | User-ranked preference list; TypeSafe Jev admits which entries run for this request. Winner first, other admitted targets keep your order. Opt-in and paid: called only when `COMBO_JEV_STRATEGY_ENABLED` is on (default off); each call sends a bounded excerpt to api.typesafe.ai. Falls back to your order when unavailable (#15276) |
+| `jev`               | User-ranked preference list; Jev admits which entries run for this request. Winner first, the rest keep your order. Paid: called only when `COMBO_JEV_STRATEGY_ENABLED` is on (default off); each call sends a bounded excerpt, or the search query or page URL, to api.typesafe.ai. Falls back to your order when unavailable (#15276) |
 
 ⭐ = New in v3.8.0 · 🧬 = New in v3.8.36
 
 The `jev` strategy makes paid TypeSafe calls only when `COMBO_JEV_STRATEGY_ENABLED` is enabled.
 A stored TypeSafe key alone does not enable it. With the flag off, the combo keeps the
-operator's order without making that call (`open-sse/services/combo/jevAsk.ts`).
+operator's order without making that call (`open-sse/services/combo/jevAsk.ts`). When OmniRoute
+finds no user text to send, the combo also keeps that order without a call. It reads only
+`messages`, `input` and `prompt`, so this covers a rerank, an embeddings request whose `input` is
+a list, an image in a conversation with no text, and a search or a page fetch in a combo that
+chose `jev` only for chat.
+
+A combo can also choose `jev` for its `search` or `web-fetch` route. That route sends the search
+query or the page URL to api.typesafe.ai, never the results or the page text. The URL goes without
+its userinfo, its fragment and the query parameters that are not on the allowlist in
+`open-sse/services/combo/jevWebCapabilities.ts`; its path is sent as it is. The provider that Jev
+picks runs first, and every other target stays in your order as fallback.
 
 ### Priority order and request compatibility
 
@@ -426,19 +577,26 @@ sends the same value to the target with the larger ceiling
 - `OMNIROUTE_REASONING_MIN_BUDGET` is set above the requested value. OmniRoute then raises
   `max_tokens` to that floor, up to the target's ceiling.
 
-Four things limit the change:
+Five things limit the change:
 
 - A target set to advance only on quota exhaustion keeps its place, and no later target
   moves ahead of it.
 - In a `weighted` combo, a target whose step has weight `0` never moves ahead. It stays a
   fallback.
 - A target with an unknown context window never passes one that is known to fit.
+- No target moves from one context group to another. When the request is estimated to exceed
+  a target's known context limit, the fitting targets with a stored context override form a
+  group that stays ahead of the catalog-only ones, even with no output room left. `priority`
+  and `auto` split the groups only when the estimate is above a manual context override but no
+  more than five times it (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` keeps the saved order.
 
 The option has no effect in `round-robin`, `jev`, `fusion` and `pipeline` combos. It also does
 not reorder the entries of a combo that runs a nested combo with `nestedComboMode: "execute"`;
 the nested combo follows its own setting. In strategies such as `cost-optimized`, `least-used`
-and `random`, prompt-cache affinity runs later and can reorder the targets again.
+and `random`, prompt-cache affinity runs later and can reorder the targets again. In
+`context-relay` that happens only when the client sends a `prompt_cache_key`, at the top level
+or in `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
 targets before the compatibility filter runs.
@@ -734,6 +892,8 @@ The candidate builder reuses decoded synced and custom catalog rows only when th
 
 5% of requests (configurable) are routed to random providers for exploration. Disabled in incident mode.
 
+A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It stays on the model it opened on even when a cheaper one is available: the price advantage of another model does not count towards moving it, and a higher price still counts against that model. It changes model when another candidate's score is at least 0.1 higher without that advantage (for example, both were measured and the other one is much faster), when its model is above the request budget, or when its account is paused, out of quota or outside the API key's list. A model with no measured latency is scored with an assumed one; when either side of that comparison is assumed, the other model counts as no faster than the one in use. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
+
 ## API
 
 There is **no dedicated `POST /api/combos/auto` endpoint** — Auto-Combo is consumed in two ways:
@@ -764,7 +924,9 @@ Persisted `strategy: "auto"` combos can set `config.routerStrategy` (or legacy
 
 - `rules` — default weighted scoring
 - `score` — selects the highest configured weighted score. Exact ties preserve configured
-  candidate order; the existing `explorationRate` samples from the full ranked pool.
+  candidate order; the existing `explorationRate` samples from the full ranked pool. A
+  conversation in progress stays on its model unless another scores at least 0.1 higher without
+  counting a lower price.
 - `cost` / `eco` — cheapest healthy provider
 - `latency` / `fast` — lowest p95 latency with reliability penalty
 - `sla-aware` / `sla` — prefer candidates that satisfy p95 latency, error-rate, and optional
@@ -920,6 +1082,11 @@ Tries the **last known good provider** (if set) first, then falls back to the
 `rules` strategy. Useful for session stickiness — the same provider handles
 follow-up requests in a conversation.
 
+When price has the largest weight (the `cost-saver` pack, or custom weights that do the same), it
+scores the models of that provider and picks the best one. Speed counts only once every one of those
+models has a measured latency. A conversation stays on its current model unless another one clearly
+wins. With any other weights, it picks the first model in the pool.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -935,6 +1102,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -1172,9 +1350,8 @@ SLA-aware fields:
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
 `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Beyond those, `auto/<category>[:<tier>]` compositions, model-family IDs (for example
-`auto/claude-opus`) and the `auto/best-*` / `auto/pro-*` aliases in `builtinCatalog.ts` also
-resolve.
+Beyond those, the `auto/<category>[:<tier>]` and [`auto/<family>[:<tier>]`](#model-families-and-tiers)
+compositions and the `auto/best-*` / `auto/pro-*` aliases in `builtinCatalog.ts` also resolve.
 
 ## How tiers fit Auto-Combo
 

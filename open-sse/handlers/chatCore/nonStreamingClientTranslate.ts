@@ -33,8 +33,10 @@ import {
 import { isStripReasoningRequested } from "./headers.ts";
 import { applyClientUsageBuffer } from "./clientUsageBuffer.ts";
 import { storeClaudeThinkingFromResponse } from "../../services/claudeThinkingStore.ts";
+import { sessionScopeOf } from "../../services/reasoningCache.ts";
 import { resolveRequestToolIdentity } from "../../translator/response/openai-responses/requestToolIdentity.ts";
 import { matchesCustomToolDeclaration } from "../../utils/toolCallName.ts";
+import { buildCompletedResponsesToolSearchCallItem } from "../../translator/response/responsesToolItem.ts";
 import { plaintextCollaborationFields } from "../../translator/response/openai-responses/collaborationPlaintextMarker.ts";
 import { finalizeResponsesTerminalStatus } from "../../translator/helpers/responsesTerminalStatus.ts";
 import { restoreResponsesToolNames } from "../../translator/helpers/responsesToolNameRestore.ts";
@@ -139,6 +141,7 @@ export function translateNonStreamingClientResponse(
     requestBody,
     responseToolNameMap,
     customToolNames,
+    toolSearchToolNames,
     requestToolIdentityMap,
     reasoningCacheScope,
     reasoningCacheModel,
@@ -194,6 +197,7 @@ export function translateNonStreamingClientResponse(
         provider,
         model,
         connectionId: input.connectionId,
+        sessionKey: sessionScopeOf(reasoningCacheScope),
       });
     } catch {
       // Continuity capture is best-effort — never block the response
@@ -319,6 +323,24 @@ export function translateNonStreamingClientResponse(
         item.input = typeof rawInput === "string" ? rawInput : JSON.stringify(rawInput ?? "");
         item.status ??= "completed";
         delete item.arguments;
+      }
+    }
+    if (Array.isArray(sanitizedOutput)) {
+      const explicitToolSearch = toolSearchToolNames ?? null;
+      for (let idx = 0; idx < sanitizedOutput.length; idx += 1) {
+        const item = sanitizedOutput[idx];
+        if (item?.type !== "function_call" || typeof item.name !== "string") continue;
+        const isToolSearch =
+          explicitToolSearch !== null
+            ? explicitToolSearch.has(item.name)
+            : item.name === "tool_search";
+        if (!isToolSearch) continue;
+        const callId =
+          typeof item.call_id === "string" && item.call_id ? item.call_id : `call_${idx}`;
+        sanitizedOutput[idx] = buildCompletedResponsesToolSearchCallItem({
+          callId,
+          rawArgs: item.arguments,
+        });
       }
     }
 

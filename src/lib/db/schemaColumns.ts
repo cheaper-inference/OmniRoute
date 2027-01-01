@@ -174,6 +174,9 @@ export function ensureUsageHistoryColumns(db: SqliteDatabase) {
       console.log("[DB] Added usage_history.success column");
     }
     ensureUsageHistoryBillingColumns(db, columnNames);
+    if (!columnNames.has("end_user_id")) {
+      db.exec("ALTER TABLE usage_history ADD COLUMN end_user_id TEXT");
+    }
     if (!columnNames.has("latency_ms")) {
       db.exec("ALTER TABLE usage_history ADD COLUMN latency_ms INTEGER DEFAULT 0");
       console.log("[DB] Added usage_history.latency_ms column");

@@ -18,21 +18,11 @@ import { WebSearchExampleCard } from "@/app/(dashboard)/dashboard/media-provider
 import { WebFetchExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/WebFetchExampleCard";
 import { VideoExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/VideoExampleCard";
 import { MusicExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/MusicExampleCard";
+import { OcrExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/OcrExampleCard";
 import type { ServiceKind } from "@/shared/constants/providers";
 import { providerText } from "../providerPageHelpers";
 import { resolvePlaygroundKinds } from "./playgroundKinds";
 import type { JSX } from "react";
-
-export const MEDIA_SERVICE_KINDS: ServiceKind[] = [
-  "embedding",
-  "image",
-  "tts",
-  "stt",
-  "webSearch",
-  "webFetch",
-  "video",
-  "music",
-];
 
 export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Element | null {
   switch (kind) {
@@ -54,6 +44,8 @@ export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Elem
       return <VideoExampleCard providerId={providerId} />;
     case "music":
       return <MusicExampleCard providerId={providerId} />;
+    case "ocr":
+      return <OcrExampleCard providerId={providerId} />;
     default:
       return null;
   }

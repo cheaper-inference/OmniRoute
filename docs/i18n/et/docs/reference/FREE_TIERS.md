@@ -42,6 +42,8 @@ Need arvud kirjeldavad eraldi kolmanda osapoole kontosid ja sobilikkuse tingimus
 
 Suurim** dokumenteeritud** panustajad tegelikule arvule tänapäeval: `groq` 24M (4 korki mudeli kohta), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` ei loe enam: selle loetletud tasuta mudelid eemaldati kataloogist. Ka `longcat` ei lähe enam arvesse: selle LongCat-2.0 pakkumine on märgitud katkestatuks.
 
+<a id="correction-november-2026"></a>
+
 ## Parandus, november 2026
 
 Kuni selle väljalaskeni ütles see leht ja README 1,62 miljardit tasuta žetoonit kuus. See oli vale. Neli basseini sisaldasid 93% sellest ja kõik neli olid teenusepakkuja juures muutunud, samas kui meie kataloog jäi samaks. Tegelik arv täna on ~ 135 miljonit tasuta žetoonit kuus. Tabelis on iga teenusepakkuja juures muutunud teave selle kõrvale, mis meil valesti läks.
@@ -73,13 +75,15 @@ Rida läheb vabade arvude hulka, kui see kõik kehtib:
 
 Mida iga avalik arv tähendab:
 
-- **Tasuta juurdepääsuga pakkujad** (78 täna: 75 API võtmega, 1 ilma võtmeta, 2 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
+- **Tasuta juurdepääsuga pakkujad** (79 täna: 76 API võtmega, 1 ilma võtmeta, 2 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
 - **Vaba juurdepääsuga kataloogi read** (täna 214): üks rida pakkuja ja mudeli kohta.
 - **Avaldatud kvoodiga basseinid** (täna 12): tegeliku arvu taga olevad jagatud kvoodid, millest igaüks loetakse üks kord.
 - **Erilised tasuta mudelid** (täna 185): mudeli ID järgi rühmitatud read.
 - **Tasuta pakkumisega märgistatud** (täna 140 + ): kõik pakkujad, kelle registrikirjes on `hasFree`, sealhulgas otsingu-, kõne- ja meediateenuse pakkujad, prooviversioonid ja registreerumiskrediidid.
 
 Iga loend on kataloogitud, mitte testitud kõne kohta: seal on kirjas, mida kataloog loetleb, mitte seda, et iga marsruut vastab praegu.
+
+<a id="how-we-count"></a>
 
 ## Kuidas me loeme
 

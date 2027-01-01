@@ -17,6 +17,10 @@ import {
   resolveClientStreamFlag,
 } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
 import {
+  applyForceClientStreaming,
+  isForceClientStreamingEnabled,
+} from "@omniroute/open-sse/handlers/chatCore/forceClientStreaming.ts";
+import {
   OPENAI_CHAT_ERROR_FRAME,
   OPENAI_KEEPALIVE_FRAME,
   OPENAI_STARTUP_FRAME,
@@ -45,7 +49,10 @@ import {
   dispatchWithRequiredApiKeyAuthorization,
   withRequiredApiKeyKeepalive,
 } from "@/shared/utils/requiredApiKeyTransport";
-import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { enforceApiKeyPolicy, resolvePolicyApiKey } from "@/shared/utils/apiKeyPolicy";
+import { getApiKeyMetadata } from "@/lib/db/apiKeys";
+import { getIdempotencyKey } from "@/lib/idempotencyLayer";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   assertRuntimeModelProviderAvailable,
@@ -56,7 +63,7 @@ import {
   isCommonChatGptWebRetirementError,
 } from "@/shared/constants/chatgptWebRetirement";
 import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
-import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaRecoveryEnqueue";
 import {
   getBifrostRoutingConfig,
   resolveRelayRoutingBackend,
@@ -71,6 +78,12 @@ import { dispatchToBifrost } from "@/shared/services/bifrost/bifrostClient";
 import { gateBifrostFastPath } from "@/shared/services/bifrost/bifrostFastPathGate";
 
 import { buildInjectionBlockedBody } from "@/lib/guardrails/injectionBlockedResponse";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 
 let initPromise = null;
 
@@ -125,13 +138,49 @@ const chatCompletionsRouteShapeSchema = z
   .passthrough();
 
 /**
+ * OMNIROUTE_FORCE_CLIENT_STREAMING opt-in. The key lookup runs only for a
+ * candidate request; if it fails the body stays as the client sent it.
+ */
+async function forceClientStreamingForRequest(body: unknown, request: Request) {
+  if (!isForceClientStreamingEnabled() || !isRecord(body) || body.stream !== false) return body;
+  try {
+    const apiKey = await resolvePolicyApiKey(request);
+    const apiKeyInfo = apiKey ? await getApiKeyMetadata(apiKey) : null;
+    return applyForceClientStreaming(body, {
+      acceptHeader: request.headers.get("accept"),
+      idempotencyKey: getIdempotencyKey(request.headers),
+      quotaRecovery: request.headers.get("x-omniroute-quota-recovery"),
+      streamDefaultMode: apiKeyInfo?.streamDefaultMode,
+    });
+  } catch {
+    return body;
+  }
+}
+
+/**
  * Handle CORS preflight
  */
 export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export async function POST(request) {
+export const POST = withEndUserAttribution(postHandler);
+
+function postHandler(request: Request) {
+  // Combo-test loopback requests carry the self-hop token + X-Internal-Test mark.
+  // trustedInternalTestMark verifies both against this process's secret.
+  // Skip when an ALS tag is already set (e.g. model-test calls this handler in-process
+  // with combo-health-check headers) so the outer tag is not overwritten.
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      handleChatCompletionPost(request)
+    );
+  }
+  return handleChatCompletionPost(request);
+}
+
+async function handleChatCompletionPost(request) {
   await ensureInitialized();
 
   // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but
@@ -172,7 +221,7 @@ export async function POST(request) {
   });
   if (admissionResult.admit === false) {
     void logAdmissionRejection(admissionResult.response, {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -287,7 +336,7 @@ export async function POST(request) {
         });
         if (structuralAdmission.admit === false) {
           void logAdmissionRejection(structuralAdmission.response, {
-            path: new URL(request.url).pathname,
+            request,
             model:
               typeof parsedBody?.model === "string" && parsedBody.model ? parsedBody.model : "-",
             requestBody: parsedBody ?? null,
@@ -338,9 +387,12 @@ export async function POST(request) {
       console.error("[SECURITY] Prompt injection guard failed:", error);
     }
 
+    // Runs before the keepalive gate so a converted request gets early bytes too.
+    parsedBody = await forceClientStreamingForRequest(parsedBody, request);
+
     // Gate the early SSE keepalive wrapper: only wrap when the client explicitly
     // asks for streaming (body `stream: true`) or the Accept header forces SSE.
-    // The parsed body is passed through UNTOUCHED — the actual stream/JSON framing
+    // The parsed body is otherwise passed through UNTOUCHED — the actual stream/JSON framing
     // stays decided by chatCore/resolveStreamFlag (legacy streaming default and the
     // per-key `streamDefaultMode: "json"` opt-in are preserved).
     const parsedBodyIsRecord = isRecord(parsedBody);

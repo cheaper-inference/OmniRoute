@@ -1,8 +1,12 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
-import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
+import {
+  classifyChoicelessErrorFrame,
+  projectStreamFailureEvent,
+} from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
 import {
   TRUNCATED_STREAM_CLAUDE_STOP_REASON,
@@ -72,9 +76,13 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
 
     // A chunk with content (choices) is not an error-only chunk — defer to the
     // normal content parsers so the valid-SSE path is never short-circuited.
-    if (Array.isArray(record.choices)) continue;
+    // An empty list has no content: such a chunk can be an error frame.
+    const { choices } = record;
+    if (Array.isArray(choices) && (choices.length > 0 || !projectStreamFailureEvent(record)))
+      continue;
 
-    const err = record.error;
+    // Antigravity wraps its frames: `{"response":{"error":{...}}}`.
+    const err = record.error ?? (record.response as Record<string, unknown> | null)?.error;
     if (err == null) {
       // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
       const frame = classifyChoicelessErrorFrame(record);
@@ -88,7 +96,7 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
       message = err;
     } else if (typeof err === "object" && !Array.isArray(err)) {
       const errRecord = err as Record<string, unknown>;
-      if (typeof errRecord.message === "string") {
+      if (typeof errRecord.message === "string" && errRecord.message.trim()) {
         message = errRecord.message;
       } else {
         message = JSON.stringify(err);
@@ -200,7 +208,7 @@ type AccumulatedToolCall = {
   id: string | null;
   index: number;
   type: string;
-  function: { name: string; arguments: string };
+  function: { name: string; arguments: string | object };
 };
 
 /** What one `choices[].index` of a buffered chat stream has streamed so far. */
@@ -280,30 +288,50 @@ function getToolCallKey(acc: ChoiceAcc, toolCall: Record<string, unknown>) {
   return key;
 }
 
-function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: string) {
+const isPlaceholder = (args: unknown) =>
+  !!args && typeof args === "object" && Object.keys(args).length === 0;
+
+// Some relays send a complete object (#14786). Use the latest such value only
+// when there are no string fragments, so a placeholder {} cannot corrupt them.
+function bufferedToolArguments(current: string | object, incoming: unknown): string | object {
+  if (typeof incoming === "string" && incoming)
+    return appendToolCallArgumentDelta(current, incoming);
+  if (typeof current === "string" && current) return current;
+  if (!incoming || typeof incoming !== "object") return current;
+  return current && isPlaceholder(incoming) ? current : incoming;
+}
+
+/** A cut stream may have lost the real arguments of a placeholder: leave them unfinished. */
+function toolArgumentsText(args: string | object, streamCut: boolean): string {
+  return streamCut && isPlaceholder(args) ? "" : appendToolCallArgumentDelta("", args);
+}
+
+function mergeToolCallFragment(existing: AccumulatedToolCall, tc) {
   existing.id ??= tc?.id != null ? String(tc.id) : null;
   if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
     existing.index = tc.index;
   }
-  if (tc?.function?.name && !existing.function?.name) {
+  if (typeof tc?.function?.name === "string" && tc.function.name && !existing.function?.name) {
     existing.function.name = tc.function.name;
   }
-  existing.function.arguments = appendToolCallArgumentDelta(existing.function.arguments, deltaArgs);
+  existing.function.arguments = bufferedToolArguments(
+    existing.function.arguments,
+    tc?.function?.arguments
+  );
 }
 
 // T18: Accumulate tool calls correctly across streamed chunks
 function accumulateToolCall(acc: ChoiceAcc, tc) {
   const key = getToolCallKey(acc, tc);
   const existing = acc.toolCalls.get(key);
-  const deltaArgs = typeof tc?.function?.arguments === "string" ? tc.function.arguments : "";
-  if (existing) return mergeToolCallFragment(existing, tc, deltaArgs);
+  if (existing) return mergeToolCallFragment(existing, tc);
   acc.toolCalls.set(key, {
     id: tc?.id != null ? String(tc.id) : null,
     index: Number.isInteger(tc?.index) ? tc.index : acc.toolCalls.size,
     type: tc?.type || "function",
     function: {
-      name: tc?.function?.name || "unknown",
-      arguments: deltaArgs,
+      name: typeof tc?.function?.name === "string" ? tc.function.name : "",
+      arguments: bufferedToolArguments("", tc?.function?.arguments),
     },
   });
 }
@@ -330,9 +358,11 @@ function accumulateChoice(acc: ChoiceAcc, choice) {
 
 function buildChoiceMessage(acc: ChoiceAcc) {
   const joinedReasoning = acc.reasoningParts.join("").trim();
+  const text = acc.contentParts.join("");
   const message: Record<string, unknown> = {
     role: "assistant",
-    content: acc.contentParts.join("").trim(),
+    // Indent and final newline are part of the reply. Whitespace alone stays an empty reply.
+    content: text.trim() ? text : "",
   };
   if (acc.refusalParts.length > 0) message.refusal = acc.refusalParts.join("");
   if (joinedReasoning) message.reasoning_content = joinedReasoning;
@@ -351,11 +381,21 @@ function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
   let finishReason = streamCut ? TRUNCATED_STREAM_FINISH_REASON : acc.finishReason;
   const message = buildChoiceMessage(acc);
 
-  const sortedToolCalls = [...acc.toolCalls.values()].filter(Boolean).sort((a, b) => {
-    const ai = Number.isInteger(a?.index) ? a.index : 0;
-    const bi = Number.isInteger(b?.index) ? b.index : 0;
-    return ai - bi;
-  });
+  const sortedToolCalls = [...acc.toolCalls.values()]
+    .filter(Boolean)
+    .sort((a, b) => {
+      const ai = Number.isInteger(a?.index) ? a.index : 0;
+      const bi = Number.isInteger(b?.index) ? b.index : 0;
+      return ai - bi;
+    })
+    .map((tc) => ({
+      ...tc,
+      function: {
+        ...tc.function,
+        name: tc.function?.name || "unknown",
+        arguments: toolArgumentsText(tc.function.arguments, streamCut),
+      },
+    }));
   // #18460 follow-up — a cut stream must not present a half-written call as executable.
   const finalToolCalls = withholdCutToolCalls(streamCut, sortedToolCalls, (toolCall) =>
     isCompleteToolCallArguments(toolCall.function?.arguments)
@@ -443,6 +483,8 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   let role = "assistant";
   let stopReason = "end_turn";
   let stopSequence = null;
+  let safeguardResults: unknown = null;
+  let stopDetails: unknown = null;
   let sawClaudeEvent = false;
   let sawClaudeTerminal = false;
   const closedBlockIndexes = new Set<number>();
@@ -587,6 +629,8 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stopReason = toString(delta.stop_reason, stopReason);
       stopSequence =
         typeof delta.stop_sequence === "string" ? String(delta.stop_sequence) : stopSequence;
+      safeguardResults = delta.safeguard_results ?? safeguardResults;
+      stopDetails = delta.stop_details ?? stopDetails;
       mergeUsage(payload.usage);
       continue;
     }
@@ -671,6 +715,12 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       content: finalContent,
       stop_reason: stopReason,
       ...(stopSequence ? { stop_sequence: stopSequence } : {}),
+      ...(safeguardResults != null ? { safeguard_results: safeguardResults } : {}),
+      // Read by translateNonStreamingResponse; without the flag the body stays as it was.
+      ...(stopDetails != null &&
+      isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+        ? { stop_details: stopDetails }
+        : {}),
       ...(Object.keys(usage).length > 0 ? { usage } : {}),
     },
     streamCut

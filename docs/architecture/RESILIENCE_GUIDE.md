@@ -12,6 +12,8 @@ OmniRoute has three distinct but related resilience mechanisms. Each has a diffe
 
 > Source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard precedence for resilience toggles.** The opt-in
 > resilience toggles seeded from the environment — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`,
 > `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`,
@@ -353,7 +355,7 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. The other account strategies pin it to the least recently used account (`startsNewSessionsOnLru()`).
+- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. `expiry-first` with `expiryFirstOrder: "deadline"` pins it to the account whose quota resets first. The other account strategies, and `expiry-first` in its default `rate` order, pin it to the least recently used account (`startsNewSessionsOnLru()`).
 - Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Renamed from the Codex-only `codexSessionAffinityTtlMs` by migration `124_generic_session_affinity_ttl.sql`, which carries over any previously-configured Codex TTL as the new default.
@@ -571,6 +573,15 @@ Each provider connection can declare a `max_concurrent` ceiling
 Leave it empty for no limit. This is the single knob that drives the serialization
 layer below — set it to the account's real concurrency (e.g. GLM ~1, MiniMax ~2).
 
+In a combo with an ordered strategy, a target whose connections are all at their cap is
+passed over while another target can serve the request. When a step names no connection, the
+provider's account strategy chooses among the connections that still have a slot. When none can, or when the combo has
+a single target, a step that names no connection waits for a slot. A step that names its
+connection, or that the strategy expands into one target per connection, does not wait
+unless its provider has its own account queue: when every step is skipped this way, the
+answer is `429 concurrency_limited`. With `queueDepth` above `0` on the combo, both kinds of
+step wait up to `queueTimeoutMs` for a slot before the combo moves on.
+
 ### Per-model concurrency caps (`modelConcurrency`)
 
 A connection can additionally declare exact per-model concurrency ceilings
@@ -617,6 +628,31 @@ glm-5=1
 glm-4.7=3
 ```
 
+### Per-connection daily request cap (`rpd`)
+
+`rateLimitOverrides.rpd` caps how many chat requests a connection sends per day. Set it
+in the connection modal (**Rate limit overrides → RPD**) or through the API; `0` or a
+blank field means no cap:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Reset:** `rolling` (default) counts the last 24 hours; `fixed` starts a new day at
+  `rpdResetTime` (UTC, default `00:00`).
+- **Window:** `rpdWindowHours` (1–24, default 24) shortens the period the cap covers. Rolling
+  counts that many hours back. Fixed counts windows of that length from `rpdResetTime` and
+  starts over there every day: `5` from `00:00` resets at 05, 10, 15, 20 and 00 h.
+- **What counts:** every chat attempt handed to the provider, failed ones and dashboard model
+  tests included. A request the local queue refuses gives its slot back.
+- **At the cap:** the connection gets `rate_limited_until` = its next reset, and the request
+  goes to another account or combo target. With none left, the client gets a rate-limit
+  error. It is a local refusal: no breaker failure, no model lockout.
+- **Changing the cap** lifts the pause the old one wrote and keeps the count. A longer
+  cooldown set by the provider is never shortened or lifted.
+- **Restart:** counts are kept in `key_value` (namespace `rpdCounters`), written within 15
+  seconds and on shutdown.
+
 ### Quota-share request serialization
 
 When a quota-share dispatch targets a connection that declares a positive
@@ -635,15 +671,25 @@ on). Without a `max_concurrent` cap the behavior is unchanged.
 
 ### Combo cooldown-aware retry
 
-For every combo strategy (when enabled), a request that would crystallize a 429
-for a SHORT transient cooldown waits it out and re-dispatches instead of
-returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
+For every combo strategy except round-robin, fusion and pipeline (when enabled), a
+request that would crystallize a 429 for a SHORT transient cooldown waits it out and
+re-dispatches instead of returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
 on multi-model combos, e.g. both targets of a 2-model combo hitting a per-model
 rate limit. Bounded by `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
-`budgetMs`) in **Settings → Resilience**. It never waits on `quota_exhausted`
+`budgetMs`) in **Settings → Resilience**; `COMBO_COOLDOWN_WAIT_*` env vars set the
+defaults until a value is saved there. It never waits on `quota_exhausted`
 (locked until midnight) or auth/not-found reasons. With `comboTimeoutMs` set, a
 wait that cannot finish before that deadline does not start (#18998): the combo
 answers at once with its terminal response instead of a `COMBO_TIMEOUT` 504.
+
+A target whose lock ran out while a slower target was still refusing is already free, so
+the combo starts an extra round at once instead of waiting for the slower one. The extra
+round does not count toward `maxAttempts`, but its calls count toward `maxGlobalAttempts`.
+If it fails, the next wait is for the targets that were still locked when it started, and
+that wait counts. There is no extra round when no wait is allowed, or when `comboTimeoutMs`
+leaves less time than the last round took.
+
+Round-robin still uses this wait for a native-Codex turn pinned to one connection.
 
 A combo can opt out with `config.comboCooldownWaitEnabled: false`. Only literal
 `false` disables these shared combo waits (post-dispatch cooldown and pre-dispatch
@@ -1115,7 +1161,7 @@ rate limit is the same signal as an exhausted quota. Honest limits:
 
 - **22 routing strategies** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, expiry-first, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline, jev) — see [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Reset-aware routing** (v3.8.0) — prioritizes connections by quota reset time.
-- **Background mode degradation** — Responses API `background: true` degraded to sync with warning.
+- **Background mode degradation** — a Responses API request that goes through Chat Completions loses `background: true` and completes synchronously, with a warning in the log. Providers that use the Responses API directly do not support it yet: see [Troubleshooting](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dynamic tool limit detection** — backs off providers when tool count limits hit.
 - **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart. Combo targets and automated probes (the dashboard account test, the combo live test, assessments) never take it, so a test reports the tested account's own error.
 

@@ -26,15 +26,23 @@ import {
   getDisplayModelAlias,
   providerText,
   recordTestAllOutcome,
+  resolveModelNoLogOverride,
   type TestAllTally,
   testAllSummaryMessages,
   evaluateTestAllEntry,
+  getProviderModelTestId,
   buildPassthroughTestBody,
   shouldSwitchToVisibleFilter,
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
-import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
+import {
+  sortModelsFreeFirst,
+  isModelFreeBadge,
+  stripProviderQualifier,
+} from "@/shared/utils/freeModels";
+import { filterServices, type ServiceCatalog } from "../../providerServiceCatalog";
+import ServiceModelGroups from "./ServiceModelGroups";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelRow from "./PassthroughModelRow";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
@@ -52,6 +60,7 @@ export type ModelCompatSavePatchPassthrough = {
 };
 
 export interface PassthroughModelsSectionProps {
+  services?: ServiceCatalog;
   providerAlias: string;
   modelAliases: Record<string, string>;
   /** model id → combo names that reference it, for the "used in combo" badge. */
@@ -60,13 +69,14 @@ export interface PassthroughModelsSectionProps {
   availableModels?: CompatModelRow[];
   syncedCatalogAuthoritative?: boolean;
   customModels?: CompatModelRow[];
+  modelCompatOverrides?: Array<CompatModelRow & { id: string }>;
   endpointAdapters?: Record<string, "available" | "unavailable" | "unknown">;
   description: string;
   inputLabel: string;
   inputPlaceholder: string;
   copied?: string;
   onCopy: (text: string, key: string) => void;
-  onSetAlias: (modelId: string, alias: string) => Promise<void>;
+  onSetAlias: (modelId: string, alias: string, providerAlias: string) => Promise<void>;
   onDeleteAlias: (alias: string) => void;
   t: (key: string, values?: Record<string, unknown>) => string;
   effectiveModelNormalize: (alias: string) => boolean;
@@ -87,6 +97,8 @@ export interface PassthroughModelsSectionProps {
   testingModelId?: string | null;
   providerId: string;
   connectionId: string;
+  modelTestProviderId?: string;
+  modelTestAccountError?: string;
   /** Controlled from the outer component so both sections share one checkbox (#3610). */
   autoHideFailed?: boolean;
   onAutoHideFailedChange?: (v: boolean) => void;
@@ -109,6 +121,7 @@ export default function PassthroughModelsSection({
   availableModels = [],
   syncedCatalogAuthoritative = false,
   customModels = [],
+  modelCompatOverrides,
   endpointAdapters = {},
   description,
   inputLabel,
@@ -135,10 +148,13 @@ export default function PassthroughModelsSection({
   testingModelId,
   providerId,
   connectionId,
+  modelTestProviderId = providerId,
+  modelTestAccountError,
   // Bug #3610 fix 1: use the prop value when provided; fall back to local state only
   // when the outer component does not pass the prop (backward-compat / standalone use).
   autoHideFailed: autoHideFailedProp,
   onAutoHideFailedChange,
+  services,
 }: PassthroughModelsSectionProps) {
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
@@ -155,6 +171,10 @@ export default function PassthroughModelsSection({
   const notify = useNotificationStore();
   const strictFreeBadge = useStrictFreeBadge();
   const customModelMap = useMemo(() => buildCompatMap(customModels), [customModels]);
+  const compatOverrideMap = useMemo(
+    () => buildCompatMap(modelCompatOverrides),
+    [modelCompatOverrides]
+  );
 
   const handleTestAll = async () => {
     const modelsToTest = filteredModels.filter((m) => !m.isHidden);
@@ -169,6 +189,12 @@ export default function PassthroughModelsSection({
     let hiddenCount = 0;
 
     for (const model of modelsToTest) {
+      const testModelId = getProviderModelTestId(
+        model.modelId,
+        model.modelId,
+        providerId,
+        modelTestProviderId
+      );
       try {
         const result: {
           results?: Record<
@@ -187,15 +213,15 @@ export default function PassthroughModelsSection({
           // Bug #3610 fix 2: pass autoHideFailed so the server persists the hide
           body: JSON.stringify(
             buildPassthroughTestBody({
-              providerId,
+              providerId: modelTestProviderId,
               connectionId,
-              modelId: model.modelId,
+              modelId: testModelId,
               autoHideFailed,
             })
           ),
         }).then((r) => r.json());
 
-        const entry = result.results?.[model.modelId];
+        const entry = result.results?.[testModelId];
         const outcome = evaluateTestAllEntry(entry, autoHideFailed);
         recordTestAllOutcome(tally, outcome, entry?.error);
         // A skipped probe never ran — neither healthy nor broken, so no status icon.
@@ -229,6 +255,8 @@ export default function PassthroughModelsSection({
     setTestProgress(null);
   };
 
+  const testAll = modelTestAccountError ? () => notify.error(modelTestAccountError) : handleTestAll;
+
   const outputOverrides = useModelOutputOverrides(providerId, t);
   const visionOverrides = useModelVisionOverrides(providerId, t, onModelsChanged);
   const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
@@ -242,7 +270,7 @@ export default function PassthroughModelsSection({
     [modelAliases, providerAlias]
   );
 
-  const allModels = useMemo(() => {
+  const mergedModels = useMemo(() => {
     const prefix = `${providerAlias}/`;
     const aliasByModelId = new Map<string, string>();
     const fullModelByModelId = new Map<string, string>();
@@ -254,6 +282,7 @@ export default function PassthroughModelsSection({
       source: string;
       isFree: boolean;
       isHidden: boolean;
+      noLog?: boolean;
       supportsVision?: boolean;
     }> = [];
     const seenModelIds = new Set<string>();
@@ -288,6 +317,7 @@ export default function PassthroughModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(model.id),
+        noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap, model.noLog),
         supportsVision: model.supportsVision,
       });
       seenModelIds.add(model.id);
@@ -332,6 +362,7 @@ export default function PassthroughModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(modelId),
+        noLog: resolveModelNoLogOverride(modelId, customModelMap, compatOverrideMap),
         supportsVision: customModel?.supportsVision,
       });
       seenModelIds.add(modelId);
@@ -348,6 +379,7 @@ export default function PassthroughModelsSection({
     syncedCatalogAuthoritative,
     catalogModels,
     customModelMap,
+    compatOverrideMap,
     customModels,
     isModelHidden,
     providerAlias,
@@ -356,6 +388,18 @@ export default function PassthroughModelsSection({
     strictFreeBadge,
   ]);
 
+  const allModels = services
+    ? mergedModels.filter((m) => services.isChat({ id: m.modelId }))
+    : mergedModels;
+  const chatIds = new Set(allModels.map((model) => model.modelId));
+  const serviceRows = filterServices(
+    services,
+    modelFilter,
+    visibilityFilter,
+    freeFilter,
+    sortFreeFirst
+  );
+  const serviceCount = services?.rows.length ?? 0;
   const filteredModels = allModels.filter((model) => {
     const matchesQuery = matchesModelCatalogQuery(modelFilter, {
       modelId: model.modelId,
@@ -383,12 +427,17 @@ export default function PassthroughModelsSection({
 
   const handleAdd = async () => {
     if (!newModel.trim() || adding) return;
-    const modelId = newModel.trim();
+    const typedId = newModel.trim();
+    // Accept a pasted `<provider>/<model>`, but keep a listed id that begins with the
+    // provider's own name (`poolside/laguna-…` on Poolside).
+    const modelId = allModels.some((model) => model.modelId === typedId)
+      ? typedId
+      : stripProviderQualifier(providerId, typedId);
 
     // #1850: block re-adding the SAME model, but disambiguate DISTINCT models
     // that would otherwise collapse to the same last-segment alias (e.g.
     // enx/gpt-5.5 vs enx/codebuddy/gpt-5.5 → both "gpt-5.5").
-    if (Object.values(modelAliases).includes(modelId)) {
+    if (Object.values(modelAliases).includes(`${providerAlias}/${modelId}`)) {
       notify.warning(t("aliasExistsAlert", { alias: modelId }));
       return;
     }
@@ -396,13 +445,98 @@ export default function PassthroughModelsSection({
 
     setAdding(true);
     try {
-      await onSetAlias(modelId, defaultAlias);
+      await onSetAlias(modelId, defaultAlias, providerAlias);
       setNewModel("");
     } catch (error) {
       console.error("Error adding model:", error);
     } finally {
       setAdding(false);
     }
+  };
+
+  const renderModel = (
+    {
+      modelId,
+      fullModel,
+      alias,
+      isHidden,
+      noLog,
+      source,
+      isFree,
+      supportsVision,
+    }: (typeof mergedModels)[number],
+    toggle?: typeof onToggleHidden
+  ) => {
+    const discovered = availableModels.find((row) => row.id === modelId);
+    const selected = customModelMap.get(modelId);
+    const catalog = catalogModels.find((row) => row.id === modelId);
+    const effectiveVision =
+      visionOverrides.overrides[modelId] ??
+      supportsVision ??
+      selected?.supportsVision ??
+      discovered?.supportsVision ??
+      catalog?.supportsVision;
+
+    return (
+      <PassthroughModelRow
+        key={fullModel as string}
+        modelId={modelId}
+        fullModel={fullModel}
+        provider={providerId}
+        endpointInfo={(() => {
+          // Endpoint list and provenance come from the SAME row: mixing
+          // a discovered list with a registry row's absent provenance
+          // rendered a declared card as "Assumed".
+          const endpointSource = selected?.supportedEndpoints?.length
+            ? selected
+            : discovered?.supportedEndpoints?.length
+              ? discovered
+              : catalog?.supportedEndpoints?.length
+                ? catalog
+                : undefined;
+          return {
+            supportedEndpoints: endpointSource?.supportedEndpoints,
+            endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
+            discoveredEndpoints: discovered?.supportedEndpoints,
+            resettable: Boolean(discovered && selected?.endpointCapabilitySource === "operator"),
+            onChanged: onModelsChanged,
+            adapterStatuses: endpointAdapters,
+          };
+        })()}
+        alias={alias}
+        source={source}
+        isFree={isFree}
+        isHidden={isHidden}
+        noLog={noLog}
+        combos={comboUsage?.[modelId]}
+        copied={copied}
+        onCopy={onCopy}
+        onDeleteAlias={source === "alias" && alias ? () => onDeleteAlias(alias) : undefined}
+        onSetAlias={(a) => onSetAlias(modelId, a, providerAlias)}
+        t={t}
+        showDeveloperToggle
+        effectiveModelNormalize={effectiveModelNormalize}
+        effectiveModelPreserveDeveloper={effectiveModelPreserveDeveloper}
+        getUpstreamHeadersRecord={(p) => getUpstreamHeadersRecord(modelId, p)}
+        saveModelCompatFlags={saveModelCompatFlags}
+        compatDisabled={compatSavingModelId === modelId}
+        onToggleHidden={toggle}
+        togglingHidden={togglingModelId === modelId}
+        onTestModel={onTestModel}
+        testStatus={modelTestStatus?.[modelId] ?? null}
+        testingModel={testingModelId === modelId}
+        supportsVision={effectiveVision}
+        visionOverride={visionOverrides.overrides[modelId]}
+        onSaveVisionOverride={visionOverrides.save}
+        savingVisionOverride={visionOverrides.savingModelId === modelId}
+        maxOutputTokenOverride={outputOverrides.overrides[modelId] ?? null}
+        onSaveMaxOutputTokenOverride={outputOverrides.save}
+        savingOutputOverride={outputOverrides.savingModelId === modelId}
+        contextWindowOverride={contextOverrides[modelId] ?? null}
+        onSaveContextWindowOverride={saveContextWindowOverride}
+        savingContextOverride={savingContextModelId === modelId}
+      />
+    );
   };
 
   return (
@@ -426,14 +560,14 @@ export default function PassthroughModelsSection({
       </div>
 
       {/* Models list */}
-      {allModels.length > 0 && (
+      {(allModels.length > 0 || serviceCount > 0) && (
         <div className="flex flex-col gap-3">
           <ModelVisibilityToolbar
             t={t}
             filterValue={modelFilter}
             onFilterChange={setModelFilter}
-            activeCount={activeCount}
-            totalCount={allModels.length}
+            activeCount={activeCount + (services?.activeCount ?? 0)}
+            totalCount={allModels.length + serviceCount}
             onSelectAll={() =>
               onBulkToggleHidden(
                 filteredModels.map((m) => m.modelId),
@@ -448,7 +582,7 @@ export default function PassthroughModelsSection({
             }
             selectAllDisabled={bulkTogglePending || filteredModels.length === 0}
             deselectAllDisabled={bulkTogglePending || filteredModels.length === 0}
-            onTestAll={handleTestAll}
+            onTestAll={filteredModels.some((m) => !m.isHidden) ? testAll : undefined}
             testingAll={testingAll}
             visibilityFilter={visibilityFilter}
             onVisibilityFilterChange={setVisibilityFilter}
@@ -459,86 +593,28 @@ export default function PassthroughModelsSection({
             sortFreeFirst={sortFreeFirst}
             onSortFreeFirstChange={setSortFreeFirst}
           />
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {displayModels.map(
-              ({ modelId, fullModel, alias, isHidden, source, isFree, supportsVision }) => {
-                const discovered = availableModels.find((row) => row.id === modelId);
-                const selected = customModelMap.get(modelId);
-                const catalog = catalogModels.find((row) => row.id === modelId);
-                const effectiveVision =
-                  visionOverrides.overrides[modelId] ??
-                  supportsVision ??
-                  selected?.supportsVision ??
-                  discovered?.supportsVision ??
-                  catalog?.supportsVision;
-
-                return (
-                  <PassthroughModelRow
-                    key={fullModel as string}
-                    modelId={modelId}
-                    fullModel={fullModel}
-                    provider={providerId}
-                    endpointInfo={(() => {
-                      // Endpoint list and provenance come from the SAME row: mixing
-                      // a discovered list with a registry row's absent provenance
-                      // rendered a declared card as "Assumed".
-                      const endpointSource = selected?.supportedEndpoints?.length
-                        ? selected
-                        : discovered?.supportedEndpoints?.length
-                          ? discovered
-                          : catalog?.supportedEndpoints?.length
-                            ? catalog
-                            : undefined;
-                      return {
-                        supportedEndpoints: endpointSource?.supportedEndpoints,
-                        endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
-                        discoveredEndpoints: discovered?.supportedEndpoints,
-                        resettable: Boolean(
-                          discovered && selected?.endpointCapabilitySource === "operator"
-                        ),
-                        onChanged: onModelsChanged,
-                        adapterStatuses: endpointAdapters,
-                      };
-                    })()}
-                    alias={alias}
-                    source={source}
-                    isFree={isFree}
-                    isHidden={isHidden}
-                    combos={comboUsage?.[modelId]}
-                    copied={copied}
-                    onCopy={onCopy}
-                    onDeleteAlias={
-                      source === "alias" && alias ? () => onDeleteAlias(alias) : undefined
-                    }
-                    onSetAlias={(a) => onSetAlias(modelId, a)}
-                    t={t}
-                    showDeveloperToggle
-                    effectiveModelNormalize={effectiveModelNormalize}
-                    effectiveModelPreserveDeveloper={effectiveModelPreserveDeveloper}
-                    getUpstreamHeadersRecord={(p) => getUpstreamHeadersRecord(modelId, p)}
-                    saveModelCompatFlags={saveModelCompatFlags}
-                    compatDisabled={compatSavingModelId === modelId}
-                    onToggleHidden={onToggleHidden}
-                    togglingHidden={togglingModelId === modelId}
-                    onTestModel={onTestModel}
-                    testStatus={modelTestStatus?.[modelId] ?? null}
-                    testingModel={testingModelId === modelId}
-                    supportsVision={effectiveVision}
-                    visionOverride={visionOverrides.overrides[modelId]}
-                    onSaveVisionOverride={visionOverrides.save}
-                    savingVisionOverride={visionOverrides.savingModelId === modelId}
-                    maxOutputTokenOverride={outputOverrides.overrides[modelId] ?? null}
-                    onSaveMaxOutputTokenOverride={outputOverrides.save}
-                    savingOutputOverride={outputOverrides.savingModelId === modelId}
-                    contextWindowOverride={contextOverrides[modelId] ?? null}
-                    onSaveContextWindowOverride={saveContextWindowOverride}
-                    savingContextOverride={savingContextModelId === modelId}
-                  />
-                );
-              }
-            )}
-          </div>
-          {filteredModels.length === 0 && modelFilter && (
+          <ServiceModelGroups
+            controls={services?.controls}
+            provider={providerId}
+            rows={serviceRows}
+            chatCount={displayModels.length}
+            copied={copied}
+            onCopy={onCopy}
+            renderModel={(row) => {
+              const model = mergedModels.find(({ modelId }) => modelId === row.id);
+              if (!model || chatIds.has(row.id)) return null;
+              // The group's own button hides the service, so its row does not offer the chat flag.
+              const isHidden = row.management?.hidden ?? model.isHidden;
+              const toggle = row.management?.visibility ? undefined : onToggleHidden;
+              return renderModel({ ...model, isHidden }, toggle);
+            }}
+            t={t}
+          >
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {displayModels.map((model) => renderModel(model, onToggleHidden))}
+            </div>
+          </ServiceModelGroups>
+          {filteredModels.length === 0 && !serviceRows.length && modelFilter && (
             <p className="py-2 text-sm text-text-muted">
               {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
                 filter: modelFilter,

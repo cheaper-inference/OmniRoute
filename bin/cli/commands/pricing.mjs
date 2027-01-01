@@ -1,6 +1,7 @@
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -62,7 +63,7 @@ export function registerPricing(program) {
     .command("list")
     .option("--provider <p>", t("pricing.list.provider"))
     .option("--model <m>", t("pricing.list.model"))
-    .option("--limit <n>", t("pricing.list.limit"), parseInt, 200)
+    .option("--limit <n>", t("pricing.list.limit"), parsePositiveInt, 200)
     .action(runPricingList);
 
   pricing.command("get <model>").action(async (model, opts, cmd) => {
@@ -88,13 +89,13 @@ export function registerPricing(program) {
   defaults
     .command("set")
     .option("--input <p>", t("pricing.defaults.input"), parseFloat)
-    .option("--output <p>", t("pricing.defaults.output"), parseFloat)
+    .option("--output-price <p>", t("pricing.defaults.output"), parseFloat)
     .option("--cache-read <p>", t("pricing.defaults.cacheRead"), parseFloat)
     .option("--cache-write <p>", t("pricing.defaults.cacheWrite"), parseFloat)
     .action(async (opts, cmd) => {
       const body = {};
       if (opts.input != null) body.inputPer1M = opts.input;
-      if (opts.output != null) body.outputPer1M = opts.output;
+      if (opts.outputPrice != null) body.outputPer1M = opts.outputPrice;
       if (opts.cacheRead != null) body.cacheReadPer1M = opts.cacheRead;
       if (opts.cacheWrite != null) body.cacheWritePer1M = opts.cacheWrite;
       const res = await apiFetch("/api/pricing/defaults", { method: "PUT", body });

@@ -42,6 +42,8 @@
 
 Didžiausias** dokumentuota** prisideda prie tikrosios šiandienos figūros: `groq` 24M (4 kiekvieno modelio dangteliai), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` nebeskaičiuojamas: jo išvardyti nemokami modeliai buvo pašalinti iš katalogo. `longcat` taip pat nebeskaičiuojamas: jo LongCat-2.0 pasiūlymas pažymėtas kaip nutrauktas.
 
+<a id="correction-november-2026"></a>
+
 ## Pataisa, 2026 m. lapkričio mėn
 
 Iki šio išleidimo šiame puslapyje ir README buvo nurodyta 1,62 milijardo nemokamų žetonų per mėnesį. Tai buvo neteisinga. Keturiuose telkiniuose buvo 93% jo, o visi keturi buvo pakeisti pas tiekėją, o mūsų katalogas liko toks pat. Tikrasis skaičius šiandien yra ~ 135M nemokamų žetonų per mėnesį. Lentelėje pateikiama tai, kas pasikeitė kiekviename paslaugų teikėje, šalia to, ką suklydome.
@@ -73,13 +75,15 @@ Susumavus vieną kvotą eilutėje, išpūstas bet koks katalogas, įskaitant mū
 
 Ką reiškia kiekvienas viešas skaičius:
 
-- **Teikėjai, turintys nemokamą prieigą** (78 šiandien: 75 su API raktu, 1 be rakto, 2 per įrankio paskyrą): teikėjai, turintys bent vieną katalogo eilutę, kuri suteikia nemokamą prieigą pagal tai, kaip ją pasiekiate.
+- **Teikėjai, turintys nemokamą prieigą** (79 šiandien: 76 su API raktu, 1 be rakto, 2 per įrankio paskyrą): teikėjai, turintys bent vieną katalogo eilutę, kuri suteikia nemokamą prieigą pagal tai, kaip ją pasiekiate.
 - **Katalogo eilutės su nemokama prieiga** (šiandien 214): viena eilutė kiekvienam teikėjui ir modeliui.
 - **Baseinai su paskelbta kvota** (šiandien 12): bendros kvotos už realų skaičių, kiekviena skaičiuojama vieną kartą.
 - **Skirtingi nemokami modeliai** (šiandien 185): eilutės sugrupuotos pagal modelį ID.
 - **Pažymėtas nemokamu pasiūlymu** (šiandien 140 + ): kiekvienas paslaugų teikėjas, kurio registro įrašas turi `hasFree`, įskaitant paieškos, balso ir medijos teikėjus, bandomąsias versijas ir registracijos kreditus.
 
 Kiekvienas skaičius yra kataloguojamas, o ne tikrinamas vieno skambučio metu: nurodoma, kas nurodyta kataloge, o ne tai, kad kiekvienas maršrutas atsako dabar.
+
+<a id="how-we-count"></a>
 
 ## Kaip mes skaičiuojame
 

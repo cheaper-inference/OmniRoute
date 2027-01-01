@@ -46,13 +46,9 @@
     },
     {
       "name": "es_explanatory_prefix",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:la funcion parece manejar|la función parece manejar|el codigo parece|el código parece|la clase es|este modulo es|este módulo es)(?![\\p{L}\\p{N}_])",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:la clase es|este modulo es|este módulo es)(?![\\p{L}\\p{N}_])",
       "replacement": "Función:",
       "replacementMap": {
-        "la funcion parece manejar": "Función:",
-        "la función parece manejar": "Función:",
-        "el codigo parece": "Código:",
-        "el código parece": "Código:",
         "la clase es": "Clase:",
         "este modulo es": "Módulo:",
         "este módulo es": "Módulo:"

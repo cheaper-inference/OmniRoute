@@ -447,11 +447,40 @@ test("transformToOllama ends the stream with exactly one done:true", async () =>
     model: "m",
     message: { role: "assistant", content: "" },
     done: true,
+    done_reason: "stop",
   });
   assert.deepEqual(
     out.filter((m) => !m.done).map((m) => m.message.content),
     ["hi"]
   );
+});
+
+test("transformToOllama reports the finish reason and the token counts at the end", async () => {
+  const usage = { prompt_tokens: 11, completion_tokens: 7 };
+  const end = (chunks: string[]) =>
+    readNdjson(transformToOllama(sseUpstream([contentDelta("hi"), ...chunks]), "m")).then((out) =>
+      out.at(-1)
+    );
+  const expected = {
+    model: "m",
+    message: { role: "assistant", content: "" },
+    done: true,
+    done_reason: "length",
+    prompt_eval_count: 11,
+    eval_count: 7,
+  };
+  // usage on the finish chunk, and in a chunk of its own after it
+  const finish = { index: 0, delta: {}, finish_reason: "length" };
+  assert.deepEqual(await end([sseLine({ choices: [finish], usage })]), expected);
+  assert.deepEqual(
+    await end([finishChunk("length"), sseLine({ choices: [], usage }), "data: [DONE]\n"]),
+    expected
+  );
+});
+
+test("transformToOllama gives no done_reason when the upstream stream was cut", async () => {
+  const out = await readNdjson(transformToOllama(sseUpstream([contentDelta("hi")]), "m"));
+  assert.equal(Object.hasOwn(out.at(-1), "done_reason"), false);
 });
 
 test("transformToOllama emits a done:true terminator when the upstream sends none", async () => {

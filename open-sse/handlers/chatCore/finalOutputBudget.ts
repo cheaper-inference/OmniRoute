@@ -24,6 +24,7 @@ import {
 import { declaresNamedOpenAITool } from "../../translator/request/openai-to-claude/unwrapToolDefinition.ts";
 import { normalizeResponsesReasoningEffort } from "../../translator/request/openai-responses/helpers.ts";
 import { normalizeClaudeAdaptiveThinking } from "../../services/claudeAdaptiveThinking.ts";
+import { isWindowBoundNode, MIN_NODE_OUTPUT_TOKENS } from "./nodeOutputBudget.ts";
 import { enforceOutputTokenBudget } from "./outputTokenBudget.ts";
 import { estimateFinalInputTokenBreakdown } from "./contextEstimation.ts";
 
@@ -45,6 +46,14 @@ function forcesClaudeToolChoice(choice: unknown): boolean {
   return !record.type && Boolean((record.function as Record<string, unknown> | undefined)?.name);
 }
 
+/** Output room reserved for a request without a limit of its own, by wire path. */
+const DEFAULT_OUTPUT_ROOM = {
+  "claude-wire": DEFAULT_MAX_TOKENS,
+  "bedrock-claude": DEFAULT_MAX_TOKENS,
+  "compatible-node": MIN_NODE_OUTPUT_TOKENS,
+  other: 0,
+} as const;
+
 /**
  * The wire path that an outbound request takes after this gate, in the terms the
  * gate needs: `claude-wire` requests get a thinking budget fitted on top of the
@@ -56,8 +65,11 @@ function wirePath(
   targetFormat: string,
   model?: string,
   provider?: string
-): "claude-wire" | "bedrock-claude" | "other" {
-  if (targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE) return "claude-wire";
+): "claude-wire" | "bedrock-claude" | "compatible-node" | "other" {
+  if (targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE) {
+    // A compatible node reserves only the least room: fitNodeOutputBudget fits it after the gate.
+    return isWindowBoundNode(provider, targetFormat) ? "compatible-node" : "claude-wire";
+  }
   // Bedrock declares registry format "openai", but its Converse executor maps Claude
   // models to the Messages-API thinking shape (claudeThinkingFields) and raises
   // inferenceConfig.maxTokens after the budget gate — same inflation as the translator.
@@ -123,7 +135,8 @@ export function requiredOutputHeadroom(
   sourceFormat: string,
   targetFormat: string,
   model?: string,
-  provider?: string
+  provider?: string,
+  contextLimit = 0
 ): number {
   const path = wirePath(sourceFormat, targetFormat, model, provider);
   if (path === "other") return 0;
@@ -131,7 +144,12 @@ export function requiredOutputHeadroom(
     const value = body[field];
     return typeof value === "number" && Number.isFinite(value) && value > 0;
   });
-  const defaultHeadroom = hasExplicitLimit ? 0 : DEFAULT_MAX_TOKENS;
+  const defaultHeadroom = hasExplicitLimit ? 0 : DEFAULT_OUTPUT_ROOM[path];
+  if (path === "compatible-node") {
+    // Compaction keeps a third of the window for the answer. The gate asks only for the least room.
+    const share = Math.min(DEFAULT_MAX_TOKENS, Math.floor(contextLimit / 3));
+    return hasExplicitLimit ? 0 : Math.max(defaultHeadroom, share);
+  }
   if (!model || !provider || ["kimi-coding", "kimi-coding-apikey"].includes(provider)) {
     return defaultHeadroom;
   }
@@ -179,6 +197,28 @@ function claudeOverflowMessage(budget: RejectedBudget): string {
   return `prompt is too long: ${budget.estimatedInputTokens} tokens > ${budget.maxInputTokens ?? budget.contextLimit} maximum`;
 }
 
+/**
+ * Anthropic cache-warm ping: a non-streaming Messages request with max_tokens 0. The translators
+ * would turn a 0 into the default, so only a Claude-to-Claude request keeps it.
+ */
+function keepsZeroMaxTokens(sourceFormat: string, targetFormat: string, stream?: boolean): boolean {
+  return sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE && stream === false;
+}
+
+/** A Messages warm-up ping that this target cannot run: without the 0 it would buy a full answer. */
+function isUnsupportedCacheWarmPing(
+  body: Record<string, unknown>,
+  sourceFormat: string,
+  targetFormat: string,
+  stream?: boolean
+): boolean {
+  return (
+    sourceFormat === FORMATS.CLAUDE &&
+    body.max_tokens === 0 &&
+    !keepsZeroMaxTokens(sourceFormat, targetFormat, stream)
+  );
+}
+
 export function enforceFinalOutputTokenBudget({
   body,
   finalEstimatedInputTokens,
@@ -190,6 +230,7 @@ export function enforceFinalOutputTokenBudget({
   effectiveModel,
   sourceFormat,
   targetFormat,
+  stream,
   log,
 }: {
   body: Record<string, unknown>;
@@ -203,26 +244,30 @@ export function enforceFinalOutputTokenBudget({
   effectiveModel: string;
   sourceFormat: string;
   targetFormat: string;
+  /** Only an explicit `false` lets a Claude `max_tokens: 0` through. */
+  stream?: boolean;
   log?: LoggerLike;
 }):
   | { ok: false; message: string }
   | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
+  const path = wirePath(sourceFormat, targetFormat, effectiveModel, provider);
   const outputBudget = enforceOutputTokenBudget(
     body as Record<string, unknown>,
     finalEstimatedInputTokens,
     contextWindowChecksDisabled || finalContextLimit == null
       ? Number.MAX_SAFE_INTEGER
       : finalContextLimit,
-    targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
+    path === "bedrock-claude" ? 0 : DEFAULT_OUTPUT_ROOM[path],
     modelOutputCap,
-    effectiveInputCap
+    effectiveInputCap,
+    keepsZeroMaxTokens(sourceFormat, targetFormat, stream)
   );
   if (outputBudget.ok === false) {
     const message = rejectionMessage(outputBudget, provider, effectiveModel);
     // #21840: a rejection whose number sits far above what this body can produce is otherwise
     // undiagnosable from the operator's side. Re-scan only on this (rare) path and log the
     // per-section breakdown plus the guard/raw ratio the calibration applied.
-    const breakdown = estimateFinalInputTokenBreakdown(body);
+    const breakdown = estimateFinalInputTokenBreakdown(body, targetFormat);
     const factor =
       breakdown.total > 0
         ? (outputBudget.estimatedInputTokens / breakdown.total).toFixed(2)
@@ -260,4 +305,30 @@ export function enforceFinalOutputTokenBudget({
     body: outputBudget.body,
     availableOutputTokens: outputBudget.availableOutputTokens,
   };
+}
+
+/**
+ * The gate the chat handler runs before translation: refuse a cache-warm ping that this target
+ * cannot run, then apply the final token budget. Pass `stream: true` when the client or the
+ * upstream call streams: targets that always stream upstream, and the Claude Code bridge, count
+ * as streaming here.
+ */
+export function gateFinalOutput(
+  options: Parameters<typeof enforceFinalOutputTokenBudget>[0]
+):
+  | { ok: false; message: string; code?: string; type?: string }
+  | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
+  const { body, sourceFormat, targetFormat, stream } = options;
+  if (isUnsupportedCacheWarmPing(body, sourceFormat, targetFormat, stream)) {
+    return {
+      ok: false,
+      message:
+        "max_tokens must be at least 1 for this target; 0 (cache warm-up) needs a Claude target and a non-streaming request",
+    };
+  }
+  const budget = enforceFinalOutputTokenBudget(options);
+  if (budget.ok === false) {
+    return { ...budget, code: "context_length_exceeded", type: "invalid_request_error" };
+  }
+  return budget;
 }

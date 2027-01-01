@@ -12,11 +12,11 @@
 
 **[Diego Souza](https://github.com/diegosouzapw) によって作成**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — コーディングを止めない。すべての AI ツール → 541 プロバイダー — 140 以上が無料オファーあり — を 1 つのエンドポイント経由で利用。Claude Code、Codex、Cursor、Cline、Copilot、Antigravity を FREE Claude / GPT / Gemini へ接続し、自動フォールバック。RTK + Caveman の段階的な圧縮により 15～95% のトークン（平均約 89%）を節約 — 制限に達することはありません。541 の AI プロバイダー · 140 以上が無料オファーあり · 22 のルーティング戦略 · $0 から開始。カタログの全行（終了したオファーを含む）を合計すると、月約 11.8B の無料トークン"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — コーディングを止めない。すべての AI ツール → 590 プロバイダー — 140 以上が無料オファーあり — を 1 つのエンドポイント経由で利用。Claude Code、Codex、Cursor、Cline、Copilot、Antigravity を FREE Claude / GPT / Gemini へ接続し、自動フォールバック。RTK + Caveman の段階的な圧縮により 15～95% のトークン（平均約 89%）を節約 — 制限に達することはありません。590 の AI プロバイダー · 140 以上が無料オファーあり · 22 のルーティング戦略 · $0 から開始。カタログの全行（終了したオファーを含む）を合計すると、月約 11.8B の無料トークン"/>
 
 <br/>
 
-**月約 11.8B\* の無料トークン。541 のプロバイダー、78 が無料アクセスを提供。311 の異なる無料モデル。**
+**月約 11.8B\* の無料トークン。590 のプロバイダー、78 が無料アクセスを提供。312 の異なる無料モデル。**
 
 OmniRoute は、数十の AI プロバイダーの無料ティアを、単一の `/v1` API の背後にまとめます。さらに、有料のキーや、カスタムの OpenAI 互換または Anthropic エンドポイントも利用できます。リクエストごとにルートを選択し、あるプロバイダーが制限に達すると次のプロバイダーへ移行します。すべてのクォータを追跡するため、残りの量を把握でき、プロンプト圧縮によって各クォータをより長く使えます。これらはすべて無料で、オープンソースです。
 
@@ -55,7 +55,7 @@ OmniRoute は、数十の AI プロバイダーの無料ティアを、単一の
 
 ## サードパーティーの無料ティア全体で月間約 11.8B\* の無料トークン
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute の無料ティア予算カード。カタログの全行（終了したオファーを含む）を合計すると、月約 11.8B の無料トークン。各共有クォータを 1 回だけ数える場合は月約 135M。1 回限りのサインアップクレジットを使えば、初月は最大約 266M。公表されたクォータを持つ 34 のプールと、無料アクセスを提供する 369 のカタログ行を 1 つのエンドポイントの背後で利用可能。カタログの監査日 2026-12-16。バーは実際の数値の内訳を示し、プールごとに 1 セグメントで構成。サインアップクレジットと、トークン上限のない無料プロバイダーは別に記載し、合計には決して加算しない。/dashboard/free-tiers で使用済みトークンと残りのトークンをリアルタイムに確認可能。"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute の無料ティア予算カード。カタログの全行（終了したオファーを含む）を合計すると、月約 11.8B の無料トークン。各共有クォータを 1 回だけ数える場合は月約 135M。1 回限りのサインアップクレジットを使えば、初月は最大約 266M。公表されたクォータを持つ 34 のプールと、無料アクセスを提供する 370 のカタログ行を 1 つのエンドポイントの背後で利用可能。カタログの監査日 2026-12-16。バーは実際の数値の内訳を示し、プールごとに 1 セグメントで構成。サインアップクレジットと、トークン上限のない無料プロバイダーは別に記載し、合計には決して加算しない。/dashboard/free-tiers で使用済みトークンと残りのトークンをリアルタイムに確認可能。"/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute は、数十の AI プロバイダーの無料ティアを、単一の
 <div align="center">
   <b>🌐 67言語対応</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="英語 (en)" title="英語 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="英語 (en)" title="英語 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ポルトガル語 — ブラジル (pt-BR)" title="ポルトガル語 — ブラジル (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ポルトガル語 (pt)" title="ポルトガル語 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="スペイン語 (es)" title="スペイン語 (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # OmniRouteが実現すること
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — 1つのエンドポイントと541のプロバイダー。自動フォールバックにより、別の正常なターゲットが利用可能な間はルーティングを継続します。6つの柱：541のプロバイダーにわたる高い耐障害性のフォールバック · 対象ワークロードで最大95%のトークン節約 · 無料オファーのある140以上のプロバイダーと、継続的に無料で利用できるキー不要の59プロバイダーで$0から開始 · 1つの設定で39のCLI/エージェント統合 · /v1でのOpenAI、Claude、Gemini、Responses API互換性 · サーキットブレーカー、TLSステルス、MCP 129ツール、A2A、メモリ、ガードレール、評価、9,500以上の追跡テストファイルにわたる65,000以上の静的テスト宣言を含む本番運用向け制御。"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — 1つのエンドポイントと590のプロバイダー。自動フォールバックにより、別の正常なターゲットが利用可能な間はルーティングを継続します。6つの柱：590のプロバイダーにわたる高い耐障害性のフォールバック · 対象ワークロードで最大95%のトークン節約 · 無料オファーのある140以上のプロバイダーと、継続的に無料で利用できるキー不要の60プロバイダーで$0から開始 · 1つの設定で39のCLI/エージェント統合 · /v1でのOpenAI、Claude、Gemini、Responses API互換性 · サーキットブレーカー、TLSステルス、MCP 133ツール、A2A、メモリ、ガードレール、評価、9,500以上の追跡テストファイルにわたる65,000以上の静的テスト宣言を含む本番運用向け制御。"/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ CLI は 22 種類のうち 15 種類の戦略を受け付けます。ダッシ�
 
 ## OmniRouteを他と差別化する点
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteを際立たせるもの — 9router、OpenRouter、CLIProxyAPI、LiteLLMと13の機能を比較した、日付入りの機能スナップショット。OmniRoute：541のプロバイダー、無料オファーのある140以上のプロバイダー、22のルーティング戦略、13エンジンのトークン圧縮、129ツールを備えた組み込みMCPサーバー、A2Aエージェントプロトコル、永続メモリ、ガードレール、クラウドエージェント、TLSフィンガープリントステルス、Desktop/Termux/PWA、67のi18n UIロケール。OmniRouteはMITライセンスで、セルフホスト可能です。競合製品の機能や数は変更される場合があります。リンク先の方法論をご覧ください。"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteを際立たせるもの — 9router、OpenRouter、CLIProxyAPI、LiteLLMと13の機能を比較した、日付入りの機能スナップショット。OmniRoute：590のプロバイダー、無料オファーのある140以上のプロバイダー、22のルーティング戦略、13エンジンのトークン圧縮、133ツールを備えた組み込みMCPサーバー、A2Aエージェントプロトコル、永続メモリ、ガードレール、クラウドエージェント、TLSフィンガープリントステルス、Desktop/Termux/PWA、67のi18n UIロケール。OmniRouteはMITライセンスで、セルフホスト可能です。競合製品の機能や数は変更される場合があります。リンク先の方法論をご覧ください。"/>
 
 <sub>📊 9router、OpenRouter、CLIProxyAPI、LiteLLMとの完全な方法論および機能別詳細 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -730,11 +730,11 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
 
 <a id="ai-providers"></a>
 
-## 541 の AI プロバイダー、無料アクセス対応は 78
+## 590 の AI プロバイダー、無料アクセス対応は 78
 
 それぞれの数字は異なるものを数えています。どの数字も別の数字に加算されたものではありません。
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="各数字が数えているもの。登録済みプロバイダー541件。無料オファーのフラグが付いているもの140件以上。無料アクセスが可能なもの78件（APIキーあり75件、キーなし1件、ツールアカウント経由2件、Webチャット経由0件）。無料アクセスを提供するカタログ行369件、個別の無料モデル311件、継続的またはキーレスのプロバイダー40件、公開クォータのあるプール34件。カタログの各行を合計した無料トークンは月約118億件（終了したオファーを含む）。共有クォータを1回だけ数えた場合は月約1億3500万件。"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="各数字が数えているもの。登録済みプロバイダー590件。無料オファーのフラグが付いているもの140件以上。無料アクセスが可能なもの78件（APIキーあり75件、キーなし1件、ツールアカウント経由2件、Webチャット経由0件）。無料アクセスを提供するカタログ行370件、個別の無料モデル312件、継続的またはキーレスのプロバイダー40件、公開クォータのあるプール34件。カタログの各行を合計した無料トークンは月約118億件（終了したオファーを含む）。共有クォータを1回だけ数えた場合は月約1億3500万件。"/>
 
 <sub>チャットカタログ: 255 のプロバイダーから取得した静的なモデル一覧、3,335 件のプロバイダー/モデルペア、重複のない生のモデル ID は 1,614。</sub>
 
@@ -771,7 +771,7 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
   </tr>
 </table>
 
-<sub>登録済みプロバイダー 541 のうち 18 を表示しています。すべてのプロバイダーは [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) で確認できます。</sub>
+<sub>登録済みプロバイダー 590 のうち 18 を表示しています。すべてのプロバイダーは [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) で確認できます。</sub>
 
 </div>
 
@@ -870,8 +870,8 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
 | npm ダウンロード数（過去30日間）           |   249,000+ | `omniroute`、収集日の前30日間                                                                 |
 | Dockerプル（両方のイメージ）               | 2,688,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`、2026年2月以降                      |
 | GitHub リリースアセットの総ダウンロード数  |   775,000+ | インストーラー、更新マニフェスト、ソースアーカイブ、SBOM、オプションパック                    |
-| Discordメンバー                            |      2,572 | プロジェクトのDiscordサーバーのメンバー                                                       |
-| Telegramメンバー                           |      2,410 | プロジェクトのTelegramグループのメンバー                                                      |
+| Discordメンバー                            |      2,578 | プロジェクトのDiscordサーバーのメンバー                                                       |
+| Telegramメンバー                           |      2,414 | プロジェクトのTelegramグループのメンバー                                                      |
 | WhatsAppフォロワー                         |        379 | プロジェクトのWhatsAppチャンネルのフォロワー                                                  |
 | npm ダウンロード数（初回公開以降）         | 1,450,000+ | `omniroute`、2026年2月14日～11月15日                                                          |
 | Docker pull 数（過去のイメージ）           |  2,167,893 | `diegosouzapw/omniroute`、2026年2月～11月29日                                                 |
@@ -969,7 +969,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## 完全な CLI、MCP、A2A
 
-> OmniRoute には、**トップレベルのコマンドとコマンドグループが 91 個（サブコマンドを含めると 754 個）**あるコマンドラインクライアント、**129 個のツールと 34 個のスコープを備えた MCP サーバー**、および **6 個のスキルを備えた A2A エージェント**が付属しています。スクリプト、ターミナル、AI エージェントはすべて同じゲートウェイを操作できます。
+> OmniRoute には、**トップレベルのコマンドとコマンドグループが 91 個（サブコマンドを含めると 754 個）**あるコマンドラインクライアント、**133 個のツールと 34 個のスコープを備えた MCP サーバー**、および **6 個のスキルを備えた A2A エージェント**が付属しています。スクリプト、ターミナル、AI エージェントはすべて同じゲートウェイを操作できます。
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1023,7 +1023,7 @@ omniroute contexts use default                   # ローカルサーバーに�
 | インターフェース           | エンドポイントまたはコマンド | 用途                                                                                         |
 | -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
 | stdio 経由の MCP           | `omniroute --mcp`            | Claude Desktop、Cursor、その他のローカル MCP クライアント                                    |
-| Streamable HTTP 経由の MCP | `/api/mcp/stream`            | リモート MCP クライアント：129 個のツール、34 個のスコープ、すべての呼び出しを監査ログに記録 |
+| Streamable HTTP 経由の MCP | `/api/mcp/stream`            | リモート MCP クライアント：133 個のツール、34 個のスコープ、すべての呼び出しを監査ログに記録 |
 | SSE 経由の MCP             | `/api/mcp/sse`               | SSE トランスポートを引き続き使用するクライアント                                             |
 | A2A ディスカバリー         | `/.well-known/agent.json`    | エージェントカード：OmniRoute で可能なことを他のエージェントに伝える                         |
 | A2A 実行                   | `POST /a2a`                  | 6 個のスキルにまたがる JSON-RPC 2.0 タスク。同期または SSE 経由のストリーミングに対応        |
@@ -1425,12 +1425,12 @@ Linux/systemd Quadlet のセットアップ。
 
 | <img width="2000" height="0" alt=""> プラットフォーム |    動画数 | 確認済み再生数 |
 | ----------------------------------------------------- | --------: | -------------: |
-| YouTube                                               |     2,528 |     17,527,377 |
-| Instagram                                             |       675 |     18,210,203 |
-| TikTok                                                |       825 |     13,668,846 |
-| **合計**                                              | **4,028** | **49,406,426** |
+| YouTube                                               |     2,547 |     17,527,377 |
+| Instagram                                             |       680 |     18,210,203 |
+| TikTok                                                |       838 |     13,668,846 |
+| **合計**                                              | **4,065** | **49,406,426** |
 
-2026-12-23 時点のスナップショット: **4,028 本のユニークな動画**（YouTube 2,528 · TikTok 825 · Instagram 675）、**49,406,426 件の確認済み再生数**、**2,481 のチャンネルとプロフィール**。重複は正規 URL に基づいて統合し、最も多い再生数を保持しています。再生数がまだ確認されていない動画は集計されていません。収集時刻はプラットフォームによって異なります。
+2026-12-23 時点のスナップショット: **4,065 本のユニークな動画**（YouTube 2,547 · TikTok 838 · Instagram 680）、**49,406,426 件の確認済み再生数**、**2,505 のチャンネルとプロフィール**。重複は正規 URL に基づいて統合し、最も多い再生数を保持しています。再生数がまだ確認されていない動画は集計されていません。収集時刻はプラットフォームによって異なります。
 
 ### 動画を作成した場合
 
@@ -1481,10 +1481,10 @@ Linux/systemd Quadlet のセットアップ。
   <tr><td nowrap><b>ランタイム</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x は 22.22.2 以降、24.x から 26.x まで）。Bun 1.4.5 は一部のビルドスクリプトの実行と、ベストエフォートの互換性パス専用に固定されており、サポート対象のランタイムではありません</td></tr>
   <tr><td nowrap><b>言語</b></td><td>アプリとストリーミングエンジン（<code>src/</code> および <code>open-sse/</code>）には TypeScript 6、<code>bin/</code> の <code>omniroute</code> CLI には ES モジュール JavaScript を使用</td></tr>
   <tr><td nowrap><b>フレームワーク</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4、およびベンダー提供の Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>データベース</b></td><td>better-sqlite3 による WAL ジャーナリングを使用した SQLite、ドライバーのフォールバックチェーン — <code>src/lib/db/</code> 内に 178 モジュール、281 マイグレーション</td></tr>
+  <tr><td nowrap><b>データベース</b></td><td>better-sqlite3 による WAL ジャーナリングを使用した SQLite、ドライバーのフォールバックチェーン — <code>src/lib/db/</code> 内に 231 モジュール、291 マイグレーション</td></tr>
   <tr><td nowrap><b>メモリ</b></td><td>SQLite FTS5 の全文検索 + 型付き減衰に対応した int8 量子化ベクトル埋め込み。Qdrant はオプション</td></tr>
   <tr><td nowrap><b>スキーマ</b></td><td>Zod 4 — API コントラクトおよび MCP ツールの入出力検証</td></tr>
-  <tr><td nowrap><b>プロトコル</b></td><td>MCP（stdio / SSE / Streamable HTTP、129 ツール）+ A2A v0.3（JSON-RPC 2.0 + SSE）。A2A v1.0 クライアント互換性にも対応</td></tr>
+  <tr><td nowrap><b>プロトコル</b></td><td>MCP（stdio / SSE / Streamable HTTP、133 ツール）+ A2A v0.3（JSON-RPC 2.0 + SSE）。A2A v1.0 クライアント互換性にも対応</td></tr>
   <tr><td nowrap><b>ストリーミング</b></td><td>Server-Sent Events（SSE）+ WebSocket ブリッジ（<code>/v1/ws</code>）</td></tr>
   <tr><td nowrap><b>圧縮</b></td><td>RTK、Caveman、LLMLingua-2（ONNX、デフォルトでは TinyBERT）、headroom、OmniGlyph など、15 種類の組み込みエンジン</td></tr>
   <tr><td nowrap><b>認証とセキュリティ</b></td><td>OAuth 2.0（PKCE）+ JWT + API キー + MCP スコープ認証 · Entra ID、OIDC、TOTP サインインはオプション · 保存時の AES-256-GCM · DOMPurify</td></tr>
@@ -1628,7 +1628,7 @@ Linux/systemd Quadlet のセットアップ。
 | [キーテンプレート](../../guides/KEY-TEMPLATES.md)                                | 再利用可能で、シークレットを含まないAPIキー設定のスナップショット       | `docs/guides/KEY-TEMPLATES.md`             |
 | [キャッシュ済み入力のレポート](../../ops/CACHED_INPUT_REPORTING.md)              | キャッシュから読み取られたトークンが分析に表示される方法                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [クォータテレメトリー](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | プロバイダーのクォータテレメトリーとアカウンティングの違い              | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [無料ティアと無料トークン予算](docs/reference/FREE_TIERS.md)                     | 公開されたクォータを持つ34のプールと、無料アクセス可能な369のカタログ行 | `docs/reference/FREE_TIERS.md`             |
+| [無料ティアと無料トークン予算](docs/reference/FREE_TIERS.md)                     | 公開されたクォータを持つ34のプールと、無料アクセス可能な370のカタログ行 | `docs/reference/FREE_TIERS.md`             |
 | [無料プロバイダーランキング](docs/guides/FREE_PROVIDER_RANKINGS.md)              | 無料プロバイダーのArena ELOランキングと実トラフィックでの信頼性         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [モニタリングと可観測性](docs/ops/MONITORING_GUIDE.md)                           | ヘルスエンドポイント、メトリクス、ログ                                  | `docs/ops/MONITORING_GUIDE.md`             |
 | [モニタリングとコストのナビゲーション](docs/architecture/MONITORING_SECTIONS.md) | モニタリングページとコストページの構成                                  | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1744,7 +1744,7 @@ HTTP API、OpenAPI、MCP、A2A、ACP、クラウドエージェント。対象: 
 | [クイックスタートのコード例](../../../examples/quickstart/README.md)      | そのままコピーして貼り付けられる Python、Node.js、PHP、cURL スクリプト | `examples/quickstart/README.md`            |
 | [Relay バックエンド戦略](docs/reference/RELAY_BACKEND_STRATEGY.md)        | `/api/v1/relay/chat/completions` の 3 つの Relay モード                | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay のトラブルシューティング](docs/reference/RELAY_TROUBLESHOOTING.md) | Vercel、Deno、Cloudflare の Relay に関する問題                         | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server ガイド](docs/frameworks/MCP-SERVER.md)                        | インストール、トランスポート、129 個のツールリファレンス               | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server ガイド](docs/frameworks/MCP-SERVER.md)                        | インストール、トランスポート、133 個のツールリファレンス               | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP サーバー README](../../../open-sse/mcp-server/README.md)             | MCP ツール、IDE 設定、Python/TS/Go クライアント                        | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                    | ドキュメントから Markdown への MCP サーバー統合                        | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [統合機能インデックス](../../integrations/README.md)                      | OmniRoute と統合する外部サービスとツール                               | `docs/integrations/README.md`              |
@@ -2415,7 +2415,7 @@ MIT License - 詳細は [LICENSE](../../../LICENSE) を参照してください�
 
 **[⬆ トップに戻る](#omniroute--the-free-ai-gateway)** · オープンソース AI コミュニティのために ❤️ を込めて開発されています。
 
-<sub>作成者：<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT ライセンス · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>作成者：<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ライセンス · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- コミュニティの Q&A のために GitHub Discussions が有効になっています -->

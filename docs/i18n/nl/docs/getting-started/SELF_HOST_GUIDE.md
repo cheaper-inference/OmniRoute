@@ -39,7 +39,7 @@ OmniRoute levert een geavanceerde `docker-compose.yml` met profielen (`base`, `w
 
 - Docker Engine 24 + (of Docker Desktop 4.30 +) met de Compose v2-plug-in.
 - ~ 2 GB RAM gratis (zie [Maatvoering](#sizing-the-container) ).
-- Een API sleutel van een provider van een ondersteunde provider (OpenAI, Anthropic, Google of een van de [78 providers met gratis toegang](./FREE-TIERS-GUIDE.md) ).
+- Een API sleutel van een provider van een ondersteunde provider (OpenAI, Anthropic, Google of een van de [79 providers met gratis toegang](./FREE-TIERS-GUIDE.md) ).
 
 Geen build toolchain, geen knooppunt, geen git-kloon vereist: je downloadt twee bestanden (het compose-bestand en de env-sjabloon, stap 1) en de afbeelding wordt opgehaald.
 
@@ -128,7 +128,7 @@ Alle drie binden zich aan** alleen loopback** standaard. Redis is** niet** gepub
 http://127.0.0.1:20128/v1
 ```
 
-Voor de keuze van de provider, zie de [Free Tiers Guide.](./FREE-TIERS-GUIDE.md) — OmniRoute plaatst 78 providers met gratis toegang achter één eindpunt, zodat u `model: "auto"` kunt uitvoeren om per aanvraag de beste gratis optie te kiezen.
+Voor de keuze van de provider, zie de [Free Tiers Guide.](./FREE-TIERS-GUIDE.md) — OmniRoute plaatst 79 providers met gratis toegang achter één eindpunt, zodat u `model: "auto"` kunt uitvoeren om per aanvraag de beste gratis optie te kiezen.
 
 ---
 
@@ -313,6 +313,6 @@ Zie [SECURITY.md](../../SECURITY.md) en [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.
 
 - [Docker Gids](../guides/DOCKER_GUIDE.md) — profielen, Caddy HTTPS, tunnels, afbeeldingstags
 - [Snelle start](./QUICK-START.md) — Pad van 3 minuten voor nieuwe gebruikers
-- [Gratis Tiers Guide](./FREE-TIERS-GUIDE.md) — 78-providers met gratis toegang
+- [Gratis Tiers Guide](./FREE-TIERS-GUIDE.md) — 79-providers met gratis toegang
 - [Providers Gids](./PROVIDERS-GUIDE.md) — voor het aansluiten en configureren van providers
 - Problemen met — [oplossen](../guides/TROUBLESHOOTING.md) van diepere problemen

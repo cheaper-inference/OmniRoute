@@ -14,6 +14,7 @@ const ALL_VALID_KINDS: readonly string[] = [
   "webFetch",
   "video",
   "music",
+  "ocr",
 ];
 
 /**

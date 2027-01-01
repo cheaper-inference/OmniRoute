@@ -4,7 +4,7 @@
   "rules": [
     {
       "name": "pleasantries",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:köszönöm(?: szépen)?|köszi|szívesen|nincs mit|örömmel|természetesen|persze|abszolút)(?![\\p{L}\\p{N}_])[,.!?\\s]*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:köszönöm(?: szépen)?|köszi|szívesen|örömmel|természetesen|persze|abszolút)(?![\\p{L}\\p{N}_])[,.!?\\s]*",
       "flags": "giu",
       "replacement": "",
       "context": "all",
@@ -21,16 +21,6 @@
       "category": "filler",
       "minIntensity": "lite",
       "description": "Remove polite request framing while preserving the requested action."
-    },
-    {
-      "name": "hedging",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:úgy gondolom,? hogy|azt hiszem,? hogy|véleményem szerint|valószínűleg|talán|lehet,? hogy|úgy tűnik,? hogy|úgy látszik,? hogy)(?![\\p{L}\\p{N}_])\\s*",
-      "flags": "giu",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "description": "Remove common Hungarian hedging when it does not carry technical intent."
     },
     {
       "name": "verbose_instructions",
@@ -111,7 +101,7 @@
     },
     {
       "name": "qualifier_removal",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:egy kicsit|egy picit|némileg|valamennyire|egyfajta|olyanfajta)(?![\\p{L}\\p{N}_])\\s*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:egy kicsit|egy picit|némileg)(?![\\p{L}\\p{N}_])\\s*",
       "flags": "giu",
       "replacement": "",
       "context": "all",
@@ -128,16 +118,6 @@
       "category": "filler",
       "minIntensity": "lite",
       "description": "Remove optionality-softening phrases that do not change the requested task."
-    },
-    {
-      "name": "uncertainty_fillers",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:nagyjából|többé-kevésbé|valamilyen szinten|bizonyos értelemben|mondhatni|nagy vonalakban)(?![\\p{L}\\p{N}_])\\s*",
-      "flags": "giu",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "description": "Remove vague scope fillers when they add little signal."
     },
     {
       "name": "assistant_fillers",

@@ -12,11 +12,11 @@
 
 **បង្កើតដោយ [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — កុំឈប់សរសេរកូដ។ ឧបករណ៍ AI ទាំងអស់ → អ្នកផ្តល់សេវា 541 — 140+ មានការផ្តល់ជូនឥតគិតថ្លៃ — តាមរយៈ endpoint តែមួយ។ Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ទៅកាន់ Claude / GPT / Gemini ឥតគិតថ្លៃ ជាមួយ auto-fallback។ ការបង្ហាប់ជាជាន់ៗ RTK + Caveman សន្សំ tokens បាន 15–95% (~89% ជាមធ្យម) — មិនដែលឈានដល់ដែនកំណត់។ អ្នកផ្តល់សេវា AI 541 · 140+ មានការផ្តល់ជូនឥតគិតថ្លៃ · យុទ្ធសាស្ត្របញ្ជូន 22 · ចាប់ផ្តើមពី $0។ ~11.8B tokens ឥតគិតថ្លៃក្នុងមួយខែ ដោយបូកជួរទាំងអស់ក្នុងកាតាឡុក រួមទាំងការផ្តល់ជូនដែលបានបញ្ចប់"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — កុំឈប់សរសេរកូដ។ ឧបករណ៍ AI ទាំងអស់ → អ្នកផ្តល់សេវា 590 — 140+ មានការផ្តល់ជូនឥតគិតថ្លៃ — តាមរយៈ endpoint តែមួយ។ Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ទៅកាន់ Claude / GPT / Gemini ឥតគិតថ្លៃ ជាមួយ auto-fallback។ ការបង្ហាប់ជាជាន់ៗ RTK + Caveman សន្សំ tokens បាន 15–95% (~89% ជាមធ្យម) — មិនដែលឈានដល់ដែនកំណត់។ អ្នកផ្តល់សេវា AI 590 · 140+ មានការផ្តល់ជូនឥតគិតថ្លៃ · យុទ្ធសាស្ត្របញ្ជូន 22 · ចាប់ផ្តើមពី $0។ ~11.8B tokens ឥតគិតថ្លៃក្នុងមួយខែ ដោយបូកជួរទាំងអស់ក្នុងកាតាឡុក រួមទាំងការផ្តល់ជូនដែលបានបញ្ចប់"/>
 
 <br/>
 
-**~11.8B\* tokens ឥតគិតថ្លៃក្នុងមួយខែ។ អ្នកផ្តល់សេវា 541, 78 មានការចូលប្រើឥតគិតថ្លៃ។ ម៉ូដែលឥតគិតថ្លៃខុសគ្នា 311។**
+**~11.8B\* tokens ឥតគិតថ្លៃក្នុងមួយខែ។ អ្នកផ្តល់សេវា 590, 78 មានការចូលប្រើឥតគិតថ្លៃ។ ម៉ូដែលឥតគិតថ្លៃខុសគ្នា 312។**
 
 OmniRoute ដាក់ tier ឥតគិតថ្លៃរបស់អ្នកផ្តល់សេវា AI រាប់សិបនៅពីក្រោយ API `/v1` តែមួយ រួមជាមួយ keys ដែលអ្នកបានបង់ប្រាក់ និង endpoint OpenAI-compatible ឬ Anthropic ផ្ទាល់ខ្លួន។ វាជ្រើសរើស route សម្រាប់សំណើនីមួយៗ ហើយបន្តទៅអ្នកផ្តល់សេវាបន្ទាប់ នៅពេលអ្នកផ្តល់សេវាមួយឈានដល់ដែនកំណត់របស់ខ្លួន។ វាតាមដាន quota ទាំងអស់ ដូច្នេះអ្នកដឹងថានៅសល់ប៉ុន្មាន ហើយការបង្ហាប់ prompt ធ្វើឱ្យ quota នីមួយៗប្រើបានយូរជាងមុន។ ទាំងអស់នេះឥតគិតថ្លៃ និងជាប្រភពបើកចំហ។
 
@@ -55,7 +55,7 @@ OmniRoute ដាក់ tier ឥតគិតថ្លៃរបស់អ្នក�
 
 ## Tokens ឥតគិតថ្លៃ ~11.8B\* / ខែ ពីកម្រិតឥតគិតថ្លៃរបស់ភាគីទីបី
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="កាតថវិកា tier ឥតគិតថ្លៃរបស់ OmniRoute។ ~11.8B tokens ឥតគិតថ្លៃក្នុងមួយខែ ដោយបូកជួរទាំងអស់ក្នុងកាតាឡុក រួមទាំងការផ្តល់ជូនដែលបានបញ្ចប់; ~135M ក្នុងមួយខែ ប្រសិនបើរាប់ quota ដែលចែករំលែកនីមួយៗតែម្តង។ រហូតដល់ ~266M ក្នុងខែដំបូងរបស់អ្នក ជាមួយ credits ចុះឈ្មោះប្រើប្រាស់តែម្តង។ pools ចំនួន 34 ដែលមាន quota បានបោះពុម្ពផ្សាយ និងជួរកាតាឡុក 369 ដែលមានការចូលប្រើឥតគិតថ្លៃ នៅពីក្រោយ endpoint តែមួយ កាតាឡុកបានត្រួតពិនិត្យនៅ 2026-12-16។ របារបង្ហាញថាតួលេខពិតប្រាកដមកពីណា ដោយមានមួយផ្នែកសម្រាប់ pool នីមួយៗ។ credits ចុះឈ្មោះ និងអ្នកផ្តល់សេវាឥតគិតថ្លៃដែលគ្មានដែនកំណត់ token ត្រូវបានរាយដោយឡែក ហើយមិនដែលបូកចូលក្នុងតួលេខនេះទេ។ Tokens ដែលបានប្រើ និងនៅសល់បច្ចុប្បន្ននៅលើ /dashboard/free-tiers"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="កាតថវិកា tier ឥតគិតថ្លៃរបស់ OmniRoute។ ~11.8B tokens ឥតគិតថ្លៃក្នុងមួយខែ ដោយបូកជួរទាំងអស់ក្នុងកាតាឡុក រួមទាំងការផ្តល់ជូនដែលបានបញ្ចប់; ~135M ក្នុងមួយខែ ប្រសិនបើរាប់ quota ដែលចែករំលែកនីមួយៗតែម្តង។ រហូតដល់ ~266M ក្នុងខែដំបូងរបស់អ្នក ជាមួយ credits ចុះឈ្មោះប្រើប្រាស់តែម្តង។ pools ចំនួន 34 ដែលមាន quota បានបោះពុម្ពផ្សាយ និងជួរកាតាឡុក 370 ដែលមានការចូលប្រើឥតគិតថ្លៃ នៅពីក្រោយ endpoint តែមួយ កាតាឡុកបានត្រួតពិនិត្យនៅ 2026-12-16។ របារបង្ហាញថាតួលេខពិតប្រាកដមកពីណា ដោយមានមួយផ្នែកសម្រាប់ pool នីមួយៗ។ credits ចុះឈ្មោះ និងអ្នកផ្តល់សេវាឥតគិតថ្លៃដែលគ្មានដែនកំណត់ token ត្រូវបានរាយដោយឡែក ហើយមិនដែលបូកចូលក្នុងតួលេខនេះទេ។ Tokens ដែលបានប្រើ និងនៅសល់បច្ចុប្បន្ននៅលើ /dashboard/free-tiers"/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute ដាក់ tier ឥតគិតថ្លៃរបស់អ្នក�
 <div align="center">
   <b>🌐 ជា ៦៧ ភាសា</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="អង់គ្លេស (en)" title="អង់គ្លេស (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="អង់គ្លេស (en)" title="អង់គ្លេស (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ព័រទុយហ្គាល់ — ប្រេស៊ីល (pt-BR)" title="ព័រទុយហ្គាល់ — ប្រេស៊ីល (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ព័រទុយហ្គាល់ (pt)" title="ព័រទុយហ្គាល់ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="អេស្ប៉ាញ (es)" title="អេស្ប៉ាញ (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # ការសន្យា
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ការសន្យា — endpoint មួយ និងអ្នកផ្តល់សេវា 541។ ការបម្រុងទុកដោយស្វ័យប្រវត្តិធ្វើឱ្យការបញ្ជូនបន្តដំណើរការ ខណៈពេលដែលនៅមានគោលដៅដែលមានសុខភាពល្អផ្សេងទៀត។ សសរស្តម្ភ ៦៖ ការបម្រុងទុកដែលមានភាពធន់ទ្រាំលើអ្នកផ្តល់សេវា 541 · សន្សំ token បានរហូតដល់ 95% លើ workload ដែលមានសិទ្ធិ · ចាប់ផ្តើមពី $0 ជាមួយអ្នកផ្តល់សេវា 140+ ដែលមានការផ្តល់ជូនឥតគិតថ្លៃ និងអ្នកផ្តល់សេវា 59 ដែលឥតគិតថ្លៃជាបន្តបន្ទាប់/មិនចាំបាច់មាន key · ការរួមបញ្ចូល CLI/agent 39 តាមរយៈ config មួយ · ភាពឆបគ្នាជាមួយ OpenAI, Claude, Gemini និង Responses API នៅ /v1 · ការគ្រប់គ្រងសម្រាប់ production រួមមាន circuit breakers, TLS stealth, MCP 129 tools, A2A, memory, guardrails, evals និង static test declarations ជាង 65,000 នៅទូទាំង test files ដែលតាមដានជាង 9,500។"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ការសន្យា — endpoint មួយ និងអ្នកផ្តល់សេវា 590។ ការបម្រុងទុកដោយស្វ័យប្រវត្តិធ្វើឱ្យការបញ្ជូនបន្តដំណើរការ ខណៈពេលដែលនៅមានគោលដៅដែលមានសុខភាពល្អផ្សេងទៀត។ សសរស្តម្ភ ៦៖ ការបម្រុងទុកដែលមានភាពធន់ទ្រាំលើអ្នកផ្តល់សេវា 590 · សន្សំ token បានរហូតដល់ 95% លើ workload ដែលមានសិទ្ធិ · ចាប់ផ្តើមពី $0 ជាមួយអ្នកផ្តល់សេវា 140+ ដែលមានការផ្តល់ជូនឥតគិតថ្លៃ និងអ្នកផ្តល់សេវា 60 ដែលឥតគិតថ្លៃជាបន្តបន្ទាប់/មិនចាំបាច់មាន key · ការរួមបញ្ចូល CLI/agent 39 តាមរយៈ config មួយ · ភាពឆបគ្នាជាមួយ OpenAI, Claude, Gemini និង Responses API នៅ /v1 · ការគ្រប់គ្រងសម្រាប់ production រួមមាន circuit breakers, TLS stealth, MCP 133 tools, A2A, memory, guardrails, evals និង static test declarations ជាង 65,000 នៅទូទាំង test files ដែលតាមដានជាង 9,500។"/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Connection ដែលត្រូវបានហាមឃាត់, ផុតក�
 
 ## អ្វីដែលធ្វើឱ្យ OmniRoute ខុសប្លែក
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="អ្វីដែលធ្វើឱ្យ OmniRoute ខុសប្លែក — រូបភាពសង្ខេបនៃមុខងារតាមកាលបរិច្ឆេទ ប្រៀបធៀបជាមួយ 9router, OpenRouter, CLIProxyAPI និង LiteLLM លើសមត្ថភាព 13 ប្រភេទ។ OmniRoute៖ អ្នកផ្តល់សេវា 541, អ្នកផ្តល់សេវា 140+ ដែលមានការផ្តល់ជូនឥតគិតថ្លៃ, យុទ្ធសាស្ត្របញ្ជូន 22, ការបង្រួម token ដោយម៉ាស៊ីន 13, ម៉ាស៊ីនមេ MCP ភ្ជាប់មកជាមួយឧបករណ៍ 129, ពិធីការ A2A agent, អង្គចងចាំអចិន្ត្រៃយ៍, guardrails, cloud agents, ភាពលាក់បាំងស្នាមមេ TLS, Desktop/Termux/PWA និងមូលដ្ឋានភាសា UI i18n 67។ OmniRoute មានអាជ្ញាបណ្ណ MIT និងអាចបង្ហោះដោយខ្លួនឯងបាន។ សមត្ថភាព និងចំនួនរបស់គូប្រជែងអាចផ្លាស់ប្តូរ; សូមមើលវិធីសាស្ត្រដែលបានភ្ជាប់។"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="អ្វីដែលធ្វើឱ្យ OmniRoute ខុសប្លែក — រូបភាពសង្ខេបនៃមុខងារតាមកាលបរិច្ឆេទ ប្រៀបធៀបជាមួយ 9router, OpenRouter, CLIProxyAPI និង LiteLLM លើសមត្ថភាព 13 ប្រភេទ។ OmniRoute៖ អ្នកផ្តល់សេវា 590, អ្នកផ្តល់សេវា 140+ ដែលមានការផ្តល់ជូនឥតគិតថ្លៃ, យុទ្ធសាស្ត្របញ្ជូន 22, ការបង្រួម token ដោយម៉ាស៊ីន 13, ម៉ាស៊ីនមេ MCP ភ្ជាប់មកជាមួយឧបករណ៍ 133, ពិធីការ A2A agent, អង្គចងចាំអចិន្ត្រៃយ៍, guardrails, cloud agents, ភាពលាក់បាំងស្នាមមេ TLS, Desktop/Termux/PWA និងមូលដ្ឋានភាសា UI i18n 67។ OmniRoute មានអាជ្ញាបណ្ណ MIT និងអាចបង្ហោះដោយខ្លួនឯងបាន។ សមត្ថភាព និងចំនួនរបស់គូប្រជែងអាចផ្លាស់ប្តូរ; សូមមើលវិធីសាស្ត្រដែលបានភ្ជាប់។"/>
 
 <sub>📊 វិធីសាស្ត្រពេញលេញ និងព័ត៌មានលម្អិតតាមលក្ខណៈពិសេស ប្រៀបធៀបជាមួយ 9router, OpenRouter, CLIProxyAPI និង LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai និង Zoo Code មិនមាននៅក្នុងកាតា�
 
 <a id="ai-providers"></a>
 
-## អ្នកផ្តល់សេវា AI ចំនួន 541, 78 អាចប្រើបានដោយឥតគិតថ្លៃ
+## អ្នកផ្តល់សេវា AI ចំនួន 590, 78 អាចប្រើបានដោយឥតគិតថ្លៃ
 
 លេខនីមួយៗរាប់អ្វីមួយខុសៗគ្នា។ គ្មានលេខណាមួយត្រូវបានបូកជាមួយលេខផ្សេងទៀតទេ។
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="អ្វីដែលលេខនីមួយៗរាប់។ អ្នកផ្តល់សេវាដែលបានចុះបញ្ជីចំនួន 541។ អ្នកផ្តល់សេវាច្រើនជាង 140 ត្រូវបានសម្គាល់ថាមានការផ្តល់ជូនឥតគិតថ្លៃ។ អ្នកផ្តល់សេវាចំនួន 78 អាចប្រើបានដោយឥតគិតថ្លៃ៖ 75 តាមរយៈ API key, 1 ដោយមិនចាំបាច់ប្រើ key, 2 តាមរយៈគណនីឧបករណ៍ និង 0 តាមរយៈការជជែកតាមគេហទំព័រ។ ជួរកាតាឡុកចំនួន 369 អាចប្រើបានដោយឥតគិតថ្លៃ, ម៉ូដែលឥតគិតថ្លៃខុសៗគ្នាចំនួន 311, អ្នកផ្តល់សេវាចំនួន 40 ដែលមានការផ្តល់ជូនជាប្រចាំ ឬមិនតម្រូវឱ្យប្រើ key និង pool ចំនួន 34 ដែលមានកូតាដែលបានផ្សព្វផ្សាយ។ ថូខឹនឥតគិតថ្លៃប្រហែល 11.8B ក្នុងមួយខែ ដោយបូករាល់ជួរកាតាឡុកទាំងអស់ រួមទាំងការផ្តល់ជូនដែលបានបញ្ចប់; ប្រហែល 135M ក្នុងមួយខែ ប្រសិនបើរាប់កូតារួមនីមួយៗតែម្តង។"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="អ្វីដែលលេខនីមួយៗរាប់។ អ្នកផ្តល់សេវាដែលបានចុះបញ្ជីចំនួន 590។ អ្នកផ្តល់សេវាច្រើនជាង 140 ត្រូវបានសម្គាល់ថាមានការផ្តល់ជូនឥតគិតថ្លៃ។ អ្នកផ្តល់សេវាចំនួន 78 អាចប្រើបានដោយឥតគិតថ្លៃ៖ 75 តាមរយៈ API key, 1 ដោយមិនចាំបាច់ប្រើ key, 2 តាមរយៈគណនីឧបករណ៍ និង 0 តាមរយៈការជជែកតាមគេហទំព័រ។ ជួរកាតាឡុកចំនួន 370 អាចប្រើបានដោយឥតគិតថ្លៃ, ម៉ូដែលឥតគិតថ្លៃខុសៗគ្នាចំនួន 312, អ្នកផ្តល់សេវាចំនួន 40 ដែលមានការផ្តល់ជូនជាប្រចាំ ឬមិនតម្រូវឱ្យប្រើ key និង pool ចំនួន 34 ដែលមានកូតាដែលបានផ្សព្វផ្សាយ។ ថូខឹនឥតគិតថ្លៃប្រហែល 11.8B ក្នុងមួយខែ ដោយបូករាល់ជួរកាតាឡុកទាំងអស់ រួមទាំងការផ្តល់ជូនដែលបានបញ្ចប់; ប្រហែល 135M ក្នុងមួយខែ ប្រសិនបើរាប់កូតារួមនីមួយៗតែម្តង។"/>
 
 <sub>កាតាឡុកជជែក៖ បញ្ជីម៉ូដែលថេរពីអ្នកផ្តល់សេវាចំនួន 255, គូ provider/model ចំនួន 3,335, និង raw model ID ខុសៗគ្នាចំនួន 1,614។</sub>
 
@@ -769,7 +769,7 @@ deyin.ai និង Zoo Code មិនមាននៅក្នុងកាតា�
   </tr>
 </table>
 
-<sub>បង្ហាញអ្នកផ្តល់សេវាចំនួន 18 ក្នុងចំណោមអ្នកផ្តល់សេវាដែលបានចុះបញ្ជីចំនួន 541។ សូមមើលទាំងអស់នៅក្នុង [ឯកសារយោងអ្នកផ្តល់សេវា](docs/reference/PROVIDER_REFERENCE.md)។</sub>
+<sub>បង្ហាញអ្នកផ្តល់សេវាចំនួន 18 ក្នុងចំណោមអ្នកផ្តល់សេវាដែលបានចុះបញ្ជីចំនួន 590។ សូមមើលទាំងអស់នៅក្នុង [ឯកសារយោងអ្នកផ្តល់សេវា](docs/reference/PROVIDER_REFERENCE.md)។</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ deyin.ai និង Zoo Code មិនមាននៅក្នុងកាតា�
 | ការទាញយក npm ក្នុងរយៈពេល 30 ថ្ងៃចុងក្រោយ  |   249,000+ | `omniroute` ក្នុងរយៈពេល 30 ថ្ងៃមុនកាលបរិច្ឆេទប្រមូលទិន្នន័យ                                                           |
 | ការទាញយក Docker ពី image ទាំងពីរ        | 2,688,000+ | `diegosouzapw/omniroute` និង `cheaperinference/omniroute` ចាប់ពីខែកុម្ភៈ 2026                                   |
 | ការទាញយក release asset ទាំងអស់ពី GitHub |   775,000+ | កម្មវិធីដំឡើង បូករួមទាំង update manifest, source archive, SBOM និង pack ជាជម្រើស                                    |
-| សមាជិក Discord                        |      2,572 | សមាជិក server Discord របស់គម្រោង                                                                              |
-| សមាជិក Telegram                       |      2,410 | សមាជិកក្រុម Telegram របស់គម្រោង                                                                                 |
+| សមាជិក Discord                        |      2,578 | សមាជិក server Discord របស់គម្រោង                                                                              |
+| សមាជិក Telegram                       |      2,414 | សមាជិកក្រុម Telegram របស់គម្រោង                                                                                 |
 | អ្នកតាមដាន WhatsApp                   |        379 | អ្នកតាមដាន channel WhatsApp របស់គម្រោង                                                                        |
 | ការទាញយក npm ចាប់តាំងពីការបោះពុម្ពផ្សាយដំបូង | 1,450,000+ | `omniroute` ពីថ្ងៃទី 14 ខែកុម្ភៈ ដល់ថ្ងៃទី 15 ខែវិច្ឆិកា 2026                                                         |
 | ការទាញយក Docker ពី image ប្រវត្តិសាស្ត្រ   |  2,167,893 | `diegosouzapw/omniroute` ពីខែកុម្ភៈ ដល់ថ្ងៃទី 29 ខែវិច្ឆិកា 2026                                                    |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## CLI ពេញលេញ, MCP និង A2A
 
-> OmniRoute ផ្តល់ជូន client បន្ទាត់ពាក្យបញ្ជាដែលមាន **ពាក្យបញ្ជា និងក្រុមពាក្យបញ្ជាកម្រិតខ្ពស់ 91** (754 ពាក្យបញ្ជា ប្រសិនបើរាប់បញ្ចូល subcommands), **MCP server ដែលមាន tools 129 និង scopes 34** និង **A2A agent ដែលមាន skills 6**។ Scripts, terminals និង AI agents អាចដំណើរការ gateway ដូចគ្នាបានទាំងអស់។
+> OmniRoute ផ្តល់ជូន client បន្ទាត់ពាក្យបញ្ជាដែលមាន **ពាក្យបញ្ជា និងក្រុមពាក្យបញ្ជាកម្រិតខ្ពស់ 91** (754 ពាក្យបញ្ជា ប្រសិនបើរាប់បញ្ចូល subcommands), **MCP server ដែលមាន tools 133 និង scopes 34** និង **A2A agent ដែលមាន skills 6**។ Scripts, terminals និង AI agents អាចដំណើរការ gateway ដូចគ្នាបានទាំងអស់។
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agent ឬកូដផ្ទាល់ខ្លួនរបស់អ្នក អ�
 | ចំណុចប្រទាក់                | Endpoint ឬពាក្យបញ្ជា         | ប្រើសម្រាប់                                                                    |
 | ----------------------- | -------------------------- | --------------------------------------------------------------------------- |
 | MCP តាម stdio           | `omniroute --mcp`          | Claude Desktop, Cursor និង MCP clients មូលដ្ឋានផ្សេងទៀត                         |
-| MCP តាម Streamable HTTP | `/api/mcp/stream`          | MCP clients ពីចម្ងាយ៖ tools 129, scopes 34 ហើយរាល់ការហៅត្រូវបានសរសេរទៅ audit log |
+| MCP តាម Streamable HTTP | `/api/mcp/stream`          | MCP clients ពីចម្ងាយ៖ tools 133, scopes 34 ហើយរាល់ការហៅត្រូវបានសរសេរទៅ audit log |
 | MCP តាម SSE             | `/api/mcp/sse`             | Clients ដែលនៅតែប្រើ SSE transport                                            |
 | ការស្វែងរក A2A           | `/.well-known/agent.json`  | Agent Card៖ ប្រាប់ agents ផ្សេងទៀតថា OmniRoute អាចធ្វើអ្វីបាន                     |
 | ការប្រតិបត្តិ A2A           | `POST /a2a`                | ភារកិច្ច JSON-RPC 2.0 ដែលអាចធ្វើសមកាល ឬបញ្ជូនជាស្ទ្រីមតាម SSE ឆ្លងកាត់ skills ចំនួន 6   |
@@ -1430,12 +1430,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> វេទិកា |      វីដេអូ | ចំនួនមើលដែលបានដឹង |
 | ------------------------------------------ | --------: | -------------: |
-| YouTube                                    |     2,528 |     17,527,377 |
-| Instagram                                  |       675 |     18,210,203 |
-| TikTok                                     |       825 |     13,668,846 |
-| **សរុប**                                    | **4,028** | **49,406,426** |
+| YouTube                                    |     2,547 |     17,527,377 |
+| Instagram                                  |       680 |     18,210,203 |
+| TikTok                                     |       838 |     13,668,846 |
+| **សរុប**                                    | **4,065** | **49,406,426** |
 
-ទិន្នន័យសង្ខេបគិតត្រឹម 2026-12-23៖ **វីដេអូប្លែកពីគ្នាចំនួន 4,028** (YouTube 2,528 · TikTok 825 · Instagram 675), **ចំនួនមើលដែលបានដឹង 49,406,426**, **ឆានែល និងប្រវត្តិរូបចំនួន 2,481**។ ធាតុស្ទួនត្រូវបានបញ្ចូលជាមួយគ្នាតាម URL គោល ដោយរក្សាចំនួនមើលខ្ពស់បំផុត; វីដេអូដែលមិនទាន់មានចំនួនមើល មិនត្រូវបានរាប់បញ្ចូលទេ។ ពេលវេលាប្រមូលទិន្នន័យប្រែប្រួលតាមវេទិកា។
+ទិន្នន័យសង្ខេបគិតត្រឹម 2026-12-23៖ **វីដេអូប្លែកពីគ្នាចំនួន 4,065** (YouTube 2,547 · TikTok 838 · Instagram 680), **ចំនួនមើលដែលបានដឹង 49,406,426**, **ឆានែល និងប្រវត្តិរូបចំនួន 2,505**។ ធាតុស្ទួនត្រូវបានបញ្ចូលជាមួយគ្នាតាម URL គោល ដោយរក្សាចំនួនមើលខ្ពស់បំផុត; វីដេអូដែលមិនទាន់មានចំនួនមើល មិនត្រូវបានរាប់បញ្ចូលទេ។ ពេលវេលាប្រមូលទិន្នន័យប្រែប្រួលតាមវេទិកា។
 
 ### ប្រសិនបើអ្នកបានបង្កើតវីដេអូ
 
@@ -1486,10 +1486,10 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>បរិស្ថានដំណើរការ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ចាប់ពី 22.22.2 និង 24.x ដល់ 26.x)។ Bun 1.4.5 ត្រូវបានកំណត់ជាក់លាក់សម្រាប់ដំណើរការ build scripts មួយចំនួន និងផ្លូវភាពឆបគ្នាដែលខិតខំអនុវត្តតាមដែលអាចធ្វើបានប៉ុណ្ណោះ។ វាមិនមែនជាបរិស្ថានដំណើរការដែលបានគាំទ្រទេ</td></tr>
   <tr><td nowrap><b>ភាសា</b></td><td>TypeScript 6 សម្រាប់កម្មវិធី និងម៉ាស៊ីន streaming (<code>src/</code> និង <code>open-sse/</code>)។ CLI <code>omniroute</code> ក្នុង <code>bin/</code> គឺជា JavaScript ម៉ូឌុល ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ជាមួយ Keak CI UI Kit ដែលបានបញ្ចូលក្នុងឃ្លាំង (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>មូលដ្ឋានទិន្នន័យ</b></td><td>SQLite ជាមួយ WAL journaling តាមរយៈ better-sqlite3 និងខ្សែសង្វាក់ fallback របស់ driver — ម៉ូឌុល 178 នៅក្នុង <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>មូលដ្ឋានទិន្នន័យ</b></td><td>SQLite ជាមួយ WAL journaling តាមរយៈ better-sqlite3 និងខ្សែសង្វាក់ fallback របស់ driver — ម៉ូឌុល 231 នៅក្នុង <code>src/lib/db/</code>, migrations 291</td></tr>
   <tr><td nowrap><b>អង្គចងចាំ</b></td><td>ការស្វែងរកអត្ថបទពេញលេញ SQLite FTS5 + vector embeddings ដែលបាន quantize ជា int8 ជាមួយ typed decay។ Qdrant ជាជម្រើសបន្ថែម</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — កិច្ចសន្យា API និងការផ្ទៀងផ្ទាត់ input/output របស់ឧបករណ៍ MCP</td></tr>
-  <tr><td nowrap><b>ពិធីការ</b></td><td>MCP (stdio / SSE / Streamable HTTP ឧបករណ៍ 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) ជាមួយភាពឆបគ្នារបស់ client A2A v1.0</td></tr>
+  <tr><td nowrap><b>ពិធីការ</b></td><td>MCP (stdio / SSE / Streamable HTTP ឧបករណ៍ 133) + A2A v0.3 (JSON-RPC 2.0 + SSE) ជាមួយភាពឆបគ្នារបស់ client A2A v1.0</td></tr>
   <tr><td nowrap><b>ការបញ្ជូនទិន្នន័យជាបន្ត</b></td><td>Server-Sent Events (SSE) + ស្ពាន WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>ការបង្ហាប់</b></td><td>ម៉ាស៊ីនដែលភ្ជាប់មកជាមួយ 15 រួមមាន RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT តាមលំនាំដើម), headroom និង OmniGlyph</td></tr>
   <tr><td nowrap><b>ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ និងសុវត្ថិភាព</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · ការចូលប្រើ Entra ID, OIDC និង TOTP ជាជម្រើស · AES-256-GCM សម្រាប់ទិន្នន័យនៅសល់ · DOMPurify</td></tr>
@@ -1633,7 +1633,7 @@ Combos, strategies, fallbacks និងយន្តការធន់ទ្រ�
 | [គំរូសោ](../../guides/KEY-TEMPLATES.md)                                            | ច្បាប់ចម្លងការកំណត់សោ API ដែលអាចប្រើឡើងវិញ និងគ្មានព័ត៌មានសម្ងាត់                              | `docs/guides/KEY-TEMPLATES.md`             |
 | [ការរាយការណ៍អំពីធាតុចូលដែលបានរក្សាទុកក្នុងឃ្លាំងសម្ងាត់](../../ops/CACHED_INPUT_REPORTING.md) | របៀបបង្ហាញថូខឹនដែលអានពីឃ្លាំងសម្ងាត់ក្នុងការវិភាគ                                            | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [ទិន្នន័យតេឡេមេទ្រីកូតា](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                            | ទិន្នន័យតេឡេមេទ្រីកូតារបស់អ្នកផ្តល់សេវា ប្រៀបធៀបនឹងការធ្វើគណនេយ្យ                               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [កម្រិតឥតគិតថ្លៃ និងថវិកាថូខឹនឥតគិតថ្លៃ](docs/reference/FREE_TIERS.md)                     | អាងធនធានចំនួន 34 ដែលមានកូតាដែលបានផ្សព្វផ្សាយ និងជួរកាតាឡុកចំនួន 369 ដែលអាចចូលប្រើបានដោយឥតគិតថ្លៃ | `docs/reference/FREE_TIERS.md`             |
+| [កម្រិតឥតគិតថ្លៃ និងថវិកាថូខឹនឥតគិតថ្លៃ](docs/reference/FREE_TIERS.md)                     | អាងធនធានចំនួន 34 ដែលមានកូតាដែលបានផ្សព្វផ្សាយ និងជួរកាតាឡុកចំនួន 370 ដែលអាចចូលប្រើបានដោយឥតគិតថ្លៃ | `docs/reference/FREE_TIERS.md`             |
 | [ចំណាត់ថ្នាក់អ្នកផ្តល់សេវាឥតគិតថ្លៃ](docs/guides/FREE_PROVIDER_RANKINGS.md)               | ចំណាត់ថ្នាក់ Arena ELO និងភាពជឿទុកចិត្តបាននៃចរាចរណ៍ពិតសម្រាប់អ្នកផ្តល់សេវាឥតគិតថ្លៃ                | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [ការត្រួតពិនិត្យ និងការសង្កេតឃើញ](docs/ops/MONITORING_GUIDE.md)                         | ចំណុចបញ្ចប់ស្ថានភាព ម៉ែត្រវាស់វែង និងកំណត់ហេតុ                                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [ការរុករកការត្រួតពិនិត្យ និងថ្លៃដើម](docs/architecture/MONITORING_SECTIONS.md)           | រចនាសម្ព័ន្ធទំព័រត្រួតពិនិត្យ និងថ្លៃដើម                                                      | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1749,7 +1749,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP និង cloud agents។ ប្រធានប
 | [ឧទាហរណ៍កូដចាប់ផ្ដើមរហ័ស](../../../examples/quickstart/README.md)           | ស្គ្រីប Python, Node.js, PHP និង cURL ដែលអាចចម្លង-បិទភ្ជាប់បាន  | `examples/quickstart/README.md`            |
 | [យុទ្ធសាស្ត្រ backend របស់ Relay](docs/reference/RELAY_BACKEND_STRATEGY.md) | របៀប Relay ទាំងបីសម្រាប់ `/api/v1/relay/chat/completions`   | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [ការដោះស្រាយបញ្ហា Relay](docs/reference/RELAY_TROUBLESHOOTING.md)        | បញ្ហា Relay របស់ Vercel, Deno និង Cloudflare               | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [មគ្គុទ្ទេសក៍ MCP Server](docs/frameworks/MCP-SERVER.md)                   | ការដំឡើង, transports និងឯកសារយោងឧបករណ៍ចំនួន 129              | `docs/frameworks/MCP-SERVER.md`            |
+| [មគ្គុទ្ទេសក៍ MCP Server](docs/frameworks/MCP-SERVER.md)                   | ការដំឡើង, transports និងឯកសារយោងឧបករណ៍ចំនួន 133              | `docs/frameworks/MCP-SERVER.md`            |
 | [README របស់ MCP Server](../../../open-sse/mcp-server/README.md)        | ឧបករណ៍ MCP, ការកំណត់រចនាសម្ព័ន្ធ IDE, clients Python/TS/Go    | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                 | ការរួមបញ្ចូល MCP server សម្រាប់បម្លែងឯកសារទៅជា Markdown       | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [លិបិក្រមការរួមបញ្ចូល](../../integrations/README.md)                         | សេវាកម្ម និងឧបករណ៍ខាងក្រៅដែលរួមបញ្ចូលជាមួយ OmniRoute            | `docs/integrations/README.md`              |
@@ -2420,7 +2420,7 @@ OmniRoute ឈរលើស្មារបស់អ្នកដ៏អស្ចា�
 
 **[⬆ ត្រឡប់ទៅកំពូល](#omniroute--the-free-ai-gateway)** · បង្កើតឡើងដោយ ❤️ សម្រាប់សហគមន៍ AI ប្រភពបើកចំហ។
 
-<sub>បង្កើតដោយ <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · អាជ្ញាបណ្ណ MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>បង្កើតដោយ <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · អាជ្ញាបណ្ណ MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ត្រូវបានបើកសម្រាប់សំណួរ និងចម្លើយរបស់សហគមន៍ -->

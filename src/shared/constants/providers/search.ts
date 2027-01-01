@@ -74,6 +74,9 @@ export const SEARCH_PROVIDERS = {
     textIcon: "EX",
     website: "https://exa.ai",
     hasFree: true,
+    // https://exa.ai/docs/admin/billing.md and https://exa.ai/docs/admin/pricing.md
+    freeNote:
+      "The Starter plan gives $10 in credits every month, which do not carry over, plus $10 once after onboarding. Only your first team gets them, and Exa may ask for a card to verify the account.",
     authHint: "API key from dashboard.exa.ai",
     serviceKinds: ["webSearch", "webFetch"],
   },
@@ -171,6 +174,48 @@ export const SEARCH_PROVIDERS = {
     textIcon: "DS",
     website: "https://desearch.ai",
     authHint: "API key from desearch.ai",
+    serviceKinds: ["webSearch"],
+  },
+  "contextdev-search": {
+    id: "contextdev-search",
+    alias: "contextdev",
+    name: "Context.dev",
+    icon: "travel_explore",
+    color: "#334155",
+    textIcon: "CD",
+    website: "https://www.context.dev",
+    hasFree: true,
+    authHint:
+      "Optional API key from https://www.context.dev/dashboard/api-keys. Key validation runs a search and can use credits.",
+    freeNote:
+      "Rate-limited web search (up to 10 results) and page reads work without a key. News and screenshots require a key.",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "olostep-search": {
+    id: "olostep-search",
+    alias: "olostep",
+    name: "Olostep",
+    icon: "travel_explore",
+    color: "#111827",
+    textIcon: "OL",
+    website: "https://www.olostep.com",
+    // https://docs.olostep.com/get-started/quickstart
+    freeNote: "New accounts get 500 free credits. No credit card required.",
+    authHint: "API key from https://www.olostep.com/dashboard/api-keys",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "upapi-search": {
+    id: "upapi-search",
+    alias: "upapi",
+    name: "upAPI",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "UP",
+    website: "https://upapi.io",
+    hasFree: true,
+    authHint: "API key from app.upapi.io (sent as X-Api-Key)",
+    // https://upapi.io/pricing
+    freeNote: "The free plan includes 1,000 units a month. A web search costs 1 unit.",
     serviceKinds: ["webSearch"],
   },
   "keenable-search": {
@@ -305,6 +350,135 @@ export const SEARCH_PROVIDERS = {
       "A free API key includes 1,000 calls a month, then 20 calls a day until the next month.",
     authHint:
       "API key optional (ctx7sk-...) — anonymous tier works without a key; a key raises the rate limit",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    alias: "serpsearch-search",
+    name: "SerpSearch",
+    icon: "search",
+    color: "#2563EB",
+    textIcon: "SS",
+    website: "https://serpsearch.com",
+    hasFree: true,
+    // https://serpsearch.com/pricing
+    freeNote: "1,000 requests a month, with no credit card.",
+    authHint: "API key (gt_live_...) from the SerpSearch dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  outcrawl: {
+    id: "outcrawl",
+    alias: "outcrawl",
+    name: "Outcrawl",
+    icon: "travel_explore",
+    color: "#4B1BF3",
+    textIcon: "OC",
+    website: "https://outcrawl.ai",
+    hasFree: true,
+    // https://outcrawl.ai/pricing
+    freeNote:
+      "1,000 credits a month, with no credit card: about 200 searches of 10 results. Other Outcrawl tools spend the same credits.",
+    authHint: "API key (ock_...) from the Outcrawl console",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    alias: "wikipedia-search",
+    name: "Wikipedia",
+    icon: "menu_book",
+    color: "#54595D",
+    textIcon: "W",
+    website: "https://www.wikipedia.org",
+    hasFree: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    freeNote: "Free, with no key and no monthly cap. Wikimedia limits requests per minute.",
+    authHint:
+      "No API key. Name it as the provider in /v1/search; the MCP tool needs a saved connection, which can stay without a key.",
+    serviceKinds: ["webSearch"],
+  },
+  "serpbase-search": {
+    id: "serpbase-search",
+    alias: "serpbase-search",
+    name: "SerpBase",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "SB",
+    website: "https://serpbase.dev",
+    hasFree: true,
+    // https://serpbase.dev/pricing
+    freeNote: "500 one-time credits at signup, with no card. One credit per search.",
+    authHint: "API key from the SerpBase dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  fastcrw: {
+    id: "fastcrw",
+    alias: "fastcrw",
+    name: "fastCRW",
+    icon: "travel_explore",
+    color: "#EA580C",
+    textIcon: "FC",
+    website: "https://fastcrw.com",
+    hasFree: true,
+    // https://docs.fastcrw.com/credit-costs
+    freeNote:
+      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits and reading a page costs 1.",
+    authHint: "API key from the fastCRW dashboard",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    alias: "apiserpent-search",
+    name: "API Serpent",
+    icon: "travel_explore",
+    color: "#15803D",
+    textIcon: "AS",
+    website: "https://apiserpent.com",
+    authHint: "API key (sk_live_...) from the API Serpent dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    alias: "dataforseo-search",
+    name: "DataForSEO",
+    icon: "travel_explore",
+    color: "#1E3A8A",
+    textIcon: "DF",
+    website: "https://dataforseo.com",
+    hasFree: true,
+    // https://dataforseo.com/pricing
+    freeNote: "$1 one-time trial credit for new accounts.",
+    authHint:
+      "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
+    serviceKinds: ["webSearch"],
+  },
+  "mojeek-search": {
+    id: "mojeek-search",
+    alias: "mojeek-search",
+    name: "Mojeek",
+    icon: "travel_explore",
+    color: "#4D7C0F",
+    textIcon: "MJ",
+    website: "https://www.mojeek.com",
+    hasFree: false,
+    // https://www.mojeek.com/services/search/web-search-api/
+    freeNote:
+      "There is a starting credit with no published amount, and the account needs a bank card. The terms let results be kept for up to 1 hour, and only for the same user. Searches are billed in pounds, from £2 per 1,000, so the cost shows as $0 here. Checking the key runs one search.",
+    authHint: "API key from Mojeek.",
+    serviceKinds: ["webSearch"],
+  },
+  "epochal-search": {
+    id: "epochal-search",
+    alias: "epochal-search",
+    name: "Epochal",
+    icon: "travel_explore",
+    color: "#0F172A",
+    textIcon: "EP",
+    website: "https://epochal.com",
+    // https://docs.epochal.com/docs/resources/errors and
+    // https://epochal.com/legal/search-product-terms
+    freeNote:
+      "$10 free credit every month on the Free Trial plan. Live Search $5/1k, Live Fetch $1/1k. For now it only works from the United States, so this server has to connect from there. It is for your own use: the terms do not let you offer it to others. Checking the key runs one search.",
+    authHint: "API key from https://console.epochal.com/keys (sent as x-api-key)",
     serviceKinds: ["webSearch", "webFetch"],
   },
 };

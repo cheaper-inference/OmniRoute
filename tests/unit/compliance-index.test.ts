@@ -11,6 +11,7 @@ process.env.CALL_LOG_RETENTION_DAYS = "5";
 
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 
 function resetDb() {
   core.resetDbInstance();
@@ -22,6 +23,7 @@ function resetDb() {
 
 test.beforeEach(() => {
   resetDb();
+  updateDatabaseSettings({ retention: { usageHistory: 5 } });
 });
 
 test.after(() => {
@@ -371,7 +373,7 @@ test("cleanupExpiredLogs never splits a day between the boot pass and the next r
   const { rollupUsageHistoryBeforeDate } = await import("../../src/lib/usage/aggregateHistory.ts");
   const db = core.getDbInstance();
   db.exec("DELETE FROM usage_history; DELETE FROM daily_usage_summary");
-  // CALL_LOG_RETENTION_DAYS=5, so the usage cutoff is 2026-11-05T03:18:00Z.
+  // The five-day usage policy keeps the entire UTC day starting 2026-11-05.
   mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-10T03:18:00.000Z") });
   try {
     const insert = db.prepare(
@@ -416,9 +418,9 @@ test("cleanupExpiredLogs deletes 25,000+ stale proxy_logs rows in 10k batches an
   let cleanupDone = false;
   const countStale = () =>
     (
-      db
-        .prepare("SELECT COUNT(*) as cnt FROM proxy_logs WHERE id LIKE 'proxy-stale-%'")
-        .get() as { cnt: number }
+      db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs WHERE id LIKE 'proxy-stale-%'").get() as {
+        cnt: number;
+      }
     ).cnt;
 
   const pollBetweenBatches = () => {
@@ -432,8 +434,9 @@ test("cleanupExpiredLogs deletes 25,000+ stale proxy_logs rows in 10k batches an
     const result = await compliance.cleanupExpiredLogs();
     cleanupDone = true;
     assert.equal(result.deletedProxyLogs, 25_000);
-    const remaining = (db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs").get() as { cnt: number })
-      .cnt;
+    const remaining = (
+      db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs").get() as { cnt: number }
+    ).cnt;
     assert.equal(remaining, 1);
     assert.ok(
       observedStaleCounts.some((cnt) => cnt > 0 && cnt < 25_000),
@@ -471,8 +474,9 @@ test("cleanupExpiredLogs preserves partial batch deletion counts when a later ba
   try {
     const result = await compliance.cleanupExpiredLogs();
     assert.equal(result.deletedProxyLogs, 10_000);
-    const remaining = (db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs").get() as { cnt: number })
-      .cnt;
+    const remaining = (
+      db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs").get() as { cnt: number }
+    ).cnt;
     assert.equal(remaining, 5_000);
 
     const auditRow = db

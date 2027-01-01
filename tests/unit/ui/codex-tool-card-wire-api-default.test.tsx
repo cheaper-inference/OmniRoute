@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
   true;
 
 const translate = (key: string) => key;
+let manualConfigs: Array<{ filename: string; content: string }> = [];
 
 vi.mock("next-intl", () => ({ useTranslations: () => translate }));
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
@@ -30,7 +31,10 @@ vi.mock("@/shared/components", () => ({
     </button>
   ),
   ModelSelectModal: () => null,
-  ManualConfigModal: () => null,
+  ManualConfigModal: ({ configs }: { configs: typeof manualConfigs }) => {
+    manualConfigs = configs;
+    return null;
+  },
 }));
 
 import CodexToolCard from "@/app/(dashboard)/dashboard/cli-code/components/CodexToolCard";
@@ -115,6 +119,9 @@ describe("CodexToolCard wire API", () => {
 
     await waitFor(() => Boolean(buttonByText(container, "apply")));
     expect(chatOption(container)).toBeNull();
+    const manualToml = manualConfigs.find(({ filename }) => filename.endsWith("config.toml"));
+    expect(manualToml?.content).toMatch(/^experimental_bearer_token = ".+"$/m);
+    expect(manualToml?.content).not.toContain("env_key");
 
     await act(async () => {
       buttonByText(container, "apply")!.click();

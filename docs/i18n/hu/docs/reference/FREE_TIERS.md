@@ -42,6 +42,8 @@ Ezek a számok külön harmadik fél fiókjait és jogosultsági feltételeit í
 
 Legnagyobb** dokumentált** hozzájárulnak a mai valós számhoz: `groq` 24M (4 modellenkénti sapka), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` már nem számít: a listán szereplő ingyenes modelljeit kivonták a katalógusból. `longcat` sem számít többé: LongCat-2.0 ajánlata megszűntnek van jelölve.
 
+<a id="correction-november-2026"></a>
+
 ## Helyesbítés, 2026. november
 
 A megjelenésig ez az oldal és a README havi 1,62 milliárd ingyenes tokenről szólt. Ez rossz volt. Négy pool hordozta a 93%-át, és mind a négy cserélt a szolgáltatónál, miközben a katalógusunk változatlan maradt. A valós szám ma ~ 135 millió ingyenes token havonta. A táblázat azt mutatja, hogy mi változott az egyes szolgáltatóknál, és azt, hogy mi hibázott.
@@ -73,13 +75,15 @@ Egy sor beleszámít a szabad figurákba, ha mindez teljesül:
 
 Mit jelentenek az egyes nyilvános számok:
 
-- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (78 ma: 75 API kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
+- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (79 ma: 76 API kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
 - **Katalógussorok ingyenes hozzáféréssel** (ma 214): szolgáltatónként és modellenként egy sor.
 - **Közzétett kvótával rendelkező medencék** (ma 12): a valós szám mögött megosztott kvóták, mindegyik egyszer számít.
 - **Különleges ingyenes modellek** (ma 185): a ID modell szerint csoportosított sorok.
 - **Ingyenes ajánlattal megjelölve** (140 + ma): minden szolgáltató, amelynek nyilvántartási bejegyzése `hasFree` hordoz, beleértve a keresési, hang- és médiaszolgáltatókat, a próbaverziókat és a regisztrációs jóváírásokat.
 
 Minden számot katalogizálnak, nem tesztelnek hívásonként: azt mondja ki, amit a katalógus felsorol, nem pedig azt, hogy minden útvonal éppen most válaszol.
+
+<a id="how-we-count"></a>
 
 ## Hogyan számolunk
 

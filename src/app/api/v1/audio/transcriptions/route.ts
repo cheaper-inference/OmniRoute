@@ -11,19 +11,24 @@ import {
   parseTranscriptionModel,
   getTranscriptionProvider,
   audioModelAliasCandidates,
-  findAlternateAudioProvider,
+  findAlternateAudioProviders,
   listAlternateAudioModelIds,
   missingAudioProviderCredentialsMessage,
   AUDIO_TRANSCRIPTION_PROVIDERS,
 } from "@omniroute/open-sse/config/audioRegistry.ts";
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
+import { rejectRetiredModelProvider } from "@/app/api/v1/_shared/retiredProvider";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { matchesProviderNodeEndpoint } from "@/shared/utils/localProviderBaseUrl";
+import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
 import { getCombinedModelAliases } from "@/sse/services/model";
 import { resolveModel } from "@omniroute/open-sse/services/wildcardRouter.ts";
 import { resolveModelAliasFromMap } from "@omniroute/open-sse/services/model.ts";
-import { isModelAllowedForKey } from "@/lib/db/apiKeys";
+import { isModelAllowedForKey, isModelBlockedByPatterns } from "@/lib/db/apiKeys";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
+import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -31,6 +36,7 @@ import {
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
+import { pinConnectionScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
@@ -121,7 +127,8 @@ async function transcribeWithModel(
   apiKeyId?: string | null,
   apiKeyName?: string | null,
   allowedConnections: string[] | null = null,
-  signal: AbortSignal | null = null
+  signal: AbortSignal | null = null,
+  isModelAllowed?: (model: string) => Promise<boolean>
 ): Promise<Response> {
   // Provider nodes eligible for transcription: this route's own audio type plus
   // general chat/responses gateways. Remote hosts are opt-in (default OFF).
@@ -150,11 +157,12 @@ async function transcribeWithModel(
   let providerConfig =
     getTranscriptionProvider(provider) || dynamicProviders.find((dp) => dp.id === provider) || null;
 
-  // Get credentials — skip for local providers (authType: "none").
+  // For an automatic test or public call, local providers can run without an account..
   // A dynamic node is addressed by its prefix but stores connections under the node
   // id, so credentials must be looked up under `credentialProviderId` when present.
+  const probeConnectionId = getProbeConnectionId();
   let credentials = null;
-  if (providerConfig && providerConfig.authType !== "none") {
+  if (providerConfig && (providerConfig.authType !== "none" || probeConnectionId)) {
     const credentialKey = providerConfig.credentialProviderId || provider;
     // NOTE: the 2nd arg of this helper is `excludeConnectionId`, not "use this
     // connection" — a combo target's connectionId must never be passed here.
@@ -169,15 +177,22 @@ async function transcribeWithModel(
     // Prefix match wins (`deepgram/nova-3` → native Deepgram). If that
     // provider has no credentials, retry gateways that list the same nested
     // model id (e.g. OpenRouter's `deepgram/nova-3`). A pool emptied by the
-    // key's scope may still be served by an in-scope gateway.
-    if (!credentials || isKeyScopeBlockedCredentials(credentials)) {
+    // key's scope may still be served by an in-scope gateway. Audio meant for a
+    // custom provider stays with it.
+    if (
+      !probeConnectionId &&
+      getTranscriptionProvider(provider) &&
+      (!credentials || isKeyScopeBlockedCredentials(credentials))
+    ) {
       const candidates = audioModelAliasCandidates(modelStr, provider, resolvedModel);
-      const alternate = findAlternateAudioProvider(
+      for (const alternate of findAlternateAudioProviders(
         AUDIO_TRANSCRIPTION_PROVIDERS,
         provider,
         candidates
-      );
-      if (alternate) {
+      )) {
+        if (isModelAllowed && !(await isModelAllowed(`${alternate.provider}/${alternate.model}`))) {
+          continue;
+        }
         const alternateCredentials = await getProviderCredentialsWithQuotaPreflight(
           alternate.provider,
           null,
@@ -185,15 +200,12 @@ async function transcribeWithModel(
           null,
           { serviceKind: "stt" }
         );
-        if (
-          alternateCredentials &&
-          !isAllRateLimitedCredentials(alternateCredentials) &&
-          !isKeyScopeBlockedCredentials(alternateCredentials)
-        ) {
+        if (alternateCredentials && !isCredentialDiagnosticSentinel(alternateCredentials)) {
           provider = alternate.provider;
           resolvedModel = alternate.model;
           providerConfig = alternate.config;
           credentials = alternateCredentials;
+          break;
         }
       }
     }
@@ -228,6 +240,36 @@ async function transcribeWithModel(
       )
     );
     if (keylessRejection) return keylessRejection;
+  }
+
+  if (probeConnectionId) {
+    if (credentials?.connectionId !== probeConnectionId) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        "Selected account is unavailable for this model"
+      );
+    }
+    if (
+      providerConfig &&
+      (credentials.apiKey || credentials.accessToken) &&
+      (providerConfig.authType === "none" || dynamicProviders.includes(providerConfig))
+    ) {
+      if (
+        !matchesProviderNodeEndpoint(
+          credentials.providerSpecificData?.baseUrl,
+          providerConfig.baseUrl,
+          "/audio/transcriptions"
+        )
+      ) {
+        return errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "The selected account endpoint does not match the audio provider node"
+        );
+      }
+      if (providerConfig.authType === "none") {
+        providerConfig = { ...providerConfig, authType: "apikey", authHeader: "bearer" };
+      }
+    }
   }
 
   const codexAccounts =
@@ -334,6 +376,19 @@ async function resolveTranscriptionAlias(modelStr: string): Promise<string> {
   return exact ? `${exact.provider}/${exact.model}` : resolveModel(modelStr, {}, wildcardAliases);
 }
 
+/**
+ * A combo named on the API key lets its own targets past `blockedModels`, not a provider
+ * that stands in for one of them.
+ */
+function createStandInGate(
+  apiKeyInfo: { blockedModels?: string[] | null } | null | undefined,
+  isTargetAllowed: ((model: string) => Promise<boolean>) | undefined
+) {
+  if (!isTargetAllowed) return undefined;
+  return async (model: string) =>
+    !(await isModelBlockedByPatterns(apiKeyInfo?.blockedModels, model)) && isTargetAllowed(model);
+}
+
 async function transcribeWithAlias(
   formData: FormData,
   modelStr: string,
@@ -360,7 +415,8 @@ async function transcribeWithAlias(
     apiKeyId,
     apiKeyName,
     allowedConnections,
-    signal
+    signal,
+    apiKeyId ? (target) => isModelAllowedForKey(apiKey, modelStr, target, apiKeyId) : undefined
   );
 }
 
@@ -368,7 +424,9 @@ async function transcribeWithAlias(
  * POST /v1/audio/transcriptions — transcribe audio files
  * OpenAI Whisper API compatible (multipart/form-data)
  */
-export async function POST(request) {
+export const POST = withEndUserAttribution(postHandler);
+
+async function postHandler(request: Request) {
   let formData;
   try {
     formData = await request.formData();
@@ -385,8 +443,10 @@ export async function POST(request) {
   const modelStr = String(model);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
+  const retired = rejectRetiredModelProvider(modelStr);
+  if (retired) return retired;
 
   // Forwarded into transcribeWithModel() (and combo fan-out below) so the
   // resulting call_logs row is attributable to the API key that made the
@@ -401,47 +461,50 @@ export async function POST(request) {
   if (scope.rejection) return scope.rejection;
   const { allowedConnections } = scope;
 
-  // A bare name (no "/") may be a combo. /v1/models advertises combos, and chat and
-  // embeddings both resolve them — resolving here too keeps the catalog honest and
-  // frees callers from hardcoding a provider's internal model id.
-  if (!modelStr.includes("/")) {
-    try {
-      const combo = await getComboByName(modelStr);
-      if (combo) {
-        let allCombos: Awaited<ReturnType<typeof getCombos>> = [];
-        try {
-          allCombos = await getCombos();
-        } catch {}
-        let settings = {};
-        try {
-          settings = getUserDatabaseSettings();
-        } catch {}
+  // The name may be a stored combo, with or without a "/". /v1/models advertises combos,
+  // and chat and embeddings both resolve them — resolving here too keeps the catalog
+  // honest and frees callers from hardcoding a provider's internal model id.
+  try {
+    const combo = await getComboByName(modelStr);
+    if (combo) {
+      let allCombos: Awaited<ReturnType<typeof getCombos>> = [];
+      try {
+        allCombos = await getCombos();
+      } catch {}
+      let settings = {};
+      try {
+        settings = getUserDatabaseSettings();
+      } catch {}
 
-        return handleComboChat({
-          endpointCapability: "audio-transcriptions",
-          body: { model: modelStr } as any,
-          combo: combo as any,
-          handleSingleModel: async (_reqBody: any, targetModelStr: string) =>
-            transcribeWithModel(
-              withModel(formData, targetModelStr),
-              targetModelStr,
-              startTime,
-              apiKeyId,
-              apiKeyName,
-              allowedConnections,
-              request.signal ?? null
-            ),
-          isModelAvailable: createComboTargetKeyGate(policy, modelStr),
-          log,
-          settings,
-          allCombos: allCombos as any,
-          relayOptions: undefined,
-          signal: undefined,
-        } as any);
-      }
-    } catch (err) {
-      log.error("AUDIO", `Combo resolution failed for ${modelStr}: ${err}`);
+      const isTargetAllowed = createComboTargetKeyGate(policy, modelStr);
+      const isStandInAllowed = createStandInGate(policy.apiKeyInfo, isTargetAllowed);
+      return handleComboChat({
+        endpointCapability: "audio-transcriptions",
+        body: { model: modelStr } as any,
+        combo: combo as any,
+        handleSingleModel: async (_reqBody: any, targetModelStr: string) =>
+          transcribeWithModel(
+            withModel(formData, targetModelStr),
+            targetModelStr,
+            startTime,
+            apiKeyId,
+            apiKeyName,
+            allowedConnections,
+            request.signal ?? null,
+            isStandInAllowed
+          ),
+        isModelAvailable: isTargetAllowed,
+        log,
+        settings,
+        allCombos: allCombos as any,
+        relayOptions: undefined,
+        signal: undefined,
+      } as any);
     }
+  } catch (err) {
+    // The key policy may have admitted this name as a combo, so never dispatch it directly.
+    log.error("AUDIO", `Combo resolution failed for ${modelStr}: ${err}`);
+    return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
   }
 
   return transcribeWithAlias(
@@ -451,7 +514,7 @@ export async function POST(request) {
     apiKeyId,
     apiKeyName,
     policy.apiKey,
-    allowedConnections,
+    pinConnectionScope(request, allowedConnections),
     request.signal ?? null
   );
 }

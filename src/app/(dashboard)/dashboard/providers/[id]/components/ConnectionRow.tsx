@@ -34,7 +34,7 @@ import { getCodexServiceTierBadge } from "./codexServiceTierBadge";
 import { shouldShowConnectionLastError, formatRelativeAge } from "./connectionRowHelpers";
 import { getGoogleVerificationAction } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import type { ConnectionRowProps } from "./connectionRowTypes";
-import { getStatusPresentation } from "./connectionRowStatus";
+import { connectionErrorText, getStatusPresentation } from "./connectionRowStatus";
 import { getCodexEffectiveServiceTier } from "@/lib/providers/codexFastTier";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
 import { formatCodexPlanLabel, getCodexAccountSummary, getCodexPlanLabel } from "../codexPlanLabel";
@@ -463,7 +463,7 @@ export default function ConnectionRow({
                   title={
                     chatGptRenewsAutomatically
                       ? t("chatgptTokenRenewsTitle", { minutes: tokenMinsLeft })
-                      : t("tokenExpiresSoonTitle", { minutes: tokenMinsLeft })
+                      : t("tokenExpiresInMinutesTitle", { minutes: tokenMinsLeft })
                   }
                 >
                   {`~${tokenMinsLeft}m`}
@@ -490,7 +490,7 @@ export default function ConnectionRow({
                 className={`text-xs truncate max-w-[300px] ${statusPresentation.errorTextClass}`}
                 title={connection.lastError}
               >
-                {connection.lastError}
+                {connectionErrorText(connection, statusPresentation.errorType, t)}
               </span>
             )}
             <span className="text-xs text-text-muted">#{connection.priority}</span>

@@ -12,11 +12,11 @@
 
 **Dicipta oleh [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan pernah berhenti menulis kod. Setiap alat AI → 541 penyedia — 140+ dengan tawaran percuma — melalui satu titik akhir. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ke Claude / GPT / Gemini PERCUMA dengan failover automatik. Pemampatan bertindan RTK + Caveman menjimatkan 15–95% token (~89% secara purata) — tidak pernah mencapai had. 541 penyedia AI · 140+ dengan tawaran percuma · 22 strategi penghalaan · $0 untuk bermula. ~11.8B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan pernah berhenti menulis kod. Setiap alat AI → 590 penyedia — 140+ dengan tawaran percuma — melalui satu titik akhir. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ke Claude / GPT / Gemini PERCUMA dengan failover automatik. Pemampatan bertindan RTK + Caveman menjimatkan 15–95% token (~89% secara purata) — tidak pernah mencapai had. 590 penyedia AI · 140+ dengan tawaran percuma · 22 strategi penghalaan · $0 untuk bermula. ~11.8B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat"/>
 
 <br/>
 
-**~11.8B\* token percuma sebulan. 541 penyedia, 78 dengan akses percuma. 311 model percuma yang berbeza.**
+**~11.8B\* token percuma sebulan. 590 penyedia, 78 dengan akses percuma. 312 model percuma yang berbeza.**
 
 OmniRoute menyediakan peringkat percuma daripada berpuluh-puluh penyedia AI di sebalik satu API `/v1`, bersama-sama kunci berbayar anda dan sebarang titik akhir serasi OpenAI atau Anthropic tersuai. Ia memilih laluan untuk setiap permintaan dan beralih kepada penyedia seterusnya apabila salah satu daripadanya mencapai had. Ia menjejaki setiap kuota, supaya anda tahu jumlah yang masih ada, dan pemampatan gesaan menjadikan setiap kuota bertahan lebih lama. Kesemuanya percuma dan sumber terbuka.
 
@@ -55,7 +55,7 @@ OmniRoute menyediakan peringkat percuma daripada berpuluh-puluh penyedia AI di s
 
 ## ~11.8B\* Token Percuma / Bulan Merentas Pelan Percuma Pihak Ketiga
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kad bajet peringkat percuma OmniRoute. ~11.8B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~135M sebulan dengan mengira setiap kuota dikongsi sekali sahaja. Sehingga ~266M pada bulan pertama anda dengan kredit pendaftaran sekali sahaja. 34 kumpulan dengan kuota yang diterbitkan dan 369 baris katalog dengan akses percuma di sebalik satu titik akhir, katalog diaudit pada 2026-12-16. Bar menunjukkan dari mana angka sebenar datang, satu segmen bagi setiap kumpulan. Kredit pendaftaran dan penyedia percuma tanpa had token disenaraikan secara berasingan dan tidak pernah ditambahkan kepadanya. Token yang digunakan dan berbaki secara langsung di /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kad bajet peringkat percuma OmniRoute. ~11.8B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~135M sebulan dengan mengira setiap kuota dikongsi sekali sahaja. Sehingga ~266M pada bulan pertama anda dengan kredit pendaftaran sekali sahaja. 34 kumpulan dengan kuota yang diterbitkan dan 370 baris katalog dengan akses percuma di sebalik satu titik akhir, katalog diaudit pada 2026-12-16. Bar menunjukkan dari mana angka sebenar datang, satu segmen bagi setiap kumpulan. Kredit pendaftaran dan penyedia percuma tanpa had token disenaraikan secara berasingan dan tidak pernah ditambahkan kepadanya. Token yang digunakan dan berbaki secara langsung di /dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute menyediakan peringkat percuma daripada berpuluh-puluh penyedia AI di s
 <div align="center">
   <b>🌐 Dalam 67 bahasa</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Bahasa Inggeris (en)" title="Bahasa Inggeris (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Bahasa Inggeris (en)" title="Bahasa Inggeris (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Janji
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Janji — Satu titik akhir dan 541 penyedia. Sandaran automatik memastikan penghalaan terus berjalan selagi sasaran sihat yang lain tersedia. Enam tonggak: sandaran berdaya tahan merentas 541 penyedia · penjimatan token sehingga 95% untuk beban kerja yang layak · $0 untuk bermula dengan lebih 140 penyedia yang menawarkan akses percuma dan 59 penyedia percuma selama-lamanya secara berulang/tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · keserasian OpenAI, Claude, Gemini dan Responses API pada /v1 · kawalan produksi termasuk pemutus litar, penyamaran TLS, 129 alat MCP, A2A, memori, perlindungan, penilaian dan lebih 65,000 pengisytiharan ujian statik merentas lebih 9,500 fail ujian yang dijejaki."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Janji — Satu titik akhir dan 590 penyedia. Sandaran automatik memastikan penghalaan terus berjalan selagi sasaran sihat yang lain tersedia. Enam tonggak: sandaran berdaya tahan merentas 590 penyedia · penjimatan token sehingga 95% untuk beban kerja yang layak · $0 untuk bermula dengan lebih 140 penyedia yang menawarkan akses percuma dan 60 penyedia percuma selama-lamanya secara berulang/tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · keserasian OpenAI, Claude, Gemini dan Responses API pada /v1 · kawalan produksi termasuk pemutus litar, penyamaran TLS, 133 alat MCP, A2A, memori, perlindungan, penilaian dan lebih 65,000 pengisytiharan ujian statik merentas lebih 9,500 fail ujian yang dijejaki."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Sambungan yang diharamkan, tamat tempoh dan kehabisan kredit ialah keadaan termi
 
 ## Perkara yang Membezakan OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Perkara yang membezakan OmniRoute — gambaran ciri bertarikh berbanding 9router, OpenRouter, CLIProxyAPI dan LiteLLM merentas 13 keupayaan. OmniRoute: 541 penyedia, 140+ penyedia dengan tawaran percuma, 22 strategi penghalaan, pemampatan token 13 enjin, pelayan MCP terbina dalam dengan 129 alat, protokol ejen A2A, memori berterusan, kawalan keselamatan, ejen awan, penyamaran cap jari TLS, Desktop/Termux/PWA dan 67 setempat UI i18n. OmniRoute dilesenkan di bawah MIT dan boleh dihoskan sendiri. Keupayaan dan bilangan pesaing mungkin berubah; lihat metodologi yang dipautkan."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Perkara yang membezakan OmniRoute — gambaran ciri bertarikh berbanding 9router, OpenRouter, CLIProxyAPI dan LiteLLM merentas 13 keupayaan. OmniRoute: 590 penyedia, 140+ penyedia dengan tawaran percuma, 22 strategi penghalaan, pemampatan token 13 enjin, pelayan MCP terbina dalam dengan 133 alat, protokol ejen A2A, memori berterusan, kawalan keselamatan, ejen awan, penyamaran cap jari TLS, Desktop/Termux/PWA dan 67 setempat UI i18n. OmniRoute dilesenkan di bawah MIT dan boleh dihoskan sendiri. Keupayaan dan bilangan pesaing mungkin berubah; lihat metodologi yang dipautkan."/>
 
 <sub>📊 Metodologi penuh &amp; perincian setiap ciri berbanding 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai dan Zoo Code tidak terdapat dalam katalog atau manifes CLI. Konfigurasi
 
 <a id="ai-providers"></a>
 
-## 541 Penyedia AI, 78 Dengan Akses Percuma
+## 590 Penyedia AI, 78 Dengan Akses Percuma
 
 Setiap nombor mengira sesuatu yang berbeza. Tiada satu pun daripadanya ditambahkan kepada yang lain.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Perkara yang dikira oleh setiap nombor. 541 penyedia berdaftar. 140+ ditandai dengan tawaran percuma. 78 dengan akses percuma: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat dan 0 melalui sembang web. 369 baris katalog dengan akses percuma, 311 model percuma yang berbeza, 40 penyedia berulang atau tanpa kunci, dan 34 kumpulan dengan kuota yang diterbitkan. ~11.8B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~135M sebulan dengan mengira setiap kuota dikongsi sekali sahaja."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Perkara yang dikira oleh setiap nombor. 590 penyedia berdaftar. 140+ ditandai dengan tawaran percuma. 78 dengan akses percuma: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat dan 0 melalui sembang web. 370 baris katalog dengan akses percuma, 312 model percuma yang berbeza, 40 penyedia berulang atau tanpa kunci, dan 34 kumpulan dengan kuota yang diterbitkan. ~11.8B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~135M sebulan dengan mengira setiap kuota dikongsi sekali sahaja."/>
 
 <sub>Katalog sembang: senarai model statik daripada 255 penyedia, 3,335 pasangan penyedia/model, 1,614 ID model mentah yang berbeza.</sub>
 
@@ -769,7 +769,7 @@ Setiap nombor mengira sesuatu yang berbeza. Tiada satu pun daripadanya ditambahk
   </tr>
 </table>
 
-<sub>18 daripada 541 penyedia berdaftar dipaparkan. Lihat kesemuanya dalam [Rujukan Penyedia](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 daripada 590 penyedia berdaftar dipaparkan. Lihat kesemuanya dalam [Rujukan Penyedia](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ Dikumpulkan pada 2026-12-23.
 | Muat turun npm, 30 hari terakhir        |   249,000+ | `omniroute`, 30 hari sebelum tarikh pengumpulan                                                                    |
 | Tarikan Docker, kedua-dua imej          | 2,688,000+ | `diegosouzapw/omniroute` dan `cheaperinference/omniroute`, sejak Februari 2026                                     |
 | Semua muat turun aset keluaran GitHub   |   775,000+ | Pemasang serta manifes kemas kini, arkib sumber, SBOM dan pek pilihan                                              |
-| Ahli Discord                            |      2,572 | Ahli pelayan Discord projek                                                                                        |
-| Ahli Telegram                           |      2,410 | Ahli kumpulan Telegram projek                                                                                      |
+| Ahli Discord                            |      2,578 | Ahli pelayan Discord projek                                                                                        |
+| Ahli Telegram                           |      2,414 | Ahli kumpulan Telegram projek                                                                                      |
 | Pengikut WhatsApp                       |        379 | Pengikut saluran WhatsApp projek                                                                                   |
 | Muat turun npm sejak penerbitan pertama | 1,450,000+ | `omniroute`, 14 Februari – 15 November 2026                                                                        |
 | Tarikan Docker, imej sejarah            |  2,167,893 | `diegosouzapw/omniroute`, Februari – 29 November 2026                                                              |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## CLI, MCP dan A2A Lengkap
 
-> OmniRoute disertakan dengan klien baris perintah yang mempunyai **91 perintah dan kumpulan perintah peringkat teratas** (754 perintah jika subperintah dikira), **pelayan MCP dengan 129 alat dan 34 skop**, serta **ejen A2A dengan 6 kemahiran**. Skrip, terminal dan ejen AI semuanya boleh mengendalikan get laluan yang sama.
+> OmniRoute disertakan dengan klien baris perintah yang mempunyai **91 perintah dan kumpulan perintah peringkat teratas** (754 perintah jika subperintah dikira), **pelayan MCP dengan 133 alat dan 34 skop**, serta **ejen A2A dengan 6 kemahiran**. Skrip, terminal dan ejen AI semuanya boleh mengendalikan get laluan yang sama.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Ejen atau kod anda sendiri boleh mengendalikan penghalaan, pembekal, gabungan, c
 | Antara muka                 | Titik akhir atau perintah  | Gunakannya untuk                                                                     |
 | --------------------------- | -------------------------- | ------------------------------------------------------------------------------------ |
 | MCP melalui stdio           | `omniroute --mcp`          | Claude Desktop, Cursor dan klien MCP tempatan yang lain                              |
-| MCP melalui Streamable HTTP | `/api/mcp/stream`          | Klien MCP jauh: 129 alat, 34 skop, setiap panggilan ditulis ke log audit             |
+| MCP melalui Streamable HTTP | `/api/mcp/stream`          | Klien MCP jauh: 133 alat, 34 skop, setiap panggilan ditulis ke log audit             |
 | MCP melalui SSE             | `/api/mcp/sse`             | Klien yang masih menggunakan pengangkutan SSE                                        |
 | Penemuan A2A                | `/.well-known/agent.json`  | Kad Ejen: memberitahu ejen lain perkara yang boleh dilakukan oleh OmniRoute          |
 | Pelaksanaan A2A             | `POST /a2a`                | Tugas JSON-RPC 2.0, segerak atau distrim melalui SSE, merentasi 6 kemahiran          |
@@ -1428,12 +1428,12 @@ Tajuk dan kapsyen pencipta adalah milik mereka sendiri. Sesetengahnya menjanjika
 
 | <img width="2000" height="0" alt=""> Platform |     Video | Tontonan diketahui |
 | --------------------------------------------- | --------: | -----------------: |
-| YouTube                                       |     2,528 |         17,527,377 |
-| Instagram                                     |       675 |         18,210,203 |
-| TikTok                                        |       825 |         13,668,846 |
-| **Jumlah**                                    | **4,028** |     **49,406,426** |
+| YouTube                                       |     2,547 |         17,527,377 |
+| Instagram                                     |       680 |         18,210,203 |
+| TikTok                                        |       838 |         13,668,846 |
+| **Jumlah**                                    | **4,065** |     **49,406,426** |
 
-Ringkasan pada 2026-12-23: **4,028 video unik** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 tontonan diketahui**, **2,481 saluran dan profil**. Pendua digabungkan berdasarkan URL kanonik dengan mengekalkan jumlah tertinggi; video yang belum mempunyai jumlah tontonan tidak dikira. Masa pengumpulan berbeza mengikut platform.
+Ringkasan pada 2026-12-23: **4,065 video unik** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 tontonan diketahui**, **2,505 saluran dan profil**. Pendua digabungkan berdasarkan URL kanonik dengan mengekalkan jumlah tertinggi; video yang belum mempunyai jumlah tontonan tidak dikira. Masa pengumpulan berbeza mengikut platform.
 
 ### Jika anda menghasilkan video
 
@@ -1484,10 +1484,10 @@ Teknologi yang digunakan untuk membina OmniRoute, seperti yang diisytiharkan dal
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x daripada 22.22.2, dan 24.x hingga 26.x). Bun 1.4.5 disematkan hanya untuk menjalankan beberapa skrip binaan dan laluan keserasian usaha terbaik; ia bukan runtime yang disokong</td></tr>
   <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan enjin penstriman (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> dalam <code>bin/</code> ialah JavaScript modul ES</td></tr>
   <tr><td nowrap><b>Rangka kerja</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang dibekalkan (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Pangkalan data</b></td><td>SQLite dengan pengjurnalan WAL melalui better-sqlite3, dengan rantaian sandaran pemacu — 178 modul dalam <code>src/lib/db/</code>, 281 migrasi</td></tr>
+  <tr><td nowrap><b>Pangkalan data</b></td><td>SQLite dengan pengjurnalan WAL melalui better-sqlite3, dengan rantaian sandaran pemacu — 231 modul dalam <code>src/lib/db/</code>, 291 migrasi</td></tr>
   <tr><td nowrap><b>Memori</b></td><td>Carian teks penuh SQLite FTS5 + pembenaman vektor terkuantum int8 dengan pereputan bertip; Qdrant pilihan</td></tr>
   <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan pengesahan input/output alat MCP</td></tr>
-  <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan keserasian klien A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan keserasian klien A2A v1.0</td></tr>
   <tr><td nowrap><b>Penstriman</b></td><td>Server-Sent Events (SSE) + jambatan WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Pemampatan</b></td><td>15 enjin terbina dalam, termasuk RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT secara lalai), headroom dan OmniGlyph</td></tr>
   <tr><td nowrap><b>Pengsahihan &amp; keselamatan</b></td><td>OAuth 2.0 (PKCE) + JWT + kunci API + pengsahihan terhad skop MCP · log masuk Entra ID, OIDC dan TOTP pilihan · AES-256-GCM semasa rehat · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Anggaran kos, penjejakan kuota, belanjawan pasukan dan data peringkat percuma. S
 | [Templat Kunci](../../guides/KEY-TEMPLATES.md)                          | Syot kilat tetapan kunci API yang boleh digunakan semula tanpa rahsia                | `docs/guides/KEY-TEMPLATES.md`             |
 | [Pelaporan input tercache](../../ops/CACHED_INPUT_REPORTING.md)         | Cara token bacaan cache dipaparkan dalam analitik                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetri Kuota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                    | Telemetri kuota penyedia berbanding perakaunan                                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Peringkat Percuma & Bajet Token Percuma](docs/reference/FREE_TIERS.md) | 34 kelompok dengan kuota yang diterbitkan dan 369 baris katalog dengan akses percuma | `docs/reference/FREE_TIERS.md`             |
+| [Peringkat Percuma & Bajet Token Percuma](docs/reference/FREE_TIERS.md) | 34 kelompok dengan kuota yang diterbitkan dan 370 baris katalog dengan akses percuma | `docs/reference/FREE_TIERS.md`             |
 | [Kedudukan Penyedia Percuma](docs/guides/FREE_PROVIDER_RANKINGS.md)     | Kedudukan Arena ELO dan kebolehpercayaan trafik sebenar bagi penyedia percuma        | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Pemantauan & Kebolehlihatan](docs/ops/MONITORING_GUIDE.md)             | Titik akhir kesihatan, metrik dan log                                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigasi Pemantauan & Kos](docs/architecture/MONITORING_SECTIONS.md)   | Struktur halaman pemantauan dan kos                                                  | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ API HTTP, OpenAPI, MCP, A2A, ACP dan ejen awan. Subjek: **API dan protokol ejen*
 | [Contoh kod Quickstart](../../../examples/quickstart/README.md)       | Skrip Python, Node.js, PHP dan cURL yang boleh disalin dan ditampal            | `examples/quickstart/README.md`            |
 | [Strategi backend Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Tiga mod relay untuk `/api/v1/relay/chat/completions`                          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Penyelesaian masalah Relay](docs/reference/RELAY_TROUBLESHOOTING.md) | Isu relay Vercel, Deno dan Cloudflare                                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Panduan MCP Server](docs/frameworks/MCP-SERVER.md)                   | Pemasangan, pengangkutan dan rujukan 129 alat                                  | `docs/frameworks/MCP-SERVER.md`            |
+| [Panduan MCP Server](docs/frameworks/MCP-SERVER.md)                   | Pemasangan, pengangkutan dan rujukan 133 alat                                  | `docs/frameworks/MCP-SERVER.md`            |
 | [README Pelayan MCP](../../../open-sse/mcp-server/README.md)          | Alat MCP, konfigurasi IDE, klien Python/TS/Go                                  | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                | Integrasi pelayan MCP penukaran dokumen kepada Markdown                        | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Indeks integrasi](../../integrations/README.md)                      | Perkhidmatan dan alat luaran yang berintegrasi dengan OmniRoute                | `docs/integrations/README.md`              |
@@ -2418,7 +2418,7 @@ Lesen MIT - lihat [LICENSE](../../../LICENSE) untuk mendapatkan butiran.
 
 **[⬆ Kembali ke atas](#omniroute--the-free-ai-gateway)** · Dibina dengan ❤️ untuk komuniti AI sumber terbuka.
 
-<sub>Dicipta oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lesen MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Dicipta oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Lesen MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions didayakan untuk soal jawab komuniti -->

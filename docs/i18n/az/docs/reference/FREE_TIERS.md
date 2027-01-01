@@ -42,6 +42,8 @@ Bu rəqəmlər ayrıca üçüncü tərəf hesablarını və kataloq üzrə uyğu
 
 Ən böyük** sənədləşdirilmişdir** bu gün real rəqəmə töhfə verənlər: `groq` 24M (hər model üçün 4 başlıq), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` artıq sayılmır: onun sadalanan pulsuz modelləri kataloqdan çıxarılıb. `longcat` artıq sayılmır: onun LongCat-2.0 təklifi dayandırılıb.
 
+<a id="correction-november-2026"></a>
+
 ## Düzəliş, noyabr 2026
 
 Bu buraxılışa qədər bu səhifə və README ayda 1,62 milyard pulsuz token dedi. Bu səhv idi. Dörd hovuz onun 93% -ni daşıyırdı və dördü də provayderdə dəyişdi, kataloqumuz isə eyni qaldı. Bu gün real rəqəm ayda ~ 135M pulsuz tokendir. Cədvəl hər bir provayderdə nələrin dəyişdiyini səhv etdiyimiz şeyin yanına qoyur.
@@ -73,13 +75,15 @@ Bütün bunlar olduqda bir sıra sərbəst rəqəmlərə hesablanır:
 
 Hər bir ictimai hesab nə deməkdir:
 
-- **Pulsuz çıxışı olan provayderlər** (bu gün 78: API açarı ilə 75, açarsız 1, alət hesabı vasitəsilə 2): ona necə çatdığınıza görə pulsuz giriş imkanı verən ən azı bir kataloq sırası olan provayderlər.
+- **Pulsuz çıxışı olan provayderlər** (bu gün 79: API açarı ilə 76, açarsız 1, alət hesabı vasitəsilə 2): ona necə çatdığınıza görə pulsuz giriş imkanı verən ən azı bir kataloq sırası olan provayderlər.
 - **Pulsuz giriş ilə kataloq sətirləri** (214 bu gün): hər provayder və model üçün bir sıra.
 - **Dərc edilmiş kvota ilə hovuzlar** (12 bu gün): real rəqəmin arxasında paylaşılan kvotalar, hər biri bir dəfə sayılır.
 - **Fərqli pulsuz modellər** (185 bu gün): ID modelinə görə qruplaşdırılmış sıralar.
 - **Pulsuz təkliflə qeyd olundu** (bu gün 140 + ): axtarış, səs və media provayderləri, sınaqlar və qeydiyyat kreditləri daxil olmaqla, reyestrində `hasFree` daşıyan hər bir provayder.
 
 Hər bir nömrə kataloqlaşdırılır, hər zəng üzrə sınaqdan keçirilmir: o, kataloqda nələrin göstərildiyini deyir, hər bir marşrutun hazırda cavab verdiyini deyil.
+
+<a id="how-we-count"></a>
 
 ## Necə sayırıq
 

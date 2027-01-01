@@ -12,11 +12,11 @@
 
 **Loonud [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Ära kunagi lõpeta kodeerimist. Iga tehisintellekti tööriist → 541 pakkujat — neist 140+ tasuta pakkumisega — ühe lõpp-punkti kaudu. Claude Code, Codex, Cursor, Cline, Copilot ja Antigravity → TASUTA Claude / GPT / Gemini koos automaatse varulülitusega. RTK + Cavemani astmeline tihendamine säästab 15–95% tokenitest (keskmiselt ~89%) — ära kunagi jõua limiitideni. 541 tehisintellekti pakkujat · neist 140+ tasuta pakkumisega · 22 marsruutimisstrateegiat · alustamine hinnaga 0 $. ~11,8 miljardit tasuta tokenit kuus, liites kokku kõik kataloogiread, sealhulgas lõppenud pakkumised"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Ära kunagi lõpeta kodeerimist. Iga tehisintellekti tööriist → 590 pakkujat — neist 140+ tasuta pakkumisega — ühe lõpp-punkti kaudu. Claude Code, Codex, Cursor, Cline, Copilot ja Antigravity → TASUTA Claude / GPT / Gemini koos automaatse varulülitusega. RTK + Cavemani astmeline tihendamine säästab 15–95% tokenitest (keskmiselt ~89%) — ära kunagi jõua limiitideni. 590 tehisintellekti pakkujat · neist 140+ tasuta pakkumisega · 22 marsruutimisstrateegiat · alustamine hinnaga 0 $. ~11,8 miljardit tasuta tokenit kuus, liites kokku kõik kataloogiread, sealhulgas lõppenud pakkumised"/>
 
 <br/>
 
-**~11,8 miljardit\* tasuta tokenit kuus. 541 pakkujat, 78 tasuta juurdepääsuga. 311 erinevat tasuta mudelit.**
+**~11,8 miljardit\* tasuta tokenit kuus. 590 pakkujat, 78 tasuta juurdepääsuga. 312 erinevat tasuta mudelit.**
 
 OmniRoute koondab kümnete tehisintellekti pakkujate tasuta paketid ühe `/v1` API taha koos sinu tasuliste võtmete ning mis tahes kohandatud OpenAI-ga ühilduva või Anthropic’u lõpp-punktiga. See valib iga päringu jaoks marsruudi ja liigub järgmise pakkuja juurde, kui üks neist jõuab oma limiidini. See jälgib iga kvooti, et teaksid, kui palju on alles, ning viipade tihendamine aitab igal kvoodil kauem kesta. Kõik see on tasuta ja avatud lähtekoodiga.
 
@@ -55,7 +55,7 @@ OmniRoute koondab kümnete tehisintellekti pakkujate tasuta paketid ühe `/v1` A
 
 ## ~11,8 miljardit\* tasuta tokenit kuus kolmandate osapoolte tasuta pakettides
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute'i tasuta pakettide eelarvekaart. ~11,8 miljardit tasuta tokenit kuus, liites kokku kõik kataloogiread, sealhulgas lõppenud pakkumised; ~135 miljonit kuus, kui iga jagatud kvooti arvestada üks kord. Esimesel kuul kuni ~266 miljonit tokenit koos ühekordsete registreerimispreemiatega. Ühe lõpp-punkti taga on 34 avaldatud kvoodiga kogumit ja 369 tasuta juurdepääsuga kataloogirida, kataloog auditeeritud 2026-12-16. Riba näitab, kust tegelik number pärineb, üks segment iga kogumi kohta. Registreerimispreemiad ja tasuta pakkujad, kellel puudub tokenilimiit, on loetletud eraldi ning neid ei liideta kunagi kogusummaga. Kasutatud ja allesjäänud tokenite reaalajas näitamine asub aadressil /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute'i tasuta pakettide eelarvekaart. ~11,8 miljardit tasuta tokenit kuus, liites kokku kõik kataloogiread, sealhulgas lõppenud pakkumised; ~135 miljonit kuus, kui iga jagatud kvooti arvestada üks kord. Esimesel kuul kuni ~266 miljonit tokenit koos ühekordsete registreerimispreemiatega. Ühe lõpp-punkti taga on 34 avaldatud kvoodiga kogumit ja 370 tasuta juurdepääsuga kataloogirida, kataloog auditeeritud 2026-12-16. Riba näitab, kust tegelik number pärineb, üks segment iga kogumi kohta. Registreerimispreemiad ja tasuta pakkujad, kellel puudub tokenilimiit, on loetletud eraldi ning neid ei liideta kunagi kogusummaga. Kasutatud ja allesjäänud tokenite reaalajas näitamine asub aadressil /dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute koondab kümnete tehisintellekti pakkujate tasuta paketid ühe `/v1` A
 <div align="center">
   <b>🌐 67 keeles</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglise (en)" title="Inglise (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglise (en)" title="Inglise (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugali — Brasiilia (pt-BR)" title="Portugali — Brasiilia (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugali (pt)" title="Portugali (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Hispaania (es)" title="Hispaania (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Lubadus
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — üks lõpp-punkt ja 541 pakkujat. Automaatne varulahendus jätkab marsruutimist, kuni saadaval on veel üks terve sihtkoht. Kuus sammast: vastupidav varulahendus 541 pakkuja vahel · sobilike töökoormuste korral kuni 95% tokenite kokkuhoidu · alustamiseks $0: 140+ pakkujat tasuta pakkumisega ja 59 korduva võtmeta tasuta pakkujat · 39 CLI/agent-integratsiooni ühe konfiguratsiooni kaudu · OpenAI, Claude, Gemini ja Responses API ühilduvus aadressil /v1 · tootmiskeskkonna juhtelemendid, sealhulgas kaitselülitid, TLS-i vargsiühendus, 129 tööriistaga MCP, A2A, mälu, piirangud, evalid ja üle 65 000 staatilise testi deklaratsiooni enam kui 9500 jälgitavas testifailis."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — üks lõpp-punkt ja 590 pakkujat. Automaatne varulahendus jätkab marsruutimist, kuni saadaval on veel üks terve sihtkoht. Kuus sammast: vastupidav varulahendus 590 pakkuja vahel · sobilike töökoormuste korral kuni 95% tokenite kokkuhoidu · alustamiseks $0: 140+ pakkujat tasuta pakkumisega ja 60 korduva võtmeta tasuta pakkujat · 39 CLI/agent-integratsiooni ühe konfiguratsiooni kaudu · OpenAI, Claude, Gemini ja Responses API ühilduvus aadressil /v1 · tootmiskeskkonna juhtelemendid, sealhulgas kaitselülitid, TLS-i vargsiühendus, 133 tööriistaga MCP, A2A, mälu, piirangud, evalid ja üle 65 000 staatilise testi deklaratsiooni enam kui 9500 jälgitavas testifailis."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Bännitud, aegunud ja krediidita ühendused on lõplikud olekud, mitte ooteajad:
 
 ## Mille poolest OmniRoute erineb
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mis eristab OmniRoute'i — kuupäevaga funktsioonide ülevaade võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga 13 võimaluse lõikes. OmniRoute: 541 pakkujat, 140+ pakkujat tasuta pakkumisega, 22 marsruutimisstrateegiat, 13 mootoriga tokenite tihendamine, sisseehitatud 129 tööriistaga MCP-server, A2A agendiprotokoll, püsiv mälu, piirangud, pilveagendid, TLS-i sõrmejälje varjamine, Desktop/Termux/PWA ja 67 i18n-i kasutajaliidese lokaat. OmniRoute on MIT-litsentsiga ja ise hostitav. Konkurentide võimalused ja arvud võivad muutuda; vaadake lingitud metoodikat."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mis eristab OmniRoute'i — kuupäevaga funktsioonide ülevaade võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga 13 võimaluse lõikes. OmniRoute: 590 pakkujat, 140+ pakkujat tasuta pakkumisega, 22 marsruutimisstrateegiat, 13 mootoriga tokenite tihendamine, sisseehitatud 133 tööriistaga MCP-server, A2A agendiprotokoll, püsiv mälu, piirangud, pilveagendid, TLS-i sõrmejälje varjamine, Desktop/Termux/PWA ja 67 i18n-i kasutajaliidese lokaat. OmniRoute on MIT-litsentsiga ja ise hostitav. Konkurentide võimalused ja arvud võivad muutuda; vaadake lingitud metoodikat."/>
 
 <sub>📊 Täielik metoodika ja funktsioonide üksikasjad võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai ja Zoo Code ei ole kataloogis ega CLI manifestis. Seadistage need üldi
 
 <a id="ai-providers"></a>
 
-## 541 AI-pakkujat, 78 tasuta juurdepääsuga
+## 590 AI-pakkujat, 78 tasuta juurdepääsuga
 
 Iga number loendab midagi erinevat. Ühtegi neist ei liideta teisega.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mida iga number loendab. 541 registreeritud pakkujat. 140+ märgitud tasuta pakkumisega. 78 tasuta juurdepääsuga: 75 API-võtmega, 1 võtmeta, 2 tööriistakonto kaudu ja 0 veebivestluse kaudu. 369 tasuta juurdepääsuga kataloogirida, 311 erinevat tasuta mudelit, 40 korduvat või võtmeta pakkujat ja 34 avaldatud kvoodiga kogumit. ~11,8B tasuta märki kuus, kui liita kokku iga kataloogirida, sealhulgas lõppenud pakkumised; ~135M kuus, kui iga jagatud kvoot arvestada üks kord."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mida iga number loendab. 590 registreeritud pakkujat. 140+ märgitud tasuta pakkumisega. 78 tasuta juurdepääsuga: 75 API-võtmega, 1 võtmeta, 2 tööriistakonto kaudu ja 0 veebivestluse kaudu. 370 tasuta juurdepääsuga kataloogirida, 312 erinevat tasuta mudelit, 40 korduvat või võtmeta pakkujat ja 34 avaldatud kvoodiga kogumit. ~11,8B tasuta märki kuus, kui liita kokku iga kataloogirida, sealhulgas lõppenud pakkumised; ~135M kuus, kui iga jagatud kvoot arvestada üks kord."/>
 
 <sub>Vestluskataloog: 255 pakkuja staatilised mudeliloendid, 3 335 pakkuja/mudeli paari, 1 614 erinevat algset mudeli ID-d.</sub>
 
@@ -769,7 +769,7 @@ Iga number loendab midagi erinevat. Ühtegi neist ei liideta teisega.
   </tr>
 </table>
 
-<sub>Kuvatud on 18 541 registreeritud pakkujast. Vaadake neid kõiki [pakkujate viitest](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Kuvatud on 18 590 registreeritud pakkujast. Vaadake neid kõiki [pakkujate viitest](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ Andmed kogutud 2026-12-23.
 | npm-i allalaadimised viimase 30 päeva jooksul      |   249,000+ | `omniroute`, 30 päeva enne kogumiskuupäeva                                                                     |
 | Dockeri tõmbamised, mõlemad pildid                 | 2,688,000+ | `diegosouzapw/omniroute` ja `cheaperinference/omniroute`, alates veebruarist 2026                              |
 | Kõik GitHubi väljalaskevarade allalaadimised       |   775,000+ | Paigaldajad ning uuendusmanifestid, lähtekoodiarhiivid, SBOM-id ja valikulised paketid                         |
-| Discordi liikmed                                   |      2,572 | Projekti Discordi serveri liikmed                                                                              |
-| Telegrami liikmed                                  |      2,410 | Projekti Telegrami grupi liikmed                                                                               |
+| Discordi liikmed                                   |      2,578 | Projekti Discordi serveri liikmed                                                                              |
+| Telegrami liikmed                                  |      2,414 | Projekti Telegrami grupi liikmed                                                                               |
 | WhatsAppi jälgijad                                 |        379 | Projekti WhatsAppi kanali jälgijad                                                                             |
 | npm-i allalaadimised alates esimesest avaldamisest | 1,450,000+ | `omniroute`, 14. veebruar – 15. november 2026                                                                  |
 | Dockeri tõmbamised, ajalooline pilt                |  2,167,893 | `diegosouzapw/omniroute`, veebruar – 29. november 2026                                                         |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Täielik CLI, MCP ja A2A
 
-> OmniRoute sisaldab käsureaklienti **91 ülataseme käsu ja käsurühmaga** (alamkäske arvestades kokku 754 käsku), **MCP-serverit 129 tööriista ja 34 ulatusega** ning **A2A-agenti 6 oskusega**. Skriptid, terminalid ja AI-agendid saavad kõik kasutada sama lüüsi.
+> OmniRoute sisaldab käsureaklienti **91 ülataseme käsu ja käsurühmaga** (alamkäske arvestades kokku 754 käsku), **MCP-serverit 133 tööriista ja 34 ulatusega** ning **A2A-agenti 6 oskusega**. Skriptid, terminalid ja AI-agendid saavad kõik kasutada sama lüüsi.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agent või sinu enda kood võib marsruutimist, teenusepakkujaid, kombinatsioone,
 | Liides                    | Lõpp-punkt või käsk        | Kasuta seda                                                                        |
 | ------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
 | MCP stdio kaudu           | `omniroute --mcp`          | Claude Desktopi, Cursori ja teiste kohalike MCP-klientide jaoks                    |
-| MCP Streamable HTTP kaudu | `/api/mcp/stream`          | Kaug-MCP-klientidele: 129 tööriista, 34 ulatust, iga kõne kirjutatakse auditilogi  |
+| MCP Streamable HTTP kaudu | `/api/mcp/stream`          | Kaug-MCP-klientidele: 133 tööriista, 34 ulatust, iga kõne kirjutatakse auditilogi  |
 | MCP SSE kaudu             | `/api/mcp/sse`             | Klientidele, mis kasutavad endiselt SSE-edastust                                   |
 | A2A tuvastamine           | `/.well-known/agent.json`  | Agendikaart: teavitab teisi agente sellest, mida OmniRoute suudab                  |
 | A2A täitmine              | `POST /a2a`                | JSON-RPC 2.0 ülesanded, sünkroonselt või SSE kaudu voona, 6 oskuse ulatuses        |
@@ -1428,12 +1428,12 @@ Loojate pealkirjad ja kirjeldused on nende endi omad. Mõned neist lubavad rohke
 
 | <img width="2000" height="0" alt=""> Platvorm |    Videod | Teadaolevad vaatamised |
 | --------------------------------------------- | --------: | ---------------------: |
-| YouTube                                       |     2,528 |             17,527,377 |
-| Instagram                                     |       675 |             18,210,203 |
-| TikTok                                        |       825 |             13,668,846 |
-| **Kokku**                                     | **4,028** |         **49,406,426** |
+| YouTube                                       |     2,547 |             17,527,377 |
+| Instagram                                     |       680 |             18,210,203 |
+| TikTok                                        |       838 |             13,668,846 |
+| **Kokku**                                     | **4,065** |         **49,406,426** |
 
-Seisuga 2026-12-23: **4,028 unikaalset videot** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 teadaolevat vaatamist**, **2,481 kanalit ja profiili**. Duplikaadid ühendatakse kanoonilise URL-i alusel, säilitades suurima loenduri väärtuse; videoid, mille vaatamiste arv pole veel teada, ei arvestata. Kogumisajad erinevad platvormiti.
+Seisuga 2026-12-23: **4,065 unikaalset videot** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 teadaolevat vaatamist**, **2,505 kanalit ja profiili**. Duplikaadid ühendatakse kanoonilise URL-i alusel, säilitades suurima loenduri väärtuse; videoid, mille vaatamiste arv pole veel teada, ei arvestata. Kogumisajad erinevad platvormiti.
 
 ### Kui tegid video
 
@@ -1484,10 +1484,10 @@ Millele OmniRoute on üles ehitatud, nagu on deklareeritud [`package.json`](../.
   <tr><td nowrap><b>Käituskeskkond</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x alates versioonist 22.22.2 ning 24.x kuni 26.x). Bun 1.4.5 on fikseeritud ainult mõne ehitusskripti käitamiseks ja parima võimaliku ühilduvuse teena; see ei ole toetatud käituskeskkond</td></tr>
   <tr><td nowrap><b>Keel</b></td><td>TypeScript 6 rakenduse ja voogedastusmootori jaoks (<code>src/</code> ja <code>open-sse/</code>); <code>omniroute</code> CLI kataloogis <code>bin/</code> on ES-mooduli JavaScript</td></tr>
   <tr><td nowrap><b>Raamistik</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 koos tarnitud Keak CI UI Kitiga (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite koos WAL-i logimisega better-sqlite3 kaudu, draiveri varuahelaga — 178 moodulit kataloogis <code>src/lib/db/</code>, 281 migratsiooni</td></tr>
+  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite koos WAL-i logimisega better-sqlite3 kaudu, draiveri varuahelaga — 231 moodulit kataloogis <code>src/lib/db/</code>, 291 migratsiooni</td></tr>
   <tr><td nowrap><b>Mälu</b></td><td>SQLite FTS5 täistekstiotsing + int8-kvantiseeritud vektorimanused tüübipõhise aegumisega; valikuline Qdrant</td></tr>
   <tr><td nowrap><b>Skeemid</b></td><td>Zod 4 — API lepingud ning MCP tööriistade sisendi/väljundi valideerimine</td></tr>
-  <tr><td nowrap><b>Protokollid</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tööriista) + A2A v0.3 (JSON-RPC 2.0 + SSE) koos A2A v1.0 kliendi ühilduvusega</td></tr>
+  <tr><td nowrap><b>Protokollid</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 tööriista) + A2A v0.3 (JSON-RPC 2.0 + SSE) koos A2A v1.0 kliendi ühilduvusega</td></tr>
   <tr><td nowrap><b>Voogedastus</b></td><td>Serveri saadetud sündmused (SSE) + WebSocketi sild (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Tihendamine</b></td><td>15 sisseehitatud mootorit, sealhulgas RTK, Caveman, LLMLingua-2 (ONNX, vaikimisi TinyBERT), headroom ja OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentimine &amp; turve</b></td><td>OAuth 2.0 (PKCE) + JWT + API-võtmed + MCP ulatusega autentimine · valikuline Entra ID, OIDC ja TOTP-ga sisselogimine · AES-256-GCM andmete jõudeolekus kaitsmiseks · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Kulukalkulatsioon, kvoodi jälgimine, meeskonnaeelarved ja tasuta taseme andmed.
 | [Võtmepõhjad](../../guides/KEY-TEMPLATES.md)                                   | Korduvkasutatavad ja saladustevabad API võtmete seadete hetktõmmised                | `docs/guides/KEY-TEMPLATES.md`             |
 | [Vahemällu salvestatud sisendi aruandlus](../../ops/CACHED_INPUT_REPORTING.md) | Kuidas vahemälust loetud tokeneid analüüsis kuvatakse                               | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kvoodi telemeetria](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | Teenusepakkuja kvoodi telemeetria võrrelduna arvestusega                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Tasuta tasemed ja tasuta tokenite eelarve](docs/reference/FREE_TIERS.md)      | 34 avaldatud kvoodiga kogumit ja 369 tasuta juurdepääsuga kataloogirida             | `docs/reference/FREE_TIERS.md`             |
+| [Tasuta tasemed ja tasuta tokenite eelarve](docs/reference/FREE_TIERS.md)      | 34 avaldatud kvoodiga kogumit ja 370 tasuta juurdepääsuga kataloogirida             | `docs/reference/FREE_TIERS.md`             |
 | [Tasuta teenusepakkujate edetabelid](docs/guides/FREE_PROVIDER_RANKINGS.md)    | Arena ELO edetabelid ja tasuta teenusepakkujate töökindlus tegeliku liikluse korral | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Seire ja jälgitavus](docs/ops/MONITORING_GUIDE.md)                            | Tervisekontrolli lõpp-punktid, mõõdikud ja logid                                    | `docs/ops/MONITORING_GUIDE.md`             |
 | [Seire ja kulude navigeerimine](docs/architecture/MONITORING_SECTIONS.md)      | Seire- ja kululehtede struktuur                                                     | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP ja pilveagendid. Teema: **API-d ja agendiprotok
 | [Kiirjuhendi koodinäited](../../../examples/quickstart/README.md)          | Kopeeritavad Pythoni, Node.js-i, PHP ja cURL-i skriptid       | `examples/quickstart/README.md`            |
 | [Relay taustsüsteemi strateegia](docs/reference/RELAY_BACKEND_STRATEGY.md) | Kolm relay-režiimi aadressil `/api/v1/relay/chat/completions` | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay tõrkeotsing](docs/reference/RELAY_TROUBLESHOOTING.md)               | Verceli, Deno ja Cloudflare’i relay-probleemid                | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Serveri juhend](docs/frameworks/MCP-SERVER.md)                        | Paigaldamine, transpordid ja 129 tööriista viide              | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Serveri juhend](docs/frameworks/MCP-SERVER.md)                        | Paigaldamine, transpordid ja 133 tööriista viide              | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Serveri README](../../../open-sse/mcp-server/README.md)               | MCP-tööriistad, IDE-konfiguratsioonid, Python/TS/Go kliendid  | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                     | Dokumendi Markdowniks teisendava MCP-serveri integratsioon    | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integratsioonide register](../../integrations/README.md)                  | OmniRoute’iga integreeruvad välisteenused ja tööriistad       | `docs/integrations/README.md`              |
@@ -1852,6 +1852,8 @@ Kuidas süsteem on üles ehitatud ja kuidas seda muuta. Teema: **Arhitektuur ja 
 | [Diagrammid](../../diagrams/README.md)                                     | Mermaid-i lähtefailid ja eksporditud SVG-d                   | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Kui soovid kaasa aidata
 
@@ -2416,7 +2418,7 @@ MIT-litsents – üksikasju vt [LICENSE](../../../LICENSE).
 
 **[⬆ Tagasi üles](#omniroute--the-free-ai-gateway)** · Loodud ❤️ abil avatud lähtekoodiga tehisintellekti kogukonna jaoks.
 
-<sub>Loonud <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-litsents · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Loonud <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT-litsents · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHubi arutelud on kogukonna küsimuste ja vastuste jaoks lubatud -->

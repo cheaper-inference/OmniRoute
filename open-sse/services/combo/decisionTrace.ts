@@ -51,6 +51,7 @@ export const COMBO_SKIP_REASONS = [
   "low_confidence",
   "jev_unavailable",
   "cliproxy_management_health",
+  "crash_storm",
 ] as const;
 
 export type ComboSkipReason = (typeof COMBO_SKIP_REASONS)[number];
@@ -170,6 +171,17 @@ export function startAutoEvaluationTrace(invocationId: string): void {
       transitions: [],
     };
   });
+}
+
+/** Forgets the evaluation recorded so far, for a pool that is about to be built again. */
+export function restartAutoEvaluationTrace(invocationId: string): void {
+  bestEffortAutoEvaluationWrite(() => {
+    const trace = traces.get(invocationId);
+    if (!trace) return;
+    trace.autoEvaluation = null;
+    delete trace.truncated;
+  });
+  startAutoEvaluationTrace(invocationId);
 }
 
 function autoCandidateKey(candidate: AutoEvaluationCandidate): string {

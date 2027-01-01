@@ -42,6 +42,8 @@ Angka-angka ini menjelaskan masing-masing akun pihak ketiga dan ketentuan kelaya
 
 Terbesar** didokumentasikan** kontributor angka riil saat ini: `groq` 24M (4 tutup per model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` tidak lagi dihitung: model gratis yang terdaftar telah dihentikan dari katalog. `longcat` juga tidak lagi dihitung: penawaran LongCat-2.0-nya ditandai dihentikan.
 
+<a id="correction-november-2026"></a>
+
 ## Koreksi, November 2026
 
 Hingga rilis ini, halaman ini dan README mengatakan 1,62 miliar token gratis sebulan. Itu salah. Empat kumpulan memuat 93% darinya, dan keempat kumpulan tersebut telah berubah di penyedia sementara katalog kami tetap sama. Angka sebenarnya hari ini adalah ~ 135 juta token gratis sebulan. Tabel ini menempatkan apa yang berubah di setiap penyedia di samping kesalahan yang kami lakukan.
@@ -73,13 +75,15 @@ Sebuah baris diperhitungkan dalam angka bebas jika semua ini berlaku:
 
 Arti dari setiap penghitungan publik:
 
-- **Penyedia dengan akses gratis** (78 hari ini: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akun alat): penyedia dengan setidaknya satu baris katalog yang memberikan akses gratis, berdasarkan cara Anda menjangkaunya.
+- **Penyedia dengan akses gratis** (79 hari ini: 76 dengan kunci API, 1 tanpa kunci, 2 melalui akun alat): penyedia dengan setidaknya satu baris katalog yang memberikan akses gratis, berdasarkan cara Anda menjangkaunya.
 - **Baris katalog dengan akses gratis** (214 hari ini): satu baris per penyedia dan model.
 - **Kumpulan dengan kuota yang dipublikasikan** (12 hari ini): kuota bersama di belakang angka sebenarnya, masing-masing dihitung satu kali.
 - **Model gratis yang berbeda** (185 hari ini): baris dikelompokkan berdasarkan model ID.
 - **Ditandai dengan penawaran gratis** (140 + hari ini): setiap penyedia yang entri registrinya membawa `hasFree`, termasuk penyedia penelusuran, suara dan media, uji coba, dan kredit pendaftaran.
 
 Setiap penghitungan dikatalogkan, bukan diuji per panggilan: penghitungan menyatakan apa yang tercantum dalam katalog, bukan jawaban setiap rute saat ini.
+
+<a id="how-we-count"></a>
 
 ## Bagaimana kita menghitung
 

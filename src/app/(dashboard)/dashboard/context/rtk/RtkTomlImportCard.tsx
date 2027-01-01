@@ -52,8 +52,11 @@ interface RtkTomlEditorProps {
 
 async function readErrorMessage(response: Response): Promise<string | null> {
   try {
-    const body = (await response.json()) as { error?: { message?: unknown } };
-    return typeof body.error?.message === "string" ? body.error.message : null;
+    const body: unknown = await response.json();
+    if (!body || typeof body !== "object" || !("error" in body)) return null;
+    const { error } = body;
+    if (!error || typeof error !== "object" || !("message" in error)) return null;
+    return typeof error.message === "string" ? error.message : null;
   } catch {
     return null;
   }
@@ -197,7 +200,7 @@ export default function RtkTomlImportCard({ onInstalled }: RtkTomlImportCardProp
       const nextResult = (await response.json()) as ImportResult;
       setResult(nextResult);
       if (action === "install") await onInstalled?.();
-    } catch (caught) {
+    } catch (caught: unknown) {
       setResult(null);
       setError(caught instanceof Error ? caught.message : t("tomlImportError"));
     } finally {

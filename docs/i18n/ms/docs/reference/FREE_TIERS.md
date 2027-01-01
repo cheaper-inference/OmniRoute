@@ -42,6 +42,8 @@ Angka ini menerangkan akaun pihak ketiga yang berasingan dan syarat kelayakan me
 
 Terbesar** didokumenkan** penyumbang kepada angka sebenar hari ini: `groq` 24M (4 topi setiap model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` tidak lagi dikira: model percuma yang disenaraikan telah dihentikan daripada katalog. `longcat` tidak lagi dikira sama ada: tawaran LongCat-2.0nya ditandakan dihentikan.
 
+<a id="correction-november-2026"></a>
+
 ## Pembetulan, November 2026
 
 Sehingga keluaran ini, halaman ini dan README berkata 1.62 bilion token percuma sebulan. Itu salah. Empat kolam membawa 93% daripadanya, dan keempat-empatnya telah berubah di penyedia sementara katalog kami kekal sama. Angka sebenar hari ini ialah ~ 135M token percuma sebulan. Jadual meletakkan apa yang berubah pada setiap pembekal bersebelahan dengan kesilapan yang kami lakukan.
@@ -73,13 +75,15 @@ Satu baris dikira dalam angka percuma apabila semua ini berlaku:
 
 Maksud setiap kiraan awam:
 
-- **Pembekal dengan akses percuma** (78 hari ini: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat): penyedia dengan sekurang-kurangnya satu baris katalog yang memberikan akses percuma, mengikut cara anda mencapainya.
+- **Pembekal dengan akses percuma** (79 hari ini: 76 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat): penyedia dengan sekurang-kurangnya satu baris katalog yang memberikan akses percuma, mengikut cara anda mencapainya.
 - **Baris katalog dengan akses percuma** (214 hari ini): satu baris bagi setiap pembekal dan model.
 - **Kumpulan dengan kuota yang diterbitkan** (12 hari ini): kuota yang dikongsi di belakang angka sebenar, setiap satu dikira sekali.
 - **Model percuma yang berbeza** (185 hari ini): baris yang dikumpulkan mengikut model ID.
 - **Ditandakan dengan tawaran percuma** (140 + hari ini): setiap penyedia yang entri pendaftarannya membawa `hasFree`, termasuk carian, suara dan penyedia media, percubaan dan kredit pendaftaran.
 
 Setiap kiraan dikatalogkan, tidak diuji setiap panggilan: ia menyatakan perkara yang disenaraikan katalog, bukannya setiap laluan menjawab sekarang.
+
+<a id="how-we-count"></a>
 
 ## Bagaimana kita mengira
 

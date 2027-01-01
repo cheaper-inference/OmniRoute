@@ -12,11 +12,11 @@
 
 **Maħluq minn [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Qatt tieqaf tikkodifika. Kull għodda tal-AI → 541 fornitur — 140+ b'offerta b'xejn — permezz ta' endpoint wieħed. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity f'Claude / GPT / Gemini B'XEJN b'fallback awtomatiku. Il-kompressjoni f'munzelli RTK + Caveman tiffranka 15–95% tat-tokens (~89% bħala medja) — qatt ma tilħaq il-limiti. 541 fornitur tal-AI · 140+ b'offerta b'xejn · 22 strateġija ta' routing · $0 biex tibda. ~11.8B tokens b'xejn fix-xahar, ikkalkulati minn kull ringiela tal-katalgu, inklużi l-offerti li ntemmu"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Qatt tieqaf tikkodifika. Kull għodda tal-AI → 590 fornitur — 140+ b'offerta b'xejn — permezz ta' endpoint wieħed. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity f'Claude / GPT / Gemini B'XEJN b'fallback awtomatiku. Il-kompressjoni f'munzelli RTK + Caveman tiffranka 15–95% tat-tokens (~89% bħala medja) — qatt ma tilħaq il-limiti. 590 fornitur tal-AI · 140+ b'offerta b'xejn · 22 strateġija ta' routing · $0 biex tibda. ~11.8B tokens b'xejn fix-xahar, ikkalkulati minn kull ringiela tal-katalgu, inklużi l-offerti li ntemmu"/>
 
 <br/>
 
-**~11.8B\* tokens b'xejn fix-xahar. 541 fornitur, 78 b'aċċess b'xejn. 311 mudell distint b'xejn.**
+**~11.8B\* tokens b'xejn fix-xahar. 590 fornitur, 78 b'aċċess b'xejn. 312 mudell distint b'xejn.**
 
 OmniRoute ipoġġi l-livelli b'xejn ta' għexieren ta' fornituri tal-AI wara API wieħed `/v1`, flimkien maċ-ċwievet imħallsa tiegħek u kwalunkwe endpoint personalizzat kompatibbli ma' OpenAI jew Anthropic. Jagħżel rotta għal kull talba u jgħaddi għall-fornitur li jmiss meta wieħed jilħaq il-limitu tiegħu. Huwa jsegwi kull kwota, sabiex tkun taf kemm fadal, u l-kompressjoni tal-prompts tagħmel kull kwota ddum aktar. Dan kollu huwa b'xejn u open source.
 
@@ -55,7 +55,7 @@ OmniRoute ipoġġi l-livelli b'xejn ta' għexieren ta' fornituri tal-AI wara API
 
 ## ~11.8B\* Tokens Ħielsa / Xahar Fost il-Livelli Ħielsa ta' Partijiet Terzi
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Il-karta tal-baġit tal-livell b'xejn ta' OmniRoute. ~11.8B tokens b'xejn fix-xahar, ikkalkulati minn kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; ~135M fix-xahar meta kull kwota kondiviża tingħadd darba biss. Sa ~266M fl-ewwel xahar tiegħek bi krediti ta' reġistrazzjoni ta' darba. 34 pool b'kwota ppubblikata u 369 ringiela tal-katalgu b'aċċess b'xejn wara endpoint wieħed, il-katalgu ġie awditjat fit-2026-12-16. Il-bar turi minn fejn ġejja ċ-ċifra reali, segment wieħed għal kull pool. Il-krediti ta' reġistrazzjoni u l-fornituri b'xejn mingħajr limitu ta' tokens huma elenkati separatament u qatt ma jiżdiedu magħha. It-tokens użati u li fadal jidhru direttament fuq /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Il-karta tal-baġit tal-livell b'xejn ta' OmniRoute. ~11.8B tokens b'xejn fix-xahar, ikkalkulati minn kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; ~135M fix-xahar meta kull kwota kondiviża tingħadd darba biss. Sa ~266M fl-ewwel xahar tiegħek bi krediti ta' reġistrazzjoni ta' darba. 34 pool b'kwota ppubblikata u 370 ringiela tal-katalgu b'aċċess b'xejn wara endpoint wieħed, il-katalgu ġie awditjat fit-2026-12-16. Il-bar turi minn fejn ġejja ċ-ċifra reali, segment wieħed għal kull pool. Il-krediti ta' reġistrazzjoni u l-fornituri b'xejn mingħajr limitu ta' tokens huma elenkati separatament u qatt ma jiżdiedu magħha. It-tokens użati u li fadal jidhru direttament fuq /dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute ipoġġi l-livelli b'xejn ta' għexieren ta' fornituri tal-AI wara API
 <div align="center">
   <b>🌐 F'67 lingwa</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingliż (en)" title="Ingliż (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingliż (en)" title="Ingliż (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugiż — Brażil (pt-BR)" title="Portugiż — Brażil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugiż (pt)" title="Portugiż (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spanjol (es)" title="Spanjol (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Il-Wegħda
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Il-Wegħda — Endpoint wieħed u 541-il fornitur. Il-fallback awtomatiku jżomm ir-rotta għaddejja sakemm ikun hemm destinazzjoni oħra b’saħħitha disponibbli. Sitt pilastri: fallback reżiljenti bejn 541-il fornitur · sa 95% iffrankar fit-tokens fuq xogħolijiet eliġibbli · $0 biex tibda b’aktar minn 140 fornitur b’offerta b’xejn u 59 fornitur b’xejn għal dejjem rikorrenti/mingħajr ċavetta · 39 integrazzjoni ta’ CLI/aġenti permezz ta’ konfigurazzjoni waħda · kompatibbiltà ma’ OpenAI, Claude, Gemini u Responses API fuq /v1 · kontrolli għall-produzzjoni inklużi circuit breakers, stealth TLS, MCP b’129 għodda, A2A, memorja, guardrails, evals u aktar minn 65,000 dikjarazzjoni ta’ test statika f’aktar minn 9,500 fajl ta’ test segwit."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Il-Wegħda — Endpoint wieħed u 590-il fornitur. Il-fallback awtomatiku jżomm ir-rotta għaddejja sakemm ikun hemm destinazzjoni oħra b’saħħitha disponibbli. Sitt pilastri: fallback reżiljenti bejn 590-il fornitur · sa 95% iffrankar fit-tokens fuq xogħolijiet eliġibbli · $0 biex tibda b’aktar minn 140 fornitur b’offerta b’xejn u 60 fornitur b’xejn għal dejjem rikorrenti/mingħajr ċavetta · 39 integrazzjoni ta’ CLI/aġenti permezz ta’ konfigurazzjoni waħda · kompatibbiltà ma’ OpenAI, Claude, Gemini u Responses API fuq /v1 · kontrolli għall-produzzjoni inklużi circuit breakers, stealth TLS, MCP b’133 għodda, A2A, memorja, guardrails, evals u aktar minn 65,000 dikjarazzjoni ta’ test statika f’aktar minn 9,500 fajl ta’ test segwit."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Konnessjonijiet ipprojbiti, skaduti u mingħajr kreditu huma stati terminali, mh
 
 ## X'Jiddistingwi lil OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="X'jiddistingwi lil OmniRoute — stampa karatteristika datata mqabbla ma' 9router, OpenRouter, CLIProxyAPI u LiteLLM fuq 13-il kapaċità. OmniRoute: 541 fornitur, aktar minn 140 fornitur b'offerta bla ħlas, 22 strateġija ta' routing, kompressjoni tat-tokens bi 13-il magna, server MCP inkorporat b'129 għodda, protokoll tal-aġenti A2A, memorja persistenti, guardrails, aġenti cloud, stealth tal-marki tas-swaba' TLS, Desktop/Termux/PWA u 67 lokalità tal-UI i18n. OmniRoute għandu liċenzja MIT u jista' jiġi ospitat minnek. Il-kapaċitajiet u l-għadd tal-kompetituri jistgħu jinbidlu; ara l-metodoloġija marbuta."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="X'jiddistingwi lil OmniRoute — stampa karatteristika datata mqabbla ma' 9router, OpenRouter, CLIProxyAPI u LiteLLM fuq 13-il kapaċità. OmniRoute: 590 fornitur, aktar minn 140 fornitur b'offerta bla ħlas, 22 strateġija ta' routing, kompressjoni tat-tokens bi 13-il magna, server MCP inkorporat b'133 għodda, protokoll tal-aġenti A2A, memorja persistenti, guardrails, aġenti cloud, stealth tal-marki tas-swaba' TLS, Desktop/Termux/PWA u 67 lokalità tal-UI i18n. OmniRoute għandu liċenzja MIT u jista' jiġi ospitat minnek. Il-kapaċitajiet u l-għadd tal-kompetituri jistgħu jinbidlu; ara l-metodoloġija marbuta."/>
 
 <sub>📊 Metodoloġija sħiħa u dettalji għal kull karatteristika mqabbla ma' 9router, OpenRouter, CLIProxyAPI u LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai u Zoo Code mhumiex fil-katalgu jew fil-manifest tas-CLI. Ikkonfigurahom
 
 <a id="ai-providers"></a>
 
-## 541-il Fornitur tal-AI, 78 B’Aċċess B’Xejn
+## 590-il Fornitur tal-AI, 78 B’Aċċess B’Xejn
 
 Kull numru jgħodd xi ħaġa differenti. Ħadd minnhom ma jiżdied ma’ ieħor.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Dak li jgħodd kull numru. 541-il fornitur irreġistrat. Aktar minn 140 immarkati b’offerta b’xejn. 78 b’aċċess b’xejn: 75 b’ċavetta tal-API, 1 mingħajr ċavetta, 2 permezz ta’ kont ta’ għodda u 0 permezz ta’ chat fuq il-web. 369-il ringiela fil-katalgu b’aċċess b’xejn, 311 mudell distint b’xejn, 40 fornitur rikorrenti jew mingħajr ċavetta, u 34 pool b’kwota ppubblikata. Madwar 11.8B token b’xejn fix-xahar meta jingħaddu kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; madwar 135M fix-xahar meta kull kwota kondiviża tingħadd darba biss."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Dak li jgħodd kull numru. 590-il fornitur irreġistrat. Aktar minn 140 immarkati b’offerta b’xejn. 78 b’aċċess b’xejn: 75 b’ċavetta tal-API, 1 mingħajr ċavetta, 2 permezz ta’ kont ta’ għodda u 0 permezz ta’ chat fuq il-web. 370-il ringiela fil-katalgu b’aċċess b’xejn, 312 mudell distint b’xejn, 40 fornitur rikorrenti jew mingħajr ċavetta, u 34 pool b’kwota ppubblikata. Madwar 11.8B token b’xejn fix-xahar meta jingħaddu kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; madwar 135M fix-xahar meta kull kwota kondiviża tingħadd darba biss."/>
 
 <sub>Katalgu taċ-chat: listi statiċi ta’ mudelli minn 255 mill-fornituri, 3,335 par ta’ fornitur/mudell, 1,614 ID mhux ipproċessat distint tal-mudelli.</sub>
 
@@ -769,7 +769,7 @@ Kull numru jgħodd xi ħaġa differenti. Ħadd minnhom ma jiżdied ma’ ieħor.
   </tr>
 </table>
 
-<sub>18 minn 541-il fornitur irreġistrat murija. Ara kollha fir-[Referenza tal-Fornituri](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 minn 590-il fornitur irreġistrat murija. Ara kollha fir-[Referenza tal-Fornituri](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ Miġburin fl-2026-12-23.
 | Tniżżil minn npm, l-aħħar 30 jum                 |   249,000+ | `omniroute`, it-30 jum ta’ qabel id-data tal-ġbir                                                            |
 | Docker pulls, iż-żewġ immaġnijiet                | 2,688,000+ | `diegosouzapw/omniroute` u `cheaperinference/omniroute`, minn Frar 2026                                      |
 | It-tniżżil kollu tal-assi tar-rilaxxi ta’ GitHub |   775,000+ | Installaturi flimkien ma’ manifesti tal-aġġornamenti, arkivji tas-sors, SBOMs u pakketti fakultattivi        |
-| Membri ta’ Discord                               |      2,572 | Membri tas-server Discord tal-proġett                                                                        |
-| Membri ta’ Telegram                              |      2,410 | Membri tal-grupp Telegram tal-proġett                                                                        |
+| Membri ta’ Discord                               |      2,578 | Membri tas-server Discord tal-proġett                                                                        |
+| Membri ta’ Telegram                              |      2,414 | Membri tal-grupp Telegram tal-proġett                                                                        |
 | Segwaċi ta’ WhatsApp                             |        379 | Segwaċi tal-kanal WhatsApp tal-proġett                                                                       |
 | Tniżżil minn npm mill-ewwel pubblikazzjoni       | 1,450,000+ | `omniroute`, 14 ta’ Frar – 15 ta’ Novembru 2026                                                              |
 | Docker pulls, immaġni storika                    |  2,167,893 | `diegosouzapw/omniroute`, Frar – 29 ta’ Novembru 2026                                                        |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## CLI komplut, MCP u A2A
 
-> OmniRoute jiġi b'klijent tal-linja tal-kmand b'**91 kmand u grupp ta' kmandi tal-ogħla livell** (754 kmand meta jingħaddu s-subkmandi), **server MCP b'129 għodda u 34 ambitu**, u **aġent A2A b'6 ħiliet**. L-iskripts, it-terminals u l-aġenti tal-IA kollha jistgħu joperaw l-istess gateway.
+> OmniRoute jiġi b'klijent tal-linja tal-kmand b'**91 kmand u grupp ta' kmandi tal-ogħla livell** (754 kmand meta jingħaddu s-subkmandi), **server MCP b'133 għodda u 34 ambitu**, u **aġent A2A b'6 ħiliet**. L-iskripts, it-terminals u l-aġenti tal-IA kollha jistgħu joperaw l-istess gateway.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Aġent, jew il-kodiċi tiegħek stess, jista' jmexxi r-routing, il-fornituri, il
 | Interface               | Endpoint jew kmand         | Użaha għal                                                                           |
 | ----------------------- | -------------------------- | ------------------------------------------------------------------------------------ |
 | MCP fuq stdio           | `omniroute --mcp`          | Claude Desktop, Cursor u klijenti MCP lokali oħra                                    |
-| MCP fuq Streamable HTTP | `/api/mcp/stream`          | Klijenti MCP remoti: 129 għodda, 34 ambitu, kull sejħa tinkiteb fil-log tal-awditjar |
+| MCP fuq Streamable HTTP | `/api/mcp/stream`          | Klijenti MCP remoti: 133 għodda, 34 ambitu, kull sejħa tinkiteb fil-log tal-awditjar |
 | MCP fuq SSE             | `/api/mcp/sse`             | Klijenti li għadhom jużaw it-trasport SSE                                            |
 | Skoperta A2A            | `/.well-known/agent.json`  | Karta tal-aġent: tgħid lil aġenti oħra x'jista' jagħmel OmniRoute                    |
 | Eżekuzzjoni A2A         | `POST /a2a`                | Kompiti JSON-RPC 2.0, sinkroni jew streamed fuq SSE, fis-6 ħiliet                    |
@@ -1428,12 +1428,12 @@ It-titli u l-kliem ta’ deskrizzjoni tal-ħallieqa huma tagħhom. Xi wħud iwie
 
 | <img width="2000" height="0" alt=""> Pjattaforma |   Vidjows | Veduti magħrufa |
 | ------------------------------------------------ | --------: | --------------: |
-| YouTube                                          |     2,528 |      17,527,377 |
-| Instagram                                        |       675 |      18,210,203 |
-| TikTok                                           |       825 |      13,668,846 |
-| **Total**                                        | **4,028** |  **49,406,426** |
+| YouTube                                          |     2,547 |      17,527,377 |
+| Instagram                                        |       680 |      18,210,203 |
+| TikTok                                           |       838 |      13,668,846 |
+| **Total**                                        | **4,065** |  **49,406,426** |
 
-Stampa tal-2026-12-23: **4,028 vidjow uniku** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 veduta magħrufa**, **2,481 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
+Stampa tal-2026-12-23: **4,065 vidjow uniku** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 veduta magħrufa**, **2,505 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
 
 ### Jekk għamilt vidjow
 
@@ -1484,10 +1484,10 @@ Dak li nbena bih OmniRoute, kif iddikjarat f’[`package.json`](../../../package
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x minn 22.22.2, u 24.x sa 26.x). Bun 1.4.5 huwa ffissat biss biex iħaddem ftit skripts tal-bini u mogħdija ta’ kompatibbiltà bl-aħjar sforz; mhuwiex runtime appoġġjat</td></tr>
   <tr><td nowrap><b>Lingwa</b></td><td>TypeScript 6 għall-app u għall-magna tal-istreaming (<code>src/</code> u <code>open-sse/</code>); is-CLI <code>omniroute</code> f’<code>bin/</code> huwa JavaScript ta’ ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, bil-Kit tal-UI Keak CI inkluż fil-bejjiegħ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’WAL journaling permezz ta’ better-sqlite3, b’katina ta’ fallback tas-sewwieqa — 178-il modulu f’<code>src/lib/db/</code>, 281-il migrazzjoni</td></tr>
+  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’WAL journaling permezz ta’ better-sqlite3, b’katina ta’ fallback tas-sewwieqa — 231-il modulu f’<code>src/lib/db/</code>, 291-il migrazzjoni</td></tr>
   <tr><td nowrap><b>Memorja</b></td><td>Tiftix full-text SQLite FTS5 + embeddings vettorjali kkwantizzati għal int8 b’dekadenza ttajpjata; Qdrant mhux obbligatorju</td></tr>
   <tr><td nowrap><b>Skemi</b></td><td>Zod 4 — kuntratti tal-API u validazzjoni tal-input/output tal-għodod MCP</td></tr>
-  <tr><td nowrap><b>Protokolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 għodda) + A2A v0.3 (JSON-RPC 2.0 + SSE) b’kompatibbiltà tal-klijent A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protokolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 għodda) + A2A v0.3 (JSON-RPC 2.0 + SSE) b’kompatibbiltà tal-klijent A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + pont WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Kompressjoni</b></td><td>15-il magna integrata, inklużi RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT b’mod awtomatiku), headroom u OmniGlyph</td></tr>
   <tr><td nowrap><b>Awten&zwj;tikazzjoni &amp; sigurtà</b></td><td>OAuth 2.0 (PKCE) + JWT + ċwievet API + awtentikazzjoni MCP b’ambitu ristrett · Entra ID, OIDC u aċċess b’TOTP mhux obbligatorji · AES-256-GCM waqt il-ħażna · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Stima tal-ispejjeż, traċċar tal-kwota, baġits tat-tim u dejta tal-livell b'x
 | [Mudelli taċ-Ċwievet](../../guides/KEY-TEMPLATES.md)                                 | Snapshots riutilizzabbli u mingħajr sigrieti tas-settings taċ-ċavetta tal-API         | `docs/guides/KEY-TEMPLATES.md`             |
 | [Rappurtar tal-inputs fil-cache](../../ops/CACHED_INPUT_REPORTING.md)                | Kif jintwerew it-tokens moqrija mill-cache fl-analiżi                                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetrija tal-Kwota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Telemetrija tal-kwota tal-fornitur meta mqabbla mal-kontabbiltà                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Livelli Ħielsa u Baġit ta’ Tokens Ħielsa](docs/reference/FREE_TIERS.md)             | 34-il pool bi kwota ppubblikata u 369 ringiela tal-katalgu b’aċċess b’xejn            | `docs/reference/FREE_TIERS.md`             |
+| [Livelli Ħielsa u Baġit ta’ Tokens Ħielsa](docs/reference/FREE_TIERS.md)             | 34-il pool bi kwota ppubblikata u 370 ringiela tal-katalgu b’aċċess b’xejn            | `docs/reference/FREE_TIERS.md`             |
 | [Klassifiki tal-Fornituri Ħielsa](docs/guides/FREE_PROVIDER_RANKINGS.md)             | Klassifiki Arena ELO u affidabbiltà bbażata fuq traffiku reali għall-fornituri ħielsa | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoraġġ u Osservabbiltà](docs/ops/MONITORING_GUIDE.md)                           | Endpoints tal-istat, metriċi u logs                                                   | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigazzjoni tal-Monitoraġġ u l-Ispejjeż](docs/architecture/MONITORING_SECTIONS.md) | Struttura tal-paġni tal-monitoraġġ u tal-ispejjeż                                     | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ API HTTP, OpenAPI, MCP, A2A, ACP u aġenti tal-cloud. Suġġett: **APIs u protok
 | [Eżempji ta’ kodiċi għal bidu malajr](../../../examples/quickstart/README.md) | Skripts Python, Node.js, PHP u cURL li jistgħu jiġu kkupjati u mwaħħla        | `examples/quickstart/README.md`            |
 | [Strateġija tal-backend tar-relay](docs/reference/RELAY_BACKEND_STRATEGY.md)  | It-tliet modi tar-relay għal `/api/v1/relay/chat/completions`                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Soluzzjoni tal-problemi tar-relay](docs/reference/RELAY_TROUBLESHOOTING.md)  | Problemi tar-relay ma’ Vercel, Deno u Cloudflare                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Gwida tas-Server MCP](docs/frameworks/MCP-SERVER.md)                         | Installazzjoni, trasporti u r-referenza tal-129 għodda                        | `docs/frameworks/MCP-SERVER.md`            |
+| [Gwida tas-Server MCP](docs/frameworks/MCP-SERVER.md)                         | Installazzjoni, trasporti u r-referenza tal-133 għodda                        | `docs/frameworks/MCP-SERVER.md`            |
 | [README tas-Server MCP](../../../open-sse/mcp-server/README.md)               | Għodod MCP, konfigurazzjonijiet tal-IDE, klijenti Python/TS/Go                | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Integrazzjoni ta’ server MCP għat-trasformazzjoni ta’ dokumenti għal Markdown | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Indiċi tal-integrazzjonijiet](../../integrations/README.md)                  | Servizzi u għodod esterni li jintegraw ma’ OmniRoute                          | `docs/integrations/README.md`              |
@@ -2416,7 +2416,7 @@ Liċenzja MIT - ara [LICENSE](../../../LICENSE) għal aktar dettalji.
 
 **[⬆ Lura għall-bidu](#omniroute--the-free-ai-gateway)** · Mibni b’❤️ għall-komunità AI open-source.
 
-<sub>Maħluq minn <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Liċenzja MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Maħluq minn <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Liċenzja MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions attivat għall-mistoqsijiet u t-tweġibiet tal-komunità -->

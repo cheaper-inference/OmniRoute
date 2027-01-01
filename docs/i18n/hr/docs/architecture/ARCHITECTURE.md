@@ -12,7 +12,7 @@ OmniRoute je lokalni AI pristupnik za usmjeravanje i nadzorna ploča izgrađena 
 
 Osnovne mogućnosti:
 
-- OpenAI-kompatibilna API površina za CLI/tools (541 pružatelja usluga, 159 izvršnih modula)
+- OpenAI-kompatibilna API površina za CLI/tools (590 pružatelja usluga, 159 izvršnih modula)
 - Request/response prijevod preko formata pružatelja usluga
 - Rezervni kombinirani model (slijed više modela)
 - Strukturirani kombinirani koraci (`provider + model + connection`) s redoslijedom vremena izvođenja prema `compositeTiers`
@@ -32,7 +32,7 @@ Osnovne mogućnosti:
 - Response sanitization za strogu OpenAI SDK kompatibilnost
 - Normalizacija uloga (programer → sustav, sustav → korisnik) za kompatibilnost između pružatelja usluga
 - Pretvorba strukturiranog izlaza (json_schema → Gemini responseSchema)
-- Lokalna postojanost za pružatelje, ključeve, pseudonime, kombinacije, postavke, cijene (122 DB modula)
+- Lokalna postojanost za pružatelje, ključeve, pseudonime, kombinacije, postavke, cijene (231 DB modula)
 - Usage/cost praćenje i bilježenje zahtjeva
 - Dodatna sinkronizacija u oblaku za multi-device/state sinkronizaciju
 - IP allowlist/blocklist za API kontrolu pristupa

@@ -10,7 +10,7 @@ function normalizeAzureBaseUrl(rawBaseUrl?: string | null): string {
   if (!normalized) return "";
 
   return normalized
-    .replace(/\/openai$/i, "")
+    .replace(/\/openai(\/v1)?$/i, "")
     .replace(/\/openai\/deployments\/[^/]+\/chat\/completions[^/]*$/i, "");
 }
 

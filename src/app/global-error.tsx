@@ -65,17 +65,22 @@ function getCookieLocale() {
   return LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** Same resolution as THEME_BOOT_SCRIPT (persisted store → system; palette → Editions). */
 function getStoredAppearance(): { dark: boolean; palette: AppearancePalette } {
   try {
     const stored = localStorage.getItem("theme");
-    const parsed = stored ? JSON.parse(stored) : null;
-    const theme = parsed?.state?.theme || "system";
+    const parsed: unknown = stored ? JSON.parse(stored) : null;
+    const state = isRecord(parsed) && isRecord(parsed.state) ? parsed.state : undefined;
+    const theme = state?.theme || "system";
     return {
       dark:
         theme === "dark" ||
         (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches),
-      palette: normalizeAppearancePalette(parsed?.state?.palette),
+      palette: normalizeAppearancePalette(state?.palette),
     };
   } catch {
     return { dark: false, palette: DEFAULT_APPEARANCE_PALETTE };
@@ -84,18 +89,14 @@ function getStoredAppearance(): { dark: boolean; palette: AppearancePalette } {
 
 function buildGlobalErrorMessages(localeMessages: Record<string, unknown>) {
   const publicSystem = localeMessages.publicSystem;
-  const globalError =
-    publicSystem && typeof publicSystem === "object" && !Array.isArray(publicSystem)
-      ? (publicSystem as Record<string, unknown>).globalError
-      : null;
-  const translated =
-    globalError && typeof globalError === "object" && !Array.isArray(globalError)
-      ? Object.fromEntries(
-          Object.entries(globalError).filter(
-            ([, value]) => typeof value === "string" && !value.startsWith("__MISSING__:")
-          )
+  const globalError = isRecord(publicSystem) ? publicSystem.globalError : undefined;
+  const translated = isRecord(globalError)
+    ? Object.fromEntries(
+        Object.entries(globalError).filter(
+          ([, value]) => typeof value === "string" && !value.startsWith("__MISSING__:")
         )
-      : {};
+      )
+    : {};
 
   return {
     publicSystem: {
@@ -166,8 +167,10 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
       setLocale(nextLocale);
       if (nextLocale === DEFAULT_LOCALE) return;
       try {
-        const mod = await import(`../i18n/global-error-messages/${nextLocale}.json`);
-        setMessages(buildGlobalErrorMessages(mod.default as Record<string, unknown>));
+        const mod: unknown = await import(`../i18n/global-error-messages/${nextLocale}.json`);
+        if (isRecord(mod) && isRecord(mod.default)) {
+          setMessages(buildGlobalErrorMessages(mod.default));
+        }
       } catch {
         setMessages(FALLBACK_EN_MESSAGES);
       }

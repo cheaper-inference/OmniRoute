@@ -7,15 +7,22 @@
 import path from "path";
 
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
-import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
+import {
+  getEffectiveUsageHistoryCutoff,
+  usageHistoryCutoffDay,
+} from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
-import { invalidateConnectionSpeedCache } from "./readCache";
+import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
+import { purgeExpiredResponsesOutputItems } from "./responsesOutputItems";
+import { purgeExpiredContinuations } from "./responsesContinuationStoreOwn";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
-import { getUserDatabaseSettings } from "./databaseSettings";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
+import { getSettings } from "./settings";
 import {
   describeReclaim,
   reclaimFreedPages,
@@ -148,13 +155,6 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
   return result;
 }
 
-/** First day (YYYY-MM-DD) kept by usage_history retention; older rows are removed. */
-function usageHistoryCutoffDay(retentionDays: number): string {
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  return cutoffDate.toISOString().split("T")[0];
-}
-
 /**
  * Clean up old agent_session_messages with the same day boundary as usage_history.
  */
@@ -173,14 +173,29 @@ export async function cleanupAgentSessionMessages(): Promise<CleanupResult> {
 }
 
 /**
+ * Clean up expired Responses output items and continuations (RESPONSES_ITEM_REFERENCE_RESOLVE,
+ * RESPONSES_CONTINUATION_STORE_ENABLED). Runs whatever the
+ * flag says, so rows left behind by a flag that was turned off still expire.
+ */
+export async function cleanupResponsesOutputItems(): Promise<CleanupResult> {
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = purgeExpiredResponsesOutputItems() + purgeExpiredContinuations();
+  } catch (err) {
+    result.errors++;
+    console.error("[Cleanup] Error cleaning responses_output_items:", err);
+  }
+  return result;
+}
+
+/**
  * Clean up old usage_history based on retention settings.
  */
 export async function cleanupUsageHistory(): Promise<CleanupResult> {
   const retention = getRetentionSettings();
 
   // Never inside a running usage limit window (see usageHistoryRetention.ts).
-  const retentionDays = getEffectiveUsageHistoryRetentionDays(retention.usageHistory);
-  const cutoffDateStr = usageHistoryCutoffDay(retentionDays);
+  const { retentionDays, cutoffDay } = getEffectiveUsageHistoryCutoff(retention.usageHistory);
 
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
@@ -194,7 +209,7 @@ export async function cleanupUsageHistory(): Promise<CleanupResult> {
   // If the rollup failed, abort the DELETE to avoid permanently losing raw usage data
   // that was never aggregated.
   try {
-    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDateStr, result);
+    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDay, result);
     if (rollupErrors > 0) {
       result.errors += rollupErrors;
       return result;
@@ -372,14 +387,19 @@ export async function cleanupMemoryEntries(): Promise<CleanupResult> {
   const db = getDbInstance();
   const retention = getRetentionSettings();
 
-  const retentionDays = retention.memoryEntries;
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoffISO = cutoffDate.toISOString();
-
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
+    // The memory page has its own retention value. Never delete inside the longer of the two.
+    // A backup import can bring any number. Cap it at the 365 days that the API accepts; a
+    // value below 1 never wins over memoryEntries.
+    const { memoryRetentionDays } = await getSettings();
+    const pageDays = Math.min(Number(memoryRetentionDays) || 0, 365);
+    const retentionDays = Math.max(retention.memoryEntries, pageDays);
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+    const cutoffISO = cutoffDate.toISOString();
+
     await deleteFromTableBeforeInBatches(
       { table: "memories", column: "created_at", cutoff: "iso" },
       cutoffISO,
@@ -799,9 +819,8 @@ async function runAutoCleanupUnlocked(): Promise<{
   results: Record<string, CleanupResult>;
 }> {
   const retention = getRetentionSettings();
-  const autoCleanupEnabled = retention.autoCleanupEnabled;
 
-  if (!autoCleanupEnabled) {
+  if (!isAutoCleanupEnabled(retention)) {
     console.log("[Cleanup] Auto-cleanup is disabled");
     return { totalDeleted: 0, totalErrors: 0, results: {} };
   }
@@ -814,6 +833,7 @@ async function runAutoCleanupUnlocked(): Promise<{
     callLogs: await cleanupCallLogs(),
     usageHistory: await cleanupUsageHistory(),
     agentSessionMessages: await cleanupAgentSessionMessages(),
+    responsesOutputItems: await cleanupResponsesOutputItems(),
     compressionAnalytics: await cleanupCompressionAnalytics(),
     compressionEngineBreakdown: await cleanupCompressionEngineBreakdown(),
     mcpAudit: await cleanupMcpAudit(),
@@ -893,6 +913,16 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
     result.errors += artifactResult.errors;
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging call log artifacts:", err);
+    result.errors++;
+  }
+
+  // The opt-in Responses stores keep the same request and reply text, so this purge clears them
+  // too. `deleted` stays the number of call logs, which is what the dashboard reports.
+  try {
+    await deleteAllFromTableInBatches("responses_output_items");
+    await deleteAllFromTableInBatches("responses_continuations");
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error purging the stored Responses turns:", err);
     result.errors++;
   }
 
@@ -1309,6 +1339,12 @@ let _cleanupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
  */
 export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Promise<void> {
   const label = phase === "startup" ? "Startup" : "Periodic";
+  // Not a retention choice, so it runs with auto-cleanup off too.
+  try {
+    pruneExpiredDashboardSessions();
+  } catch (pruneErr) {
+    console.error(`[Cleanup] ${label} removal of expired dashboard sessions failed:`, pruneErr);
+  }
   const result = await runAutoCleanup();
   if (result.totalDeleted > 0) {
     console.log(`[Cleanup] ${label} cleanup freed ${result.totalDeleted} rows.`);

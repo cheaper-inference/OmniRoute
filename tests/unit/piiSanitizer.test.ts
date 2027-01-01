@@ -53,7 +53,7 @@ test("sanitizePII checks resolveFeatureFlag, not process.env", async (t) => {
 
     console.log("Subtest 1 - Override in DB:", getFeatureFlagOverride("PII_RESPONSE_SANITIZATION"));
 
-    const { sanitizePIIChunk } = await import("@/lib/piiSanitizer");
+    const { sanitizePII } = await import("@/lib/piiSanitizer");
     const { isFeatureFlagEnabled } = await import("@/shared/utils/featureFlags");
     console.log(
       "Subtest 1 - isFeatureFlagEnabled:",
@@ -61,7 +61,7 @@ test("sanitizePII checks resolveFeatureFlag, not process.env", async (t) => {
     );
 
     const input = "my email is test@example.com";
-    const result = sanitizePIIChunk(input, true);
+    const result = sanitizePII(input).text;
     assert.equal(result, input);
   });
 
@@ -74,7 +74,7 @@ test("sanitizePII checks resolveFeatureFlag, not process.env", async (t) => {
 
     console.log("Subtest 2 - Override in DB:", getFeatureFlagOverride("PII_RESPONSE_SANITIZATION"));
 
-    const { sanitizePIIChunk } = await import("@/lib/piiSanitizer");
+    const { sanitizePII } = await import("@/lib/piiSanitizer");
     const { isFeatureFlagEnabled } = await import("@/shared/utils/featureFlags");
     console.log(
       "Subtest 2 - isFeatureFlagEnabled:",
@@ -82,7 +82,7 @@ test("sanitizePII checks resolveFeatureFlag, not process.env", async (t) => {
     );
 
     const input = "my email is test@example.com";
-    const result = sanitizePIIChunk(input, true);
+    const result = sanitizePII(input).text;
     assert.ok(result.includes("[EMAIL_REDACTED]"));
   });
 
@@ -103,9 +103,9 @@ test("getMode returns redact for invalid flag values", async () => {
   process.env.PII_RESPONSE_SANITIZATION = "true";
   process.env.PII_RESPONSE_SANITIZATION_MODE = "garbage";
 
-  const { sanitizePIIChunk } = await import("@/lib/piiSanitizer");
+  const { sanitizePII } = await import("@/lib/piiSanitizer");
   const input = "my email is test@example.com";
-  const result = sanitizePIIChunk(input, true);
+  const result = sanitizePII(input).text;
 
   assert.ok(
     result.includes("[EMAIL_REDACTED]"),
@@ -443,7 +443,10 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
     () => sanitizePII(noAt10k),
     () => sanitizePII(noAt52k)
   );
-  assert.ok(ratioNoAt < MAX_RATIO, `52.5KB/10.5KB non-@ sanitizePII CPU ratio ${ratioNoAt.toFixed(2)}`);
+  assert.ok(
+    ratioNoAt < MAX_RATIO,
+    `52.5KB/10.5KB non-@ sanitizePII CPU ratio ${ratioNoAt.toFixed(2)}`
+  );
 
   const resDots = sanitizePII(withAtDots52k);
   assert.equal(resDots.redacted, false);
@@ -459,7 +462,10 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
     () => sanitizePII(withAtDashes10k),
     () => sanitizePII(withAtDashes52k)
   );
-  assert.ok(ratioDashes < MAX_RATIO, `52.5KB/10.5KB ab-ab-@ sanitizePII CPU ratio ${ratioDashes.toFixed(2)}`);
+  assert.ok(
+    ratioDashes < MAX_RATIO,
+    `52.5KB/10.5KB ab-ab-@ sanitizePII CPU ratio ${ratioDashes.toFixed(2)}`
+  );
 
   const respObj = sanitizePIIResponse({
     choices: [{ message: { role: "assistant", content: noAt52k } }],
@@ -469,10 +475,15 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
     () => sanitizePIIResponse({ choices: [{ message: { role: "assistant", content: noAt10k } }] }),
     () => sanitizePIIResponse({ choices: [{ message: { role: "assistant", content: noAt52k } }] })
   );
-  assert.ok(ratioResp < MAX_RATIO, `52.5KB/10.5KB sanitizePIIResponse CPU ratio ${ratioResp.toFixed(2)}`);
+  assert.ok(
+    ratioResp < MAX_RATIO,
+    `52.5KB/10.5KB sanitizePIIResponse CPU ratio ${ratioResp.toFixed(2)}`
+  );
 
   // Email redaction accuracy remains intact
-  const emailRes = sanitizePII("Contact <ALICE@EXAMPLE.COM> or first.last+tag@sub.domain.co.uk; keep foo@bar and a@b.com1");
+  const emailRes = sanitizePII(
+    "Contact <ALICE@EXAMPLE.COM> or first.last+tag@sub.domain.co.uk; keep foo@bar and a@b.com1"
+  );
   assert.equal(
     emailRes.text,
     "Contact <[EMAIL_REDACTED]> or [EMAIL_REDACTED]; keep foo@bar and a@b.com1"
@@ -482,7 +493,11 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
   for (const sep of ["+", "_", "%", "-"]) {
     const adjacent = `alice@example.com${sep}bob@example.org`;
     const adjRes = sanitizePII(adjacent);
-    assert.equal(adjRes.text, `[EMAIL_REDACTED]${sep}[EMAIL_REDACTED]`, `sanitizePII adjacent (${sep})`);
+    assert.equal(
+      adjRes.text,
+      `[EMAIL_REDACTED]${sep}[EMAIL_REDACTED]`,
+      `sanitizePII adjacent (${sep})`
+    );
     assert.equal(adjRes.detections[0]?.count, 2, `detection count (${sep})`);
 
     const adjResp = sanitizePIIResponse({

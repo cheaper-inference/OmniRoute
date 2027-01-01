@@ -5,6 +5,8 @@
     "authRequired": "Cần xác thực. Đặt OMNIROUTE_API_KEY hoặc chạy: omniroute setup",
     "rateLimited": "Đã vượt giới hạn yêu cầu. Thử lại sau {seconds}s.",
     "timeout": "Yêu cầu hết thời gian sau {ms}ms.",
+    "timeoutWrite": "Yêu cầu đã hết thời gian chờ sau {ms} ms. Hành động có thể đã được thực hiện. Kiểm tra trước khi chạy lại lệnh.",
+    "timeoutInvalid": "Bỏ qua {name} {value}: nó phải là một số nguyên mili giây.",
     "success": "Xong.",
     "yes": "có",
     "no": "không",
@@ -13,12 +15,31 @@
     "cancelled": "Đã hủy.",
     "jsonOpt": "Xuất dưới dạng JSON",
     "yesOpt": "Bỏ qua xác nhận",
-    "positiveIntegerRequired": "Giới hạn phải là số nguyên dương.",
+    "positiveIntegerRequired": "Nó phải là một số nguyên dương.",
     "starHint": "★ OmniRoute là miễn phí. Nếu nó hữu ích, một ngôi sao sẽ giúp người khác tìm thấy nó: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` chỉ hoạt động trên máy này, nhưng mục tiêu là {server}. Không có gì được thay đổi.",
+    "useThere": "  Đối với máy chủ đó, hãy chạy: `omniroute {alternative}`",
+    "runOnThatMachine": "  Đối với máy chủ đó, hãy chạy nó trên máy đó.",
+    "runHere": "  Đối với máy này, sử dụng: --base-url {url}",
+    "actsHere": "`omniroute {command}` hoạt động trên máy này, không phải trên {server}.",
+    "needsValue": "--base-url và --context cần một giá trị. Không có gì được thay đổi."
   },
   "setup": {
     "title": "Thiết lập OmniRoute",
+    "database": "Cơ sở dữ liệu: {path}",
+    "askPassword": "Đặt mật khẩu quản trị viên ngay bây giờ?",
     "passwordPrompt": "Mật khẩu quản trị viên",
+    "confirmPassword": "Xác nhận mật khẩu",
+    "passwordMismatch": "Mật khẩu không khớp.",
+    "passwordTooShort": "Mật khẩu phải có ít nhất 8 ký tự.",
+    "passwordSkipped": "Đã bỏ qua thiết lập mật khẩu. Đăng nhập bảng điều khiển vẫn bị vô hiệu hóa.",
+    "askProvider": "Thêm nhà cung cấp đầu tiên của bạn bây giờ?",
+    "chooseProvider": "Chọn nhà cung cấp:",
+    "provider": "nhà cung cấp",
+    "providerApiKey": "khóa truy cập API cho {name}",
+    "providerApiKeyRequired": "Cần có khóa API của nhà cung cấp. Sử dụng --api-key hoặc đặt OMNIROUTE_API_KEY.",
     "providerPrompt": "Nhà cung cấp mặc định (để trống để bỏ qua)",
     "done": "Thiết lập hoàn tất",
     "passwordSet": "Đã cấu hình mật khẩu quản trị viên",
@@ -27,8 +48,10 @@
     "testPassed": "Kiểm tra nhà cung cấp thành công",
     "testFailed": "Kiểm tra nhà cung cấp thất bại: {error}",
     "loginEnabled": "Đăng nhập: đã bật (đã cập nhật mật khẩu)",
+    "loginUnchanged": "Đăng nhập: đã bật",
     "loginDisabled": "Đăng nhập: đã tắt",
     "providerInfo": "Nhà cung cấp: {info}",
+    "providerSkipped": "Nhà cung cấp: bỏ qua",
     "opencode": "Cài đặt và cấu hình @omniroute/opencode-plugin đi kèm cho OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Quản lý ngân sách chi phí",
+      "unknownKey": "Không có khóa API có tên hoặc ID \"{scope}\". Mỗi ngân sách thuộc về một khóa API.",
+      "ambiguousKey": "Một số khóa API được đặt tên là \"{scope}\". Sử dụng một trong những IDs sau: {ids}",
       "set": {
-        "scope": "Phạm vi ngân sách (mặc định: global)",
-        "period": "Chu kỳ ngân sách: daily|weekly|monthly (mặc định: monthly)"
+        "key": "Tên hoặc ID của phím API để giới hạn",
+        "period": "Chu kỳ ngân sách: daily|weekly|monthly (mặc định: monthly)",
+        "invalidAmount": "Số tiền không hợp lệ: {amount}. Sử dụng một số trên 0 hoặc chạy `omniroute usage budget reset <key>` để loại bỏ các giới hạn.",
+        "limitEnded": "Cảnh báo: giới hạn {period} của ${limit} trên \"{name}\" không còn áp dụng. Nó đến từ giới hạn hàng ngày. Để thiết lập lại, hãy chạy: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Xóa mọi giới hạn ngân sách của \"{name}\"? Ngưỡng cảnh báo và thời gian đặt lại của nó cũng bị mất."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Lọc nhật ký theo khóa API"
     },
     "utilization": {
-      "description": "Hiển thị chỉ số sử dụng khóa API",
-      "api_key": "Lọc theo khóa API"
+      "description": "Hiển thị chỉ số sử dụng khóa API"
     },
     "history": {
       "description": "Hiển thị lịch sử yêu cầu",
@@ -225,7 +254,7 @@
     "description": "Hiển thị báo cáo chi phí với phân tích chi tiết theo nhà cung cấp, mô hình, combo hoặc khóa API",
     "period": "Khoảng thời gian: 1d|7d|30d|90d|ytd|all (mặc định: 30d)",
     "since": "Ngày bắt đầu (định dạng ISO, ví dụ: 2026-01-01) — ghi đè --period",
-    "until": "Ngày kết thúc (định dạng ISO)",
+    "until": "Ngày kết thúc (định dạng ISO); nếu chỉ ghi ngày, ví dụ: 2026-01-31, thì bao gồm trọn ngày đó theo UTC",
     "group_by": "Nhóm kết quả theo: provider|model|api-key|combo|day (mặc định: provider)",
     "api_key_filter": "Lọc theo một khóa API cụ thể",
     "limit": "Số hàng tối đa cần hiển thị (mặc định: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Ghi đè dữ liệu hiện tại bằng bản sao lưu từ {ts}?",
     "createDescription": "Tạo bản sao lưu dữ liệu OmniRoute",
     "nameOpt": "Tên bản sao lưu tùy chỉnh",
-    "cloudOpt": "Tải bản sao lưu lên bộ nhớ đám mây",
     "encryptOpt": "Mã hóa bản sao lưu bằng AES-256-GCM",
     "keyFileOpt": "Đường dẫn đến tệp chứa mật khẩu mã hóa",
     "excludeOpt": "Loại trừ tệp khớp với mẫu (có thể lặp lại)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Mật khẩu mã hóa:",
     "noPassphrase": "Cần có mật khẩu cho bản sao lưu được mã hóa.",
     "restoreDecryptFailed": "Không thể giải mã {name} sao lưu (cụm mật khẩu sai hoặc tệp bị hỏng); không có gì thay đổi.",
-    "cloudFailed": "Cảnh báo: tải lên đám mây không thành công. Bản sao lưu cục bộ đã được lưu.",
-    "cloudUploaded": "Đã tải bản sao lưu lên đám mây: {url}",
+    "cloudRefused": "--cloud không hoạt động và hiện bị từ chối. Không có gì được thực hiện. Không có nó, bản sao lưu sẽ được lưu trên máy này.",
     "auto": {
       "title": "Lịch sao lưu",
       "enableDescription": "Bật sao lưu tự động theo lịch",
@@ -354,9 +381,18 @@
     "saved": "Đã lưu kết quả vào {path}",
     "compareTitle": "So sánh mô hình",
     "compareMinTwo": "Cần ít nhất hai mô hình cho --compare (phân tách bằng dấu phẩy)",
-    "noProviders": "Chưa cấu hình nhà cung cấp nào. Thêm một nhà cung cấp bằng: omniroute keys add"
+    "noProviders": "Không có nhà cung cấp nào được định cấu hình. Thêm một cái với: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Kiểm tra hoặc áp dụng các bản cập nhật OmniRoute",
+    "title": "cập nhật OmniRoute",
+    "current": "Phiên bản hiện tại: {version}",
+    "latest": "Phiên bản mới nhất: {version}",
+    "currentUnknown": "Không thể xác định phiên bản hiện tại",
+    "latestUnknown": "Không thể kiểm tra phiên bản mới nhất. npm có sẵn không?",
+    "applyHint": "Chạy `omniroute update --apply` để cài đặt tự động.",
+    "confirm": "Tiếp tục cập nhật lên {latest}?",
+    "backupFailed": "Không thể tạo bản sao lưu. Bản cập nhật đã bị hủy.",
     "checking": "Đang kiểm tra bản cập nhật...",
     "upToDate": "Đã là phiên bản mới nhất ({version}).",
     "available": "Có bản cập nhật: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Quản lý các chính sách ủy quyền của OmniRoute",
+    "description": "Xem số nhận dạng bị khóa sau những lần thử thất bại",
     "list": {
-      "description": "Liệt kê các chính sách",
-      "kind": "Lọc theo loại (allow|deny|rate-limit|cost-cap)",
-      "scope": "Lọc theo phạm vi (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Lấy thông tin chi tiết về chính sách theo ID"
-    },
-    "create": {
-      "description": "Tạo chính sách từ tệp JSON",
-      "file": "Đường dẫn đến tệp JSON của chính sách"
-    },
-    "update": {
-      "description": "Cập nhật chính sách từ tệp JSON",
-      "file": "Đường dẫn đến tệp JSON của chính sách"
-    },
-    "delete": {
-      "description": "Xóa chính sách theo ID",
-      "yes": "Bỏ qua lời nhắc xác nhận"
-    },
-    "evaluate": {
-      "description": "Chạy thử việc đánh giá chính sách (mã thoát 0=được phép, 4=bị từ chối)",
-      "api_key": "Khóa API cần đánh giá",
-      "action": "Hành động cần kiểm tra (ví dụ: chat, embed, admin)",
-      "resource": "Đường dẫn hoặc mã định danh tài nguyên",
-      "context": "Ngữ cảnh bổ sung dưới dạng đối tượng JSON"
+      "description": "Liệt kê các số nhận dạng bị khóa"
     },
     "export": {
-      "description": "Xuất tất cả chính sách sang tệp JSON"
-    },
-    "import": {
-      "description": "Nhập chính sách từ tệp JSON",
-      "overwrite": "Ghi đè các chính sách hiện có có cùng ID"
+      "description": "Xuất số nhận dạng bị khóa sang tệp JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Số dòng nhật ký cần hiển thị",
     "typeRequired": "Bắt buộc phải có loại đường hầm.",
     "noLogs": "Không có nhật ký.",
-    "notAvailable": "Không có thông tin đường hầm.",
-    "noTunnels": "Không có đường hầm nào đang hoạt động.",
+    "approveFirst": "Tailscale cần sự chấp thuận của bạn trước tiên. Mở {url} và thử lại.",
+    "notOpened": "Đường hầm không mở.",
+    "stillOpen": "Đường hầm vẫn mở.",
+    "tailscaleStopWarning": "Việc này sẽ đóng OmniRoute Funnel. Nếu OmniRoute khởi động Tailscale trên máy này, Tailscale cũng dừng và bạn có thể mất quyền truy cập từ xa thông qua nó. Một Tailscale đã chạy vẫn tiếp tục chạy.",
+    "openElsewhere": "Một chương trình khác giúp cổng 443 của máy này mở với internet.",
+    "closedPort": "Funnel hiện đã tắt đối với toàn bộ cổng 443, bao gồm cả các mục của các chương trình khác.",
+    "daemonNeedsPassword": "Tailscale mà OmniRoute bắt đầu vẫn đang chạy. Để dừng nó, hãy bắt đầu và dừng Funnel trong bảng điều khiển với mật khẩu sudo đã được điền.",
+    "daemonUnverified": "Tailscale có thể vẫn đang chạy. OmniRoute chỉ dừng nó khi nó có thể xác nhận rằng nó đã khởi động nó.",
+    "daemonKeptInUse": "Tailscale vẫn đang chạy vì có thứ gì đó khác được cung cấp thông qua nó.",
     "infoTitle": "Thông tin đường hầm: {type}",
     "rotated": "Đã thay đổi URL đường hầm: {url}",
     "confirmRotate": "Thay đổi URL của đường hầm {type}? (một URL mới sẽ được tạo)"
@@ -553,7 +568,7 @@
     "description": "Truy cập nhật ký kiểm toán tuân thủ và MCP",
     "source": "Nguồn nhật ký: all|compliance|mcp (mặc định: all)",
     "since": "Trả về các mục kể từ dấu thời gian này (ISO 8601)",
-    "until": "Trả về các mục cho đến dấu thời gian này (ISO 8601)",
+    "until": "Chỉ nhật ký tuân thủ: trả lại các mục cho đến dấu thời gian này (ISO 8601); riêng một ngày đã bao gồm cả ngày đó trong UTC",
     "tail": {
       "description": "Hiển thị các mục nhật ký kiểm toán gần đây",
       "follow": "Liên tục theo dõi các mục mới (thăm dò mỗi 2 giây)",
@@ -583,8 +598,7 @@
       "description": "Liệt kê các skill đã cài đặt",
       "type": "Lọc theo loại (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Chỉ hiển thị các skill đã bật",
-      "disabled": "Chỉ hiển thị các skill đã tắt",
-      "api_key": "Lọc theo khóa API"
+      "disabled": "Chỉ hiển thị các skill đã tắt"
     },
     "get": {
       "description": "Lấy thông tin chi tiết của skill theo ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Bắt đầu một lượt chạy đánh giá cho bộ đánh giá",
-      "model": "ID mô hình cần đánh giá (mặc định: auto)",
+      "model": "Mô hình ID để đánh giá (mặc định: các mô hình của bộ)",
       "combo": "Buộc sử dụng một tổ hợp cụ thể theo tên",
-      "concurrency": "Số mẫu chạy đồng thời (mặc định: 4)",
-      "tag": "Gắn thẻ lượt chạy này để lọc sau",
-      "watch": "Theo dõi tiến trình lượt chạy cho đến khi hoàn tất"
+      "concurrency": "Đã bỏ qua. Được chấp nhận để các tập lệnh cũ tiếp tục hoạt động",
+      "tag": "Đã bỏ qua. Được chấp nhận để các tập lệnh cũ tiếp tục hoạt động",
+      "watch": "Đã bỏ qua. Được chấp nhận để các tập lệnh cũ tiếp tục hoạt động",
+      "waiting": "Chạy bộ phần mềm. Việc này có thể mất vài phút. Ctrl + C dừng việc chờ đợi, nhưng máy chủ kết thúc quá trình chạy."
     },
     "list": {
       "description": "Liệt kê các lượt chạy đánh giá",
@@ -846,7 +861,7 @@
     "output": "Định dạng đầu ra (table, json, jsonl, csv)",
     "quiet": "Ẩn đầu ra không cần thiết",
     "no_color": "Tắt đầu ra màu sắc",
-    "timeout": "Thời gian chờ yêu cầu HTTP tính bằng mili giây",
+    "timeout": "Thời gian chờ yêu cầu HTTP tính bằng mili giây. Trừ khi đặt tùy chọn này hoặc OMNIROUTE_HTTP_TIMEOUT_MS, chat và repl chờ 21 phút, chat --stream chờ tiêu đề phản hồi trong 30 giây, còn eval run không có giới hạn",
     "api_key": "Khóa API cho máy chủ OmniRoute",
     "base_url": "URL cơ sở của máy chủ OmniRoute",
     "context": "Bối cảnh/hồ sơ máy chủ cho lệnh này",
@@ -928,6 +943,75 @@
       "limit": "Số kết quả tối đa"
     }
   },
+  "review": {
+    "description": "Xem lại bản vá đã chọn cục bộ hoặc mở yêu cầu kéo thông qua tài khoản GitHub CLI của bạn",
+    "local": "Mở bản vá Git trên máy tính này mà không cần liên hệ với GitHub",
+    "list": "Hiển thị các bài đánh giá gần đây, được ghim, được viết bởi tác giả hoặc được yêu cầu",
+    "filter": "Chọn `recent`, `pinned`, `authored` hoặc `requested`",
+    "show": "Mở một yêu cầu kéo và lưu khác biệt đã được xác minh vào bộ nhớ cục bộ riêng tư",
+    "pin": "Ghim yêu cầu kéo này cho người dùng GitHub đang hoạt động",
+    "remove": "Bỏ ghim yêu cầu kéo này trên máy tính này",
+    "expand": "Hiển thị các bản vá của tệp thử nghiệm và dữ liệu thử nghiệm",
+    "draft": "Lưu một bản nháp riêng dựa trên cam kết chính được hiển thị",
+    "drafts": "Khôi phục các bản nháp đã lưu ở đầu này hoặc bản sửa đổi cũ hơn đã chọn",
+    "discard": "Xóa một bản nháp cục bộ bằng ID của nó",
+    "revision": "Cam kết đầy đủ 40 ký tự từ `omniroute review show`",
+    "input": "Tệp UTF-8 chứa nhận xét hoặc văn bản thay thế",
+    "path": "Đường dẫn tệp hiện tại trong yêu cầu kéo",
+    "line": "Dòng cuối cùng trong phần đã chọn",
+    "start": "Dòng đầu tiên cho nhận xét nhiều dòng",
+    "side": "RIGHT cho tệp hiện tại hoặc LEFT cho tệp trước đó",
+    "asSuggestion": "Hãy coi tập tin đầu vào là một sự thay thế. Một tập tin trống đề nghị xóa.",
+    "copy": "In thay thế cho ID gợi ý hiện tại từ `omniroute review show`",
+    "submit": "Xem trước đánh giá từ bản nháp đã lưu và chỉ gửi đánh giá sau khi được xác nhận",
+    "event": "Chọn `comment`, `approve` hoặc `request-changes`",
+    "labels": "Tìm kiếm nhãn kho lưu trữ hiện có",
+    "search": "Lọc tên nhãn theo văn bản",
+    "label": "Xem trước việc thêm hoặc xóa nhãn hiện có",
+    "confirm": "Lặp lại lệnh với mã chính xác từ bản xem trước",
+    "pending": "Kiểm tra thao tác GitHub chưa xử lý trước khi thử lại",
+    "resolve": "Ghi lại kết quả đã kiểm tra dưới dạng `applied` hoặc `not-applied`. Điều này chỉ thay đổi trạng thái địa phương.",
+    "localHeading": "Bản vá cục bộ · hành động từ xa bị vô hiệu hóa",
+    "collapsed": "Bản vá thử nghiệm bị ẩn. Sử dụng --expand-tests để hiển thị nó.",
+    "noPatch": "Tệp nhị phân hoặc bản vá văn bản không có sẵn",
+    "stale": "Khác biệt cũ · đã tắt tác vụ từ xa",
+    "current": "Commit mới nhất",
+    "base": "Commit cơ sở",
+    "checks": "Kiểm tra tự động",
+    "activeLabels": "Nhãn",
+    "depends": "Phụ thuộc vào",
+    "partial": "Bảng điều khiển hiển thị một tập hợp giới hạn các kiểm tra, nhãn hoặc thảo luận. Mở GitHub để xem danh sách đầy đủ.",
+    "readOnly": "Chỉ đọc",
+    "outstanding": "Các cuộc thảo luận chưa được giải quyết",
+    "outdated": "Neo đã lỗi thời hoặc chưa được xác minh",
+    "suggestion": "Gợi ý",
+    "original": "dòng hiện tại",
+    "replacement": "Nội dung thay thế",
+    "deleteLines": "Xóa những dòng này",
+    "command": "Kiểm tra yêu cầu xem xét.",
+    "loading": "Xác minh tài khoản và kho lưu trữ GitHub đang hoạt động.",
+    "localOnly": "Đọc bản vá đã chọn cục bộ.",
+    "confirmNotice": "Kiểm tra tài khoản, sửa đổi và nội dung. Lặp lại lệnh này với --confirm và mã được hiển thị để gửi nó.",
+    "submitted": "GitHub thừa nhận sự thay đổi.",
+    "failedRefresh": "Không thể làm mới khác biệt. Hiển thị cam kết được xác minh cuối cùng.",
+    "error": {
+      "file": "Kiểm tra bản vá UTF-8 hoặc tệp nháp đã chọn và kích thước của nó.",
+      "target": "Sử dụng owner/repository và số yêu cầu kéo tích cực.",
+      "github": "GitHub không trả về kết quả có thể sử dụng được. Kiểm tra tài khoản gh hiện tại của bạn và quyền truy cập kho lưu trữ.",
+      "owner": "Người dùng hoặc kho lưu trữ GitHub đang hoạt động đã thay đổi. Mở lại đánh giá.",
+      "anchor": "Chọn một ID gợi ý hiện tại hoặc các dòng liền kề trong một khối. Đề xuất cần dòng hiện tại ở bên phải.",
+      "changed": "Các dòng cam kết, gợi ý hoặc đã chọn đã thay đổi. Mở đánh giá mới nhất trước khi tiếp tục.",
+      "staleView": "Đánh giá đã lưu đã cũ. Đợi làm mới thành công trước khi viết.",
+      "limit": "Đánh giá này vượt quá giới hạn của bảng điều khiển cục bộ. Mở nó trong GitHub.",
+      "permission": "Tài khoản này không thể thực hiện hành động đó ở đây. Kiểm tra tài khoản và kéo trạng thái yêu cầu.",
+      "event": "Chọn một hành động được hỗ trợ. Phê duyệt và yêu cầu thay đổi cần có một bản dự thảo chung.",
+      "label": "Chọn nhãn hiện có có trạng thái hiện tại cho phép thay đổi này.",
+      "confirmation": "Xác nhận không khớp với đánh giá hiện tại. Yêu cầu một bản xem trước mới.",
+      "busy": "Một hành động xem xét khác giữ khóa biên nhận. Đợi nó kết thúc. Nếu nó bị gián đoạn, hãy làm theo các bước khôi phục trong hướng dẫn xem lại CLI.",
+      "unconfirmed": "Kết quả là không chắc chắn. Sử dụng `omniroute review pending`, kiểm tra GitHub và ghi lại kết quả bằng `omniroute review resolve` trước khi thử lại.",
+      "failed": "Không thể hoàn tất hành động xem xét. Kiểm tra đầu vào, quyền cục bộ và quyền truy cập GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Quản lý dữ liệu giá cho các mô hình",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "Mở khóa bằng GitHub. Nhập {userCode} tại {verificationUri}.",
       "unlocked": "Đã mở khóa dưới dạng @{login}. Cảm ơn bạn vì ngôi sao.",
       "unlockedStatus": "Radar đã được mở khóa.",
-      "locked": "Radar đã bị khóa. Chạy ngôi sao radar đa tuyến để mở khóa nó.",
+      "locked": "Radar đang bị khóa. Để mở khóa, hãy chạy: omniroute radar star",
       "announced": "Radar sẽ yêu cầu một ngôi sao GitHub từ {enforceAfter}.",
       "notRequired": "Radar hiện không yêu cầu ngôi sao GitHub.",
       "forgotten": "Đã xóa ủy quyền sao radar.",
       "not_starred": "Chúng tôi chưa thể tìm thấy ngôi sao của bạn. Gắn dấu sao cho kho lưu trữ, sau đó kiểm tra lại.",
-      "recheckHint": "Truy cập https://github.com/cheaper-inference/OmniRoute, sau đó chạy radar star --recheck đa tuyến.",
+      "recheckHint": "Truy cập https://github.com/cheaper-inference/OmniRoute, sau đó chạy: omniroute radar star --recheck",
       "expired": "ủy quyền GitHub đã hết hạn. Chạy lại lệnh.",
       "denied": "ủy quyền GitHub đã bị từ chối.",
       "tryLater": "Xác minh sao radar tạm thời không khả dụng. Hãy thử lại sau.",
-      "tokenInvalid": "Cho phép GitHub một lần nữa với ngôi sao radar đa hướng.",
+      "tokenInvalid": "Cấp quyền lại cho GitHub bằng lệnh: omniroute radar star",
       "notConfigured": "đăng nhập GitHub không được định cấu hình trên máy chủ cục bộ.",
-      "loginRequired": "Chạy ngôi sao radar đa tuyến để ủy quyền cho GitHub.",
+      "loginRequired": "Để cấp quyền cho GitHub, hãy chạy: omniroute radar star",
       "conflictingOptions": "Chỉ chọn một trong số --status, --forget hoặc --recheck.",
       "error": "Không thể hoàn tất việc mở khóa ngôi sao Radar."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Chỉ hiển thị các nút đã bật"
     },
     "add": {
-      "provider": "Tên nhà cung cấp",
+      "provider": "Tiền tố của các mô hình của nút, như trong <prefix>/<model>",
       "baseUrl": "URL cơ sở của nút",
-      "name": "Tên nút",
-      "weight": "Trọng số cân bằng tải",
-      "region": "Thẻ khu vực",
+      "name": "Tên nút (mặc định: giá trị --provider)",
+      "type": "Nút API nào nói",
+      "apiType": "OpenAI API mà nút phục vụ (chat, responses, embeddings, ...)",
       "authHeader": "Tiêu đề xác thực tùy chỉnh (key=value)"
     },
     "update": {
       "baseUrl": "URL cơ sở mới",
-      "name": "Tên mới",
-      "weight": "Trọng số mới",
-      "region": "Khu vực mới",
-      "enabled": "Bật hoặc tắt (true|false)"
+      "name": "Tên mới"
     },
     "remove": {
       "yes": "Bỏ qua xác nhận"
@@ -1156,11 +1237,8 @@
     "noCombos": "Chưa cấu hình tổ hợp nào.",
     "confirmDelete": "Xóa tổ hợp {name}?",
     "suggest": {
-      "description": "Đề xuất tổ hợp tốt nhất cho một tác vụ bằng cách chấm điểm với AI",
-      "task": "Mô tả tác vụ",
-      "maxCost": "Chi phí tối đa cho mỗi yêu cầu, tính bằng USD",
-      "maxLatencyMs": "Độ trễ tối đa tính bằng mili giây",
-      "weights": "Trọng số chấm điểm JSON, ví dụ: {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Đề xuất combo tốt nhất cho một loại nhiệm vụ",
+      "task": "Loại nhiệm vụ: coding, review, planning, analysis, debugging, documentation",
       "top": "Số ứng viên hàng đầu cần hiển thị (mặc định: 5)",
       "explain": "In lý do ra stderr",
       "switch": "Kích hoạt tổ hợp được xếp hạng cao nhất"
@@ -1254,7 +1332,7 @@
       "done": "Đã ngắt kết nối {tool} khỏi OmniRoute. Đã cập nhật: {files}",
       "noBaseline": "Không tìm thấy bản sao lưu nào từ trước khi OmniRoute được tìm thấy, vì vậy cài đặt OmniRoute đã bị xóa thay vì được khôi phục.",
       "direct": "{tool} hiện sử dụng trực tiếp khóa đăng nhập hoặc khóa nhà cung cấp của riêng bạn. Các yêu cầu của nó bỏ qua ngân sách, chính sách chính và nhật ký yêu cầu của OmniRoute và được tính phí vào tài khoản nhà cung cấp của bạn.",
-      "reconnectHint": "Để chuyển trở lại, hãy chạy: omniroute config kết nối lại {tool}"
+      "reconnectHint": "Để chuyển trở lại, hãy chạy: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Quản lý ngôn ngữ hiển thị của CLI",
@@ -1292,9 +1370,7 @@
     "filter": "Lọc theo cấp độ (error,warn,info) — phân tách bằng dấu phẩy",
     "lines": "Số dòng cần lấy",
     "timeout": "Thời gian chờ kết nối tính bằng ms",
-    "baseUrl": "URL cơ sở của API OmniRoute",
     "requestId": "Lọc theo ID yêu cầu",
-    "apiKey": "Lọc theo khóa API",
     "combo": "Lọc theo tên tổ hợp",
     "status": "Lọc theo mã trạng thái HTTP",
     "durationMin": "Thời lượng yêu cầu tối thiểu tính bằng ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Phân nhánh một cuộc trò chuyện hoặc chuẩn bị một cây công việc Git riêng trên máy tính này",
+    "worktree": "Chuyển sang một cây làm việc mới. Theo mặc định, xem trước sơ đồ làm việc sạch của HEAD hiện tại.",
+    "directory": "Tạo cây làm việc tại đường dẫn mới này bên ngoài bất kỳ kho lưu trữ nào",
+    "compare": "So sánh cam kết cơ sở với tham chiếu theo dõi cục bộ cho HEAD của kho lưu trữ từ xa",
+    "include": "Sao chép tệp đã thay đổi này vào thư mục gốc của kho lưu trữ. Lặp lại để có thêm tập tin.",
+    "confirm": "Xác nhận bản xem trước chính xác bằng cách lặp lại lệnh với mã của nó",
+    "status": "Xác minh cây làm việc, nhánh, tệp và ảnh chụp nhanh được lưu lần cuối",
+    "restore": "Hoàn thành cây công việc đã được xác nhận trước đó mà không thay thế các chỉnh sửa cục bộ",
+    "chat": "Phân nhánh một phiên Claude Code cục bộ hoặc bắt đầu một cuộc trò chuyện mới với một đoạn trích đã được phê duyệt.",
+    "resume": "Phân nhánh phiên Claude Code cục bộ này từ cấu hình và không gian làm việc đã chọn",
+    "resumeAt": "Hãy chuyển qua tin nhắn trợ lý Claude đã hoàn thành này. Mặc định là lượt mới nhất.",
+    "launch": "Bắt đầu phiên Claude Code mới trong cây làm việc đã được xác minh",
+    "profile": "Hồ sơ Claude Code trong ~/.claude/profiles",
+    "model": "ID mô hình OmniRoute",
+    "handoff": "Tệp JSON chỉ chứa cuộc trò chuyện hiển thị đã được phê duyệt sẽ chuyển thành tin nhắn đã chọn",
+    "review": "Xem lại bản xem trước. Để tiếp tục, hãy lặp lại lệnh này với --confirm và mã được hiển thị.",
+    "clean": "Cây công việc mới sẽ không bao gồm bất kỳ thay đổi đang chờ xử lý nào.",
+    "transferNotice": "Chỉ những thay đổi được liệt kê sẽ được sao chép. Việc xóa chỉ áp dụng cho cây công việc mới.",
+    "starting": "Kiểm tra bản xem trước trước khi bắt đầu phiên Claude Code mới.",
+    "inspect": "Kiểm tra `omniroute fork status` trước khi thử lại. Một cây công việc chưa hoàn chỉnh có thể cần `omniroute fork restore`.",
+    "progress": {
+      "setup": "Kiểm tra nguồn và bảo lưu cây công việc mới.",
+      "reserve": "Kiểm tra thư mục đích.",
+      "register": "Đăng ký cây làm việc đã được phê duyệt với Git.",
+      "registered": "Xác minh quyền sở hữu cây công việc Git.",
+      "publish": "Lưu tệp đã chọn sau khi xác minh nội dung của nó.",
+      "checkout": "Khôi phục các tập tin được theo dõi bị thiếu.",
+      "transfer": "Kiểm tra và sao chép các thay đổi đã chọn.",
+      "verify": "Xác minh chi nhánh, HEAD, chỉ mục và tập tin.",
+      "restore": "Kiểm tra cây công việc đã lưu và chủ sở hữu của nó."
+    },
+    "error": {
+      "name": "Sử dụng tên đơn giản có chữ cái, số, dấu chấm, dấu gạch dưới hoặc dấu gạch nối.",
+      "path": "Sử dụng đường dẫn cục bộ trong hệ điều hành hiện tại.",
+      "git": "Git không thể xác minh kho lưu trữ hoặc cây làm việc này. Kiểm tra Git, quyền truy cập kho lưu trữ và mọi hoạt động đang hoạt động.",
+      "repository": "Cài đặt Git và chạy lệnh này bên trong kho lưu trữ đang hoạt động.",
+      "base": "Kho lưu trữ cần có cam kết HEAD hợp lệ.",
+      "submodules": "Cam kết đã chọn chứa các mô-đun con. Chọn một cam kết không có mô-đun con hoặc quản lý cây công việc này trong Git.",
+      "restoreSource": "Chạy `omniroute fork status` để xem nhánh nguồn và cam kết đã lưu. Khôi phục nhánh đó và sửa đổi trước khi thử lại `omniroute fork restore`.",
+      "remote": "Kho lưu trữ từ xa đã chọn không có tham chiếu theo dõi mặc định cục bộ có thể sử dụng được. Kiểm tra HEAD của nó.",
+      "destination": "Chọn tên nhánh mới và đường dẫn mới bên ngoài tất cả các kho lưu trữ.",
+      "storage": "Đặt DATA_DIR vào một thư mục riêng bên ngoài nguồn và đích.",
+      "receipt": "Không có bản ghi có thể tiếp tục nào khớp với cây công việc và nguồn này. Kiểm tra `omniroute fork status` và `git worktree list`.",
+      "exists": "Bản ghi đã tồn tại cho tên đó. Kiểm tra `omniroute fork status` hoặc chọn tên khác.",
+      "stale": "Bản xem trước đã thay đổi. Chạy lại lệnh mà không có --confirm và xem lại kết quả mới.",
+      "file": "Chọn các tập tin thông thường đã thay đổi. Các đường dẫn riêng tư, được tạo, bị bỏ qua, được liên kết hoặc quá khổ đều bị loại trừ.",
+      "changed": "Cây làm việc khác với ảnh chụp nhanh đã lưu của nó. Kiểm tra nó trong Git trước khi tiếp tục.",
+      "incomplete": "Worktree chưa hoàn chỉnh. Kiểm tra `omniroute fork status`. Nếu quá trình tạo nó bị gián đoạn, hãy sử dụng `omniroute fork restore`.",
+      "locked": "Git đang bận. Đợi thao tác giữ khóa chỉ mục kết thúc.",
+      "busy": "Một hoạt động fork khác đang chạy. Đợi nó chạy xong rồi kiểm tra `omniroute fork status`.",
+      "restart": "Quá trình khởi động lại máy tính để bàn đang được tiến hành. Hãy thử lại sau khi OmniRoute mở lại.",
+      "review": "Kiểm tra chủ sở hữu ngã ba, quyền truy cập tệp và `git worktree list`. Giữ mọi chỉnh sửa. Chỉ thử lại sau khi xác nhận rằng thao tác trước đó đã dừng.",
+      "handoff": "Kiểm tra đoạn trích hiển thị, tin nhắn ID cuối cùng và kích thước của nó.",
+      "offerHandoff": "Không thể xác minh phiên Claude, lượt đã chọn hoặc hỗ trợ khách hàng. Đối với phiên mới, hãy bỏ qua --resume và --resume-session-at và sử dụng --handoff với đoạn trích đã được phê duyệt.",
+      "model": "Chọn một mô hình OmniRoute hợp lệ ID.",
+      "gateway": "Kiểm tra bối cảnh đã chọn. Sử dụng cổng HTTPS hoặc máy chủ loopback cục bộ.",
+      "native": "Cài đặt tệp thực thi Claude Code gốc trên Windows.",
+      "child": "Claude Code đã thoát với một lỗi. Kiểm tra cài đặt gốc và cấu hình đã chọn.",
+      "failed": "Không thể hoàn thành thao tác. Kiểm tra quyền truy cập tệp, định dạng đầu vào và khóa hoạt động."
+    },
+    "debug": "Kiểm tra yêu cầu fork cục bộ.",
+    "debugHook": "Kiểm tra sự kiện khởi động và nhận dạng trích đoạn.",
+    "hookLoaded": "OmniRoute đã tải đoạn trích đã được phê duyệt trong phiên mới này.",
+    "hookRejected": "OmniRoute không thể xác minh việc chuyển giao này. Xem trước nó một lần nữa."
+  },
   "repl": {
     "description": "REPL tương tác nhiều lượt với LLM",
     "model": "Mô hình cần dùng (mặc định: tự động)",
@@ -1355,8 +1497,8 @@
     "token": "Token mà ứng dụng Claude cần gửi (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Không thể truy cập OmniRoute tại {port}. Hãy khởi động bằng 'omniroute serve'.",
     "notFound": "Không tìm thấy CLI 'claude' trong PATH.",
-    "toolsHelp": "Khởi chạy một công cụ mã hóa (tự động khởi động cổng, danh sách mô hình từ các nhà cung cấp được kết nối của bạn): khởi chạy đa hướng <tool> [options] [-- toolArgs...] khởi chạy đa hướng danh sách --list các công cụ có thể khởi chạy omniroute khởi chạy <tool> --help các tùy chọn để khởi chạy công cụ (--model, --all-models, ...) Không có tên công cụ, khởi chạy sẽ bắt đầu Mã Claude với các tùy chọn ở trên (không dùng nữa).",
-    "gatewayDescription": "Kiểm tra hoặc kiểm soát cổng khởi chạy đa hướng đã bắt đầu"
+    "toolsHelp": "Khởi chạy một công cụ lập trình (tự động khởi động cổng; danh sách mô hình lấy từ các nhà cung cấp đã kết nối của bạn):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Liệt kê các công cụ có thể khởi chạy\n  omniroute launch <tool> --help    Các tùy chọn để khởi chạy một công cụ (--model, --all-models, ...)\n\nNếu không có tên công cụ, `launch` sẽ khởi động Claude Code với các tùy chọn ở trên (không được dùng nữa).",
+    "gatewayDescription": "Kiểm tra hoặc kiểm soát cổng mà omniroute launch đã khởi động"
   },
   "run": {
     "description": "Khởi chạy một CLI được hỗ trợ thông qua OmniRoute"

@@ -12,11 +12,9 @@
     },
     {
       "name": "explanatory_prefix",
-      "pattern": "\\b(?:The function appears to be handling|The code seems to|The class is|This module is)\\b",
+      "pattern": "\\b(?:The class is|This module is)\\b",
       "replacement": "Function:",
       "replacementMap": {
-        "the function appears to be handling": "Function:",
-        "the code seems to": "Code:",
         "the class is": "Class:",
         "this module is": "Module:"
       },

@@ -42,6 +42,8 @@ Tieto čísla popisujú samostatné účty tretích strán a podmienky oprávnen
 
 Najväčší** zdokumentované** prispievatelia k dnešnej skutočnej hodnote: `groq` 24M (4 čiapky na model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5 milióna. `api-airforce` sa už nepočíta: jeho uvedené bezplatné modely boli vyradené z katalógu. `longcat` sa už tiež nepočíta: jeho ponuka LongCat-2.0 je označená ako ukončená.
 
+<a id="correction-november-2026"></a>
+
 ## Oprava, november 2026
 
 Do tohto vydania táto stránka a README uvádzali 1,62 miliardy bezplatných tokenov mesačne. To bolo nesprávne. Štyri fondy obsahovali 93 % a všetky štyri sa zmenili u poskytovateľa, zatiaľ čo náš katalóg zostal rovnaký. Skutočné číslo je dnes 135 miliónov ~ bezplatných tokenov mesačne. Tabuľka uvádza, čo sa zmenilo u jednotlivých poskytovateľov, vedľa toho, čo sme urobili zle.
@@ -73,13 +75,15 @@ Riadok sa započítava do voľných figúrok, ak toto všetko platí:
 
 Čo znamená každý verejný počet:
 
-- **Poskytovatelia s voľným prístupom** (dnes 78: 75 s kľúčom API, 1 bez kľúča, 2 cez účet nástroja): poskytovatelia s aspoň jedným riadkom katalógu, ktorý poskytuje bezplatný prístup podľa toho, ako sa k nemu dostanete.
+- **Poskytovatelia s voľným prístupom** (dnes 79: 76 s kľúčom API, 1 bez kľúča, 2 cez účet nástroja): poskytovatelia s aspoň jedným riadkom katalógu, ktorý poskytuje bezplatný prístup podľa toho, ako sa k nemu dostanete.
 - **Katalógové riadky s voľným prístupom** (dnes 214): jeden riadok na poskytovateľa a model.
 - **Bazény so zverejnenou kvótou** (dnes 12): zdieľané kvóty za skutočným číslom, každá sa počíta raz.
 - **Výrazné bezplatné modely** (dnes 185): riadky zoskupené podľa modelu ID.
 - **Označené s bezplatnou ponukou** (dnes 140 + ): každý poskytovateľ, ktorého záznam v registri obsahuje `hasFree`, vrátane poskytovateľov vyhľadávania, hlasu a médií, skúšobných verzií a kreditov na registráciu.
 
 Každý počet je katalogizovaný, nie je testovaný na hovor: hovorí to, čo uvádza katalóg, nie to, že každá trasa práve odpovedá.
+
+<a id="how-we-count"></a>
 
 ## Ako počítame
 

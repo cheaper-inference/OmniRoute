@@ -42,6 +42,8 @@ Ang mga figure na ito ay naglalarawan ng mga hiwalay na third-party na account a
 
 Pinakamalaki** dokumentado** mga nag-aambag sa totoong pigura ngayon: `groq` 24M (4 na cap ng bawat modelo), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. hindi na binibilang ang `api-airforce` : ang mga nakalistang libreng modelo nito ay itinigil na sa catalog. `longcat` ay hindi na rin binibilang: LongCat-2.0 na alok nito ay minarkahang hindi na ipinagpatuloy.
 
+<a id="correction-november-2026"></a>
+
 ## Pagwawasto, Nobyembre 2026
 
 Hanggang sa paglabas na ito, ang page na ito at ang README ay nagsabi ng 1.62 bilyong libreng token sa isang buwan. Mali iyon. Apat na pool ang nagdala ng 93% nito, at lahat ng apat ay nagbago sa provider habang nanatiling pareho ang aming catalog. Ang tunay na pigura ngayon ay ~ 135M libreng token sa isang buwan. Inilalagay ng talahanayan kung ano ang nabago sa bawat provider sa tabi ng kung ano ang mali namin.
@@ -73,13 +75,15 @@ Ang isang hilera ay binibilang sa mga libreng numero kapag ang lahat ng ito ay h
 
 Ano ang ibig sabihin ng bawat pampublikong bilang:
 
-- **Mga provider na may libreng access** (78 ngayon: 75 na may API key, 1 walang key, 2 sa pamamagitan ng tool account): mga provider na may kahit isang row ng catalog na nagbibigay ng libreng access, sa pamamagitan ng kung paano mo ito maabot.
+- **Mga provider na may libreng access** (79 ngayon: 76 na may API key, 1 walang key, 2 sa pamamagitan ng tool account): mga provider na may kahit isang row ng catalog na nagbibigay ng libreng access, sa pamamagitan ng kung paano mo ito maabot.
 - **Mga row ng catalog na may libreng access** (214 ngayon): isang row bawat provider at modelo.
 - **Mga pool na may naka-publish na quota** (12 ngayon): ang mga nakabahaging quota sa likod ng tunay na figure, bawat isa ay binibilang ng isang beses.
 - **Mga natatanging libreng modelo** (185 ngayon): ang mga row na nakapangkat ayon sa modelong ID.
 - **Na-flag na may libreng alok** (140 + ngayon): bawat provider na ang registry entry ay nagdadala ng `hasFree`, kabilang ang paghahanap, boses at media provider, pagsubok at mga kredito sa pag-signup.
 
 Naka-catalog ang bawat bilang, hindi sinusubok bawat tawag: sinasabi nito kung ano ang nakalista sa catalog, hindi na sinasagot ng bawat ruta sa ngayon.
+
+<a id="how-we-count"></a>
 
 ## Kung paano tayo nagbibilang
 

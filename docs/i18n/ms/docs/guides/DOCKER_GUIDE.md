@@ -318,6 +318,8 @@ Tingkah laku ingatan dalam Docker:
 - Nod menggunakan nilai `--max-old-space-size` berulang terakhir, jadi tetapan `OMNIROUTE_MEMORY_MB` mengawal had timbunan Docker berkesan.
 - Oleh kerana imej sentiasa menetapkannya, sandaran tertentukur RAM pelancar itu sendiri tidak pernah digunakan di bawah Docker. Naikkannya secara eksplisit untuk beban kerja (jadual di bawah). `2048` masih terlalu kecil untuk coding-agent `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM untuk ejen pengekodan
 
 1 GiB Docker lalai ialah lantai dashboard/light-chat, bukan saiz pengeluaran. Badan `POST /v1/responses` yang panjang (beratus-ratus mesej, berpuluh-puluh alatan) mengekalkan berbilang graf dalam ingatan semasa pemampatan. Dua permintaan token ~ 3 MiB / ~ 750k yang bertindih telah membatalkan V8 pada** 12 GiB** ruang lama (`FATAL ERROR: Reached heap limit`) dan juga mencecah 16 GiB cgroup OOM. Lihat [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Panel terowong titik akhir (Cloudflare, Tailscale, ngrok) boleh dipaparkan atau 
 Imej yang sama diterbitkan ke tiga repositori, dengan ringkasan setiap seni bina yang sama: `cheaperinference/omniroute` (Docker Hub, organisasi Inferens Lebih Murah, dari 3.8.53 pada), `ghcr.io/cheaper-inference/omniroute` dan `diegosouzapw/omniroute` warisan , yang mengekalkan sejarah tarikannya dan masih menerima setiap keluaran. Arahan `diegosouzapw/omniroute` sedia ada terus dikemas kini; menukar nama imej adalah pilihan. Saluran prakeluaran `:next` / `:next-web` di bawah diterbitkan kepada `diegosouzapw/omniroute` dan GHCR sahaja.
 
 Manifes berbilang platform: `linux/amd64` + `linux/arm64` asli (Apple Silicon, AWS Graviton, Raspberry Pi). Docker memilih seni bina yang sepadan secara automatik; lulus `--platform linux/amd64` jika anda perlu memaksa emulasi AMD64 pada hos ARM.
+
+<a id="release-channels"></a>
 
 ### Keluarkan Saluran
 

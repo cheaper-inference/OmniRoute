@@ -93,11 +93,10 @@ test.after(() => {
 });
 
 // ---------------------------------------------------------------------------
-// buildUnifiedSource — raw-only branch (no agg needed)
+// buildUnifiedSource: archives remain visible after retention changes
 // ---------------------------------------------------------------------------
 
-test("#3500 buildUnifiedSource — raw-only branch when sinceIso is recent", () => {
-  // sinceIso >= rawCutoffDate means no aggregated rows are needed.
+test("#25106 buildUnifiedSource searches archives even within current raw retention", () => {
   const recentIso = "2025-06-02T12:00:00.000Z";
   const result = mod.buildUnifiedSource({
     sinceIso: recentIso,
@@ -109,12 +108,12 @@ test("#3500 buildUnifiedSource — raw-only branch when sinceIso is recent", () 
 
   assert.equal(typeof result.unifiedSource, "string");
   assert.ok(result.unifiedSource.includes("usage_history"), "source references usage_history");
-  assert.ok(!result.unifiedSource.includes("daily_usage_summary"), "no agg table needed");
+  assert.ok(result.unifiedSource.includes("daily_usage_summary"), "include historical archives");
   assert.ok(result.unifiedSource.includes("@since"), "has @since param");
   assert.ok("since" in result.unifiedParams, "unifiedParams has since key");
 });
 
-test("#3500 buildUnifiedSource — raw-only branch for same cutoff date ISO", () => {
+test("#25106 buildUnifiedSource binds timestamp and UTC day separately", () => {
   const rawCutoffDate = "2026-06-21";
   const result = mod.buildUnifiedSource({
     sinceIso: "2026-06-21T01:00:00.000Z",
@@ -124,9 +123,8 @@ test("#3500 buildUnifiedSource — raw-only branch for same cutoff date ISO", ()
     apiKeyParams: {},
   });
 
-  assert.ok(!result.unifiedSource.includes("daily_usage_summary"), "no same-day agg table");
   assert.equal(result.unifiedParams.since, "2026-06-21T01:00:00.000Z");
-  assert.ok(!("rawCutoffDate" in result.unifiedParams), "rawCutoffDate not needed");
+  assert.equal(result.unifiedParams.sinceDate, "2026-06-21");
 });
 
 // ---------------------------------------------------------------------------
@@ -134,9 +132,8 @@ test("#3500 buildUnifiedSource — raw-only branch for same cutoff date ISO", ()
 // ---------------------------------------------------------------------------
 
 test("#3500 buildUnifiedSource — UNION branch when sinceIso is old", () => {
-  // sinceIso must be BEFORE rawCutoffDate to trigger the UNION branch
   const oldIso = "2024-01-01T00:00:00.000Z"; // sinceIso before rawCutoffDate
-  const rawCutoffDate = "2025-01-01"; // rawCutoffDate after sinceIso → UNION fires
+  const rawCutoffDate = "2025-01-01";
   const result = mod.buildUnifiedSource({
     sinceIso: oldIso,
     untilIso: null,
@@ -148,7 +145,7 @@ test("#3500 buildUnifiedSource — UNION branch when sinceIso is old", () => {
   assert.ok(result.unifiedSource.includes("usage_history"), "raw leg present");
   assert.ok(result.unifiedSource.includes("daily_usage_summary"), "agg leg present");
   assert.ok(result.unifiedSource.includes("UNION ALL"), "UNION ALL present");
-  assert.ok("rawCutoff" in result.unifiedParams, "rawCutoff param present");
+  assert.equal(result.unifiedParams.since, oldIso);
   assert.ok("sinceDate" in result.unifiedParams, "sinceDate param present");
   assert.ok("rawCutoffDate" in result.unifiedParams, "rawCutoffDate param present");
 });
@@ -483,6 +480,7 @@ test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
   const row = rows.find((r) => r.apiKeyId === "key-xyz");
 
   assert.ok(row, "key-xyz row present");
+  assert.equal(row!.date, ts.slice(0, 10), "row includes UTC date bucket");
   assert.ok(row!.requests >= 2, "at least 2 requests");
   assert.ok(row!.promptTokens >= 80, "promptTokens >= 80");
 });
@@ -593,7 +591,6 @@ test("#3500 getWeeklyPatternRows — groups by day of week, ascending", () => {
 // ---------------------------------------------------------------------------
 
 test("#3500 buildPresetUnifiedSource — UNION branch with old sinceIso", () => {
-  // sinceIso must be < rawCutoffDate for UNION to fire
   const rawCutoffDate = "2025-01-01";
   const result = mod.buildPresetUnifiedSource({
     sinceIso: "2024-01-01T00:00:00.000Z",
@@ -604,23 +601,23 @@ test("#3500 buildPresetUnifiedSource — UNION branch with old sinceIso", () => 
   });
 
   assert.ok(result.unifiedSource.includes("daily_usage_summary"), "agg leg present");
-  assert.ok("presetRawCutoff" in result.unifiedParams, "presetRawCutoff param present");
+  assert.equal(result.unifiedParams.rawCutoffDate, rawCutoffDate);
 });
 
-test("#3500 buildPresetUnifiedSource — raw-only with recent sinceIso", () => {
-  // sinceIso >= rawCutoffDate → no UNION needed
+test("#3500 buildPresetUnifiedSource is raw-only when an API key filters the report", () => {
   const rawCutoffDate = "2020-01-01";
   const recentIso = new Date(Date.now() - 1000).toISOString(); // today > 2020-01-01 → raw-only
   const result = mod.buildPresetUnifiedSource({
     sinceIso: recentIso,
     untilIso: null,
     rawCutoffDate,
-    apiKeyWhere: "",
-    apiKeyParams: {},
+    apiKeyWhere: "(api_key_id IN (@apiKey0))",
+    apiKeyParams: { apiKey0: "test-key" },
   });
 
   assert.ok(!result.unifiedSource.includes("daily_usage_summary"), "no agg leg needed");
-  assert.ok("presetSince" in result.unifiedParams, "presetSince param present");
+  assert.equal(result.unifiedParams.since, recentIso);
+  assert.equal(result.unifiedParams.apiKey0, "test-key");
 });
 
 // ---------------------------------------------------------------------------

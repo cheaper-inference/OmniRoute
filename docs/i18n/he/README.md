@@ -12,11 +12,11 @@
 
 **נוצר על ידי [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — לעולם אל תפסיקו לתכנת. כל כלי AI → 541 ספקים — 140+ עם הצעה חינמית — דרך נקודת קצה אחת. Claude Code, Codex, Cursor, Cline, Copilot ו-Antigravity אל Claude / GPT / Gemini חינמיים עם מעבר אוטומטי לחלופה. דחיסה משולבת של RTK + Caveman חוסכת 15–95% מהטוקנים (כ-89% בממוצע) — לעולם אל תגיעו למגבלות. 541 ספקי AI · 140+ עם הצעה חינמית · 22 אסטרטגיות ניתוב · מתחילים ב-$0. כ-11.8B טוקנים חינמיים בחודש, בסיכום כל שורה בקטלוג, כולל הצעות שהסתיימו"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — לעולם אל תפסיקו לתכנת. כל כלי AI → 590 ספקים — 140+ עם הצעה חינמית — דרך נקודת קצה אחת. Claude Code, Codex, Cursor, Cline, Copilot ו-Antigravity אל Claude / GPT / Gemini חינמיים עם מעבר אוטומטי לחלופה. דחיסה משולבת של RTK + Caveman חוסכת 15–95% מהטוקנים (כ-89% בממוצע) — לעולם אל תגיעו למגבלות. 590 ספקי AI · 140+ עם הצעה חינמית · 22 אסטרטגיות ניתוב · מתחילים ב-$0. כ-11.8B טוקנים חינמיים בחודש, בסיכום כל שורה בקטלוג, כולל הצעות שהסתיימו"/>
 
 <br/>
 
-**כ-11.8B\* טוקנים חינמיים בחודש. 541 ספקים, 78 עם גישה חינמית. 311 מודלים חינמיים ייחודיים.**
+**כ-11.8B\* טוקנים חינמיים בחודש. 590 ספקים, 78 עם גישה חינמית. 312 מודלים חינמיים ייחודיים.**
 
 OmniRoute מציב את המסלולים החינמיים של עשרות ספקי AI מאחורי API יחיד של `/v1`, יחד עם המפתחות בתשלום שלכם וכל נקודת קצה מותאמת אישית התואמת ל-OpenAI או ל-Anthropic. הוא בוחר מסלול לכל בקשה ועובר לספק הבא כאשר אחד מהם מגיע למגבלה שלו. הוא עוקב אחר כל מכסה, כך שתדעו כמה נותר, ודחיסת הנחיות גורמת לכל מכסה להספיק ליותר זמן. הכול חינמי וקוד פתוח.
 
@@ -55,7 +55,7 @@ OmniRoute מציב את המסלולים החינמיים של עשרות ספק
 
 ## ~11.8B\* טוקנים חינמיים / חודש בכל שכבות החינם של צד שלישי
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="כרטיס המסלולים החינמיים של OmniRoute. כ-11.8B טוקנים חינמיים בחודש, בסיכום כל שורה בקטלוג, כולל הצעות שהסתיימו; כ-135M בחודש בספירת כל מכסה משותפת פעם אחת. עד כ-266M בחודש הראשון עם זיכויי הרשמה חד-פעמיים. 34 מאגרים עם מכסה שפורסמה ו-369 שורות קטלוג עם גישה חינמית מאחורי נקודת קצה אחת, הקטלוג נבדק ב-2026-12-16. הסרגל מציג מהיכן מגיע הנתון האמיתי, מקטע אחד לכל מאגר. זיכויי הרשמה וספקים חינמיים ללא תקרת טוקנים מוצגים בנפרד ולעולם אינם מתווספים אליו. טוקנים שנוצלו ונותרו בזמן אמת נמצאים ב-/dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="כרטיס המסלולים החינמיים של OmniRoute. כ-11.8B טוקנים חינמיים בחודש, בסיכום כל שורה בקטלוג, כולל הצעות שהסתיימו; כ-135M בחודש בספירת כל מכסה משותפת פעם אחת. עד כ-266M בחודש הראשון עם זיכויי הרשמה חד-פעמיים. 34 מאגרים עם מכסה שפורסמה ו-370 שורות קטלוג עם גישה חינמית מאחורי נקודת קצה אחת, הקטלוג נבדק ב-2026-12-16. הסרגל מציג מהיכן מגיע הנתון האמיתי, מקטע אחד לכל מאגר. זיכויי הרשמה וספקים חינמיים ללא תקרת טוקנים מוצגים בנפרד ולעולם אינם מתווספים אליו. טוקנים שנוצלו ונותרו בזמן אמת נמצאים ב-/dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute מציב את המסלולים החינמיים של עשרות ספק
 <div align="center">
   <b>🌐 ב־67 שפות</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="אנגלית (en)" title="אנגלית (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="אנגלית (en)" title="אנגלית (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="פורטוגזית — ברזיל (pt-BR)" title="פורטוגזית — ברזיל (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="פורטוגזית (pt)" title="פורטוגזית (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ספרדית (es)" title="ספרדית (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # ההבטחה
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ההבטחה — נקודת קצה אחת ו-541 ספקים. מנגנון גיבוי אוטומטי שומר על הניתוב כל עוד יעד בריא אחר זמין. שישה עקרונות: גיבוי עמיד בין 541 ספקים · חיסכון של עד 95% באסימונים בעומסי עבודה מתאימים · $0 להתחלה עם יותר מ-140 ספקים המציעים אפשרות חינמית ו-59 ספקים חינמיים לצמיתות ללא תשלום חוזר או מפתח · 39 אינטגרציות CLI/סוכנים באמצעות תצורה אחת · תאימות ל-OpenAI, Claude, Gemini ול-Responses API ב-/v1 · בקרות ייצור הכוללות מפסקי זרם, הסוואת TLS, 129 כלי MCP, A2A, זיכרון, מעקות בטיחות, הערכות ויותר מ-65,000 הצהרות בדיקה סטטיות ביותר מ-9,500 קובצי בדיקה במעקב."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ההבטחה — נקודת קצה אחת ו-590 ספקים. מנגנון גיבוי אוטומטי שומר על הניתוב כל עוד יעד בריא אחר זמין. שישה עקרונות: גיבוי עמיד בין 590 ספקים · חיסכון של עד 95% באסימונים בעומסי עבודה מתאימים · $0 להתחלה עם יותר מ-140 ספקים המציעים אפשרות חינמית ו-60 ספקים חינמיים לצמיתות ללא תשלום חוזר או מפתח · 39 אינטגרציות CLI/סוכנים באמצעות תצורה אחת · תאימות ל-OpenAI, Claude, Gemini ול-Responses API ב-/v1 · בקרות ייצור הכוללות מפסקי זרם, הסוואת TLS, 133 כלי MCP, A2A, זיכרון, מעקות בטיחות, הערכות ויותר מ-65,000 הצהרות בדיקה סטטיות ביותר מ-9,500 קובצי בדיקה במעקב."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 ## מה מייחד את OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="מה מייחד את OmniRoute — תמונת מצב עדכנית של תכונות בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM ב־13 יכולות. OmniRoute: 541 ספקים, יותר מ־140 ספקים עם הצעה חינמית, 22 אסטרטגיות ניתוב, דחיסת טוקנים ב־13 מנועים, שרת MCP מובנה עם 129 כלים, פרוטוקול סוכנים A2A, זיכרון מתמשך, אמצעי הגנה, סוכני ענן, הסוואת טביעת TLS, ממשקי Desktop/Termux/PWA ו־67 שפות ממשק i18n. OmniRoute מופץ ברישיון MIT וניתן לאירוח עצמי. היכולות והמספרים של המתחרים עשויים להשתנות; ראו את המתודולוגיה המקושרת."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="מה מייחד את OmniRoute — תמונת מצב עדכנית של תכונות בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM ב־13 יכולות. OmniRoute: 590 ספקים, יותר מ־140 ספקים עם הצעה חינמית, 22 אסטרטגיות ניתוב, דחיסת טוקנים ב־13 מנועים, שרת MCP מובנה עם 133 כלים, פרוטוקול סוכנים A2A, זיכרון מתמשך, אמצעי הגנה, סוכני ענן, הסוואת טביעת TLS, ממשקי Desktop/Termux/PWA ו־67 שפות ממשק i18n. OmniRoute מופץ ברישיון MIT וניתן לאירוח עצמי. היכולות והמספרים של המתחרים עשויים להשתנות; ראו את המתודולוגיה המקושרת."/>
 
 <sub>📊 מתודולוגיה מלאה ופרטים לפי תכונה בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
 
 <a id="ai-providers"></a>
 
-## 541 ספקי AI, 78 עם גישה חינמית
+## 590 ספקי AI, 78 עם גישה חינמית
 
 כל מספר סופר משהו שונה. אף אחד מהם אינו מתווסף לאחר.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="מה כל מספר סופר. 541 ספקים רשומים. יותר מ-140 מסומנים עם הצעה חינמית. 78 עם גישה חינמית: 75 עם מפתח API, 1 ללא מפתח, 2 דרך חשבון כלי ו-0 דרך צ'אט אינטרנטי. 369 שורות קטלוג עם גישה חינמית, 311 מודלים חינמיים ייחודיים, 40 ספקים חוזרים או ללא מפתח, ו-34 מאגרים עם מכסה שפורסמה. כ-11.8B טוקנים חינמיים בחודש בסיכום כל שורת קטלוג, כולל הצעות שהסתיימו; כ-135M בחודש בספירת כל מכסה משותפת פעם אחת."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="מה כל מספר סופר. 590 ספקים רשומים. יותר מ-140 מסומנים עם הצעה חינמית. 78 עם גישה חינמית: 75 עם מפתח API, 1 ללא מפתח, 2 דרך חשבון כלי ו-0 דרך צ'אט אינטרנטי. 370 שורות קטלוג עם גישה חינמית, 312 מודלים חינמיים ייחודיים, 40 ספקים חוזרים או ללא מפתח, ו-34 מאגרים עם מכסה שפורסמה. כ-11.8B טוקנים חינמיים בחודש בסיכום כל שורת קטלוג, כולל הצעות שהסתיימו; כ-135M בחודש בספירת כל מכסה משותפת פעם אחת."/>
 
 <sub>קטלוג צ'אט: רשימות מודלים סטטיות מ-255 מהספקים, 3,335 צמדי ספק/מודל, 1,614 מזהי מודלים גולמיים ייחודיים.</sub>
 
@@ -769,7 +769,7 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
   </tr>
 </table>
 
-<sub>18 מתוך 541 הספקים הרשומים מוצגים. ראו את כולם ב[מדריך הספקים](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 מתוך 590 הספקים הרשומים מוצגים. ראו את כולם ב[מדריך הספקים](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
 | הורדות npm, ב-30 הימים האחרונים   |   249,000+ | `omniroute`, 30 הימים שקדמו לתאריך האיסוף                                                            |
 | משיכות Docker, שתי התמונות        | 2,688,000+ | `diegosouzapw/omniroute` ו-`cheaperinference/omniroute`, מאז February 2026                           |
 | כל הורדות נכסי ההפצות ב-GitHub    |   775,000+ | תוכנות התקנה וכן מניפסטים לעדכונים, ארכיוני מקור, SBOMs וחבילות אופציונליות                          |
-| חברי Discord                      |      2,572 | חברי שרת ה־Discord של הפרויקט                                                                        |
-| חברי Telegram                     |      2,410 | חברי קבוצת ה־Telegram של הפרויקט                                                                     |
+| חברי Discord                      |      2,578 | חברי שרת ה־Discord של הפרויקט                                                                        |
+| חברי Telegram                     |      2,414 | חברי קבוצת ה־Telegram של הפרויקט                                                                     |
 | עוקבי WhatsApp                    |        379 | עוקבי ערוץ ה־WhatsApp של הפרויקט                                                                     |
 | הורדות npm מאז הפרסום הראשון      | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | משיכות Docker, תמונה היסטורית     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## CLI מלא, MCP ו-A2A
 
-> OmniRoute מגיע עם לקוח שורת פקודה הכולל **91 פקודות וקבוצות פקודות ברמה העליונה** (754 פקודות בספירת פקודות המשנה), **שרת MCP עם 129 כלים ו-34 תחומים**, ו**סוכן A2A עם 6 יכולות**. סקריפטים, מסופים וסוכני AI יכולים כולם להפעיל את אותו שער.
+> OmniRoute מגיע עם לקוח שורת פקודה הכולל **91 פקודות וקבוצות פקודות ברמה העליונה** (754 פקודות בספירת פקודות המשנה), **שרת MCP עם 133 כלים ו-34 תחומים**, ו**סוכן A2A עם 6 יכולות**. סקריפטים, מסופים וסוכני AI יכולים כולם להפעיל את אותו שער.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ omniroute contexts use default                   # מעבר חזרה לשרת ה
 | ממשק                     | נקודת קצה או פקודה         | השתמש בו עבור                                                           |
 | ------------------------ | -------------------------- | ----------------------------------------------------------------------- |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor ולקוחות MCP מקומיים אחרים                        |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | לקוחות MCP מרוחקים: 129 כלים, 34 תחומים, כל קריאה נכתבת ליומן הביקורת   |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | לקוחות MCP מרוחקים: 133 כלים, 34 תחומים, כל קריאה נכתבת ליומן הביקורת   |
 | MCP over SSE             | `/api/mcp/sse`             | לקוחות שעדיין משתמשים בתעבורת SSE                                       |
 | A2A discovery            | `/.well-known/agent.json`  | כרטיס סוכן: מודיע לסוכנים אחרים מה OmniRoute יכול לעשות                 |
 | A2A execution            | `POST /a2a`                | משימות JSON-RPC 2.0, סינכרוניות או מוזרמות באמצעות SSE, על פני 6 יכולות |
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet.
 
 | <img width="2000" height="0" alt=""> פלטפורמה |   סרטונים |   צפיות ידועות |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,528 |     17,527,377 |
-| Instagram                                     |       675 |     18,210,203 |
-| TikTok                                        |       825 |     13,668,846 |
-| **סה״כ**                                      | **4,028** | **49,406,426** |
+| YouTube                                       |     2,547 |     17,527,377 |
+| Instagram                                     |       680 |     18,210,203 |
+| TikTok                                        |       838 |     13,668,846 |
+| **סה״כ**                                      | **4,065** | **49,406,426** |
 
-תמונת מצב ל-2026-12-23: **4,028 סרטונים ייחודיים** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 צפיות ידועות**, **2,481 ערוצים ופרופילים**. כפילויות מוזגו לפי כתובת URL קנונית, תוך שמירה על הספירה הגבוהה ביותר; סרטונים שעדיין אין להם נתון צפיות אינם נספרים. זמני האיסוף משתנים בין הפלטפורמות.
+תמונת מצב ל-2026-12-23: **4,065 סרטונים ייחודיים** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 צפיות ידועות**, **2,505 ערוצים ופרופילים**. כפילויות מוזגו לפי כתובת URL קנונית, תוך שמירה על הספירה הגבוהה ביותר; סרטונים שעדיין אין להם נתון צפיות אינם נספרים. זמני האיסוף משתנים בין הפלטפורמות.
 
 ### אם יצרתם סרטון
 
@@ -1483,10 +1483,10 @@ Linux/systemd Quadlet.
   <tr><td nowrap><b>סביבת ריצה</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x מ־22.22.2, ו־24.x עד 26.x). Bun 1.4.5 מוצמד רק להפעלת כמה סקריפטים של בנייה ולנתיב תאימות במאמץ מיטבי; הוא אינו סביבת ריצה נתמכת</td></tr>
   <tr><td nowrap><b>שפה</b></td><td>TypeScript 6 עבור האפליקציה ומנוע הזרמת הנתונים (<code>src/</code> ו־<code>open-sse/</code>); ממשק שורת הפקודה <code>omniroute</code> ב־<code>bin/</code> הוא JavaScript במודולי ES</td></tr>
   <tr><td nowrap><b>מסגרת</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, עם ערכת ממשק המשתמש Keak CI שסופקה כחלק מהמאגר (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>מסד נתונים</b></td><td>SQLite עם רישום WAL באמצעות better-sqlite3, עם שרשרת חלופות למנהלי התקנים — 178 מודולים ב־<code>src/lib/db/</code>, 281 מיגרציות</td></tr>
+  <tr><td nowrap><b>מסד נתונים</b></td><td>SQLite עם רישום WAL באמצעות better-sqlite3, עם שרשרת חלופות למנהלי התקנים — 231 מודולים ב־<code>src/lib/db/</code>, 291 מיגרציות</td></tr>
   <tr><td nowrap><b>זיכרון</b></td><td>חיפוש טקסט מלא של SQLite FTS5 + הטמעות וקטוריות מכומתות ל־int8 עם דעיכה מטופסת; Qdrant אופציונלי</td></tr>
   <tr><td nowrap><b>סכמות</b></td><td>Zod 4 — חוזי API ואימות קלט/פלט של כלי MCP</td></tr>
-  <tr><td nowrap><b>פרוטוקולים</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 כלים) + A2A v0.3 (JSON-RPC 2.0 + SSE), עם תאימות לקוח ל־A2A v1.0</td></tr>
+  <tr><td nowrap><b>פרוטוקולים</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 כלים) + A2A v0.3 (JSON-RPC 2.0 + SSE), עם תאימות לקוח ל־A2A v1.0</td></tr>
   <tr><td nowrap><b>הזרמת נתונים</b></td><td>אירועים שנשלחים מהשרת (SSE) + גשר WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>דחיסה</b></td><td>15 מנועי דחיסה מובנים, כולל RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT כברירת מחדל), headroom ו־OmniGlyph</td></tr>
   <tr><td nowrap><b>אימות ואבטחה</b></td><td>OAuth 2.0 (PKCE) + JWT + מפתחות API + אימות בהיקף MCP · כניסה אופציונלית באמצעות Entra ID, OIDC ו־TOTP · AES-256-GCM במנוחה · DOMPurify</td></tr>
@@ -1630,7 +1630,7 @@ Linux/systemd Quadlet.
 | [תבניות מפתחות](../../guides/KEY-TEMPLATES.md)                     | תמונות מצב לשימוש חוזר של הגדרות מפתחות API ללא סודות       | `docs/guides/KEY-TEMPLATES.md`             |
 | [דיווח על קלט שנשמר במטמון](../../ops/CACHED_INPUT_REPORTING.md)   | כיצד אסימוני קריאה מהמטמון מוצגים בניתוח הנתונים            | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [טלמטריית מכסות](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | טלמטריית מכסות הספק לעומת הנהלת חשבונות                     | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [רמות חינמיות ותקציב אסימונים חינמי](docs/reference/FREE_TIERS.md) | 34 מאגרים עם מכסה שפורסמה ו-369 רשומות קטלוג עם גישה חינמית | `docs/reference/FREE_TIERS.md`             |
+| [רמות חינמיות ותקציב אסימונים חינמי](docs/reference/FREE_TIERS.md) | 34 מאגרים עם מכסה שפורסמה ו-370 רשומות קטלוג עם גישה חינמית | `docs/reference/FREE_TIERS.md`             |
 | [דירוגי ספקים חינמיים](docs/guides/FREE_PROVIDER_RANKINGS.md)      | דירוגי Arena ELO ומהימנות בתעבורה אמיתית עבור ספקים חינמיים | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [ניטור ותצפיתיות](docs/ops/MONITORING_GUIDE.md)                    | נקודות קצה של תקינות, מדדים ויומנים                         | `docs/ops/MONITORING_GUIDE.md`             |
 | [ניווט בניטור ובעלויות](docs/architecture/MONITORING_SECTIONS.md)  | מבנה דפי הניטור והעלויות                                    | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1746,7 +1746,7 @@ API של HTTP, OpenAPI, MCP, A2A, ACP וסוכנים בענן. נושא: **ממ�
 | [Quickstart code examples](../../../examples/quickstart/README.md) | סקריפטים להעתקה ולהדבקה ב-Python, Node.js, PHP ו-cURL    | `examples/quickstart/README.md`            |
 | [Relay backend strategy](docs/reference/RELAY_BACKEND_STRATEGY.md) | שלושת מצבי ה-relay עבור `/api/v1/relay/chat/completions` | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay troubleshooting](docs/reference/RELAY_TROUBLESHOOTING.md)   | בעיות relay ב-Vercel, Deno וב-Cloudflare                 | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | התקנה, תעבורות ומפרט של 129 כלים                         | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | התקנה, תעבורות ומפרט של 133 כלים                         | `docs/frameworks/MCP-SERVER.md`            |
 | [README של MCP Server](../../../open-sse/mcp-server/README.md)     | כלי MCP, תצורות IDE, לקוחות Python/TS/Go                 | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)             | שילוב שרת MCP להמרת מסמכים ל-Markdown                    | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrations index](../../integrations/README.md)                 | שירותים וכלים חיצוניים המשתלבים עם OmniRoute             | `docs/integrations/README.md`              |
@@ -2417,7 +2417,7 @@ OmniRoute עומד על כתפי ענקים. הוא התחיל כ-fork של **[9
 
 **[⬆ חזרה לראש הדף](#omniroute--the-free-ai-gateway)** · נבנה ❤️ עבור קהילת הבינה המלאכותית בקוד פתוח.
 
-<sub>נוצר על ידי <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · רישיון MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>נוצר על ידי <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · רישיון MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- דיונים ב-GitHub מופעלים לשאלות ותשובות של הקהילה -->

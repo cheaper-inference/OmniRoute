@@ -30,13 +30,17 @@ test("an active named combo's pipeline is what selectCompressionPlan resolves, f
     name: "RTK only",
     pipeline: [{ engine: "rtk", intensity: "standard" }],
   });
-  await updateCompressionSettings({ enabled: true, activeComboId: created.id });
+  const settings = await updateCompressionSettings({
+    enabled: true,
+    activeComboId: created.id,
+    allowLossyByDefault: false,
+  });
 
   // Mirror chatCore's load: build the combos map from the DB.
   const combos = Object.fromEntries(
     combosDb.listCompressionCombos().map((c) => [c.id, c.pipeline])
   );
-  const config = { ...DEFAULT_COMPRESSION_CONFIG, enabled: true, activeComboId: created.id };
+  const config = { ...DEFAULT_COMPRESSION_CONFIG, ...settings };
   // #14529: a lossy profile only runs when the request opts in; header-less requests still
   // resolve the ACTIVE profile (source) but get its lossy steps swapped for the safe pair.
   const plan = selectCompressionPlan(

@@ -42,6 +42,8 @@ Déanann na figiúirí seo cur síos ar chuntais tríú páirtí ar leithligh ag
 
 Is mó** doiciméadaithe** rannchuiditheoirí leis an bhfíorfhigiúr inniu: `groq` 24M (4 caipín in aghaidh an mhúnla), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. Ní áirítear `api-airforce` a thuilleadh: scoireadh a samhlacha saor in aisce ón gcatalóg. ní áirítear `longcat` ach an oiread: tá a thairiscint LongCat-2.0 marcáilte scortha.
 
+<a id="correction-november-2026"></a>
+
 ## Ceartúchán, Samhain 2026
 
 Go dtí an scaoileadh seo, dúirt an leathanach seo agus an README 1.62 billiún comharthaí in aisce in aghaidh na míosa. Bhí sé sin mícheart. D'iompair ceithre linn 93% de, agus d'athraigh an soláthraí go léir ceithre linn agus d'fhan ár gcatalóg mar a chéile. Is é an fíorfhigiúr inniu ná ~ 135M comharthaí in aisce in aghaidh na míosa. Cuireann an tábla an méid a d’athraigh gach soláthraí in aice leis an méid a d’éirigh linn.
@@ -73,13 +75,15 @@ Má dhéantar achoimre ar chuóta amháin in aghaidh an tsraith, méadaítear ao
 
 Cad a chiallaíonn gach comhaireamh poiblí:
 
-- **Soláthraithe le rochtain saor in aisce** (78 inniu: 75 le heochair API, 1 gan eochair, 2 trí chuntas uirlisí): soláthraithe a bhfuil sraith catalóige amháin ar a laghad acu a thugann rochtain saor in aisce, ar an gcaoi a sroicheann tú é.
+- **Soláthraithe le rochtain saor in aisce** (79 inniu: 76 le heochair API, 1 gan eochair, 2 trí chuntas uirlisí): soláthraithe a bhfuil sraith catalóige amháin ar a laghad acu a thugann rochtain saor in aisce, ar an gcaoi a sroicheann tú é.
 - **Sraitheanna catalóg le rochtain saor in aisce** (214 inniu): sraith amháin in aghaidh an tsoláthraí agus an tsamhail.
 - **Linnte le cuóta foilsithe** (12 inniu): na cuótaí roinnte taobh thiar den fhíorfhigiúr, gach ceann díobh á chomhaireamh uair amháin.
 - **Samhlacha ar leith saor in aisce,** (185 inniu): na sraitheanna grúpáilte de réir samhail ID.
 - **Brataithe le tairiscint saor in aisce** (140 + inniu): gach soláthraí a n-iompraíonn `hasFree` a iontráil sa chlár, lena n-áirítear soláthraithe cuardaigh, gutha agus meán, trialacha agus creidmheasanna sínithe.
 
 Déantar gach comhaireamh a chatalógú, ní dhéantar é a thástáil in aghaidh an ghlao: deir sé cad a liostaítear sa chatalóg, ní freagraíonn gach bealach faoi láthair.
+
+<a id="how-we-count"></a>
 
 ## Conas a dhéanaimid comhaireamh
 

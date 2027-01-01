@@ -4171,16 +4171,16 @@
     {
       "provider": "synap",
       "modelId": "qwen3-coder-30b",
-      "catalogHash": "7e89579f505990a0bd70581c9d3faf07f2c6a7e6e665888c3ee10bade4ac13b7",
+      "catalogHash": "f57a94c1b78c88e80082be5a17d0fdc3a7e6c7836f8280c06a796113f46ecc3b",
       "sourceType": "api-public",
       "sourceUrl": "https://synap402.com/api/account/free-tier",
-      "checkedAt": "2026-12-06",
+      "checkedAt": "2026-12-31",
       "claim": "recurring-quota",
       "quotaUnit": "tokens",
-      "excerpt": "\"reduced\":{\"dailyTokens\":50000,\"dailyRequests\":10}",
+      "excerpt": "\"allowanceRule\":{\"kind\":\"full-then-reduced\",\"fullDays\":1,\"full\":{\"dailyTokens\":100000,\"dailyRequests\":50},\"reduced\":{\"dailyTokens\":30000,\"dailyRequests\":25}}",
       "verifiedBy": "OmniRoute maintainers",
-      "summary": "The live configuration lists qwen3-coder-30b and a daily quota of 50,000 tokens and 10 requests from day eight.",
-      "limitations": "Requires a Google or email sign-in and an API key. The first seven days have a higher allowance. The account, network address, and shared capacity can each limit usage."
+      "summary": "The live configuration lists qwen3-coder-30b and a daily quota of 30,000 tokens and 25 requests from day two.",
+      "limitations": "Requires a Google, GitHub or email sign-in and an API key. The first day has a higher allowance (100,000 tokens and 50 requests). The account, network address, and shared capacity can each limit usage."
     },
     {
       "provider": "bee-heossi",
@@ -5021,6 +5021,18 @@
       "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
       "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
       "modelId": "gemini-3.8-flash"
+    },
+    {
+      "provider": "moondream",
+      "modelId": "moondream3.1-9B-A2B",
+      "catalogHash": "4ea4ab1514306020f28f18fa8d20ede5788c8813ad98b17ec72215fe0ec01e8b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://moondream.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "Each workspace gets 5 US dollars of credit every month. The pricing page lists this model.",
+      "limitations": "The credit is a dollar balance, so there is no fixed token allowance. Whether a card is required was not checked."
     }
   ]
 }

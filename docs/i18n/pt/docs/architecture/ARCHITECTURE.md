@@ -13,7 +13,7 @@ Fornece um único endpoint compatível com OpenAI (`/v1/*`) e encaminha o tráfe
 
 Principais capacidades:
 
-- Superfície de API compatível com OpenAI para CLI/ferramentas (541 fornecedores, 159 módulos executores)
+- Superfície de API compatível com OpenAI para CLI/ferramentas (590 fornecedores, 159 módulos executores)
 - Tradução de pedidos/respostas entre formatos de fornecedores
 - Fallback de combinações de modelos (sequência com vários modelos)
 - Passos de combinação estruturados (`provider + model + connection`) com ordenação em tempo de execução por `compositeTiers`
@@ -33,7 +33,7 @@ Principais capacidades:
 - Sanitização de respostas para compatibilidade rigorosa com o SDK da OpenAI
 - Normalização de funções (developer→system, system→user) para compatibilidade entre fornecedores
 - Conversão de saídas estruturadas (json_schema → Gemini responseSchema)
-- Persistência local de fornecedores, chaves, aliases, combinações, definições e preços (122 módulos de BD)
+- Persistência local de fornecedores, chaves, aliases, combinações, definições e preços (231 módulos de BD)
 - Acompanhamento da utilização/custos e registo de pedidos
 - Sincronização opcional na cloud para sincronização entre dispositivos/estados
 - Lista de permissões/bloqueios de IP para controlo do acesso à API

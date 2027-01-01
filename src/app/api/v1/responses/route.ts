@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { handleChat } from "@/sse/handlers/chat";
 import { dispatchWithPersistentLifecycle } from "@/lib/responses/persistentLifecycle";
-import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaRecoveryEnqueue";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
@@ -9,6 +9,7 @@ import { resolveResponsesApiModel } from "@/app/api/internal/codex-responses-ws/
 import { getModelInfo, getComboForModel } from "@/sse/services/model";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
 import {
   admitChatRequest,
@@ -181,7 +182,7 @@ async function postHandler(request: any) {
   });
   if (admissionResult.admit === false) {
     void logAdmissionRejection(admissionResult.response, {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -216,7 +217,7 @@ async function postHandler(request: any) {
     });
     if (structuralAdmission.admit === false) {
       void logAdmissionRejection(structuralAdmission.response, {
-        path: new URL(request.url).pathname,
+        request,
         model: typeof parsedBody?.model === "string" && parsedBody.model ? parsedBody.model : "-",
         requestBody: parsedBody ?? null,
         apiKeyId: null,
@@ -324,4 +325,4 @@ async function postHandler(request: any) {
   }
 }
 
-export const POST = postHandler;
+export const POST = withEndUserAttribution(postHandler);

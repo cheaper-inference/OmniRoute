@@ -42,6 +42,8 @@ Liczby te opisują oddzielne konta stron trzecich i warunki kwalifikowalności w
 
 Największy** udokumentowane** współautorzy dzisiejszej rzeczywistej liczby: `groq` 24M (4 czapki na model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` już się nie liczy: zawarte w nim bezpłatne modele zostały wycofane z katalogu. `longcat` też się już nie liczy: jego oferta LongCat-2.0 jest oznaczona jako wycofana.
 
+<a id="correction-november-2026"></a>
+
 ## Korekta, listopad 2026 r
 
 Do tej wersji ta strona i README informowały o 1,62 miliarda darmowych tokenów miesięcznie. To było złe. Cztery baseny dostarczyły 93% tego, a wszystkie cztery zmieniły się u dostawcy, podczas gdy nasz katalog pozostał ten sam. Prawdziwa liczba na dzień dzisiejszy to 135 milionów darmowych tokenów ~ miesięcznie. W tabeli przedstawiono zmiany u każdego dostawcy obok tego, co popełniliśmy nieprawidłowo.
@@ -73,13 +75,15 @@ Rząd wlicza się do wolnych figurek, jeśli wszystko to jest spełnione:
 
 Co oznacza każdy publiczny licznik:
 
-- **Dostawcy z bezpłatnym dostępem** (dzisiaj 78: 75 z kluczem API, 1 bez klucza, 2 poprzez konto narzędziowe): dostawcy z co najmniej jednym wierszem katalogu, który zapewnia bezpłatny dostęp w zależności od sposobu dotarcia do niego.
+- **Dostawcy z bezpłatnym dostępem** (dzisiaj 79: 76 z kluczem API, 1 bez klucza, 2 poprzez konto narzędziowe): dostawcy z co najmniej jednym wierszem katalogu, który zapewnia bezpłatny dostęp w zależności od sposobu dotarcia do niego.
 - **Wiersze katalogu z bezpłatnym dostępem** (dziś 214): jeden wiersz na dostawcę i model.
 - **Pule z opublikowanym limitem** (dzisiaj 12): wspólne kwoty za rzeczywistą liczbą, każdy liczony raz.
 - **Różne darmowe modele** (dziś 185): rzędy pogrupowane według modelu ID.
 - **Oznaczone darmową ofertą** (obecnie 140 + ): każdy dostawca, którego wpis w rejestrze zawiera `hasFree`, w tym dostawcy wyszukiwania, usług głosowych i multimediów, okresy próbne i kredyty rejestracyjne.
 
 Każdy licznik jest katalogowany, a nie testowany dla każdego połączenia: mówi, co zawiera katalog, a nie, że każda trasa odpowiada w tej chwili.
+
+<a id="how-we-count"></a>
 
 ## Jak liczymy
 

@@ -42,6 +42,8 @@ Deze cijfers beschrijven afzonderlijke accounts van derden en deelnamevoorwaarde
 
 Grootste** gedocumenteerd** bijdragen aan het werkelijke cijfer van vandaag: `groq` 24 miljoen (4 caps per model), `cloudflare-ai` 23 miljoen, `xkiro` 15 miljoen, `plugsky` 7,5 miljoen. `api-airforce` telt niet meer: de vermelde gratis modellen zijn uit de catalogus verwijderd. `longcat` telt ook niet meer: het LongCat-2.0-aanbod is gemarkeerd als stopgezet.
 
+<a id="correction-november-2026"></a>
+
 ## Correctie, november 2026
 
 Tot deze release zeiden deze pagina en de README 1,62 miljard gratis tokens per maand. Dat was verkeerd. Vier pools droegen 93% ervan, en alle vier waren bij de aanbieder veranderd terwijl onze catalogus hetzelfde bleef. Het echte cijfer van vandaag is ~ 135 miljoen gratis tokens per maand. In de tabel staat wat er bij elke aanbieder is veranderd, naast wat er fout is gegaan.
@@ -73,13 +75,15 @@ Een rij telt mee voor de vrije cijfers als dit allemaal geldt:
 
 Wat elke publieke telling betekent:
 
-- **Aanbieders met gratis toegang** (78 vandaag: 75 met API sleutel, 1 zonder sleutel, 2 via een toolaccount): aanbieders met minimaal één catalogusregel die gratis toegang geeft, door hoe je deze bereikt.
+- **Aanbieders met gratis toegang** (79 vandaag: 76 met API sleutel, 1 zonder sleutel, 2 via een toolaccount): aanbieders met minimaal één catalogusregel die gratis toegang geeft, door hoe je deze bereikt.
 - **Catalogusrijen met gratis toegang** (214 vandaag): één rij per aanbieder en model.
 - **Pools met een gepubliceerd quotum** (12 vandaag): de gedeelde quota achter het werkelijke cijfer, elk één keer geteld.
 - **Verschillende gratis modellen** (185 vandaag): de rijen gegroepeerd op model ID.
 - **Gemarkeerd met een gratis aanbieding** (140 + vandaag): elke provider wiens registervermelding `hasFree` bevat, inclusief zoek-, spraak- en mediaproviders, proefversies en aanmeldingscredits.
 
 Elke telling wordt gecatalogiseerd, niet per oproep getest: er staat wat de catalogus vermeldt, niet dat elke route op dit moment antwoordt.
+
+<a id="how-we-count"></a>
 
 ## Hoe wij tellen
 

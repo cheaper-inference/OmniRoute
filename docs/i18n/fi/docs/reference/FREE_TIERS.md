@@ -42,6 +42,8 @@ Nämä luvut kuvaavat erillisiä kolmannen osapuolen tilejä ja kelpoisuusehtoja
 
 Suurin** dokumentoitu** Tämän päivän todellisen luvun vaikuttajat: `groq` 24M (4 mallikohtaista korkkia), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` ei enää laske: sen listatut ilmaiset mallit poistettiin luettelosta. `longcat` ei myöskään enää laske: sen LongCat-2.0 -tarjous on merkitty lopetetuksi.
 
+<a id="correction-november-2026"></a>
+
 ## Korjaus, marraskuu 2026
 
 Tähän julkaisuun asti tällä sivulla ja README kerrottiin 1,62 miljardia ilmaista tokenia kuukaudessa. Se oli väärin. Neljä poolia sisälsi 93 % siitä, ja kaikki neljä olivat vaihtuneet toimittajalla, vaikka luettelomme pysyi ennallaan. Todellinen luku tänään on ~ 135 miljoonaa ilmaista tokenia kuukaudessa. Taulukossa on lueteltu kunkin palveluntarjoajan muuttuminen sen vierelle, mitä me epäonnistuimme.
@@ -73,13 +75,15 @@ Rivi lasketaan mukaan ilmaisiin lukuihin, kun kaikki tämä pätee:
 
 Mitä kukin julkinen määrä tarkoittaa:
 
-- **Palveluntarjoajat, joilla on ilmainen pääsy** (78 tänään: 75 API -avaimella, 1 ilman avainta, 2 työkalutilin kautta): palveluntarjoajat, joilla on vähintään yksi luettelorivi, joka antaa ilmaisen pääsyn sen saavuttamisen perusteella.
+- **Palveluntarjoajat, joilla on ilmainen pääsy** (79 tänään: 76 API -avaimella, 1 ilman avainta, 2 työkalutilin kautta): palveluntarjoajat, joilla on vähintään yksi luettelorivi, joka antaa ilmaisen pääsyn sen saavuttamisen perusteella.
 - **Katalogirivit vapaalla pääsyllä** (214 tänään): yksi rivi toimittajaa ja mallia kohti.
 - **Poolit, joilla on julkaistu kiintiö** (12 tänään): jaetut kiintiöt todellisen luvun takana, jokainen lasketaan kerran.
 - **Erilliset ilmaiset mallit** (185 tänään): rivit ryhmitelty mallin ID mukaan.
 - **Ilmoitettu ilmaisella tarjouksella** (140 + tänään): jokainen palveluntarjoaja, jonka rekisterimerkintä sisältää `hasFree`, mukaan lukien haku-, puhe- ja mediapalveluntarjoajat, kokeilut ja kirjautumishyvitykset.
 
 Jokainen määrä on luetteloitu, ei testattu puhelua kohden: se kertoo mitä luettelo näyttää, ei sitä, että jokainen reitti vastaa juuri nyt.
+
+<a id="how-we-count"></a>
 
 ## Kuinka laskemme
 

@@ -45,6 +45,20 @@ test("storage key: real commands DO provision (preserves #1622 persistence)", ()
   assert.equal(shouldProvisionStorageKey(argv("--lang", "en", "serve")), true);
 });
 
+test("runtime check: uninstall runs on any Node.js, other commands need a supported one", async () => {
+  const { shouldValidateCliRuntime } = await import("../../bin/cli/utils/storageKeyProvision.mjs");
+  assert.equal(shouldValidateCliRuntime(argv("uninstall")), false);
+  assert.equal(shouldValidateCliRuntime(argv("uninstall", "--full", "--yes")), false);
+  assert.equal(shouldValidateCliRuntime(argv("--lang", "pt-BR", "uninstall")), false);
+  assert.equal(shouldValidateCliRuntime(argv("--output=json", "uninstall")), false);
+  assert.equal(shouldValidateCliRuntime(argv("--", "uninstall")), false);
+
+  assert.equal(shouldValidateCliRuntime(argv()), true);
+  assert.equal(shouldValidateCliRuntime(argv("serve")), true);
+  // Only the command counts: a value that reads "uninstall" does not skip the check.
+  assert.equal(shouldValidateCliRuntime(argv("--context", "uninstall", "serve")), true);
+});
+
 test("storage key: defensive on non-array input → fail-safe to provisioning", () => {
   // Non-array argv collapses to [] → treated as a bare invocation (default serve),
   // so it provisions. Fail-safe: better to have the key than to skip it.

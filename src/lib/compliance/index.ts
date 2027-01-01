@@ -20,7 +20,7 @@ import {
   getCallLogsTableMaxRows,
   getProxyLogsTableMaxRows,
 } from "../logEnv";
-import { getUserDatabaseSettings } from "../db/databaseSettings";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "../db/databaseSettings";
 import { generateRequestId, getRequestId } from "@/shared/utils/requestId";
 import { isNoLog } from "./noLog";
 import type { AuditLogFilter, AuditLogRow } from "@/domain/persistence/auditLogRepository";
@@ -92,6 +92,7 @@ const SENSITIVE_AUDIT_KEYS = new Set([
   "setcookie",
   "consoleapikey",
   "clientsecret",
+  "credentialexactvalues",
 ]);
 
 export const API_KEY_AUTH_TOUCH_ACTION = "api_key.auth.touch";
@@ -590,12 +591,8 @@ async function cleanupExpiredLogsUnlocked() {
     };
   }
 
-  // #4354: retention precedence is explicit env override > dashboard DB setting > 7-day
-  // default. Previously this path always used the env default (7d), silently overriding a
-  // configured dashboard "Data Retention" (e.g. 90d) on every startup and trimming
-  // usage_history before the dashboard-based runAutoCleanup() could run. We now honor the
-  // dashboard retention per table when the operator did not set the env var, while still
-  // letting an explicit env var win (and falling back to env for non-DB deployments).
+  // #4354: log retention precedence is explicit env override, dashboard DB
+  // setting, then default. Usage history has its own policy (#25181).
   // NOTE (#16302): this startup pass reads the MERGED settings (DEFAULT_DATABASE_SETTINGS
   // fills in unsaved keys), whereas the periodic request-log rotation resolves through
   // resolveCallLogRetentionDays() (src/lib/usage/callLogRetention.ts), which honors only
@@ -605,21 +602,19 @@ async function cleanupExpiredLogsUnlocked() {
   const callOverride = getCallLogRetentionDaysOverride();
   const appOverride = getAppLogRetentionDaysOverride();
   let dbRetention: { usageHistory: number; callLogs: number; mcpAudit: number } | null = null;
+  // The clean-up switch stops deletion by age. The row-count limits below still apply.
+  let deleteByAge = true;
   try {
     const r = getUserDatabaseSettings().retention;
+    deleteByAge = isAutoCleanupEnabled(r);
     dbRetention = { usageHistory: r.usageHistory, callLogs: r.callLogs, mcpAudit: r.mcpAudit };
   } catch {
-    /* settings table unavailable (e.g. very early startup) — keep env fallback */
+    // Keep the env fallback for logs, but never guess a cutoff for usage history.
   }
-  const { getEffectiveUsageHistoryRetentionDays } = await import("../usage/usageHistoryRetention");
-  const usageHistoryRetentionDays = getEffectiveUsageHistoryRetentionDays(
-    callOverride ?? dbRetention?.usageHistory ?? callRetentionDays
-  );
   const callLogRetentionDays = callOverride ?? dbRetention?.callLogs ?? callRetentionDays;
   const mcpAuditRetentionDays = appOverride ?? dbRetention?.mcpAudit ?? appRetentionDays;
 
   const day = 24 * 60 * 60 * 1000;
-  const usageCutoff = new Date(Date.now() - usageHistoryRetentionDays * day).toISOString();
   const callCutoff = new Date(Date.now() - callLogRetentionDays * day).toISOString();
   const appCutoff = new Date(Date.now() - appRetentionDays * day).toISOString();
   const mcpCutoff = new Date(Date.now() - mcpAuditRetentionDays * day).toISOString();
@@ -642,6 +637,7 @@ async function cleanupExpiredLogsUnlocked() {
     batchSize?: number
   ): Promise<number> => {
     const progress = { deleted: 0 };
+    if (!deleteByAge) return 0;
     try {
       await deleteFromTableBeforeInBatches(target, cutoffIso, { batchSize, progress });
     } catch {
@@ -653,6 +649,7 @@ async function cleanupExpiredLogsUnlocked() {
   const AUDIT_LOG_DELETE_BATCH_SIZE = 10_000;
   const deleteAuditLogsBeforeWithPartialCount = async (cutoffIso: string): Promise<number> => {
     let deleted = 0;
+    if (!deleteByAge) return 0;
     try {
       while (true) {
         const batch = auditRepositories.legacySync.deleteAuditLogRowsBefore(
@@ -671,7 +668,7 @@ async function cleanupExpiredLogsUnlocked() {
   };
 
   try {
-    if (tableExists("usage_history")) {
+    if (deleteByAge && dbRetention !== null && tableExists("usage_history")) {
       // This pass runs at boot, before the periodic retention job, and the rows it
       // removes are the only source daily_usage_summary and daily_team_usage_summary
       // are built from. Each UTC day is rolled up into them and deleted before the next
@@ -682,14 +679,12 @@ async function cleanupExpiredLogsUnlocked() {
       // cleanupUsageHistory()'s whole-day boundary: a rollup replaces a day's totals, so
       // deleting part of a day would let the next rollup rebuild that day from the
       // remaining rows only.
-      const usageCutoffDate = usageCutoff.split("T")[0];
       const progress = { deleted: 0 };
       try {
+        const { getEffectiveUsageHistoryCutoff } = await import("../usage/usageHistoryRetention");
+        const { cutoffDay } = getEffectiveUsageHistoryCutoff(dbRetention.usageHistory);
         const { archiveAndDeleteUsageHistoryBefore } = await import("../db/cleanup/usageArchive");
-        const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(
-          usageCutoffDate,
-          progress
-        );
+        const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDay, progress);
         // A skipped deletion is audited as partial, not success.
         usageRollupFailed = rollupErrors > 0;
       } catch (error) {
@@ -780,7 +775,7 @@ async function cleanupExpiredLogsUnlocked() {
       trimmedCallLogs,
       trimmedProxyLogs,
       appRetentionDays,
-      callRetentionDays,
+      callRetentionDays: callLogRetentionDays,
       callLogsMaxRows,
       proxyLogsMaxRows,
     },
@@ -796,7 +791,7 @@ async function cleanupExpiredLogsUnlocked() {
     trimmedCallLogs,
     trimmedProxyLogs,
     appRetentionDays,
-    callRetentionDays,
+    callRetentionDays: callLogRetentionDays,
     callLogsMaxRows,
     proxyLogsMaxRows,
   };

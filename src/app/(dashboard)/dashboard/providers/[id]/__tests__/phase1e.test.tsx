@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   buildCompatMap,
   isModelHiddenFn,
+  resolveModelNoLogOverride,
   getDisplayModelAlias,
   effectiveNormalizeForProtocol,
   effectivePreserveForProtocol,
@@ -56,7 +57,7 @@ vi.mock("@/store/notificationStore", () => ({
 vi.mock("@/shared/components", async () => ({
   // KEA-7886: form adapters (Button/Input/Checkbox/Select/FilterPills) as DOM-faithful stubs
   ...(await import("../../../../../../../tests/helpers/sharedComponentStubs")).formStubs,
-  Badge: ({ children }: any) => <span>{children}</span>,
+  Badge: ({ children }: React.PropsWithChildren) => <span>{children}</span>,
 }));
 
 // ---------------------------------------------------------------------------
@@ -71,7 +72,7 @@ describe("providerPageHelpers — model-compat pure functions", () => {
     isHidden: true,
   };
   const customModels = [customRow];
-  const overrideModels: any[] = [];
+  const overrideModels: Parameters<typeof buildCompatMap>[0] = [];
 
   it("buildCompatMap produces a Map keyed by id", () => {
     const map = buildCompatMap(customModels);
@@ -91,6 +92,22 @@ describe("providerPageHelpers — model-compat pure functions", () => {
     const overrideMap = buildCompatMap([{ id: "gpt-5-mini", isHidden: true }]);
 
     expect(isModelHiddenFn("gpt-5-mini", customMap, overrideMap)).toBe(true);
+  });
+
+  it("resolveModelNoLogOverride prefers custom rows (including explicit false) over compat overrides", () => {
+    const customMap = buildCompatMap([
+      { id: "custom-off", noLog: true },
+      { id: "custom-on", noLog: false },
+    ]);
+    const overrideMap = buildCompatMap([
+      { id: "custom-on", noLog: true },
+      { id: "catalog-off", noLog: true },
+    ]);
+
+    expect(resolveModelNoLogOverride("custom-off", customMap, overrideMap)).toBe(true);
+    expect(resolveModelNoLogOverride("custom-on", customMap, overrideMap)).toBe(false);
+    expect(resolveModelNoLogOverride("catalog-off", customMap, overrideMap)).toBe(true);
+    expect(resolveModelNoLogOverride("unset", customMap, overrideMap)).toBeUndefined();
   });
 
   it("getDisplayModelAlias ignores provider-scoped identity aliases", () => {
@@ -209,6 +226,7 @@ describe("ModelRow — render smoke test", () => {
           model={{ id: "gpt-4o", name: "GPT-4o", source: "system", isHidden: false }}
           fullModel="openai/gpt-4o"
           provider="openai"
+          onCopy={vi.fn()}
           t={(k) => k}
           effectiveModelNormalize={() => false}
           effectiveModelPreserveDeveloper={() => true}
@@ -247,6 +265,7 @@ describe("PassthroughModelRow — render smoke test", () => {
         <PassthroughModelRow
           modelId="some-model"
           fullModel="openrouter/some-model"
+          provider="openrouter"
           t={(k) => k}
           onCopy={vi.fn()}
           effectiveModelNormalize={() => false}
@@ -390,7 +409,7 @@ describe("useModelCompatState — hook unit test via component wrapper", () => {
         isHidden: true,
       },
     ];
-    const modelCompatOverrides: any[] = [];
+    const modelCompatOverrides: Parameters<typeof useModelCompatState>[1] = [];
 
     // Capture results via a data-testid attribute on a span to avoid hook-mutation rules
     function TestWrapper() {

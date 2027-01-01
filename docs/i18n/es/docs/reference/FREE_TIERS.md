@@ -42,6 +42,8 @@ Estas cifras describen cuentas de terceros independientes y condiciones de elegi
 
 Más grande** documentado** contribuyentes a la cifra real actual: `groq` 24 millones (4 límites por modelo), `cloudflare-ai` 23 millones, `xkiro` 15 millones, `plugsky` 7,5 millones. `api-airforce` ya no cuenta: sus modelos gratuitos listados fueron retirados del catálogo. `longcat` tampoco cuenta ya: su oferta LongCat-2.0 está marcada como discontinuada.
 
+<a id="correction-november-2026"></a>
+
 ## Corrección, noviembre de 2026
 
 Hasta este lanzamiento, esta página y README decían 1,620 millones de tokens gratis al mes. Eso estuvo mal. Cuatro grupos tenían el 93% y los cuatro habían cambiado de proveedor, mientras que nuestro catálogo seguía siendo el mismo. La cifra real hoy es de 135 millones ~ de tokens gratis al mes. La tabla muestra lo que cambió en cada proveedor junto a lo que hicimos mal.
@@ -73,13 +75,15 @@ Una fila cuenta para las figuras libres cuando todo esto se cumple:
 
 Qué significa cada recuento público:
 
-- **Proveedores con acceso gratuito** (78 hoy: 75 con clave API, 1 sin clave, 2 a través de una cuenta de herramienta): proveedores con al menos una fila de catálogo que brinda acceso gratuito, según cómo se llega a ella.
+- **Proveedores con acceso gratuito** (79 hoy: 76 con clave API, 1 sin clave, 2 a través de una cuenta de herramienta): proveedores con al menos una fila de catálogo que brinda acceso gratuito, según cómo se llega a ella.
 - **Filas del catálogo con acceso gratuito.** (214 hoy): una fila por proveedor y modelo.
 - **Pools con cuota publicada** (12 hoy): las cuotas compartidas detrás de la cifra real, cada una contabilizada una vez.
 - **Distintos modelos gratuitos** (185 hoy): las filas agrupadas por modelo ID.
 - **Marcado con una oferta gratuita** (140 + hoy): todos los proveedores cuya entrada de registro incluya `hasFree`, incluidos proveedores de búsqueda, voz y medios, pruebas y créditos de registro.
 
 Cada recuento se cataloga, no se prueba por llamada: dice lo que enumera el catálogo, no que cada ruta responde en este momento.
+
+<a id="how-we-count"></a>
 
 ## como contamos
 

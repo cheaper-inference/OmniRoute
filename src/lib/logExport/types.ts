@@ -20,8 +20,10 @@ import type { ZodType } from "zod";
  * Payload bodies (the `*Body` / `pipeline*` fields) are only populated when the
  * destination opts in with `includeBodies`. They carry prompt and completion content,
  * so they are off by default. When on, they are read through `getCallLogById` — the
- * same path the Logs detail pane uses — which means they arrive already PII-sanitized
- * and secret-redacted, and rows written under a `noLog` API key carry none.
+ * same path the Logs detail pane uses — which means they carry what was stored when the
+ * call was logged: credential fields redacted, personal data masked only if
+ * `PII_RESPONSE_SANITIZATION` was on (it is off by default), and nothing for rows written
+ * under a `noLog` API key.
  */
 export interface LogExportRecord {
   usageEvidence?: UsageEvidence | null;
@@ -134,6 +136,8 @@ export interface LogExportDestinationType<TConfig = Record<string, unknown>> {
   docsUrl?: string;
   /** Config keys holding secrets: encrypted at rest, never returned by the API. */
   secretFields: readonly string[];
+  /** The config key with the address and the secrets sent there. Omit it for a fixed address. */
+  delivery?: { addressField: string; secretFields: readonly string[] };
   fields: readonly LogExportConfigField[];
   configSchema: ZodType<TConfig>;
   /** Create-time secret/default generation, before encryption and persistence. */

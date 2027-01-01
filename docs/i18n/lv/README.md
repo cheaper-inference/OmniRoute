@@ -12,11 +12,11 @@
 
 **Izveidoja [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nekad nepārtrauciet programmēšanu. Katrs MI rīks → 541 nodrošinātāji — 140+ ar bezmaksas piedāvājumu — caur vienu galapunktu. Claude Code, Codex, Cursor, Cline, Copilot un Antigravity pārvēršas par BEZMAKSAS Claude / GPT / Gemini ar automātisku atkāpšanos. RTK + Caveman daudzslāņu saspiešana ietaupa 15–95% marķieru (~89% vidēji) — limiti nekad netiek sasniegti. 541 MI nodrošinātājs · 140+ ar bezmaksas piedāvājumu · 22 maršrutēšanas stratēģijas · $0, lai sāktu. ~11,8B bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, tostarp beigušos piedāvājumus"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nekad nepārtrauciet programmēšanu. Katrs MI rīks → 590 nodrošinātāji — 140+ ar bezmaksas piedāvājumu — caur vienu galapunktu. Claude Code, Codex, Cursor, Cline, Copilot un Antigravity pārvēršas par BEZMAKSAS Claude / GPT / Gemini ar automātisku atkāpšanos. RTK + Caveman daudzslāņu saspiešana ietaupa 15–95% marķieru (~89% vidēji) — limiti nekad netiek sasniegti. 590 MI nodrošinātājs · 140+ ar bezmaksas piedāvājumu · 22 maršrutēšanas stratēģijas · $0, lai sāktu. ~11,8B bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, tostarp beigušos piedāvājumus"/>
 
 <br/>
 
-**~11,8B\* bezmaksas marķieru mēnesī. 541 nodrošinātājs, 78 ar bezmaksas piekļuvi. 311 atšķirīgi bezmaksas modeļi.**
+**~11,8B\* bezmaksas marķieru mēnesī. 590 nodrošinātājs, 78 ar bezmaksas piekļuvi. 312 atšķirīgi bezmaksas modeļi.**
 
 OmniRoute nodrošina desmitiem MI nodrošinātāju bezmaksas līmeņus, izmantojot vienu `/v1` API, kā arī jūsu maksas atslēgas un jebkuru pielāgotu ar OpenAI saderīgu vai Anthropic galapunktu. Tas izvēlas maršrutu katram pieprasījumam un pāriet pie nākamā nodrošinātāja, kad kāds sasniedz savu limitu. Tas seko līdzi katrai kvotai, lai jūs zinātu, kas vēl ir pieejams, un uzvedņu saspiešana ļauj katrai kvotai darboties ilgāk. Tas viss ir bezmaksas un atvērtā pirmkoda.
 
@@ -55,7 +55,7 @@ OmniRoute nodrošina desmitiem MI nodrošinātāju bezmaksas līmeņus, izmantoj
 
 ## ~11,8B\* bezmaksas marķieru mēnesī trešo pušu bezmaksas līmeņos
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute bezmaksas līmeņu budžeta kartīte. ~11,8B bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, tostarp beigušos piedāvājumus; ~135M mēnesī, katru kopīgo kvotu skaitot tikai vienreiz. Līdz ~266M pirmajā mēnesī ar vienreizējiem reģistrācijas kredītiem. 34 kopas ar publicētu kvotu un 369 kataloga rindas ar bezmaksas piekļuvi, izmantojot vienu galapunktu, katalogs pārbaudīts 2026-12-16. Josla parāda, no kurienes nāk reālais skaitlis — viens segments katrai kopai. Reģistrācijas kredīti un bezmaksas nodrošinātāji bez marķieru limita ir norādīti atsevišķi un tajā nekad netiek ieskaitīti. Reāllaika izmantotie un atlikušie marķieri pieejami vietnē /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute bezmaksas līmeņu budžeta kartīte. ~11,8B bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, tostarp beigušos piedāvājumus; ~135M mēnesī, katru kopīgo kvotu skaitot tikai vienreiz. Līdz ~266M pirmajā mēnesī ar vienreizējiem reģistrācijas kredītiem. 34 kopas ar publicētu kvotu un 370 kataloga rindas ar bezmaksas piekļuvi, izmantojot vienu galapunktu, katalogs pārbaudīts 2026-12-16. Josla parāda, no kurienes nāk reālais skaitlis — viens segments katrai kopai. Reģistrācijas kredīti un bezmaksas nodrošinātāji bez marķieru limita ir norādīti atsevišķi un tajā nekad netiek ieskaitīti. Reāllaika izmantotie un atlikušie marķieri pieejami vietnē /dashboard/free-tiers."/>
 
 </div>
 
@@ -72,7 +72,7 @@ OmniRoute nodrošina desmitiem MI nodrošinātāju bezmaksas līmeņus, izmantoj
 <div align="center">
   <b>🌐 67 valodās</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angļu (en)" title="Angļu (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angļu (en)" title="Angļu (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugāļu — Brazīlija (pt-BR)" title="Portugāļu — Brazīlija (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugāļu (pt)" title="Portugāļu (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spāņu (es)" title="Spāņu (es)"></a>
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Solījums
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Solījums — viens galapunkts un 541 pakalpojumu sniedzējs. Automātiska atkāpšanās turpina maršrutēšanu, kamēr ir pieejams cits veselīgs mērķis. Seši pīlāri: noturīga atkāpšanās starp 541 pakalpojumu sniedzēju · līdz 95% marķieru ietaupījums piemērotām slodzēm · 0 $ sākumā ar 140+ pakalpojumu sniedzējiem ar bezmaksas piedāvājumu un 59 pastāvīgi bezmaksas pakalpojumu sniedzējiem bez atkārtotas aktivizēšanas/atslēgas · 39 CLI/aģentu integrācijas, izmantojot vienu konfigurāciju · OpenAI, Claude, Gemini un Responses API saderība vietnē /v1 · ražošanas vadīklas, tostarp ķēdes pārtraucēji, TLS stealth, MCP 129 rīki, A2A, atmiņa, aizsargmargas, evals un vairāk nekā 65 000 statisku testu deklarāciju vairāk nekā 9500 izsekotos testu failos."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Solījums — viens galapunkts un 590 pakalpojumu sniedzējs. Automātiska atkāpšanās turpina maršrutēšanu, kamēr ir pieejams cits veselīgs mērķis. Seši pīlāri: noturīga atkāpšanās starp 590 pakalpojumu sniedzēju · līdz 95% marķieru ietaupījums piemērotām slodzēm · 0 $ sākumā ar 140+ pakalpojumu sniedzējiem ar bezmaksas piedāvājumu un 60 pastāvīgi bezmaksas pakalpojumu sniedzējiem bez atkārtotas aktivizēšanas/atslēgas · 39 CLI/aģentu integrācijas, izmantojot vienu konfigurāciju · OpenAI, Claude, Gemini un Responses API saderība vietnē /v1 · ražošanas vadīklas, tostarp ķēdes pārtraucēji, TLS stealth, MCP 133 rīki, A2A, atmiņa, aizsargmargas, evals un vairāk nekā 65 000 statisku testu deklarāciju vairāk nekā 9500 izsekotos testu failos."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Aizliegti, beigušies un kredītus izsmēluši savienojumi ir termināli stāvok
 
 ## Ar ko OmniRoute izceļas
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kas OmniRoute izceļ — datēts funkciju momentuzņēmums salīdzinājumā ar 9router, OpenRouter, CLIProxyAPI un LiteLLM 13 iespēju ietvaros. OmniRoute: 541 pakalpojumu sniedzējs, 140+ pakalpojumu sniedzēji ar bezmaksas piedāvājumu, 22 maršrutēšanas stratēģijas, marķieru saspiešana 13 dzinējos, iebūvēts MCP serveris ar 129 rīkiem, A2A aģentu protokols, pastāvīgā atmiņa, aizsargmargas, mākoņa aģenti, TLS pirkstu nospieduma slepenība, Desktop/Termux/PWA un 67 i18n saskarnes lokalizācijas. OmniRoute ir licencēts saskaņā ar MIT licenci, un to var mitināt patstāvīgi. Konkurentu iespējas un skaits var mainīties; skatiet saistīto metodoloģiju."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kas OmniRoute izceļ — datēts funkciju momentuzņēmums salīdzinājumā ar 9router, OpenRouter, CLIProxyAPI un LiteLLM 13 iespēju ietvaros. OmniRoute: 590 pakalpojumu sniedzējs, 140+ pakalpojumu sniedzēji ar bezmaksas piedāvājumu, 22 maršrutēšanas stratēģijas, marķieru saspiešana 13 dzinējos, iebūvēts MCP serveris ar 133 rīkiem, A2A aģentu protokols, pastāvīgā atmiņa, aizsargmargas, mākoņa aģenti, TLS pirkstu nospieduma slepenība, Desktop/Termux/PWA un 67 i18n saskarnes lokalizācijas. OmniRoute ir licencēts saskaņā ar MIT licenci, un to var mitināt patstāvīgi. Konkurentu iespējas un skaits var mainīties; skatiet saistīto metodoloģiju."/>
 
 <sub>📊 Pilna metodoloģija un detalizēta informācija par katru funkciju salīdzinājumā ar 9router, OpenRouter, CLIProxyAPI un LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai un Zoo Code nav katalogā vai CLI manifestā. Konfigurējiet tos kā vi
 
 <a id="ai-providers"></a>
 
-## 541 AI pakalpojumu sniedzēji, 78 ar bezmaksas piekļuvi
+## 590 AI pakalpojumu sniedzēji, 78 ar bezmaksas piekļuvi
 
 Katrs skaitlis apzīmē kaut ko atšķirīgu. Neviens no tiem netiek pieskaitīts citam.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ko skaita katrs numurs. 541 reģistrēts nodrošinātājs. Vairāk nekā 140 ir atzīmēti ar bezmaksas piedāvājumu. 78 nodrošina bezmaksas piekļuvi: 75 ar API atslēgu, 1 bez atslēgas, 2 ar rīka kontu un 0 ar tīmekļa tērzēšanu. 369 kataloga rindas ar bezmaksas piekļuvi, 311 atšķirīgi bezmaksas modeļi, 40 periodiski vai bezatslēgas nodrošinātāji un 34 kopas ar publicētu kvotu. ~11,8 miljardi bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, ieskaitot beigušos piedāvājumus; ~135 miljoni mēnesī, katru koplietoto kvotu skaitot vienreiz."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ko skaita katrs numurs. 590 reģistrēts nodrošinātājs. Vairāk nekā 140 ir atzīmēti ar bezmaksas piedāvājumu. 78 nodrošina bezmaksas piekļuvi: 75 ar API atslēgu, 1 bez atslēgas, 2 ar rīka kontu un 0 ar tīmekļa tērzēšanu. 370 kataloga rindas ar bezmaksas piekļuvi, 312 atšķirīgi bezmaksas modeļi, 40 periodiski vai bezatslēgas nodrošinātāji un 34 kopas ar publicētu kvotu. ~11,8 miljardi bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, ieskaitot beigušos piedāvājumus; ~135 miljoni mēnesī, katru koplietoto kvotu skaitot vienreiz."/>
 
 <sub>Tērzēšanas katalogs: statiski modeļu saraksti no 255 pakalpojumu sniedzējiem, 3,335 pakalpojumu sniedzēja/modeļa pāri, 1,614 atšķirīgi neapstrādāti modeļu ID.</sub>
 
@@ -769,7 +769,7 @@ Katrs skaitlis apzīmē kaut ko atšķirīgu. Neviens no tiem netiek pieskaitīt
   </tr>
 </table>
 
-<sub>Parādīti 18 no 541 reģistrētajiem pakalpojumu sniedzējiem. Skatiet tos visus sadaļā [Pakalpojumu sniedzēju atsauce](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Parādīti 18 no 590 reģistrētajiem pakalpojumu sniedzējiem. Skatiet tos visus sadaļā [Pakalpojumu sniedzēju atsauce](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,8 +868,8 @@ Apkopots 2026-12-23.
 | npm lejupielādes pēdējās 30 dienās           |   249,000+ | `omniroute`, 30 dienas pirms apkopošanas datuma                                                                     |
 | Docker pull operācijas, abi attēli           | 2,688,000+ | `diegosouzapw/omniroute` un `cheaperinference/omniroute`, kopš 2026. gada februāra                                  |
 | Visu GitHub laidienu artefaktu lejupielādes  |   775,000+ | Instalētāji, kā arī atjauninājumu manifesti, pirmkoda arhīvi, SBOM un izvēles pakotnes                              |
-| Discord dalībnieki                           |      2,572 | Projekta Discord servera dalībnieki                                                                                 |
-| Telegram dalībnieki                          |      2,410 | Projekta Telegram grupas dalībnieki                                                                                 |
+| Discord dalībnieki                           |      2,578 | Projekta Discord servera dalībnieki                                                                                 |
+| Telegram dalībnieki                          |      2,414 | Projekta Telegram grupas dalībnieki                                                                                 |
 | WhatsApp sekotāji                            |        379 | Projekta WhatsApp kanāla sekotāji                                                                                   |
 | npm lejupielādes kopš pirmās publicēšanas    | 1,450,000+ | `omniroute`, 2026. gada 14. februāris–15. novembris                                                                 |
 | Docker pull operācijas, vēsturiskais attēls  |  2,167,893 | `diegosouzapw/omniroute`, 2026. gada februāris–29. novembris                                                        |
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Pilnvērtīgs CLI, MCP un A2A
 
-> OmniRoute ietver komandrindas klientu ar **91 augstākā līmeņa komandu un komandu grupu** (754 komandas, skaitot apakškomandas), **MCP serveri ar 129 rīkiem un 34 tvērumiem**, kā arī **A2A aģentu ar 6 prasmēm**. Skripti, termināļi un MI aģenti var darboties ar to pašu vārteju.
+> OmniRoute ietver komandrindas klientu ar **91 augstākā līmeņa komandu un komandu grupu** (754 komandas, skaitot apakškomandas), **MCP serveri ar 133 rīkiem un 34 tvērumiem**, kā arī **A2A aģentu ar 6 prasmēm**. Skripti, termināļi un MI aģenti var darboties ar to pašu vārteju.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Aģents vai jūsu pašu kods var vadīt maršrutēšanu, pakalpojumu sniedzējus
 | Saskarne                 | Galapunkts vai komanda     | Izmantojiet to, lai                                                                          |
 | ------------------------ | -------------------------- | -------------------------------------------------------------------------------------------- |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor un citiem lokāliem MCP klientiem                                      |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Attāliem MCP klientiem: 129 rīki, 34 tvērumi, katrs izsaukums tiek ierakstīts audita žurnālā |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Attāliem MCP klientiem: 133 rīki, 34 tvērumi, katrs izsaukums tiek ierakstīts audita žurnālā |
 | MCP over SSE             | `/api/mcp/sse`             | Klientiem, kas joprojām izmanto SSE transportu                                               |
 | A2A atklāšana            | `/.well-known/agent.json`  | Aģenta kartīte: informē citus aģentus par OmniRoute iespējām                                 |
 | A2A izpilde              | `POST /a2a`                | JSON-RPC 2.0 uzdevumiem, sinhroniem vai straumētiem, izmantojot SSE, 6 prasmēs               |
@@ -1428,12 +1428,12 @@ Veidotāju nosaukumi un paraksti ir viņu pašu veidoti. Daži sola vairāk, nek
 
 | <img width="2000" height="0" alt=""> Platforma | Videoklipi | Zināmais skatījumu skaits |
 | ---------------------------------------------- | ---------: | ------------------------: |
-| YouTube                                        |      2,528 |                17,527,377 |
-| Instagram                                      |        675 |                18,210,203 |
-| TikTok                                         |        825 |                13,668,846 |
-| **Kopā**                                       |  **4,028** |            **49,406,426** |
+| YouTube                                        |      2,547 |                17,527,377 |
+| Instagram                                      |        680 |                18,210,203 |
+| TikTok                                         |        838 |                13,668,846 |
+| **Kopā**                                       |  **4,065** |            **49,406,426** |
 
-2026-12-23 momentuzņēmums: **4,028 unikāls videoklips** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 zināmi skatījumi**, **2,481 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
+2026-12-23 momentuzņēmums: **4,065 unikāls videoklips** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 zināmi skatījumi**, **2,505 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
 
 ### Ja izveidojāt videoklipu
 
@@ -1484,10 +1484,10 @@ Ar kādām tehnoloģijām ir veidots OmniRoute, kā norādīts [`package.json`](
   <tr><td nowrap><b>Izpildlaiks</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, sākot no 22.22.2, un 24.x līdz 26.x). Bun 1.4.5 ir fiksēts tikai dažu būvēšanas skriptu palaišanai un labākās pieejamās saderības ceļam; tas nav atbalstīts izpildlaiks</td></tr>
   <tr><td nowrap><b>Valoda</b></td><td>TypeScript 6 lietotnei un straumēšanas dzinējam (<code>src/</code> un <code>open-sse/</code>); <code>omniroute</code> CLI rīkā <code>bin/</code> tiek izmantots ES moduļu JavaScript</td></tr>
   <tr><td nowrap><b>ietvars</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ar piegādāto Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Datu bāze</b></td><td>SQLite ar WAL žurnalēšanu, izmantojot better-sqlite3, ar draiveru rezerves ķēdi — 178 moduļi mapē <code>src/lib/db/</code>, 281 migrācija</td></tr>
+  <tr><td nowrap><b>Datu bāze</b></td><td>SQLite ar WAL žurnalēšanu, izmantojot better-sqlite3, ar draiveru rezerves ķēdi — 231 moduļi mapē <code>src/lib/db/</code>, 291 migrācija</td></tr>
   <tr><td nowrap><b>Atmiņa</b></td><td>SQLite FTS5 pilnteksta meklēšana + int8 kvantizēti vektoru iegulumi ar tipizētu samazināšanos; pēc izvēles Qdrant</td></tr>
   <tr><td nowrap><b>Shēmas</b></td><td>Zod 4 — API līgumi un MCP rīku ievades/izvades validācija</td></tr>
-  <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 rīki) + A2A v0.3 (JSON-RPC 2.0 + SSE) ar A2A v1.0 klienta saderību</td></tr>
+  <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 rīki) + A2A v0.3 (JSON-RPC 2.0 + SSE) ar A2A v1.0 klienta saderību</td></tr>
   <tr><td nowrap><b>Straumēšana</b></td><td>Servera nosūtīti notikumi (SSE) + WebSocket tilts (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Saspiešana</b></td><td>15 iebūvēti dzinēji, tostarp RTK, Caveman, LLMLingua-2 (ONNX, pēc noklusējuma TinyBERT), headroom un OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentifikācija un drošība</b></td><td>OAuth 2.0 (PKCE) + JWT + API atslēgas + MCP tvēruma autentifikācija · pēc izvēles Entra ID, OIDC un TOTP pierakstīšanās · AES-256-GCM miera stāvoklī · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Izmaksu aplēses, kvotu uzskaite, komandas budžeti un bezmaksas līmeņa dati. 
 | [Atslēgu veidnes](../../guides/KEY-TEMPLATES.md)                               | Atkārtoti izmantojami, bez noslēpumiem saglabāti API atslēgu iestatījumu momentuzņēmumi | `docs/guides/KEY-TEMPLATES.md`             |
 | [Kešoto ievaddatu pārskati](../../ops/CACHED_INPUT_REPORTING.md)               | Kā kešatmiņas nolasīšanas marķieri tiek parādīti analītikā                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kvotu telemetrija](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | Nodrošinātāja kvotu telemetrija salīdzinājumā ar uzskaiti                               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Bezmaksas līmeņi un bezmaksas marķieru budžets](docs/reference/FREE_TIERS.md) | 34 kopas ar publicētu kvotu un 369 kataloga ieraksti ar bezmaksas piekļuvi              | `docs/reference/FREE_TIERS.md`             |
+| [Bezmaksas līmeņi un bezmaksas marķieru budžets](docs/reference/FREE_TIERS.md) | 34 kopas ar publicētu kvotu un 370 kataloga ieraksti ar bezmaksas piekļuvi              | `docs/reference/FREE_TIERS.md`             |
 | [Bezmaksas nodrošinātāju reitingi](docs/guides/FREE_PROVIDER_RANKINGS.md)      | Arena ELO reitingi un bezmaksas nodrošinātāju uzticamība reālajā datplūsmā              | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Uzraudzība un novērojamība](docs/ops/MONITORING_GUIDE.md)                     | Veselības pārbaudes galapunkti, metrika un žurnāli                                      | `docs/ops/MONITORING_GUIDE.md`             |
 | [Uzraudzības un izmaksu navigācija](docs/architecture/MONITORING_SECTIONS.md)  | Uzraudzības un izmaksu lapu struktūra                                                   | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP un mākoņa aģenti. Tēma: **API un aģentu pr
 | [Ātrās sākšanas koda piemēri](../../../examples/quickstart/README.md)         | Kopēšanai un ielīmēšanai gatavi Python, Node.js, PHP un cURL skripti   | `examples/quickstart/README.md`            |
 | [Relay aizmugursistēmas stratēģija](docs/reference/RELAY_BACKEND_STRATEGY.md) | Trīs relay režīmi galapunktam `/api/v1/relay/chat/completions`         | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay problēmu novēršana](docs/reference/RELAY_TROUBLESHOOTING.md)           | Vercel, Deno un Cloudflare relay problēmas                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP servera ceļvedis](docs/frameworks/MCP-SERVER.md)                         | Instalēšana, transporti un 129 rīku atsauce                            | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP servera ceļvedis](docs/frameworks/MCP-SERVER.md)                         | Instalēšana, transporti un 133 rīku atsauce                            | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP servera README](../../../open-sse/mcp-server/README.md)                  | MCP rīki, IDE konfigurācijas, Python/TS/Go klienti                     | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Dokumentu pārveidošanas par Markdown MCP servera integrācija           | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrāciju rādītājs](../../integrations/README.md)                          | Ārējie pakalpojumi un rīki, kas integrējas ar OmniRoute                | `docs/integrations/README.md`              |
@@ -1852,6 +1852,8 @@ Kā sistēma ir veidota un kā to mainīt. Tēma: **Arhitektūra un iekšējā u
 | [Diagrammas](../../diagrams/README.md)                                                  | Mermaid avoti un eksportētie SVG                             | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Ja vēlaties sniegt ieguldījumu
 
@@ -2416,7 +2418,7 @@ MIT licence — plašāku informāciju skatiet [LICENSE](../../../LICENSE).
 
 **[⬆ Atpakaļ uz sākumu](#omniroute--the-free-ai-gateway)** · Izveidots ar ❤️ atvērtā pirmkoda MI kopienai.
 
-<sub>Izveidoja <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT licence · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Izveidoja <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT licence · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ir iespējots kopienas jautājumiem un atbildēm -->

@@ -12,7 +12,7 @@ OmniRoute es una puerta de enlace de enrutamiento AI local y un panel de control
 
 Capacidades principales:
 
-- Superficie API compatible con OpenAI para CLI/tools (541 proveedores, 159 módulos ejecutores)
+- Superficie API compatible con OpenAI para CLI/tools (590 proveedores, 159 módulos ejecutores)
 - Traducción Request/response entre formatos de proveedores.
 - Respaldo combinado de modelos (secuencia multimodelo)
 - Pasos combinados estructurados (`provider + model + connection`) con orden en tiempo de ejecución por `compositeTiers`
@@ -32,7 +32,7 @@ Capacidades principales:
 - Desinfección de respuesta para una estricta compatibilidad con OpenAI SDK
 - Normalización de roles (desarrollador del sistema →, usuario del sistema →) para compatibilidad entre proveedores
 - Conversión de salida estructurada (json_schema → Gemini responseSchema)
-- Persistencia local para proveedores, claves, alias, combos, configuraciones, precios (122 módulos DB )
+- Persistencia local para proveedores, claves, alias, combos, configuraciones, precios (231 módulos DB )
 - seguimiento Usage/cost y registro de solicitudes
 - Sincronización en la nube opcional para sincronización multi-device/state
 - IP allowlist/blocklist para control de acceso API

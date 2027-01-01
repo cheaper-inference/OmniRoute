@@ -5,6 +5,8 @@
     "authRequired": "Reikalingas autentifikavimas. Nustatykite OMNIROUTE_API_KEY arba vykdykite komandą: omniroute setup",
     "rateLimited": "Viršytas užklausų dažnio limitas. Bandykite dar kartą po {seconds} sek.",
     "timeout": "Baigėsi užklausai skirtas laikas po {ms} ms.",
+    "timeoutWrite": "Užklausos laikas baigėsi po {ms} ms. Veiksmas gali būti jau atliktas. Patikrinkite prieš paleisdami komandą dar kartą.",
+    "timeoutInvalid": "{name} {value} ignoravimas: tai turi būti sveikas milisekundžių skaičius.",
     "success": "Atlikta.",
     "yes": "taip",
     "no": "ne",
@@ -13,12 +15,31 @@
     "cancelled": "Atšaukta.",
     "jsonOpt": "Išvesti JSON formatu",
     "yesOpt": "Praleisti patvirtinimo užklausą",
-    "positiveIntegerRequired": "Riba turi būti teigiamas sveikasis skaičius.",
+    "positiveIntegerRequired": "Tai turi būti teigiamas sveikasis skaičius.",
     "starHint": "★ OmniRoute nemokama. Jei tai padėjo, žvaigždė padeda kitiems ją rasti: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` veikia tik šiame įrenginyje, bet taikinys yra {server}. Niekas nepasikeitė.",
+    "useThere": "  Tam serveriui paleiskite: `omniroute {alternative}`",
+    "runOnThatMachine": "  Tam serveriui paleiskite jį tame kompiuteryje.",
+    "runHere": "  Šiam įrenginiui naudokite: --base-url {url}",
+    "actsHere": "`omniroute {command}` veikia šioje mašinoje, o ne {server}.",
+    "needsValue": "--base-url ir --context reikia reikšmės. Niekas nepasikeitė."
   },
   "setup": {
     "title": "OmniRoute sąranka",
+    "database": "Duomenų bazė: {path}",
+    "askPassword": "Dabar nustatyti administratoriaus slaptažodį?",
     "passwordPrompt": "Administratoriaus slaptažodis",
+    "confirmPassword": "Patvirtinkite slaptažodį",
+    "passwordMismatch": "Slaptažodžiai nesutampa.",
+    "passwordTooShort": "Slaptažodį turi sudaryti bent 8 simboliai.",
+    "passwordSkipped": "Slaptažodžio nustatymas praleistas. Prisijungimas prie prietaisų skydelio lieka išjungtas.",
+    "askProvider": "Pridėti pirmąjį teikėją dabar?",
+    "chooseProvider": "Pasirinkite teikėją:",
+    "provider": "Teikėjas",
+    "providerApiKey": "API prieigos raktas, skirtas {name}",
+    "providerApiKeyRequired": "Reikalingas teikėjo API raktas. Naudokite --api-key arba nustatykite OMNIROUTE_API_KEY.",
     "providerPrompt": "Numatytasis teikėjas (palikite tuščią, kad praleistumėte)",
     "done": "Sąranka baigta",
     "passwordSet": "Administratoriaus slaptažodis sukonfigūruotas",
@@ -27,8 +48,10 @@
     "testPassed": "Teikėjo testas sėkmingas",
     "testFailed": "Teikėjo testas nepavyko: {error}",
     "loginEnabled": "Prisijungimas: įjungtas (slaptažodis atnaujintas)",
+    "loginUnchanged": "Prisijungimas: įjungtas",
     "loginDisabled": "Prisijungimas: išjungtas",
     "providerInfo": "Teikėjas: {info}",
+    "providerSkipped": "Teikėjas: praleistas",
     "opencode": "Įdiegti ir sukonfigūruoti pridėtą @omniroute/opencode-plugin, skirtą OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Tvarkyti išlaidų biudžetus",
+      "unknownKey": "Joks API klavišas neturi pavadinimo arba ID „{scope}“. Kiekvienas biudžetas priklauso vienam API raktui.",
+      "ambiguousKey": "Keli API klavišai pavadinti „{scope}“. Naudokite vieną iš šių IDs: {ids}",
       "set": {
-        "scope": "Biudžeto taikymo sritis (numatytoji reikšmė: global)",
-        "period": "Biudžeto laikotarpis: daily|weekly|monthly (numatytoji reikšmė: monthly)"
+        "key": "Apribojamo API klavišo pavadinimas arba ID",
+        "period": "Biudžeto laikotarpis: daily|weekly|monthly (numatytoji reikšmė: monthly)",
+        "invalidAmount": "Neteisinga suma: {amount}. Naudokite skaičių, viršijantį 0, arba paleiskite `omniroute usage budget reset <key>` kad pašalintumėte ribas.",
+        "limitEnded": "Įspėjimas: {period} ${limit} riba „{name}“ nebegalioja. Atėjo nuo dienos limito. Norėdami nustatyti dar kartą, paleiskite: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Pašalinti kiekvieną biudžeto limitą „{name}“? Taip pat prarandamas įspėjimo slenkstis ir atstatymo laikas."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtruoti žurnalus pagal API raktą"
     },
     "utilization": {
-      "description": "Rodyti API rakto naudojimo metrikas",
-      "api_key": "Filtruoti pagal API raktą"
+      "description": "Rodyti API rakto naudojimo metrikas"
     },
     "history": {
       "description": "Rodyti užklausų istoriją",
@@ -225,7 +254,7 @@
     "description": "Rodyti išlaidų ataskaitą, suskirstytą pagal teikėją, modelį, derinį arba API raktą",
     "period": "Laikotarpis: 1d|7d|30d|90d|ytd|all (numatytoji reikšmė: 30d)",
     "since": "Pradžios data (ISO formatu, pvz., 2026-01-01) — pakeičia --period",
-    "until": "Pabaigos data (ISO formatu)",
+    "until": "pabaigos data (ISO formatas); vien data, pvz., 2026-01-31, apima visą dieną UTC",
     "group_by": "Grupuoti rezultatus pagal: provider|model|api-key|combo|day (numatyta: provider)",
     "api_key_filter": "Filtruoti pagal konkretų API raktą",
     "limit": "Didžiausias rodomų eilučių skaičius (numatyta: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Perrašyti dabartinius duomenis atsargine kopija, sukurta {ts}?",
     "createDescription": "Sukurti OmniRoute duomenų atsarginę kopiją",
     "nameOpt": "Pasirinktinis atsarginės kopijos pavadinimas",
-    "cloudOpt": "Įkelti atsarginę kopiją į debesijos saugyklą",
     "encryptOpt": "Užšifruoti atsarginę kopiją naudojant AES-256-GCM",
     "keyFileOpt": "Kelias į failą, kuriame yra šifravimo slaptafrazė",
     "excludeOpt": "Neįtraukti šabloną atitinkančio failo (galima kartoti)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Šifravimo slaptafrazė:",
     "noPassphrase": "Šifruotai atsarginei kopijai būtina slaptafrazė.",
     "restoreDecryptFailed": "Nepavyko iššifruoti atsarginės kopijos {name} (neteisinga slaptafrazė arba sugadintas failas); niekas nepasikeitė.",
-    "cloudFailed": "Įspėjimas: nepavyko įkelti į debesiją. Vietinė atsarginė kopija išsaugota.",
-    "cloudUploaded": "Atsarginė kopija įkelta į debesiją: {url}",
+    "cloudRefused": "--cloud neveikia ir dabar jo atsisakoma. Nieko nebuvo padaryta. Be jo atsarginė kopija saugoma šiame įrenginyje.",
     "auto": {
       "title": "Atsarginių kopijų kūrimo tvarkaraštis",
       "enableDescription": "Įjungti suplanuotą automatinį atsarginių kopijų kūrimą",
@@ -354,9 +381,18 @@
     "saved": "Rezultatai išsaugoti į {path}",
     "compareTitle": "Modelių palyginimas",
     "compareMinTwo": "Naudojant --compare būtini bent du modeliai (atskirti kableliais)",
-    "noProviders": "Nesukonfigūruotas nė vienas paslaugų teikėjas. Pridėkite naudodami: omniroute keys add"
+    "noProviders": "Paslaugų teikėjai nesukonfigūruoti. Pridėkite vieną su: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Patikrinkite, ar yra OmniRoute naujinimų arba pritaikykite juos",
+    "title": "OmniRoute atnaujinimas",
+    "current": "Dabartinė versija: {version}",
+    "latest": "Naujausia versija: {version}",
+    "currentUnknown": "Nepavyko nustatyti dabartinės versijos",
+    "latestUnknown": "Nepavyko patikrinti naujausios versijos. Ar yra npm?",
+    "applyHint": "Paleiskite `omniroute update --apply`, kad įdiegtumėte automatiškai.",
+    "confirm": "Tęsti naujinimą į {latest}?",
+    "backupFailed": "Nepavyko sukurti atsarginės kopijos. Atnaujinimas buvo atšauktas.",
     "checking": "Tikrinama, ar yra naujinių...",
     "upToDate": "Jau naudojama naujausia versija ({version}).",
     "available": "Yra naujinys: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Tvarkyti OmniRoute autorizavimo strategijas",
+    "description": "Peržiūrėkite identifikatorius, užrakintus po nesėkmingų bandymų",
     "list": {
-      "description": "Išvardyti strategijas",
-      "kind": "Filtruoti pagal tipą (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtruoti pagal aprėptį (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Gauti išsamią strategijos informaciją pagal ID"
-    },
-    "create": {
-      "description": "Sukurti strategiją iš JSON failo",
-      "file": "Kelias į strategijos JSON failą"
-    },
-    "update": {
-      "description": "Atnaujinti strategiją iš JSON failo",
-      "file": "Kelias į strategijos JSON failą"
-    },
-    "delete": {
-      "description": "Ištrinti strategiją pagal ID",
-      "yes": "Praleisti patvirtinimo raginimą"
-    },
-    "evaluate": {
-      "description": "Bandomasis strategijos įvertinimas (išėjimo kodas 0=allowed, 4=denied)",
-      "api_key": "Vertintinas API raktas",
-      "action": "Tikrinamas veiksmas (pvz., chat, embed, admin)",
-      "resource": "Ištekliaus kelias arba identifikatorius",
-      "context": "Papildomas kontekstas kaip JSON objektas"
+      "description": "Išvardykite užrakintus identifikatorius"
     },
     "export": {
-      "description": "Eksportuoti visas strategijas į JSON failą"
-    },
-    "import": {
-      "description": "Importuoti strategijas iš JSON failo",
-      "overwrite": "Perrašyti esamas strategijas, turinčias tokį patį ID"
+      "description": "Eksportuokite užrakintus identifikatorius į JSON failą"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Rodomų žurnalo eilučių skaičius",
     "typeRequired": "Būtina nurodyti tunelio tipą.",
     "noLogs": "Žurnalų nėra.",
-    "notAvailable": "Tunelio informacija nepasiekiama.",
-    "noTunnels": "Aktyvių tunelių nėra.",
+    "approveFirst": "Tailscale pirmiausia reikia jūsų patvirtinimo. Atidarykite {url} ir bandykite dar kartą.",
+    "notOpened": "Tunelis neatsidarė.",
+    "stillOpen": "Tunelis vis dar atviras.",
+    "tailscaleStopWarning": "Tai uždaro OmniRoute Funnel. Jei OmniRoute paleido Tailscale šiame įrenginyje, Tailscale taip pat sustos ir per jį galite prarasti nuotolinę prieigą. Jau veikiantis Tailscale veikia toliau.",
+    "openElsewhere": "Kita programa palaiko 443 šio įrenginio prievadą atvirą internetui.",
+    "closedPort": "Funnel dabar išjungtas visame 443 prievade, įskaitant kitų programų įrašus.",
+    "daemonNeedsPassword": "Tailscale, kurį paleido OmniRoute, vis dar veikia. Norėdami jį sustabdyti, paleiskite ir sustabdykite Funnel prietaisų skydelyje su užpildytu sudo slaptažodžiu.",
+    "daemonUnverified": "Tailscale vis dar gali veikti. OmniRoute jį sustabdo tik tada, kai gali patvirtinti, kad jį pradėjo.",
+    "daemonKeptInUse": "Tailscale vis dar veikia, nes per jį teikiama kažkas kita.",
     "infoTitle": "Tunelio informacija: {type}",
     "rotated": "Tunelio URL pakeistas: {url}",
     "confirmRotate": "Pakeisti tunelio {type} URL? (bus sugeneruotas naujas URL)"
@@ -553,7 +568,7 @@
     "description": "Pasiekti atitikties ir MCP audito žurnalus",
     "source": "Žurnalo šaltinis: all|compliance|mcp (numatytoji reikšmė: all)",
     "since": "Grąžinti įrašus nuo šios laiko žymos (ISO 8601)",
-    "until": "Grąžinti įrašus iki šios laiko žymos (ISO 8601)",
+    "until": "Tik atitikties žurnalas: grąžinti įrašus iki šios laiko žymos (ISO 8601); vien pasimatymas apima visą dieną UTC",
     "tail": {
       "description": "Rodyti naujausius audito žurnalo įrašus",
       "follow": "Nuolat rodyti naujus įrašus (tikrinama kas 2 s)",
@@ -583,8 +598,7 @@
       "description": "Rodyti įdiegtus įgūdžius",
       "type": "Filtruoti pagal tipą (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Rodyti tik įjungtus įgūdžius",
-      "disabled": "Rodyti tik išjungtus įgūdžius",
-      "api_key": "Filtruoti pagal API raktą"
+      "disabled": "Rodyti tik išjungtus įgūdžius"
     },
     "get": {
       "description": "Gauti išsamią įgūdžio informaciją pagal ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Pradėti rinkinio vertinimo vykdymą",
-      "model": "Vertintino modelio ID (numatytoji reikšmė: auto)",
+      "model": "Vertinamas modelis ID (numatytasis nustatymas: rinkinio modeliai)",
       "combo": "Priverstinai naudoti konkretų derinį pagal pavadinimą",
-      "concurrency": "Vienu metu vykdomų pavyzdžių skaičius (numatytoji reikšmė: 4)",
-      "tag": "Pažymėti šį vykdymą žyma vėlesniam filtravimui",
-      "watch": "Stebėti vykdymo eigą iki pabaigos"
+      "concurrency": "Ignoruojama. Priimta, kad seni scenarijai veiktų toliau",
+      "tag": "Ignoruojama. Priimta, kad seni scenarijai veiktų toliau",
+      "watch": "Ignoruojama. Priimta, kad seni scenarijai veiktų toliau",
+      "waiting": "Vykdo komplektą. Tai gali užtrukti kelias minutes. Ctrl + C sustabdo laukimą, bet serveris užbaigia paleidimą."
     },
     "list": {
       "description": "Rodyti vertinimo vykdymų sąrašą",
@@ -846,7 +861,7 @@
     "output": "Išvesties formatas (table, json, jsonl, csv)",
     "quiet": "Nerodyti neesminės išvesties",
     "no_color": "Išjungti spalvotą išvestį",
-    "timeout": "HTTP užklausos skirtasis laikas milisekundėmis",
+    "timeout": "HTTP užklausos skirtasis laikas milisekundėmis. Jei nenustatytas nei šis, nei OMNIROUTE_HTTP_TIMEOUT_MS, chat ir repl laukia 21 minutę, chat --stream atsakymo antraščių laukia 30 sekundžių, o eval run laikas neribojamas",
     "api_key": "OmniRoute serverio API raktas",
     "base_url": "OmniRoute serverio bazinis URL",
     "context": "Šiai komandai naudotinas serverio kontekstas / profilis",
@@ -928,6 +943,75 @@
       "limit": "Didžiausias rezultatų skaičius"
     }
   },
+  "review": {
+    "description": "Peržiūrėkite pasirinktą pataisą vietoje arba atidarykite ištraukimo užklausą per savo GitHub CLI paskyrą",
+    "local": "Šiame kompiuteryje atidarykite „Git“ pataisą nesusisiekę su GitHub",
+    "list": "Rodyti naujausius, prisegtus, autorinius arba prašomus atsiliepimus",
+    "filter": "Pasirinkite `recent`, `pinned`, `authored` arba `requested`",
+    "show": "Atidarykite ištraukimo užklausą ir išsaugokite patvirtintą skirtumą privačioje vietinėje saugykloje",
+    "pin": "Prisekite šią aktyvaus GitHub naudotojo ištraukimo užklausą",
+    "remove": "Atsegti šią ištraukimo užklausą šiame kompiuteryje",
+    "expand": "Rodyti bandomųjų failų ir bandymo duomenų pataisas",
+    "draft": "Išsaugokite privatų juodraštį prieš rodomą pagrindinį įsipareigojimą",
+    "drafts": "Atkurkite išsaugotus juodraščius šioje antraštėje arba pasirinktoje senesnėje versijoje",
+    "discard": "Ištrinkite vieną vietinį juodraštį pagal jo ID",
+    "revision": "Visas 40 simbolių įsipareigojimas iš `omniroute review show`",
+    "input": "UTF-8 failą, kuriame yra komentaras arba pakaitinis tekstas",
+    "path": "Dabartinis failo kelias ištraukimo užklausoje",
+    "line": "Paskutinė eilutė pasirinktoje dalyje",
+    "start": "Pirma eilutė kelių eilučių komentarui",
+    "side": "RIGHT dabartiniam failui arba LEFT ankstesniam failui",
+    "asSuggestion": "Apdorokite įvesties failą kaip pakaitalą. Tuščias failas siūlo ištrinti.",
+    "copy": "Iš `omniroute review show` išspausdinkite dabartinio pasiūlymo ID pakaitalą",
+    "submit": "Peržiūrėkite atsiliepimą iš išsaugoto juodraščio ir pateikite jį tik patvirtinus",
+    "event": "Pasirinkite `comment`, `approve` arba `request-changes`",
+    "labels": "Ieškoti esamų saugyklų etikečių",
+    "search": "Filtruokite etikečių pavadinimus pagal tekstą",
+    "label": "Esamos etiketės pridėjimo arba pašalinimo peržiūra",
+    "confirm": "Pakartokite komandą su tiksliu kodu iš peržiūros",
+    "pending": "Prieš bandydami dar kartą, patikrinkite nepriekaištingą GitHub veikimą",
+    "resolve": "Įrašykite patikrintą rezultatą kaip `applied` arba `not-applied`. Tai keičia tik vietinę būseną.",
+    "localHeading": "Vietinis pataisas · nuotoliniai veiksmai išjungti",
+    "collapsed": "Bandomasis pleistras paslėptas. Norėdami tai parodyti, naudokite --expand-tests.",
+    "noPatch": "Dvejetainis failas arba nepasiekiamas teksto pataisas",
+    "stale": "Pasenęs skirtumas · nuotoliniai veiksmai išjungti",
+    "current": "Naujausias commit",
+    "base": "Bazinis commit",
+    "checks": "Automatiniai patikrinimai",
+    "activeLabels": "Etiketės",
+    "depends": "Priklauso nuo",
+    "partial": "Skydelyje rodomas ribotas patikrinimų, etikečių ar diskusijų rinkinys. Norėdami pamatyti visą sąrašą, atidarykite GitHub.",
+    "readOnly": "Tik skaityti",
+    "outstanding": "Neišspręstos diskusijos",
+    "outdated": "Pasenęs arba nepatvirtintas inkaras",
+    "suggestion": "Pasiūlymas",
+    "original": "Dabartinės eilutės",
+    "replacement": "Pakeitimas",
+    "deleteLines": "Pašalinkite šias eilutes",
+    "command": "Tikrinama peržiūros užklausa.",
+    "loading": "Aktyvios GitHub paskyros ir saugyklos patvirtinimas.",
+    "localOnly": "Pasirinkto pataiso skaitymas vietoje.",
+    "confirmNotice": "Patikrinkite paskyrą, versiją ir turinį. Pakartokite šią komandą su --confirm ir rodomu kodu, kad ją išsiųstumėte.",
+    "submitted": "GitHub pripažino pasikeitimą.",
+    "failedRefresh": "Nepavyko atnaujinti skirtumo. Rodomas paskutinis patvirtintas įsipareigojimas.",
+    "error": {
+      "file": "Patikrinkite pasirinktą UTF-8 pataisą arba juodraščio failą ir jo dydį.",
+      "target": "Naudokite owner/repository ir teigiamą traukimo užklausos numerį.",
+      "github": "GitHub nepateikė tinkamo rezultato. Patikrinkite esamą „gh“ paskyrą ir prieigą prie saugyklos.",
+      "owner": "Pakeistas aktyvus GitHub vartotojas arba saugykla. Dar kartą atidarykite apžvalgą.",
+      "anchor": "Pasirinkite dabartinį pasiūlymą ID arba gretimas linijas vienoje dalyje. Pasiūlymams reikia dabartinių eilučių dešinėje.",
+      "changed": "Pasikeitė įsipareigojimas, pasiūlymas arba pasirinktos eilutės. Prieš tęsdami atidarykite naujausią apžvalgą.",
+      "staleView": "Išsaugota apžvalga pasenusi. Prieš rašydami palaukite sėkmingo atnaujinimo.",
+      "limit": "Ši peržiūra viršija vietinės grupės apribojimus. Atidarykite jį GitHub.",
+      "permission": "Ši paskyra negali atlikti to veiksmo čia. Patikrinkite paskyros ir ištraukite užklausos būseną.",
+      "event": "Pasirinkite palaikomą veiksmą. Patvirtinimams ir pakeitimų prašymams reikia bendrojo projekto.",
+      "label": "Pasirinkite esamą etiketę, kurios dabartinė būsena leidžia atlikti šį pakeitimą.",
+      "confirmation": "Patvirtinimas neatitinka dabartinės apžvalgos. Prašyti naujos peržiūros.",
+      "busy": "Kitas peržiūros veiksmas sulaiko kvito užraktą. Palaukite, kol baigsis. Jei jis buvo pertrauktas, atlikite atkūrimo veiksmus, nurodytus CLI peržiūros vadove.",
+      "unconfirmed": "Rezultatas neaiškus. Naudokite `omniroute review pending`, patikrinkite GitHub ir užrašykite rezultatą naudodami `omniroute review resolve` prieš bandydami dar kartą.",
+      "failed": "Nepavyko užbaigti peržiūros veiksmo. Patikrinkite įvestis, vietinius leidimus ir GitHub CLI prieigą."
+    }
+  },
   "pricing": {
     "description": "Tvarkyti modelių kainodaros duomenis",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Atrakinkite su GitHub. Įveskite {userCode} ties {verificationUri}.",
       "unlocked": "Atrakinta kaip @{login}. Ačiū už žvaigždę.",
       "unlockedStatus": "Radaras atrakintas.",
-      "locked": "Radaras užrakintas. Paleiskite „Omniroute“ radaro žvaigždę, kad ją atrakintumėte.",
+      "locked": "Radaras užrakintas. Norėdami jį atrakinti, paleiskite: omniroute radar star",
       "announced": "Radarui reikės GitHub žvaigždės iš {enforceAfter}.",
       "notRequired": "Šiuo metu radarui GitHub žvaigždės nereikia.",
       "forgotten": "Radaro žvaigždės leidimas išvalytas.",
@@ -974,7 +1058,7 @@
       "expired": "GitHub įgaliojimas pasibaigė. Paleiskite komandą dar kartą.",
       "denied": "GitHub leidimas buvo atmestas.",
       "tryLater": "Radaro žvaigždės patvirtinimas laikinai nepasiekiamas. Vėliau bandykite dar kartą.",
-      "tokenInvalid": "Dar kartą autorizuoti GitHub su omniroute radaro žvaigžde.",
+      "tokenInvalid": "Norėdami dar kartą įgalioti GitHub, paleiskite: omniroute radar star",
       "notConfigured": "GitHub prisijungimas nesukonfigūruotas vietiniame serveryje.",
       "loginRequired": "Paleiskite omniroute radar star, kad įgalintumėte GitHub.",
       "conflictingOptions": "Pasirinkite tik vieną iš --status, --forget arba --recheck.",
@@ -1024,19 +1108,16 @@
       "enabled": "Rodyti tik įjungtus mazgus"
     },
     "add": {
-      "provider": "Paslaugų teikėjo pavadinimas",
+      "provider": "Mazgo modelių priešdėlis, kaip <prefix>/<model>",
       "baseUrl": "Bazinis mazgo URL",
-      "name": "Mazgo pavadinimas",
-      "weight": "Apkrovos balansavimo svoris",
-      "region": "Regiono žyma",
+      "name": "Mazgo pavadinimas (numatytasis: --provider reikšmė)",
+      "type": "Kurią API mazgas kalba",
+      "apiType": "OpenAI API, kurį aptarnauja mazgas (chat, responses, embeddings, ...)",
       "authHeader": "Pasirinktinė autentifikavimo antraštė (key=value)"
     },
     "update": {
       "baseUrl": "Naujas bazinis URL",
-      "name": "Naujas pavadinimas",
-      "weight": "Naujas svoris",
-      "region": "Naujas regionas",
-      "enabled": "Įjungti arba išjungti (true|false)"
+      "name": "Naujas pavadinimas"
     },
     "remove": {
       "yes": "Praleisti patvirtinimą"
@@ -1156,11 +1237,8 @@
     "noCombos": "Nesukonfigūruota jokių derinių.",
     "confirmDelete": "Ištrinti derinį {name}?",
     "suggest": {
-      "description": "Pasiūlyti geriausią užduoties derinį taikant DI vertinimą",
-      "task": "Užduoties aprašymas",
-      "maxCost": "Didžiausia vienos užklausos kaina USD",
-      "maxLatencyMs": "Didžiausia delsa milisekundėmis",
-      "weights": "JSON vertinimo svoriai, pvz., {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Pasiūlykite geriausią derinį tam tikro tipo užduotims atlikti",
+      "task": "Užduoties tipas: coding, review, planning, analysis, debugging, documentation",
       "top": "Rodomų geriausių kandidatų skaičius (numatytoji reikšmė: 5)",
       "explain": "Išvesti pagrindimą į stderr",
       "switch": "Aktyvinti aukščiausiai įvertintą derinį"
@@ -1292,9 +1370,7 @@
     "filter": "Filtruoti pagal lygį (error,warn,info) — reikšmės atskiriamos kableliais",
     "lines": "Gaunamų eilučių skaičius",
     "timeout": "Ryšio skirtasis laikas, ms",
-    "baseUrl": "OmniRoute API bazinis URL",
     "requestId": "Filtruoti pagal užklausos ID",
-    "apiKey": "Filtruoti pagal API raktą",
     "combo": "Filtruoti pagal derinio pavadinimą",
     "status": "Filtruoti pagal HTTP būsenos kodą",
     "durationMin": "Minimali užklausos trukmė ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Pradėkite pokalbį arba paruoškite atskirą „Git“ darbo medį šiame kompiuteryje",
+    "worktree": "Šakė į naują darbo medį. Pagal numatytuosius nustatymus peržiūrėkite švarų esamo HEAD darbo medį.",
+    "directory": "Sukurkite darbo medį šiame naujame kelyje už bet kurios saugyklos ribų",
+    "compare": "Palyginkite bazinį įsipareigojimą su vietine nuotolinės saugyklos HEAD stebėjimo nuoroda",
+    "include": "Nukopijuokite šį pakeistą failą pagal saugyklos šaknį. Pakartokite, kad gautumėte daugiau failų.",
+    "confirm": "Patvirtinkite tikslią peržiūrą pakartodami komandą su jos kodu",
+    "status": "Patikrinkite darbo medį, šaką, failus ir paskutinę išsaugotą momentinę nuotrauką",
+    "restore": "Užbaikite anksčiau patvirtintą darbo medį nepakeisdami vietinių pakeitimų",
+    "chat": "Pradėkite vietinį Claude Code seansą arba pradėkite naują pokalbį su patvirtinta ištrauka.",
+    "resume": "Atjunkite šią vietinę Claude Code seansą iš pasirinkto profilio ir darbo srities",
+    "resumeAt": "Perskaitykite šį užpildytą Claude'o asistento pranešimą. Numatytasis paskutinis posūkis.",
+    "launch": "Pradėkite naują Claude Code seansą patvirtintame darbo medyje",
+    "profile": "Claude Code profilis pagal ~/.claude/profiles",
+    "model": "OmniRoute modelio ID",
+    "handoff": "JSON failas, kuriame yra tik patvirtintas matomas pokalbis, pasirodo pasirinktame pranešime",
+    "review": "Peržiūrėkite peržiūrą. Norėdami tęsti, pakartokite šią komandą su --confirm ir rodomu kodu.",
+    "clean": "Naujame darbiniame medyje nebus jokių laukiančių pakeitimų.",
+    "transferNotice": "Bus nukopijuoti tik išvardyti pakeitimai. Ištrynimai taikomi tik naujam darbo medžiui.",
+    "starting": "Peržiūros tikrinimas prieš pradedant naują Claude Code seansą.",
+    "inspect": "Prieš bandydami dar kartą patikrinkite `omniroute fork status`. Neužbaigtam darbo medžiui gali prireikti `omniroute fork restore`.",
+    "progress": {
+      "setup": "Šaltinio tikrinimas ir naujo darbo medžio rezervavimas.",
+      "reserve": "Paskirties katalogo tikrinimas.",
+      "register": "Patvirtinto darbo medžio registravimas su Git.",
+      "registered": "„Git“ darbo medžio nuosavybės patvirtinimas.",
+      "publish": "Pasirinkto failo išsaugojimas patikrinus jo turinį.",
+      "checkout": "Trūkstamų sekamų failų atkūrimas.",
+      "transfer": "Pasirinktų pakeitimų tikrinimas ir kopijavimas.",
+      "verify": "Filialo, HEAD, indekso ir failų tikrinimas.",
+      "restore": "Išsaugoto darbmedžio ir jo savininko tikrinimas."
+    },
+    "error": {
+      "name": "Naudokite paprastą pavadinimą su raidėmis, skaičiais, taškais, apatiniais brūkšniais ar brūkšneliais.",
+      "path": "Dabartinėje operacinėje sistemoje naudokite vietinį kelią.",
+      "git": "Git negalėjo patvirtinti šios saugyklos arba darbo medžio. Patikrinkite Git, saugyklos prieigą ir visas aktyvias operacijas.",
+      "repository": "Įdiekite „Git“ ir paleiskite šią komandą veikiančioje saugykloje.",
+      "base": "Saugykloje reikalingas galiojantis HEAD įsipareigojimas.",
+      "submodules": "Pasirinktame įsipareigojime yra submodulių. Pasirinkite įsipareigojimą be submodulių arba tvarkykite šį darbo medį naudodami Git.",
+      "restoreSource": "Paleiskite `omniroute fork status`, kad pamatytumėte išsaugotą įsipareigojimo ir šaltinio šaką. Prieš bandydami dar kartą `omniroute fork restore`, atkurkite tą šaką ir versiją.",
+      "remote": "Pasirinktoje nuotolinėje saugykloje nėra tinkamos vietinės numatytosios stebėjimo nuorodos. Patikrinkite jo HEAD.",
+      "destination": "Pasirinkite naują filialo pavadinimą ir naują kelią už visų saugyklų ribų.",
+      "storage": "Nustatykite DATA_DIR į privatų katalogą už šaltinio ir paskirties vietos ribų.",
+      "receipt": "Joks atnaujinamas įrašas neatitinka šio darbo medžio ir šaltinio. Patikrinkite `omniroute fork status` ir `git worktree list`.",
+      "exists": "Šio pavadinimo įrašas jau yra. Pažymėkite `omniroute fork status` arba pasirinkite kitą pavadinimą.",
+      "stale": "Peržiūra pasikeitė. Dar kartą paleiskite komandą be --confirm ir peržiūrėkite naują rezultatą.",
+      "file": "Pasirinkite pakeistus įprastus failus. Privatūs, sukurti, ignoruojami, susieti arba per dideli keliai neįtraukiami.",
+      "changed": "Darbo medis skiriasi nuo jo išsaugotos momentinės nuotraukos. Prieš tęsdami patikrinkite jį „Git“.",
+      "incomplete": "Darbo medis nebaigtas. Patikrinkite `omniroute fork status`. Jei jo kūrimas buvo nutrauktas, naudokite `omniroute fork restore`.",
+      "locked": "Gitas užsiėmęs. Palaukite, kol baigsis indekso užrakto veiksmas.",
+      "busy": "Vyksta dar viena šakės operacija. Palaukite, kol baigsis, tada patikrinkite `omniroute fork status`.",
+      "restart": "Vykdomas darbalaukio paleidimas iš naujo. Bandykite dar kartą, kai OmniRoute vėl atsidarys.",
+      "review": "Patikrinkite šakės savininką, failo leidimus ir `git worktree list`. Išsaugokite visus pakeitimus. Bandykite dar kartą tik patvirtinę, kad ankstesnė operacija sustabdyta.",
+      "handoff": "Patikrinkite matomą ištrauką, galutinį pranešimą ID ir dydį.",
+      "offerHandoff": "Nepavyko patikrinti Claude seanso, pasirinkto posūkio ar klientų palaikymo. Norėdami pradėti naują seansą, praleiskite --resume ir --resume-session-at ir naudokite --handoff su patvirtinta ištrauka.",
+      "model": "Pasirinkite tinkamą OmniRoute modelį ID.",
+      "gateway": "Patikrinkite pasirinktą kontekstą. Naudokite HTTPS šliuzą arba vietinį atgalinį serverį.",
+      "native": "Įdiekite vietinį Claude Code vykdomąjį failą Windows.",
+      "child": "Claude Code išėjo su klaida. Patikrinkite vietinį diegimą ir pasirinktą profilį.",
+      "failed": "Nepavyko užbaigti operacijos. Patikrinkite failo leidimus, įvesties formatą ir aktyvius užraktus."
+    },
+    "debug": "Tikrinama vietinės šakės užklausa.",
+    "debugHook": "Paleidimo įvykio ir ištraukos tapatybės tikrinimas.",
+    "hookLoaded": "OmniRoute įkėlė patvirtintą ištrauką šioje naujoje sesijoje.",
+    "hookRejected": "OmniRoute negalėjo patikrinti šio perdavimo. Peržiūrėkite dar kartą."
+  },
   "repl": {
     "description": "Interaktyvus kelių žingsnių REPL su LLM",
     "model": "Naudotinas modelis (numatytoji reikšmė: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Atpažinimo ženklas, kurį turi siųsti Claude klientas (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nepasiekiamas per {port}. Paleiskite jį naudodami „omniroute serve“.",
     "notFound": "„claude“ CLI nerastas PATH.",
-    "toolsHelp": "Paleiskite kodavimo įrankį (automatiškai paleidžia šliuzą, modelių sąrašą iš jūsų prijungtų teikėjų): omniroute paleisti <tool> [parinktys] [-- toolArgs...] omniroute paleisti --list sąrašą paleidžiami įrankiai omniroute paleisti <tool> --help parinktys įrankio paleidimui (--model, --all-models parinktys su aukščiau esančiu Clauds įrankiu, paleisti ...) (nebenaudojama).",
-    "gatewayDescription": "Patikrinkite arba valdykite šliuzą, kai prasidėjo „Omniroute“ paleidimas"
+    "toolsHelp": "Paleiskite kodavimo įrankį (automatiškai paleidžia šliuzą, modelių sąrašas iš jūsų prijungtų teikėjų):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Išvardykite įrankius, kuriuos galima paleisti\n  omniroute launch <tool> --help    Įrankio paleidimo parinktys (--model, --all-models, ...)\n\nBe įrankio pavadinimo, `launch` pradeda Claude Code su anksčiau pateiktomis parinktimis (nebenaudojama).",
+    "gatewayDescription": "Patikrinkite arba valdykite šliuzą, kurį paleido omniroute launch"
   },
   "run": {
     "description": "Paleisti palaikomą CLI taikinį per OmniRoute"

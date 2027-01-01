@@ -2,14 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getDefaultPricing } from "../../src/shared/constants/pricing.ts";
-
-const EXPECTED_GEMINI_3_7_PROMO_PRICING = {
-  input: 0.75,
-  output: 3.75,
-  cached: 0.075,
-  reasoning: 3.75,
-  cache_creation: 0.75,
-};
+import { GEMINI_3_8_FLASH_PROMO_PRICING } from "../../src/shared/constants/pricing/shared-tiers.ts";
 
 const ACTIVE_FLASH_IDS = [
   "gemini-3.8-flash-low",
@@ -33,7 +26,7 @@ test("Antigravity provider namespaces price every live Gemini 3.8 Flash tier", (
 
   for (const provider of ["ag", "antigravity", "agy"] as const) {
     for (const modelId of ACTIVE_FLASH_IDS) {
-      assert.deepEqual(pricing[provider][modelId], EXPECTED_GEMINI_3_7_PROMO_PRICING);
+      assert.deepEqual(pricing[provider][modelId], GEMINI_3_8_FLASH_PROMO_PRICING);
     }
   }
 });

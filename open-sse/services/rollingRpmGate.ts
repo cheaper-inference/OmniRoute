@@ -55,6 +55,24 @@ function sleepOrAbort(ms: number, signal: AbortSignal | null): Promise<void> {
 }
 
 /**
+ * How long one wait step may sleep. With no queue budget (maxWaitMs <= 0) the step is the whole
+ * wait. With a budget, a spent budget throws the queue-timeout error, else the step is cut to
+ * the time left.
+ */
+function waitStepMs(
+  waitMs: number,
+  maxWaitMs: number,
+  now: number,
+  startedAt: number,
+  createTimeoutError: () => Error
+): number {
+  if (maxWaitMs <= 0) return waitMs;
+  const remainingMs = maxWaitMs - (now - startedAt);
+  if (remainingMs <= 0) throw createTimeoutError();
+  return Math.min(waitMs, remainingMs);
+}
+
+/**
  * Process-local trailing-window RPM admission. Distributed deployments need a
  * shared coordination store before this scope can be treated as cluster-wide.
  */
@@ -80,53 +98,54 @@ export class RollingRpmGate {
     startedAt: number
   ): Promise<SlidingWindowLease | null> {
     const blockKey = this.options.getLimiterKey(provider, connectionId, model);
-    let scopes = this.getScopes(provider, connectionId, model);
-    if (scopes.length === 0 && (this.blockedUntil.get(blockKey) ?? 0) <= Date.now()) {
-      return null;
-    }
+    if (this.isIdle(blockKey, this.getScopes(provider, connectionId, model))) return null;
     for (;;) {
       if (signal?.aborted) throw createAbortError(signal);
 
-      scopes = this.getScopes(provider, connectionId, model);
-      if (scopes.length === 0 && (this.blockedUntil.get(blockKey) ?? 0) <= Date.now()) {
-        return null;
-      }
+      const scopes = this.getScopes(provider, connectionId, model);
+      if (this.isIdle(blockKey, scopes)) return null;
 
       const now = Date.now();
-      const blockedUntil = this.blockedUntil.get(blockKey) ?? 0;
-      if (blockedUntil <= now) this.blockedUntil.delete(blockKey);
-      let scopeBlockedUntil = 0;
-      for (const scope of scopes) {
-        const scopeBlocked = this.blockedUntil.get(scope.key) ?? 0;
-        if (scopeBlocked > now) scopeBlockedUntil = Math.max(scopeBlockedUntil, scopeBlocked);
-        else if (scopeBlocked > 0) this.blockedUntil.delete(scope.key);
-      }
-      const forcedWaitMs = Math.max(0, blockedUntil - now, scopeBlockedUntil - now);
+      const forcedWaitMs = this.forcedWaitMs(blockKey, scopes, now);
 
       if (forcedWaitMs === 0) {
         const result = this.limiter.tryAcquireMany(scopes);
         if (result.allowed) return result.lease ?? null;
         const retryAfterMs = Math.max(1, result.retryAfterMs);
-        const remainingMs = maxWaitMs > 0 ? maxWaitMs - (now - startedAt) : retryAfterMs;
-        if (maxWaitMs > 0 && remainingMs <= 0) {
-          throw this.options.createQueueTimeoutError(provider, model, maxWaitMs);
-        }
         await sleepOrAbort(
-          Math.min(retryAfterMs, maxWaitMs > 0 ? remainingMs : retryAfterMs),
+          waitStepMs(retryAfterMs, maxWaitMs, now, startedAt, () =>
+            this.options.createQueueTimeoutError(provider, model, maxWaitMs)
+          ),
           signal
         );
         continue;
       }
 
-      const remainingMs = maxWaitMs > 0 ? maxWaitMs - (now - startedAt) : forcedWaitMs;
-      if (maxWaitMs > 0 && remainingMs <= 0) {
-        throw this.options.createQueueTimeoutError(provider, model, maxWaitMs, "upstream-cooldown");
-      }
       await sleepOrAbort(
-        Math.min(forcedWaitMs, maxWaitMs > 0 ? remainingMs : forcedWaitMs),
+        waitStepMs(forcedWaitMs, maxWaitMs, now, startedAt, () =>
+          this.options.createQueueTimeoutError(provider, model, maxWaitMs, "upstream-cooldown")
+        ),
         signal
       );
     }
+  }
+
+  /** No scope applies and no block is left: the call needs no admission. */
+  private isIdle(blockKey: string, scopes: readonly RateLimitScope[]): boolean {
+    return scopes.length === 0 && (this.blockedUntil.get(blockKey) ?? 0) <= Date.now();
+  }
+
+  /** How long an upstream block still forces the call to wait; drops the blocks that are spent. */
+  private forcedWaitMs(blockKey: string, scopes: readonly RateLimitScope[], now: number): number {
+    const blockedUntil = this.blockedUntil.get(blockKey) ?? 0;
+    if (blockedUntil <= now) this.blockedUntil.delete(blockKey);
+    let scopeBlockedUntil = 0;
+    for (const scope of scopes) {
+      const scopeBlocked = this.blockedUntil.get(scope.key) ?? 0;
+      if (scopeBlocked > now) scopeBlockedUntil = Math.max(scopeBlockedUntil, scopeBlocked);
+      else if (scopeBlocked > 0) this.blockedUntil.delete(scope.key);
+    }
+    return Math.max(0, blockedUntil - now, scopeBlockedUntil - now);
   }
 
   block(provider: string, connectionId: string, model: string | null, retryAfterMs: number): void {

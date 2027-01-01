@@ -5,6 +5,8 @@
     "authRequired": "Authenticatie vereist. Stel OMNIROUTE_API_KEY in of voer uit: omniroute setup",
     "rateLimited": "Verzoeklimiet overschreden. Probeer opnieuw na {seconds}s.",
     "timeout": "Verzoek verlopen na {ms}ms.",
+    "timeoutWrite": "Er is een time-out opgetreden bij het verzoek na {ms} ms. Het kan zijn dat de actie al is uitgevoerd. Controleer dit voordat u de opdracht opnieuw uitvoert.",
+    "timeoutInvalid": "{name} {value} negeren: het moet een geheel aantal milliseconden zijn.",
     "success": "Klaar.",
     "yes": "ja",
     "no": "nee",
@@ -13,12 +15,31 @@
     "cancelled": "Geannuleerd.",
     "jsonOpt": "Uitvoer als JSON",
     "yesOpt": "Bevestiging overslaan",
-    "positiveIntegerRequired": "Limiet moet een positief geheel getal zijn.",
+    "positiveIntegerRequired": "Het moet een positief geheel getal zijn.",
     "starHint": "★ OmniRoute is gratis. Als het hielp, helpt een ster anderen het te vinden: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` werkt alleen op deze machine, maar het doel is {server}. Er werd niets veranderd.",
+    "useThere": "  Voer voor die server het volgende uit: `omniroute {alternative}`",
+    "runOnThatMachine": "  Voor die server voert u het uit op die machine.",
+    "runHere": "  Gebruik voor deze machine: --base-url {url}",
+    "actsHere": "`omniroute {command}` werkt op deze machine, niet op {server}.",
+    "needsValue": "--base-url en --context hebben een waarde nodig. Er werd niets veranderd."
   },
   "setup": {
     "title": "OmniRoute-installatie",
+    "database": "Database: {path}",
+    "askPassword": "Nu een beheerderswachtwoord instellen?",
     "passwordPrompt": "Beheerderswachtwoord",
+    "confirmPassword": "Bevestig wachtwoord",
+    "passwordMismatch": "Wachtwoorden komen niet overeen.",
+    "passwordTooShort": "Wachtwoord moet minimaal 8 tekens lang zijn.",
+    "passwordSkipped": "Wachtwoord instellen overgeslagen. Inloggen op het dashboard blijft uitgeschakeld.",
+    "askProvider": "Nu uw eerste provider toevoegen?",
+    "chooseProvider": "Kies een aanbieder:",
+    "provider": "Aanbieder",
+    "providerApiKey": "API toegangssleutel voor {name}",
+    "providerApiKeyRequired": "API sleutel van de provider is vereist. Gebruik --api-key of stel OMNIROUTE_API_KEY.",
     "providerPrompt": "Standaardprovider (laat leeg om over te slaan)",
     "done": "Installatie voltooid",
     "passwordSet": "Beheerderswachtwoord geconfigureerd",
@@ -27,8 +48,10 @@
     "testPassed": "Providertest geslaagd",
     "testFailed": "Providertest mislukt: {error}",
     "loginEnabled": "Inloggen: ingeschakeld (wachtwoord bijgewerkt)",
+    "loginUnchanged": "Inloggen: ingeschakeld",
     "loginDisabled": "Inloggen: uitgeschakeld",
     "providerInfo": "Provider: {info}",
+    "providerSkipped": "Aanbieder: overgeslagen",
     "opencode": "Installeer en configureer de meegeleverde @omniroute/opencode-plugin voor OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Kostenbudgetten beheren",
+      "unknownKey": "Geen enkele API sleutel heeft de naam of ID \"{scope}\". Elk budget behoort tot één API sleutel.",
+      "ambiguousKey": "Verschillende API sleutels worden \"{scope}\" genoemd. Gebruik een van deze IDs: {ids}",
       "set": {
-        "scope": "Budgetbereik (standaard: global)",
-        "period": "Budgetperiode: daily|weekly|monthly (standaard: monthly)"
+        "key": "Naam of ID van de API-sleutel die moet worden beperkt",
+        "period": "Budgetperiode: daily|weekly|monthly (standaard: monthly)",
+        "invalidAmount": "Ongeldig bedrag: {amount}. Gebruik een getal boven 0 of voer `omniroute usage budget reset <key>` uit om de limieten te verwijderen.",
+        "limitEnded": "Waarschuwing: de {period} limiet van ${limit} op \"{name}\" is niet langer van toepassing. Het kwam van de daglimiet. Om het opnieuw in te stellen, voer je uit: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Elke budgetlimiet van \"{name}\" verwijderen? De waarschuwingsdrempel en resettijd gaan ook verloren."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Logboeken filteren op API-sleutel"
     },
     "utilization": {
-      "description": "Gebruiksstatistieken van API-sleutels weergeven",
-      "api_key": "Filteren op API-sleutel"
+      "description": "Gebruiksstatistieken van API-sleutels weergeven"
     },
     "history": {
       "description": "Aanvraaggeschiedenis weergeven",
@@ -225,7 +254,7 @@
     "description": "Kostenrapport weergeven met uitsplitsing naar provider, model, combinatie of API-sleutel",
     "period": "Tijdsbereik: 1d|7d|30d|90d|ytd|all (standaard: 30d)",
     "since": "Startdatum (ISO-formaat, bijv. 2026-01-01) — overschrijft --period",
-    "until": "Einddatum (ISO-formaat)",
+    "until": "Einddatum (ISO-indeling); alleen een datum, bijvoorbeeld 2026-01-31, omvat die hele dag in UTC",
     "group_by": "Resultaten groeperen op: provider|model|api-key|combo|day (standaard: provider)",
     "api_key_filter": "Filteren op een specifieke API-sleutel",
     "limit": "Maximaal aantal weer te geven rijen (standaard: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Huidige gegevens overschrijven met de back-up van {ts}?",
     "createDescription": "Een back-up van OmniRoute-gegevens maken",
     "nameOpt": "Aangepaste back-upnaam",
-    "cloudOpt": "Back-up uploaden naar cloudopslag",
     "encryptOpt": "Back-up versleutelen met AES-256-GCM",
     "keyFileOpt": "Pad naar het bestand met de wachtwoordzin voor versleuteling",
     "excludeOpt": "Bestanden uitsluiten die overeenkomen met het patroon (herhaalbaar)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Wachtwoordzin voor versleuteling:",
     "noPassphrase": "Een wachtwoordzin is vereist voor een versleutelde back-up.",
     "restoreDecryptFailed": "Back-up {name} kon niet worden gedecodeerd (verkeerde wachtwoordzin of beschadigd bestand); er is niets veranderd.",
-    "cloudFailed": "Waarschuwing: uploaden naar de cloud is mislukt. De lokale back-up is opgeslagen.",
-    "cloudUploaded": "Cloudback-up geüpload: {url}",
+    "cloudRefused": "--cloud werkt niet en wordt nu geweigerd. Er werd niets gedaan. Zonder dit wordt de back-up op deze machine bewaard.",
     "auto": {
       "title": "Back-upschema",
       "enableDescription": "Geplande automatische back-ups inschakelen",
@@ -354,9 +381,18 @@
     "saved": "Resultaten opgeslagen in {path}",
     "compareTitle": "Modelvergelijking",
     "compareMinTwo": "Ten minste twee modellen vereist voor --compare (door komma's gescheiden)",
-    "noProviders": "Geen providers geconfigureerd. Voeg er een toe met: omniroute keys add"
+    "noProviders": "Geen providers geconfigureerd. Voeg er een toe met: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Controleer op OmniRoute updates of pas deze toe",
+    "title": "OmniRoute-update",
+    "current": "Huidige versie: {version}",
+    "latest": "Nieuwste versie: {version}",
+    "currentUnknown": "Kan de huidige versie niet bepalen",
+    "latestUnknown": "Kon de nieuwste versie niet controleren. Is npm beschikbaar?",
+    "applyHint": "Voer `omniroute update --apply` uit om automatisch te installeren.",
+    "confirm": "Doorgaan met update naar {latest}?",
+    "backupFailed": "Kan de back-up niet maken. De update is geannuleerd.",
     "checking": "Controleren op updates...",
     "upToDate": "Al up-to-date ({version}).",
     "available": "Update beschikbaar: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "OmniRoute-autorisatiebeleid beheren",
+    "description": "Bekijk de ID's die zijn vergrendeld na mislukte pogingen",
     "list": {
-      "description": "Beleidsregels weergeven",
-      "kind": "Filteren op type (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filteren op bereik (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Beleidsdetails ophalen op basis van ID"
-    },
-    "create": {
-      "description": "Een beleid aanmaken vanuit een JSON-bestand",
-      "file": "Pad naar JSON-beleidsbestand"
-    },
-    "update": {
-      "description": "Een beleid bijwerken vanuit een JSON-bestand",
-      "file": "Pad naar JSON-beleidsbestand"
-    },
-    "delete": {
-      "description": "Een beleid verwijderen op basis van ID",
-      "yes": "Bevestigingsprompt overslaan"
-    },
-    "evaluate": {
-      "description": "Proefuitvoering van beleidsevaluatie (afsluitcode 0=toegestaan, 4=geweigerd)",
-      "api_key": "Te evalueren API-sleutel",
-      "action": "Te controleren actie (bijv. chat, embed, admin)",
-      "resource": "Resourcepad of identificatiecode",
-      "context": "Aanvullende context als JSON-object"
+      "description": "Maak een lijst van de vergrendelde ID's"
     },
     "export": {
-      "description": "Alle beleidsregels exporteren naar een JSON-bestand"
-    },
-    "import": {
-      "description": "Beleidsregels importeren uit een JSON-bestand",
-      "overwrite": "Bestaande beleidsregels met dezelfde ID overschrijven"
+      "description": "Exporteer de vergrendelde ID's naar een JSON bestand"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Aantal weer te geven logregels",
     "typeRequired": "Tunneltype is vereist.",
     "noLogs": "Geen logboeken beschikbaar.",
-    "notAvailable": "Tunnelinformatie niet beschikbaar.",
-    "noTunnels": "Geen actieve tunnels.",
+    "approveFirst": "Tailscale heeft eerst uw goedkeuring nodig. Open {url} en probeer het opnieuw.",
+    "notOpened": "De tunnel ging niet open.",
+    "stillOpen": "De tunnel is nog open.",
+    "tailscaleStopWarning": "Hiermee wordt de Funnel van OmniRoute gesloten. Als OmniRoute Tailscale op deze machine heeft gestart, stopt Tailscale ook en kunt u de externe toegang via Tailscale verliezen. Een Tailscale die al draaide, blijft draaien.",
+    "openElsewhere": "Een ander programma houdt poort 443 van deze machine open voor internet.",
+    "closedPort": "Funnel is nu uitgeschakeld voor de hele poort 443, inclusief de vermeldingen van andere programma's.",
+    "daemonNeedsPassword": "De Tailscale die OmniRoute heeft gestart, draait nog. Om die te stoppen, start en stopt u Funnel in het dashboard met het sudo-wachtwoord ingevuld.",
+    "daemonUnverified": "Tailscale draait mogelijk nog. OmniRoute stopt het alleen als het kan bevestigen dat het Tailscale zelf heeft gestart.",
+    "daemonKeptInUse": "Tailscale draait nog omdat er iets anders doorheen wordt geserveerd.",
     "infoTitle": "Tunnelinformatie: {type}",
     "rotated": "Tunnel-URL vernieuwd: {url}",
     "confirmRotate": "Tunnel {type} vernieuwen? (er wordt een nieuwe URL gegenereerd)"
@@ -553,7 +568,7 @@
     "description": "Toegang tot compliance- en MCP-auditlogboeken",
     "source": "Logboekbron: all|compliance|mcp (standaard: all)",
     "since": "Vermeldingen retourneren vanaf dit tijdstip (ISO 8601)",
-    "until": "Vermeldingen retourneren tot dit tijdstip (ISO 8601)",
+    "until": "Alleen voor het nalevingslogboek: retourneert vermeldingen tot dit tijdstempel (ISO 8601); alleen een datum omvat die hele dag in UTC",
     "tail": {
       "description": "Recente auditlogboekvermeldingen weergeven",
       "follow": "Nieuwe vermeldingen continu volgen (peiling om de 2 s)",
@@ -583,8 +598,7 @@
       "description": "Geïnstalleerde skills weergeven",
       "type": "Filteren op type (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Alleen ingeschakelde skills weergeven",
-      "disabled": "Alleen uitgeschakelde skills weergeven",
-      "api_key": "Filteren op API-sleutel"
+      "disabled": "Alleen uitgeschakelde skills weergeven"
     },
     "get": {
       "description": "Details van een skill ophalen op basis van ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Een evaluatierun starten voor een suite",
-      "model": "Te evalueren model-ID (standaard: auto)",
+      "model": "ID van het te evalueren model (standaard: de modellen van de suite)",
       "combo": "Een specifieke combinatie afdwingen op naam",
-      "concurrency": "Aantal gelijktijdige samples (standaard: 4)",
-      "tag": "Deze run taggen om later te filteren",
-      "watch": "Voortgang van run volgen tot voltooiing"
+      "concurrency": "Genegeerd. Geaccepteerd zodat oude scripts blijven werken",
+      "tag": "Genegeerd. Geaccepteerd zodat oude scripts blijven werken",
+      "watch": "Genegeerd. Geaccepteerd zodat oude scripts blijven werken",
+      "waiting": "Het runnen van de suite. Dit kan enkele minuten duren. Ctrl + C stopt het wachten, maar de server beëindigt de run."
     },
     "list": {
       "description": "Evaluatieruns weergeven",
@@ -846,7 +861,7 @@
     "output": "Uitvoerformaat (table, json, jsonl, csv)",
     "quiet": "Niet-essentiële uitvoer onderdrukken",
     "no_color": "Gekleurde uitvoer uitschakelen",
-    "timeout": "HTTP-verzoek timeout in milliseconden",
+    "timeout": "Time-out voor HTTP-verzoeken in milliseconden. Als noch deze optie noch OMNIROUTE_HTTP_TIMEOUT_MS is ingesteld, wachten chat en repl 21 minuten, wacht chat --stream 30 seconden op de antwoordheaders en heeft eval run geen limiet",
     "api_key": "API-sleutel voor de OmniRoute-server",
     "base_url": "Basis-URL van de OmniRoute-server",
     "context": "Servercontext/profiel voor dit commando",
@@ -928,6 +943,75 @@
       "limit": "Maximumaantal resultaten"
     }
   },
+  "review": {
+    "description": "Beoordeel lokaal een geselecteerde patch of open een pull request via uw GitHub CLI-account",
+    "local": "Open een Git-patch op deze computer zonder contact op te nemen met GitHub",
+    "list": "Toon recente, vastgezette, eigen of aangevraagde beoordelingen",
+    "filter": "Kies `recent`, `pinned`, `authored` of `requested`",
+    "show": "Open een pull request en sla de geverifieerde diff op in de lokale privéopslag",
+    "pin": "Zet deze pull request vast voor de actieve GitHub-gebruiker",
+    "remove": "Maak deze pull request los op deze computer (niet langer vastgezet)",
+    "expand": "Toon de patches van testbestanden en testgegevens",
+    "draft": "Sla een privéconcept op voor de weergegeven head-commit",
+    "drafts": "Herstel opgeslagen concepten op deze head of op een geselecteerde oudere revisie",
+    "discard": "Verwijder één lokaal concept met zijn ID",
+    "revision": "Volledige head-commit van 40 tekens uit `omniroute review show`",
+    "input": "UTF-8-bestand met de opmerking of vervangende tekst",
+    "path": "Huidig bestandspad in de pull request",
+    "line": "Laatste regel in de geselecteerde hunk",
+    "start": "Eerste regel voor een commentaar met meerdere regels",
+    "side": "RIGHT voor het huidige bestand of LEFT voor het vorige bestand",
+    "asSuggestion": "Behandel het invoerbestand als vervanging. Een leeg bestand stelt verwijdering voor.",
+    "copy": "Toon de vervangende tekst voor een actuele suggestie-ID uit `omniroute review show`",
+    "submit": "Bekijk een voorbeeld van een recensie uit een opgeslagen concept en verzend deze pas na bevestiging",
+    "event": "Kies `comment`, `approve` of `request-changes`",
+    "labels": "Zoek naar bestaande repositorylabels",
+    "search": "Filter labelnamen op tekst",
+    "label": "Bekijk een voorbeeld van het toevoegen of verwijderen van een bestaand label",
+    "confirm": "Herhaal de opdracht met de exacte code uit de preview",
+    "pending": "Inspecteer een openstaande GitHub-bewerking voordat u het opnieuw probeert",
+    "resolve": "Registreer een gecontroleerd resultaat als `applied` of `not-applied`. Dit verandert alleen de lokale toestand.",
+    "localHeading": "Lokale patch · externe acties uitgeschakeld",
+    "collapsed": "Testpatch verborgen. Gebruik --expand-tests om het te laten zien.",
+    "noPatch": "Binair bestand of niet-beschikbare tekstpatch",
+    "stale": "Verouderde diff · externe acties uitgeschakeld",
+    "current": "Laatste commit",
+    "base": "Basiscommit",
+    "checks": "Geautomatiseerde controles",
+    "activeLabels": "Etiketten",
+    "depends": "Hangt af van",
+    "partial": "Het panel toont een beperkte set controles, labels of discussies. Open GitHub voor de volledige lijst.",
+    "readOnly": "Alleen lezen",
+    "outstanding": "Onopgeloste discussies",
+    "outdated": "Verouderd of niet-geverifieerd anker",
+    "suggestion": "Suggestie",
+    "original": "Huidige lijnen",
+    "replacement": "Vervanging",
+    "deleteLines": "Verwijder deze lijnen",
+    "command": "Controle van het beoordelingsverzoek.",
+    "loading": "Het verifiëren van het actieve GitHub account en de repository.",
+    "localOnly": "De geselecteerde patch lokaal lezen.",
+    "confirmNotice": "Controleer het account, de revisie en de inhoud. Herhaal dit commando met --confirm en de weergegeven code om het te verzenden.",
+    "submitted": "GitHub erkende de verandering.",
+    "failedRefresh": "Kan het diff niet vernieuwen. Toont de laatste geverifieerde commit.",
+    "error": {
+      "file": "Controleer het geselecteerde UTF-8 patch- of conceptbestand en de grootte ervan.",
+      "target": "Gebruik owner/repository en een positief pull-requestnummer.",
+      "github": "GitHub heeft geen bruikbaar resultaat opgeleverd. Controleer uw bestaande gh-account en toegang tot de repository.",
+      "owner": "De actieve GitHub gebruiker of repository is gewijzigd. Open de recensie opnieuw.",
+      "anchor": "Kies een actuele suggestie-ID of aaneengesloten regels in één hunk. Suggesties hebben actuele regels aan de rechterkant nodig.",
+      "changed": "De commit, suggestie of geselecteerde regels zijn gewijzigd. Open de laatste recensie voordat u doorgaat.",
+      "staleView": "De opgeslagen beoordeling is verouderd. Wacht op een geslaagde vernieuwing voordat u schrijft.",
+      "limit": "Deze beoordeling overschrijdt de limieten van het lokale paneel. Open haar in GitHub.",
+      "permission": "Dit account kan die actie hier niet uitvoeren. Controleer het account en de status van de pull request.",
+      "event": "Kies een ondersteunde actie. Voor goedkeuringen en wijzigingsverzoeken is een algemeen ontwerp nodig.",
+      "label": "Kies een bestaand label waarvan de huidige status deze wijziging toestaat.",
+      "confirmation": "De bevestiging komt niet overeen met de huidige beoordeling. Vraag een nieuwe preview aan.",
+      "busy": "Een andere beoordelingsactie houdt de vergrendeling van het ontvangstbewijs vast. Wacht tot die klaar is. Als ze is onderbroken, volgt u de herstelstappen in de CLI-beoordelingsgids.",
+      "unconfirmed": "Het resultaat is onzeker. Gebruik `omniroute review pending`, controleer GitHub en noteer de uitkomst met `omniroute review resolve` voordat u het opnieuw probeert.",
+      "failed": "Kan de beoordelingsactie niet voltooien. Controleer de ingangen, lokale machtigingen en GitHub CLI toegang."
+    }
+  },
   "pricing": {
     "description": "Prijsgegevens voor modellen beheren",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "Ontgrendel met GitHub. Voer {userCode} in bij {verificationUri}.",
       "unlocked": "Ontgrendeld als @{login}. Bedankt voor de ster.",
       "unlockedStatus": "Radar is ontgrendeld.",
-      "locked": "Radar is vergrendeld. Voer een omniroute-radarster uit om deze te ontgrendelen.",
+      "locked": "Radar is vergrendeld. Voer dit uit om Radar te ontgrendelen: omniroute radar star",
       "announced": "Voor radar is een GitHub ster van {enforceAfter} vereist.",
       "notRequired": "Radar vereist momenteel geen GitHub ster.",
       "forgotten": "Radarster-autorisatie gewist.",
       "not_starred": "We konden je ster nog niet vinden. Geef de repository een ster en controleer het opnieuw.",
-      "recheckHint": "Bezoek https://github.com/cheaper-inference/OmniRoute, en voer vervolgens omniroute radarster --recheck uit.",
+      "recheckHint": "Ga naar https://github.com/cheaper-inference/OmniRoute en voer daarna uit: omniroute radar star --recheck",
       "expired": "GitHub -machtiging verlopen. Voer de opdracht opnieuw uit.",
       "denied": "GitHub toestemming werd geweigerd.",
       "tryLater": "Radarsterverificatie is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
-      "tokenInvalid": "Autoriseer GitHub opnieuw met omniroute radarster.",
+      "tokenInvalid": "Autoriseer GitHub opnieuw met: omniroute radar star",
       "notConfigured": "GitHub login is niet geconfigureerd op de lokale server.",
-      "loginRequired": "Voer een omniroute-radarster uit om GitHub te autoriseren.",
+      "loginRequired": "Voer dit uit om GitHub te autoriseren: omniroute radar star",
       "conflictingOptions": "Kies slechts één van --status, --forget of --recheck.",
       "error": "Kon het ontgrendelen van de radarster niet voltooien."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Alleen ingeschakelde nodes tonen"
     },
     "add": {
-      "provider": "Providernaam",
+      "provider": "Voorvoegsel van de modellen van het knooppunt, zoals in <prefix>/<model>",
       "baseUrl": "Basis-URL voor de node",
-      "name": "Nodenaam",
-      "weight": "Gewicht voor taakverdeling",
-      "region": "Regiotag",
+      "name": "Naam van het knooppunt (standaard: de waarde van --provider)",
+      "type": "Welke API het knooppunt spreekt",
+      "apiType": "OpenAI-API die het knooppunt bedient (chat, responses, embeddings, ...)",
       "authHeader": "Aangepaste authenticatieheader (key=value)"
     },
     "update": {
       "baseUrl": "Nieuwe basis-URL",
-      "name": "Nieuwe naam",
-      "weight": "Nieuw gewicht",
-      "region": "Nieuwe regio",
-      "enabled": "In- of uitschakelen (true|false)"
+      "name": "Nieuwe naam"
     },
     "remove": {
       "yes": "Bevestiging overslaan"
@@ -1156,11 +1237,8 @@
     "noCombos": "Geen combinaties geconfigureerd.",
     "confirmDelete": "Combinatie {name} verwijderen?",
     "suggest": {
-      "description": "De beste combinatie voor een taak voorstellen met behulp van AI-scores",
-      "task": "Taakbeschrijving",
-      "maxCost": "Maximale kosten per aanvraag in USD",
-      "maxLatencyMs": "Maximale latentie in milliseconden",
-      "weights": "JSON-scoregewichten, bijv. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Stel de beste combinatie voor een type taak voor",
+      "task": "Type taak: coding, review, planning, analysis, debugging, documentation",
       "top": "Aantal beste kandidaten om weer te geven (standaard: 5)",
       "explain": "Motivering naar stderr uitvoeren",
       "switch": "De hoogst gerangschikte combinatie activeren"
@@ -1292,9 +1370,7 @@
     "filter": "Filteren op niveau (error,warn,info) — door komma's gescheiden",
     "lines": "Aantal op te halen regels",
     "timeout": "Time-out voor verbinding in ms",
-    "baseUrl": "Basis-URL van de OmniRoute-API",
     "requestId": "Filteren op aanvraag-ID",
-    "apiKey": "Filteren op API-sleutel",
     "combo": "Filteren op combinatienaam",
     "status": "Filteren op HTTP-statuscode",
     "durationMin": "Minimale aanvraagduur in ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Fork een chat of bereid een aparte Git-worktree voor op deze computer",
+    "worktree": "Fork naar een nieuwe worktree. Standaard wordt een voorbeeld van een schone worktree van de huidige HEAD getoond.",
+    "directory": "Maak de werkboom op dit nieuwe pad buiten elke repository",
+    "compare": "Vergelijk de basiscommit met de lokale trackingreferentie voor HEAD van de externe repository",
+    "include": "Kopieer dit gewijzigde bestand ten opzichte van de root van de repository. Herhaal dit voor meer bestanden.",
+    "confirm": "Bevestig het exacte voorbeeld door de opdracht met de bijbehorende code te herhalen",
+    "status": "Controleer de werkboom, vertakking, bestanden en laatst opgeslagen momentopname",
+    "restore": "Voltooi een eerder bevestigde werkboom zonder lokale bewerkingen te vervangen",
+    "chat": "Fork een lokale Claude Code-sessie of start een nieuwe chat met een goedgekeurd fragment.",
+    "resume": "Fork deze lokale Claude Code-sessie vanuit het geselecteerde profiel en de geselecteerde werkruimte",
+    "resumeAt": "Fork de sessie tot en met dit voltooide bericht van de Claude-assistent. Standaard de laatste beurt.",
+    "launch": "Start een nieuwe Claude Code-sessie in een geverifieerde werkboom",
+    "profile": "Claude Code-profiel onder ~/.claude/profiles",
+    "model": "OmniRoute-model-ID",
+    "handoff": "JSON-bestand met alleen de goedgekeurde zichtbare gespreksbeurten tot en met het gekozen bericht",
+    "review": "Bekijk het voorbeeld. Om verder te gaan herhaalt u deze opdracht met --confirm en de weergegeven code.",
+    "clean": "De nieuwe werkboom zal geen openstaande wijzigingen bevatten.",
+    "transferNotice": "Alleen de vermelde wijzigingen worden gekopieerd. Verwijderingen zijn alleen van toepassing op de nieuwe werkboom.",
+    "starting": "Het voorbeeld controleren voordat u een nieuwe Claude Code-sessie start.",
+    "inspect": "Controleer `omniroute fork status` voordat u het opnieuw probeert. Een onvolledige werkboom heeft mogelijk `omniroute fork restore` nodig.",
+    "progress": {
+      "setup": "De bron controleren en de nieuwe werkboom reserveren.",
+      "reserve": "De doelmap controleren.",
+      "register": "Het registreren van de goedgekeurde werkboom bij Git.",
+      "registered": "Het verifiëren van het eigendom van de Git-werkboom.",
+      "publish": "Het geselecteerde bestand opslaan nadat de inhoud ervan is geverifieerd.",
+      "checkout": "Ontbrekende bijgehouden bestanden herstellen.",
+      "transfer": "De geselecteerde wijzigingen controleren en kopiëren.",
+      "verify": "Het verifiëren van de branch, HEAD, index en bestanden.",
+      "restore": "De opgeslagen werkboom en de eigenaar ervan controleren."
+    },
+    "error": {
+      "name": "Gebruik een eenvoudige naam met letters, cijfers, punten, onderstrepingstekens of koppeltekens.",
+      "path": "Gebruik een lokaal pad in het huidige besturingssysteem.",
+      "git": "Git kon deze repository of werkboom niet verifiëren. Controleer Git, toegang tot de repository en eventuele actieve bewerkingen.",
+      "repository": "Installeer Git en voer deze opdracht uit in een werkende repository.",
+      "base": "De repository heeft een geldige HEAD commit nodig.",
+      "submodules": "De geselecteerde commit bevat submodules. Kies een commit zonder submodules of beheer deze werkboom in Git.",
+      "restoreSource": "Voer `omniroute fork status` uit om de opgeslagen commit en de bronbranch te bekijken. Herstel die branch en revisie voordat u `omniroute fork restore` opnieuw probeert.",
+      "remote": "De geselecteerde externe repository heeft geen bruikbare lokale standaard trackingreferentie. Controleer de HEAD.",
+      "destination": "Kies een nieuwe branchnaam en een nieuw pad buiten alle repositories.",
+      "storage": "Stel DATA_DIR in op een privémap buiten de bron en bestemming.",
+      "receipt": "Geen enkel hervatbaar record komt overeen met deze werkboom en bron. Controleer `omniroute fork status` en `git worktree list`.",
+      "exists": "Er bestaat al een record met die naam. Controleer `omniroute fork status` of kies een andere naam.",
+      "stale": "Het voorbeeld is gewijzigd. Voer de opdracht opnieuw uit zonder --confirm en bekijk het nieuwe resultaat.",
+      "file": "Kies gewijzigde reguliere bestanden. Privé, gegenereerde, genegeerde, gekoppelde of te grote paden zijn uitgesloten.",
+      "changed": "De werkboom verschilt van de opgeslagen momentopname. Inspecteer het in Git voordat je verdergaat.",
+      "incomplete": "De werkboom is onvolledig. Controleer `omniroute fork status`. Als de creatie ervan werd onderbroken, gebruik dan `omniroute fork restore`.",
+      "locked": "Git heeft het druk. Wacht tot de bewerking waarbij u de indexvergrendeling vasthoudt, is voltooid.",
+      "busy": "Er is nog een forkbewerking actief. Wacht tot die klaar is en controleer daarna `omniroute fork status`.",
+      "restart": "De desktop-app wordt opnieuw gestart. Probeer het opnieuw zodra OmniRoute weer open is.",
+      "review": "Controleer de eigenaar van de fork, de bestandsrechten en `git worktree list`. Bewaar eventuele wijzigingen. Probeer het pas opnieuw nadat u hebt bevestigd dat de vorige bewerking is gestopt.",
+      "handoff": "Controleer het zichtbare fragment, de ID van het laatste bericht en de grootte.",
+      "offerHandoff": "Kon de Claude-sessie, de geselecteerde beurt of de ondersteuning door de client niet verifiëren. Laat voor een nieuwe sessie --resume en --resume-session-at weg en gebruik --handoff met een goedgekeurd fragment.",
+      "model": "Kies een geldige OmniRoute-model-ID.",
+      "gateway": "Controleer de geselecteerde context. Gebruik een HTTPS gateway of een lokale loopback-server.",
+      "native": "Installeer het native uitvoerbare bestand Claude Code op Windows.",
+      "child": "Claude Code is afgesloten met een fout. Controleer de native installatie en het geselecteerde profiel.",
+      "failed": "Kan de bewerking niet voltooien. Controleer bestandsrechten, invoerformaat en actieve vergrendelingen."
+    },
+    "debug": "Het lokale forkverzoek controleren.",
+    "debugHook": "Opstartgebeurtenis en uittrekselidentiteit controleren.",
+    "hookLoaded": "OmniRoute heeft het goedgekeurde fragment in deze nieuwe sessie geladen.",
+    "hookRejected": "OmniRoute kon deze overdracht niet verifiëren. Bekijk het opnieuw."
+  },
   "repl": {
     "description": "Interactieve REPL met meerdere beurten en een LLM",
     "model": "Te gebruiken model (standaard: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token die de Claude-client moet verzenden (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute is niet bereikbaar op {port}. Start het met 'omniroute serve'.",
     "notFound": "De 'claude'-CLI is niet gevonden in PATH.",
-    "toolsHelp": "Start een coderingstool (start automatisch de gateway, modellijst van uw verbonden providers): omniroute start <tool> [opties] [- toolArgs...] omniroute start --list lijst startbare tools omniroute start <tool> --help opties voor het starten van een tool (--model, --all-models, ...) Zonder een toolnaam start het starten Claude Code met de bovenstaande opties (verouderd).",
-    "gatewayDescription": "Inspecteer of controleer de gateway waarmee de omniroute-lancering is gestart"
+    "toolsHelp": "Start een codeertool (start automatisch de gateway, modellijst van uw aangesloten providers):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Maak een lijst van de tools die kunnen worden gestart\n  omniroute launch <tool> --help    Opties voor het starten van een tool (--model, --all-models, ...)\n\nZonder een toolnaam start `launch` Claude Code met de bovenstaande opties (verouderd).",
+    "gatewayDescription": "Inspecteer of bedien de gateway die omniroute launch heeft gestart"
   },
   "run": {
     "description": "Start een ondersteund CLI-doel via OmniRoute"
