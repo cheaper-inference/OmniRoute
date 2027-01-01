@@ -211,3 +211,108 @@ test("daily check-in skips a banned account that stays switched on (#21725)", as
   assert.ok(tokens.includes("Bearer test-allowed"));
   assert.ok(!tokens.includes("Bearer test-banned"));
 });
+
+test("WorkBuddy claims the Growth Buddy reward instead of the CN daily check-in", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled, readDailyCheckInStatus } =
+    await import("../../src/lib/db/dailyCheckIn.ts");
+  const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const connection = await createProviderConnection({
+    provider: "workbuddy",
+    authType: "oauth",
+    email: "workbuddy@example.test",
+    accessToken: "test-workbuddy-token",
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset });
+
+  const infoPath = "/v2/activity/growth/buddy/info";
+  const claimPath = "/v2/activity/growth/buddy/travel/claim";
+  const calls: Array<{
+    method: string | undefined;
+    path: string;
+    product: string | null;
+    productCode: string | null;
+    body: string | undefined;
+  }> = [];
+  let buddyPending = true;
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const url = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    assert.equal(url.origin, "https://www.workbuddy.ai");
+    assert.equal(headers.get("x-product"), "WorkBuddy");
+    assert.equal(headers.get("x-product-code"), "workbuddy");
+    assert.equal(headers.get("authorization"), "Bearer test-workbuddy-token");
+    calls.push({
+      method: init?.method,
+      path: url.pathname,
+      product: headers.get("x-product"),
+      productCode: headers.get("x-product-code"),
+      body: init?.body === undefined ? undefined : String(init.body),
+    });
+    if (url.pathname === infoPath) {
+      return Response.json({
+        code: 0,
+        data: buddyPending ? { buddy: { state: "arrived", record_id: 7 } } : {},
+      });
+    }
+    assert.equal(url.pathname, claimPath);
+    return Response.json({ code: 0, data: { reward_credit: 30 } });
+  });
+
+  setDailyCheckInEnabled("workbuddy", true);
+  await runDailyCheckIn();
+  assert.deepEqual(
+    calls.map((c) => [c.method, c.path]),
+    [
+      ["GET", infoPath],
+      ["POST", claimPath],
+    ]
+  );
+  assert.equal(calls[0].product, "WorkBuddy");
+  assert.equal(calls[0].productCode, "workbuddy");
+  assert.equal(calls[1].product, "WorkBuddy");
+  assert.equal(calls[1].productCode, "workbuddy");
+  assert.ok(calls[1].body?.includes("record_id"));
+  assert.deepEqual(readDailyCheckInStatus().workbuddy.outcomes, { claimed: 1 });
+
+  // Second day: no pending buddy -> the info poll runs, no claim POST is sent.
+  buddyPending = false;
+  t.mock.timers.setTime(beforeReset + 86_401_000);
+  calls.length = 0;
+  await runDailyCheckIn();
+  assert.deepEqual(
+    calls.map((c) => [c.method, c.path]),
+    [["GET", infoPath]]
+  );
+  assert.deepEqual(readDailyCheckInStatus().workbuddy.outcomes, { ineligible: 1 });
+
+  setDailyCheckInEnabled("workbuddy", false);
+  await updateProviderConnection(String(connection.id), { isActive: false });
+});
+
+test("WorkBuddy maps an already-claimed Growth Buddy response to already-claimed", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled, readDailyCheckInStatus } =
+    await import("../../src/lib/db/dailyCheckIn.ts");
+  const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const connection = await createProviderConnection({
+    provider: "workbuddy",
+    authType: "oauth",
+    email: "workbuddy-claimed@example.test",
+    accessToken: "test-workbuddy-claimed-token",
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset });
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/v2/activity/growth/buddy/info") {
+      return Response.json({ code: 0, data: { buddy: { state: "idle" } } });
+    }
+    return Response.json({ code: 10001, msg: "already claimed", data: null });
+  });
+
+  setDailyCheckInEnabled("workbuddy", true);
+  await runDailyCheckIn();
+  assert.deepEqual(readDailyCheckInStatus().workbuddy.outcomes, { "already-claimed": 1 });
+  setDailyCheckInEnabled("workbuddy", false);
+  await updateProviderConnection(String(connection.id), { isActive: false });
+});

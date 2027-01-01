@@ -35,6 +35,12 @@ async function readStatus(response: Response): Promise<DailyCheckInStatus> {
 const providerLabels: Record<DailyCheckInProvider, string> = {
   "codebuddy-cn": "CodeBuddy CN",
   qoder: "Qoder",
+  workbuddy: "WorkBuddy",
+};
+const providerRequirementKeys: Record<DailyCheckInProvider, string> = {
+  "codebuddy-cn": "dailyCheckInCodeBuddyRequirement",
+  qoder: "dailyCheckInQoderRequirement",
+  workbuddy: "dailyCheckInWorkbuddyRequirement",
 };
 const outcomeKeys = {
   claimed: "dailyCheckInClaimed",
@@ -81,9 +87,7 @@ function CheckInProviderControl({
         checked={status.enabled}
         disabled={saving}
         label={providerLabels[provider]}
-        description={t(
-          provider === "qoder" ? "dailyCheckInQoderRequirement" : "dailyCheckInCodeBuddyRequirement"
-        )}
+        description={t(providerRequirementKeys[provider])}
         onChange={onChange}
       />
       {status.enabled && <CheckInOutcomes outcomes={status.outcomes} />}

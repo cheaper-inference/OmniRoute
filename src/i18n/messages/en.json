@@ -12097,6 +12097,7 @@
     "dailyCheckInDescription": "Automatically claim free daily credits for active OAuth accounts on the providers you enable. The reward day resets at midnight UTC+8.",
     "dailyCheckInCodeBuddyRequirement": "Requires a CodeBuddy CN sign-in.",
     "dailyCheckInQoderRequirement": "Requires a Qoder OAuth connection with a device ID.",
+    "dailyCheckInWorkbuddyRequirement": "Requires an active WorkBuddy (workbuddy.ai) OAuth connection. Claims the daily Growth Buddy reward when one is pending.",
     "dailyCheckInLoadError": "Could not load daily credit settings.",
     "dailyCheckInSaveError": "Could not save daily credit settings.",
     "dailyCheckInSignIn": "Sign in to manage daily credit check-in.",

@@ -93,10 +93,12 @@ export function readDailyCheckInStatus(): DailyCheckInStatus {
     outcome: DailyCheckInOutcome | "pending";
     count: number;
   }[];
-  const status: DailyCheckInStatus = {
-    "codebuddy-cn": { enabled: enabled.has("codebuddy-cn"), outcomes: {} },
-    qoder: { enabled: enabled.has("qoder"), outcomes: {} },
-  };
+  const status = Object.fromEntries(
+    DAILY_CHECK_IN_PROVIDERS.map((provider) => [
+      provider,
+      { enabled: enabled.has(provider), outcomes: {} },
+    ])
+  ) as DailyCheckInStatus;
   for (const row of rows) {
     if (Object.hasOwn(status, row.provider)) {
       status[row.provider as DailyCheckInProvider].outcomes[row.outcome] = row.count;

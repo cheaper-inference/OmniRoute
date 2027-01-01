@@ -7,6 +7,7 @@ import messages from "../../../src/i18n/messages/en.json";
 const disabled = {
   "codebuddy-cn": { enabled: false, outcomes: {} },
   qoder: { enabled: false, outcomes: {} },
+  workbuddy: { enabled: false, outcomes: {} },
 };
 
 function renderSettings() {
@@ -36,6 +37,7 @@ it("saves explicit consent for the chosen provider and leaves the other off", as
 
   const codeBuddy = await screen.findByRole("switch", { name: "CodeBuddy CN" });
   const qoder = screen.getByRole("switch", { name: "Qoder" });
+  expect(screen.getByRole("switch", { name: "WorkBuddy" })).toBeDefined();
   expect(codeBuddy.getAttribute("aria-checked")).toBe("false");
   expect(qoder.getAttribute("aria-checked")).toBe("false");
   expect(fetchMock).toHaveBeenCalledTimes(1);

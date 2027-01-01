@@ -1,6 +1,7 @@
 import {
   claimCodeBuddyCnDailyCredit,
   claimQoderDailyCredit,
+  claimWorkbuddyDailyCredit,
   getQoderCheckInMachineId,
 } from "@omniroute/open-sse/services/usage/dailyCheckIn.ts";
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
@@ -24,6 +25,7 @@ const log = logger("DAILY_CHECK_IN");
 const claims = {
   "codebuddy-cn": claimCodeBuddyCnDailyCredit,
   qoder: claimQoderDailyCredit,
+  workbuddy: claimWorkbuddyDailyCredit,
 };
 let running = false;
 let timer: ReturnType<typeof setInterval> | undefined;
