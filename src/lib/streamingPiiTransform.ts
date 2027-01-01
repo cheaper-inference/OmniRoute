@@ -14,6 +14,7 @@ import {
   drainPiiStreamText,
   getPiiResponseMode,
   nextPiiScanAt,
+  rewritesPiiResponses,
   type PiiStreamState,
 } from "./piiSanitizer";
 import {
@@ -458,6 +459,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
   return createSseTextTransform(processor, onFlush, undefined, {
     finishPerChoice: true,
+    omitLogprobs: rewritesPiiResponses(),
     drainInactiveChannels: (choiceIndex, active, presentChannels) =>
       drainInactiveChoiceChannels(drainCtx, choiceIndex, active, presentChannels),
   });

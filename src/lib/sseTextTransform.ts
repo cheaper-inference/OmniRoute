@@ -1,6 +1,7 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
+import { withoutLogprobs } from "./responseLogprobs";
 import {
   IN_PLACE_METADATA_KEYS,
   isTelemetryMetadataPath,
@@ -734,6 +735,8 @@ export function createSseTextTransform(
       active: FieldCategory,
       presentChannels: ReadonlySet<FieldCategory>
     ) => Choice | null;
+    /** Send the logprobs of the reply empty: its tokens are not the text that goes out. */
+    omitLogprobs?: boolean;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -903,7 +906,8 @@ export function createSseTextTransform(
       const trimmedSegment = segment.trim();
       if (trimmedSegment.startsWith("{") || trimmedSegment.startsWith("[")) {
         try {
-          const json = JSON.parse(trimmedSegment);
+          const parsed = JSON.parse(trimmedSegment);
+          const json = opts?.omitLogprobs ? withoutLogprobs(parsed) : parsed;
           isJsonStream = true;
 
           let matched = false;
