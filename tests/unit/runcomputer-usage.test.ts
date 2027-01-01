@@ -187,6 +187,30 @@ describe("RunComputer usage", () => {
     assert.equal(r.quotas, undefined);
   });
 
+  it("names the Cloudflare block on a 403 JSON body with a top-level code 1010", async () => {
+    globalThis.fetch = async () => jsonResponse({ code: 1010 }, 403);
+    const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
+    assert.match(r.message || "", /blocked by Cloudflare \(error 1010\), likely User-Agent based/);
+    assert.equal(r.quotas, undefined);
+  });
+
+  it("names the Cloudflare block on a 403 JSON body with error.code 1010", async () => {
+    globalThis.fetch = async () => jsonResponse({ error: { code: 1010 } }, 403);
+    const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
+    assert.match(r.message || "", /blocked by Cloudflare \(error 1010\), likely User-Agent based/);
+    assert.equal(r.quotas, undefined);
+  });
+
+  it("keeps the key-rejected message for a 403 JSON body carrying code 1011", async () => {
+    globalThis.fetch = async () => jsonResponse({ error: { code: 1011 } }, 403);
+    const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
+    assert.equal(
+      r.message,
+      "RunComputer connected. The API key was rejected — reconnect or rotate the key."
+    );
+    assert.equal(r.quotas, undefined);
+  });
+
   it("names the Cloudflare block on a real 403 HTML challenge page", async () => {
     globalThis.fetch = async () =>
       new Response(

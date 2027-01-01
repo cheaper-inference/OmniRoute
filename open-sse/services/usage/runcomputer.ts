@@ -40,14 +40,31 @@ const DISPLAY_NAME = "Wallet balance (IDR)";
 type JsonRecord = Record<string, unknown>;
 
 /**
+ * Cloudflare names its error code two ways: a text/HTML body ("Error code: 1010")
+ * and JSON with a quoted property name — `{"code":1010}` or
+ * `{"error":{"code":1010}}` — where the quote sits between the key and the colon
+ * and a text pattern for `code: 1010` never matches. Parse the structured fields
+ * first, keep the text patterns as the fallback for non-JSON bodies.
+ */
+function hasCloudflareErrorCode(body: string): boolean {
+  const parsed = parseBody(body);
+  if (
+    parsed &&
+    [parsed.code, toRecord(parsed.error).code].some((code) => String(code) === "1010")
+  ) {
+    return true;
+  }
+  return /(?:error\s*code|error|code)\s*[:=]?\s*["']?1010(?![0-9])/i.test(body);
+}
+
+/**
  * A 403 is the Cloudflare edge, not the API, when the challenge header is present
  * or the body carries an explicit 1010 error-code context. A bare /1010/ match is
  * not enough — an incidental 1010 inside a request id would flip the diagnosis.
  */
 function isCloudflareBlock(response: Response, body: string): boolean {
   if (response.headers.get("cf-mitigated")) return true;
-  const errorCode1010 = /(?:error\s*code|error|code)\s*[:=]?\s*["']?1010(?![0-9])/i.test(body);
-  if (errorCode1010) return true;
+  if (hasCloudflareErrorCode(body)) return true;
   return /cloudflare/i.test(body) && /(?:attention required|cf-error|challenge)/i.test(body);
 }
 
@@ -65,7 +82,9 @@ function parseBody(text: string): JsonRecord | null {
  * fabricates a number: a missing total_usage reads as "nothing spent" (used:0, 100% left)
  * and a missing total_credits reads as an unfunded wallet.
  */
-function hasWalletFields(data: JsonRecord): boolean {
+function hasWalletFields(
+  data: JsonRecord
+): data is JsonRecord & { total_credits: number; total_usage: number } {
   return (
     typeof data.total_credits === "number" &&
     Number.isFinite(data.total_credits) &&
@@ -94,7 +113,7 @@ function shapeUsage(payload: JsonRecord | null) {
     currency: "IDR",
     displayName: DISPLAY_NAME,
   };
-  if (quota.remaining > 0) return { plan: "Pay-as-you-go", quotas: { balance: quota } };
+  if (hasCredit) return { plan: "Pay-as-you-go", quotas: { balance: quota } };
   return {
     plan: "Pay-as-you-go",
     message: UNFUNDED_MESSAGE,
