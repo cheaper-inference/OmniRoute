@@ -54,6 +54,7 @@ test("parseArgs defaults and validation", () => {
   assert.equal(def.warmup, 1);
   assert.deepEqual(def.layers.length, 2);
   assert.equal(def.out, null);
+  assert.equal(def.includeLongContext, false);
 
   const custom = bench.parseArgs([
     "--runs",
@@ -69,6 +70,14 @@ test("parseArgs defaults and validation", () => {
   assert.equal(custom.warmup, 2);
   assert.deepEqual(custom.layers, ["http-route"]);
   assert.equal(custom.out, "/tmp/x.json");
+  assert.equal(custom.includeLongContext, false);
+  assert.deepEqual(bench.parseArgs(["--include-long-context", "--runs", "2"]), {
+    runs: 2,
+    warmup: 1,
+    layers: ["handler", "http-route"],
+    out: null,
+    includeLongContext: true,
+  });
 
   assert.throws(() => bench.parseArgs(["--runs", "0"]), /integer/);
   assert.throws(() => bench.parseArgs(["--runs", "101"]), /integer/);
@@ -83,6 +92,8 @@ test("parseArgs defaults and validation", () => {
   assert.throws(() => bench.parseArgs(["--warmup", ""]), /non-empty/);
   assert.throws(() => bench.parseArgs(["--warmup", " \t\n "]), /non-empty/);
   assert.throws(() => bench.parseArgs(["--warmup"]), /non-empty/);
+  assert.throws(() => bench.parseArgs(["--include-long-context=true"]), /unknown argument/);
+  assert.throws(() => bench.parseArgs(["--include-long-context", "false"]), /unknown argument/);
 });
 
 test("fixtures are deterministic, non-streaming and small", () => {
@@ -95,6 +106,29 @@ test("fixtures are deterministic, non-streaming and small", () => {
     assert.ok(meta.wireBytes > 0 && meta.wireBytes < 64 * 1024);
     assert.equal(meta.sha256.length, 64);
   }
+});
+
+test("selectFixtures keeps default fixtures unchanged and adds opt-in ~0.5 MiB fixture", () => {
+  const base = bench.buildFixtures();
+  assert.deepEqual(bench.selectFixtures(false), base);
+  const all = bench.selectFixtures(true);
+  assert.deepEqual(all, bench.selectFixtures(true));
+  assert.deepEqual(Object.keys(all), [
+    "single-small",
+    "single-tools20",
+    "combo-small",
+    "single-long-context",
+  ]);
+  for (const key of Object.keys(base)) {
+    assert.deepEqual(all[key], base[key]);
+  }
+  const meta = bench.fixtureMeta("single-long-context", all["single-long-context"]);
+  assert.equal(meta.model, "openai/gpt-4.1");
+  assert.equal(meta.stream, false);
+  assert.equal(meta.messages, 200);
+  assert.equal(meta.tools, 30);
+  assert.ok(meta.wireBytes > 400 * 1024 && meta.wireBytes < 1024 * 1024, String(meta.wireBytes));
+  assert.equal(meta.sha256.length, 64);
 });
 
 test("percentile, median and wall summary handle small and empty inputs", () => {
@@ -803,6 +837,116 @@ test(
       );
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
+    }
+  }
+);
+
+test(
+  "opt-in --include-long-context adds one long-context fixture and keeps default CLI unchanged",
+  { timeout: 360_000 },
+  () => {
+    const defaultDir = fs.mkdtempSync(path.join(os.tmpdir(), "local-chat-bench-def-"));
+    const lcDir = fs.mkdtempSync(path.join(os.tmpdir(), "local-chat-bench-lc-"));
+    try {
+      const defaultHosts = path.join(defaultDir, "hosts.json");
+      const defRun = runChild(defaultDir, recordConnectionsWrapper(defaultHosts), ["--runs", "1"]);
+      assert.ok(defRun.report, `default report missing: stderr=${defRun.res.stderr.slice(-600)}`);
+      assert.equal(defRun.res.status, 0);
+      assert.equal(defRun.report.ok, true);
+      assert.equal(defRun.report.options.includeLongContext, false);
+      assert.equal(defRun.report.fixtureMeta.length, 3);
+      assert.equal(defRun.report.scenarios.length, 12);
+      assert.equal(defRun.report.selfCheck.logSwitchChecks.length, 12);
+      assert.equal(defRun.report.selfCheck.outboundPairs.length, 6);
+      assert.equal(defRun.report.selfCheck.warmup.total, 12);
+      assert.equal(defRun.report.selfCheck.warmup.matches, true);
+      assert.equal(defRun.report.selfCheck.nonLoopbackAttempts, 0);
+      assert.equal(defRun.report.cleanup.ok, true);
+      assert.equal(defRun.res.stdout, fs.readFileSync(defRun.outJson, "utf8"));
+
+      const longHosts = path.join(lcDir, "hosts.json");
+      const longWrapper =
+        recordConnectionsWrapper(longHosts) +
+        '\nprocess.on("exit", () => console.log("late long-context diagnostic"));';
+      const lcRun = runChild(lcDir, longWrapper, ["--include-long-context", "--runs", "1"]);
+      assert.ok(lcRun.report, `lc report missing: stderr=${lcRun.res.stderr.slice(-400)}`);
+      assert.equal(lcRun.res.status, 0, JSON.stringify(lcRun.report.selfCheck));
+      assert.equal(lcRun.report.ok, true);
+      assert.equal(lcRun.report.options.includeLongContext, true);
+      assert.equal(lcRun.report.fixtureMeta.length, 4);
+      assert.equal(lcRun.report.fixtureMeta[3].name, "single-long-context");
+      assert.equal(lcRun.report.fixtureMeta[3].model, "openai/gpt-4.1");
+      assert.equal(lcRun.report.fixtureMeta[3].stream, false);
+
+      assert.equal(lcRun.report.selfCheck.logSwitchOk, true);
+      assert.equal(lcRun.report.selfCheck.logSwitchChecks.length, 16);
+      const lcLogChecks = lcRun.report.selfCheck.logSwitchChecks.filter((c) =>
+        String(c.key).includes(":single-long-context:")
+      );
+      assert.equal(lcLogChecks.length, 4);
+      for (const c of lcLogChecks) {
+        assert.equal(c.matches, true, JSON.stringify(c));
+        assert.equal(c.responseOk, true);
+      }
+
+      assert.equal(lcRun.report.selfCheck.outboundByteEquivalent, true);
+      assert.equal(lcRun.report.selfCheck.outboundPairs.length, 8);
+      const lcPairs = lcRun.report.selfCheck.outboundPairs.filter(
+        (p) => p.fixture === "single-long-context"
+      );
+      assert.equal(lcPairs.length, 2);
+      for (const p of lcPairs) {
+        assert.equal(p.ok, true, JSON.stringify(p));
+        assert.equal(p.offCount, 1);
+        assert.equal(p.onCount, 1);
+        assert.equal(p.offHashes[0], p.onHashes[0]);
+        assert.ok(SHA256_RE.test(p.offHashes[0]));
+      }
+      assert.equal(new Set(lcPairs.map((p) => p.offHashes[0])).size, 1);
+
+      assert.equal(lcRun.report.selfCheck.warmup.matches, true);
+      assert.equal(lcRun.report.selfCheck.warmup.total, 16);
+      assert.equal(lcRun.report.selfCheck.warmup.okCount, 16);
+      assert.equal(lcRun.report.selfCheck.allSamplesSucceeded, true);
+      assert.equal(lcRun.report.selfCheck.nonLoopbackAttempts, 0);
+      assert.equal(lcRun.report.cleanup.ok, true);
+      assert.equal(lcRun.res.stdout, fs.readFileSync(lcRun.outJson, "utf8"));
+      assert.ok(lcRun.res.stdout.endsWith("}\n"));
+      assert.ok(lcRun.res.stderr.includes("late long-context diagnostic"));
+      for (const hostsFile of [defaultHosts, longHosts]) {
+        const hosts: string[] = JSON.parse(fs.readFileSync(hostsFile, "utf8"));
+        assert.ok(hosts.includes("127.0.0.1"), "no observed loopback connection");
+        assert.deepEqual(
+          hosts.filter((host) => !["127.0.0.1", "localhost", "::1"].includes(host)),
+          [],
+          "unexpected non-loopback TCP destination"
+        );
+      }
+
+      assert.equal(lcRun.report.scenarios.length, 16);
+      assert.equal(new Set(lcRun.report.scenarios.map((sc) => sc.key)).size, 16);
+      for (const layer of ["handler", "http-route"]) {
+        for (const log of ["off", "on"]) {
+          const key = `${layer}:single-long-context:log-${log}`;
+          const sc = lcRun.report.scenarios.find((s) => s.key === key);
+          assert.ok(sc, `missing scenario ${key}`);
+          assert.equal(sc.ok, true, JSON.stringify(sc.summary.failures));
+          assert.equal(sc.expectedSamples, 1);
+          assert.equal(sc.samples.length, 1);
+          assert.equal(sc.summary.okCount, 1);
+          assert.equal(sc.summary.failedCount, 0);
+          const s = sc.samples[0];
+          assert.equal(s.ok, true);
+          assert.equal(s.status, 200);
+          assert.equal(s.finishReason, "stop");
+          assert.equal(s.completionContent, "ok");
+          assert.equal(s.upstreamCalls, 1);
+          assert.ok(SHA256_RE.test(s.upstreamSha256));
+        }
+      }
+    } finally {
+      fs.rmSync(defaultDir, { recursive: true, force: true });
+      fs.rmSync(lcDir, { recursive: true, force: true });
     }
   }
 );
