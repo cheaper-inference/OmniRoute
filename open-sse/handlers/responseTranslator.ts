@@ -17,7 +17,6 @@ import {
   pickCacheCreationInPrompt,
 } from "../utils/pickCacheCreationTokens.ts";
 import {
-  isIncompleteFinishReason,
   normalizeOpenAICompatibleFinishReasonString,
   openAIFinishReasonToClaudeStopReason,
 } from "../utils/finishReason.ts";
@@ -873,6 +872,11 @@ function parseToolUseInput(
   return JSON.parse(applyToolCallShimToBuffer(name, JSON.stringify(parsed), schema));
 }
 
+/** A block the client can read or run. Thinking alone is neither. */
+function isTextOrToolUse(block: JsonRecord): boolean {
+  return block.type === "tool_use" || (block.type === "text" && toString(block.text).trim() !== "");
+}
+
 /**
  * Helper to convert an OpenAI chat.completion JSON object to Claude format for non-streaming.
  *
@@ -961,10 +965,10 @@ function convertOpenAINonStreamingToClaude(
   }
 
   // A reply cut by the token limit or the content filter can end inside a tool call. That call is
-  // dropped and the stop reason stays, as in the stream. After a normal finish it is still an error.
-  const cutByLimit = isIncompleteFinishReason(
-    normalizeOpenAICompatibleFinishReasonString(choiceObj.finish_reason)
-  );
+  // dropped only when the stop reason tells the client about the cut; otherwise it is an error.
+  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
+  const cutByLimit = mappedStopReason === "max_tokens" || mappedStopReason === "refusal";
+  let cutCall: MalformedToolCallArgumentsError | null = null;
   if (Array.isArray(messageObj.tool_calls)) {
     for (const tool of messageObj.tool_calls) {
       const toolObj = toRecord(tool);
@@ -977,14 +981,16 @@ function convertOpenAINonStreamingToClaude(
       try {
         input = parseToolUseInput(name, fn.arguments, schema);
       } catch (error) {
-        if (cutByLimit && error instanceof MalformedToolCallArgumentsError) continue;
-        throw error;
+        if (!cutByLimit || !(error instanceof MalformedToolCallArgumentsError)) throw error;
+        cutCall = error;
+        continue;
       }
       content.push({ type: "tool_use", id: sanitizeToolId(rawId), name, input });
     }
   }
+  // Nothing to read and nothing to run: still an error, so a combo can try its next model.
+  if (cutCall && !content.some(isTextOrToolUse)) throw cutCall;
 
-  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
   // #18270: some OpenAI-compatible upstreams report finish_reason "stop" together
   // with tool_calls. Claude requires stop_reason "tool_use" whenever tool_use
   // blocks are present, otherwise the agent loop stops after a single turn.
