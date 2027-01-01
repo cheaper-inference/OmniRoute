@@ -23,13 +23,14 @@ import path from "node:path";
 // key, not to the upstream lane: combo lane state is global by design, and a
 // per-key restriction is admission policy, not resilience evidence.
 
-import { errorResponse } from "../../open-sse/utils/error.ts";
-import { HTTP_STATUS } from "../../open-sse/config/constants.ts";
-import {
-  isComboRequestScopedFailure,
-  shouldRecordModelLockoutForComboFailure,
-} from "../../open-sse/services/combo/comboPredicates.ts";
-import { keyScopeBlockedResponse } from "../../open-sse/services/comboKeyScope.ts";
+// One test reads the warning the refusal logs. Pin the level before the logger loads, so
+// an ambient APP_LOG_LEVEL such as `error` cannot hide it.
+process.env.APP_LOG_LEVEL = "warn";
+const { errorResponse } = await import("../../open-sse/utils/error.ts");
+const { HTTP_STATUS } = await import("../../open-sse/config/constants.ts");
+const { isComboRequestScopedFailure, shouldRecordModelLockoutForComboFailure } =
+  await import("../../open-sse/services/combo/comboPredicates.ts");
+const { keyScopeBlockedResponse } = await import("../../open-sse/services/comboKeyScope.ts");
 
 // The chat-lane branch lives behind app-side modules that need DATA_DIR fixed
 // before load (same seam as chat-helpers.test.ts).
@@ -60,7 +61,8 @@ test("keyScopeBlockedResponse tags the refusal with the public blocked_by_key_po
   assert.match(body.error?.message ?? "", /excluded by/);
   assert.match(body.error?.message ?? "", /dashboard/);
   // #25145: the provider and how many connections it has go to the server log only.
-  assert.doesNotMatch(body.error?.message ?? "", /ctyun|\d+ connection/);
+  assert.doesNotMatch(body.error?.message ?? "", /ctyun/);
+  assert.doesNotMatch(body.error?.message ?? "", /\d/, "no count, whatever the wording");
   const logged = warn.mock.calls.map((call) => String(call.arguments[0])).join("\n");
   assert.match(logged, /\[ctyun\] 2 connection\(s\) exist but are excluded/);
 });
@@ -80,7 +82,8 @@ test("handleNoCredentials sentinel branch tags the same public code and names no
   const body = (await response.json()) as { error?: { message?: string; code?: string } };
   assert.equal(body.error?.code, "blocked_by_key_policy");
   // #25145: the reason stays, the provider and its connection count do not.
-  assert.doesNotMatch(body.error?.message ?? "", /nvidia|\d+ connection/);
+  assert.doesNotMatch(body.error?.message ?? "", /nvidia/);
+  assert.doesNotMatch(body.error?.message ?? "", /\d/, "no count, whatever the wording");
   assert.match(body.error?.message ?? "", /allowlist|quota scope/i);
 });
 

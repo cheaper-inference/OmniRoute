@@ -873,7 +873,8 @@ test("handleNoCredentials names the API key's connection allowlist as the reason
   const message = blockedJson.error?.message ?? "";
   // #25145: the provider and how many connections it has are for the server log. A key can
   // be handed to someone who must not learn what is connected outside it.
-  assert.doesNotMatch(message, /nvidia|\d+ connection/);
+  assert.doesNotMatch(message, /nvidia/);
+  assert.doesNotMatch(message, /\d/, "no count, whatever the wording around it");
   assert.match(
     message,
     /allowlist|quota scope/i,
