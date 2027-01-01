@@ -208,7 +208,7 @@ type AccumulatedToolCall = {
   id: string | null;
   index: number;
   type: string;
-  function: { name: string; arguments: string };
+  function: { name: string; arguments: string | object };
 };
 
 /** What one `choices[].index` of a buffered chat stream has streamed so far. */
@@ -288,7 +288,25 @@ function getToolCallKey(acc: ChoiceAcc, toolCall: Record<string, unknown>) {
   return key;
 }
 
-function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: string) {
+const isPlaceholder = (args: unknown) =>
+  !!args && typeof args === "object" && Object.keys(args).length === 0;
+
+// Some relays send a complete object (#14786). Use the latest such value only
+// when there are no string fragments, so a placeholder {} cannot corrupt them.
+function bufferedToolArguments(current: string | object, incoming: unknown): string | object {
+  if (typeof incoming === "string" && incoming)
+    return appendToolCallArgumentDelta(current, incoming);
+  if (typeof current === "string" && current) return current;
+  if (!incoming || typeof incoming !== "object") return current;
+  return current && isPlaceholder(incoming) ? current : incoming;
+}
+
+/** A cut stream may have lost the real arguments of a placeholder: leave them unfinished. */
+function toolArgumentsText(args: string | object, streamCut: boolean): string {
+  return streamCut && isPlaceholder(args) ? "" : appendToolCallArgumentDelta("", args);
+}
+
+function mergeToolCallFragment(existing: AccumulatedToolCall, tc) {
   existing.id ??= tc?.id != null ? String(tc.id) : null;
   if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
     existing.index = tc.index;
@@ -296,22 +314,24 @@ function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: str
   if (typeof tc?.function?.name === "string" && tc.function.name && !existing.function?.name) {
     existing.function.name = tc.function.name;
   }
-  existing.function.arguments = appendToolCallArgumentDelta(existing.function.arguments, deltaArgs);
+  existing.function.arguments = bufferedToolArguments(
+    existing.function.arguments,
+    tc?.function?.arguments
+  );
 }
 
 // T18: Accumulate tool calls correctly across streamed chunks
 function accumulateToolCall(acc: ChoiceAcc, tc) {
   const key = getToolCallKey(acc, tc);
   const existing = acc.toolCalls.get(key);
-  const deltaArgs = typeof tc?.function?.arguments === "string" ? tc.function.arguments : "";
-  if (existing) return mergeToolCallFragment(existing, tc, deltaArgs);
+  if (existing) return mergeToolCallFragment(existing, tc);
   acc.toolCalls.set(key, {
     id: tc?.id != null ? String(tc.id) : null,
     index: Number.isInteger(tc?.index) ? tc.index : acc.toolCalls.size,
     type: tc?.type || "function",
     function: {
       name: typeof tc?.function?.name === "string" ? tc.function.name : "",
-      arguments: deltaArgs,
+      arguments: bufferedToolArguments("", tc?.function?.arguments),
     },
   });
 }
@@ -373,6 +393,7 @@ function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
       function: {
         ...tc.function,
         name: tc.function?.name || "unknown",
+        arguments: toolArgumentsText(tc.function.arguments, streamCut),
       },
     }));
   // #18460 follow-up — a cut stream must not present a half-written call as executable.
