@@ -241,6 +241,7 @@ import { buildCacheUsageLogMeta } from "./chatCore/cacheUsageMeta.ts";
 
 import { resolveExecutionCredentials as resolveExecutionCredentialsFor } from "./chatCore/executionCredentials.ts";
 import { createExecutorResolver } from "./chatCore/executorProxy.ts";
+import { withModelIdEffortFallback } from "./chatCore/modelIdEffortFallback.ts";
 import { resolveChatExecutor } from "./chatCore/searchProviderRejection.ts";
 import { normalizeClaudeUpstreamMessages as normalizeClaudeUpstreamMessagesFor } from "./chatCore/claudeUpstreamMessages.ts";
 import {
@@ -3313,7 +3314,15 @@ async function handleChatCoreInner({
     }
   }
   // Get the executor; a search-only provider gets the typed 400 on every chat route (#17858)
-  const { executor, rejected } = await resolveChatExecutor(resolveExecutorWithProxy, provider, log);
+  const { executor, rejected } = await resolveChatExecutor(
+    withModelIdEffortFallback(
+      resolveExecutorWithProxy,
+      { ...trustedEffortContext, provider, targetFormat, rawBody: body },
+      log
+    ),
+    provider,
+    log
+  );
   if (rejected) {
     finalizePendingRow();
     return rejected;

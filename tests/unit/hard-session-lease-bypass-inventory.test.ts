@@ -163,6 +163,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // streaming leg (same sites, new homes).
     "open-sse/handlers/chatCore/executeProviderRequest.ts": 2,
     "open-sse/handlers/chatCore/streamingResponse.ts": 1,
+    // The dispatch and its one resend after a 400/422, like the 400 recoveries inside
+    // BaseExecutor.execute(): same connection, same dispatch, fenced by the caller.
+    "open-sse/handlers/chatCore/effortFallback.ts": 2,
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": 1,
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": 1,
     // Per-connection model mapping wrapper: one execute() delegate, same shape as the
@@ -537,6 +540,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
   executor: {
     "open-sse/handlers/chatCore/executeProviderRequest.ts": "A",
     "open-sse/handlers/chatCore/streamingResponse.ts": "A",
+    "open-sse/handlers/chatCore/effortFallback.ts": "A",
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": "A",
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": "A",
     "open-sse/services/connectionModelMapping.ts": "A",
