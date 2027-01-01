@@ -33,6 +33,23 @@ test("admin-mutation prefixes: GET stays read, mutations become admin", () => {
   assert.equal(inferRequiredScope("POST", "/api/cli-tools/apply"), "admin");
 });
 
+test("provider nodes and the host CLI config writers follow /api/providers and /apply", () => {
+  for (const path of [
+    "/api/provider-nodes",
+    "/api/provider-nodes/node_1",
+    "/api/provider-nodes/validate",
+    "/api/cli-tools/guide-settings/opencode",
+    "/api/cli-tools/hermes-agent-settings",
+    "/api/cli-tools/backups",
+  ]) {
+    assert.equal(inferRequiredScope("GET", path), "read", path);
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      assert.equal(inferRequiredScope(method, path), "admin", method + " " + path);
+    }
+  }
+  assert.equal(inferRequiredScope("POST", "/api/provider-nodes-catalog"), "write");
+});
+
 test("resilience inspection is read-only but mutations require operator admin", () => {
   for (const path of [
     "/api/resilience",
