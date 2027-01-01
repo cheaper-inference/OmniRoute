@@ -14,6 +14,9 @@ import { extractRelayAuth, getProxyById } from "@/lib/db/proxies";
 import { looksEncrypted } from "@/lib/db/encryption";
 import { checkCloudflareRelay } from "@/lib/proxyRelay/cloudflareCheck";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { CLOUD_METADATA_BLOCKED_MESSAGE } from "@/shared/network/outboundUrlGuard";
+import { arePrivateProviderUrlsAllowed } from "@/shared/network/outboundUrlGuardPolicy";
+import { isBlockedProxyHost } from "@/shared/network/proxyHostGuard";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { buildRelayTestResult, RELAY_TEST_TIMEOUT_MS } from "./relayTestResult";
 import { recordRelayProbe } from "@/lib/db/relayProbeStats";
@@ -41,6 +44,16 @@ function isUndecryptableRelayNotes(notes: string | null | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * A relay is a public edge deployment, so a relay host on a private address (by name or by what
+ * the name resolves to) is refused unless the operator opted in to private addresses.
+ */
+async function isBlockedRelayUrl(relayUrl: string): Promise<boolean> {
+  if (!URL.canParse(relayUrl)) return true;
+  const guard = arePrivateProviderUrlsAllowed() ? "block-metadata" : "public-only";
+  return isBlockedProxyHost(new URL(relayUrl).hostname, guard);
 }
 
 function getErrorMessage(error: unknown, fallbackMessage: string): string {
@@ -112,6 +125,13 @@ export async function POST(request: Request) {
           error: undecryptable
             ? "Cannot decrypt the local relay credential. Restore the original storage key."
             : "No usable local relay auth credential. Recover the selected relay.",
+        });
+      }
+      if (await isBlockedRelayUrl(relayUrl)) {
+        return createErrorResponse({
+          status: 400,
+          message: "Blocked private or local relay host",
+          type: "invalid_request",
         });
       }
       const start = Date.now();
@@ -205,6 +225,16 @@ export async function POST(request: Request) {
       return createErrorResponse({
         status: 400,
         message: getErrorMessage(proxyError, "Invalid proxy configuration"),
+        type: "invalid_request",
+      });
+    }
+
+    // A proxy on the local network is the point of this branch; a cloud-metadata host never is.
+    // Judge the host of the finished URL: that is the one the dispatcher connects to.
+    if (await isBlockedProxyHost(new URL(proxyUrl).hostname, "block-metadata")) {
+      return createErrorResponse({
+        status: 400,
+        message: CLOUD_METADATA_BLOCKED_MESSAGE,
         type: "invalid_request",
       });
     }
