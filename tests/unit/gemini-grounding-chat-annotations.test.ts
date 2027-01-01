@@ -7,7 +7,12 @@ const route = await import("../../src/app/api/v1/chat/completions/route.ts");
 const { _setEgressProbeForTests } = await import("../../src/lib/proxyEgress.ts");
 const { geminiToOpenAIResponse } =
   await import("../../open-sse/translator/response/gemini-to-openai.ts");
-const { sanitizeStreamingChunk } = await import("../../open-sse/handlers/responseSanitizer.ts");
+const { sanitizeOpenAIResponse, sanitizeStreamingChunk } =
+  await import("../../open-sse/handlers/responseSanitizer.ts");
+const { translateNonStreamingResponse } =
+  await import("../../open-sse/handlers/responseTranslator.ts");
+const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 // The fake upstream stays in place for the whole file, so no background read leaves the run.
 let upstreamFrames: unknown[] = [];
@@ -49,6 +54,11 @@ async function clientDeltas(provider: string, model: string, frames: unknown[]) 
 
 const SOURCE = { title: "Weather Today", url: "https://weather.example/today" };
 const ANNOTATION = { type: "url_citation", url_citation: SOURCE };
+/** No passage is known here, so both positions reach the client as 0. */
+const RECEIVED = {
+  type: "url_citation",
+  url_citation: { ...SOURCE, start_index: 0, end_index: 0 },
+};
 
 type Delta = { content?: string; citations?: unknown[]; annotations?: unknown[] };
 type Chunk = { choices: Array<{ delta: Delta }> };
@@ -149,7 +159,7 @@ test("a Chat stream client of the route receives the sources of a grounded answe
   assert.equal(deltas.map((delta) => delta.content ?? "").join(""), "Today is sunny.");
   assert.deepEqual(
     deltas.flatMap((delta) => delta.annotations ?? []),
-    [ANNOTATION]
+    [RECEIVED]
   );
 });
 
@@ -168,6 +178,108 @@ test("an annotation-only chunk of a Chat upstream reaches the client", async () 
   ]);
   assert.deepEqual(
     deltas.flatMap((delta) => delta.annotations ?? []),
-    [ANNOTATION]
+    [RECEIVED]
   );
+});
+
+type Citation = { url: string; title: string; start_index: number; end_index: number };
+
+const ANSWER = ["São Paulo está quente.", " Amanhã chove. São Paulo está quente."];
+const GROUNDING = {
+  groundingChunks: [
+    { web: { title: "tempo.example", uri: "https://tempo.example/hoje" } },
+    { retrievedContext: { uri: "https://not-web.example" } },
+    { web: { uri: "https://previsao.example/semana" } },
+    { web: { title: "extra.example", uri: "https://extra.example" } },
+  ],
+  // Gemini counts bytes: "ã" and "á" take two each.
+  groundingSupports: [
+    { segment: { endIndex: 24, text: "São Paulo está quente." }, groundingChunkIndices: [0] },
+    {
+      segment: { startIndex: 25, endIndex: 39, text: "Amanhã chove." },
+      groundingChunkIndices: [0, 2],
+    },
+  ],
+};
+
+function geminiFrame(text: string, grounding?: unknown) {
+  return {
+    responseId: "resp-positions",
+    modelVersion: "gemini-2.5-flash",
+    candidates: [
+      {
+        content: { parts: [{ text }] },
+        ...(grounding ? { finishReason: "STOP", groundingMetadata: grounding } : {}),
+      },
+    ],
+  };
+}
+
+/** What a streaming Chat client receives, after every filter of the stream. */
+async function streamedCitations(grounding: unknown): Promise<Citation[]> {
+  const frames = [geminiFrame(ANSWER[0]), geminiFrame(ANSWER[1], grounding)];
+  const upstream = new Response(
+    frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join("")
+  );
+  const stream = createSSEStream({
+    targetFormat: FORMATS.GEMINI,
+    sourceFormat: FORMATS.OPENAI,
+    provider: "gemini",
+    model: "gemini-2.5-flash",
+  });
+  const body = await new Response(upstream.body!.pipeThrough(stream)).text();
+  return body
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .flatMap((line) => JSON.parse(line.slice(6)).choices?.[0]?.delta?.annotations ?? [])
+    .map((annotation: { url_citation: Citation }) => annotation.url_citation);
+}
+
+function jsonCitations(grounding: unknown): Citation[] {
+  const reply = sanitizeOpenAIResponse(
+    translateNonStreamingResponse(
+      geminiFrame(ANSWER.join(""), grounding),
+      FORMATS.GEMINI,
+      FORMATS.OPENAI
+    )
+  ) as { choices: Array<{ message: { annotations?: Array<{ url_citation: Citation }> } }> };
+  return (reply.choices[0].message.annotations ?? []).map((annotation) => annotation.url_citation);
+}
+
+test("the client receives each source once, with the place of the passage it supports", async () => {
+  for (const citations of [await streamedCitations(GROUNDING), jsonCitations(GROUNDING)]) {
+    assert.deepEqual(
+      citations.map(({ url, title, start_index, end_index }) => [
+        url,
+        title,
+        ANSWER.join("").slice(start_index, end_index),
+        start_index,
+      ]),
+      [
+        ["https://tempo.example/hoje", "tempo.example", "São Paulo está quente.", 0],
+        [
+          "https://previsao.example/semana",
+          "https://previsao.example/semana",
+          "Amanhã chove.",
+          ANSWER[0].length + 1,
+        ],
+        ["https://extra.example", "extra.example", "", 0],
+      ]
+    );
+  }
+});
+
+test("without supports the client still receives the sources, with both positions as numbers", async () => {
+  const grounding = { groundingChunks: GROUNDING.groundingChunks };
+  for (const citations of [await streamedCitations(grounding), jsonCitations(grounding)]) {
+    assert.equal(citations.length, 3);
+    for (const { start_index, end_index } of citations) {
+      assert.deepEqual([start_index, end_index], [0, 0]);
+    }
+  }
+});
+
+test("an answer without grounding carries no annotations in either form", async () => {
+  assert.deepEqual(await streamedCitations(undefined), []);
+  assert.deepEqual(jsonCitations(undefined), []);
 });

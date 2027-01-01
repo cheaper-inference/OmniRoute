@@ -27,10 +27,11 @@ function urlCitation(annotation: unknown): JsonRecord | null {
   if (!citation || !url) return null;
   const kept: JsonRecord = { url };
   if (typeof citation.title === "string") kept.title = citation.title;
-  for (const key of ["start_index", "end_index"] as const) {
-    const index = citation[key];
-    if (Number.isSafeInteger(index) && (index as number) >= 0) kept[key] = index;
-  }
+  // OpenAI declares both positions as required, and the Vercel AI SDK fails the whole chunk without
+  // them. A source whose place in the text is unknown goes out with 0 and 0.
+  const positions = [citation.start_index, citation.end_index];
+  const known = positions.every((index) => Number.isSafeInteger(index) && (index as number) >= 0);
+  [kept.start_index, kept.end_index] = known ? positions : [0, 0];
   return { type: "url_citation", url_citation: kept };
 }
 
