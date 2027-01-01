@@ -1,0 +1,1 @@
+- ClinePass now shares the Cline refresh lane, so two refreshes that rotate the same Cline sign-in token no longer run at the same time.
