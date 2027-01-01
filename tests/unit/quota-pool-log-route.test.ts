@@ -193,10 +193,11 @@ test("UsageLogCard: renders logEmpty i18n key for empty state", () => {
   );
 });
 
-test("UsageLogCard: fail-soft — guards events with ?? []", () => {
-  assert.ok(
-    usageLogCardSrc.includes("?? []"),
-    "UsageLogCard must guard events with ?? [] for fail-soft behavior"
+test("UsageLogCard: fail-soft — shows an empty list when events is not an array", () => {
+  assert.match(
+    usageLogCardSrc,
+    /Array\.isArray\(raw\) \? \(raw as ConsumptionEvent\[\]\) : \[\]/,
+    "UsageLogCard must fall back to an empty list when events is not an array"
   );
 });
 
