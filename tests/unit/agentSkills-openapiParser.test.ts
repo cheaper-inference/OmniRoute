@@ -213,6 +213,35 @@ paths: {}
   }
 });
 
+test("parseOpenapi filters excluded and malformed operations before formatting metadata", () => {
+  const { cleanup } = withFixtureOpenapi(`
+paths:
+  /api/providers/demo:
+    get:
+      summary: 0
+      description: 123
+      tags: [demo, 42]
+    post:
+      x-agent-skill-excluded: true
+    delete: false
+    patch: null
+`);
+  try {
+    const { paths, areas } = parseOpenapi();
+    const expected = {
+      method: "GET",
+      path: "/api/providers/demo",
+      summary: "0",
+      description: "123",
+      tags: ["demo", "42"],
+    };
+    assert.deepEqual([...paths.entries()], [["GET /api/providers/demo", expected]]);
+    assert.deepEqual(areas.get("providers"), [expected]);
+  } finally {
+    cleanup();
+  }
+});
+
 // ─── Integration test: real openapi.yaml (gated) ─────────────────────────────
 
 const SKIP_REAL = process.env.SKIP_REAL_OPENAPI === "1";

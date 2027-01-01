@@ -81,6 +81,32 @@ function shorten(messages: Array<Record<string, unknown>>): Array<Record<string,
 }
 
 describe("lean-ctx engine", () => {
+  it("projects only nested tool text and joins mixed response parts", async () => {
+    const text = { type: "text", text: "long tool result ".repeat(50) };
+    const image = { type: "image", text: "unprojected" };
+    const block = { type: "tool_result", tool_use_id: "call_1", content: [null, [], image, text] };
+    const body = { messages: [{ role: "user", content: [null, block] }] };
+    const { calls } = installFetch(async () =>
+      Response.json({
+        messages: [
+          {
+            role: "tool",
+            tool_call_id: "call_1",
+            content: ["one", null, { text: 3 }, { text: "two" }],
+          },
+        ],
+      })
+    );
+
+    assert.ok(leanCtxEngine.applyAsync);
+    const result = await leanCtxEngine.applyAsync(body, { stepConfig: stepConfig() });
+    assert.equal(result.compressed, true);
+    assert.equal(calls.length, 1);
+    assert.doesNotMatch(String(calls[0].init.body), /unprojected/);
+    assert.equal(text.text, "one\ntwo");
+    assert.equal(image.text, "unprojected");
+  });
+
   it("sync apply() leaves the body unchanged", () => {
     const body = makeBody();
     const original = structuredClone(body);

@@ -58,3 +58,26 @@ test("normalizeUpstreamFailure preserves upstream error semantics", async () => 
   );
   assert.equal(normalizeUpstreamFailure({ message: "boom" }).status, 502);
 });
+
+test("nested error objects take precedence without mixing fields from the direct error", async () => {
+  const { normalizeUpstreamFailure } =
+    await import("../../open-sse/translator/response/openai-responses/pureHelpers.ts");
+  const error = { code: "rate_limited", message: "slow down" };
+  assert.deepEqual(
+    normalizeUpstreamFailure({ response: { error: {} }, error, message: "root" }, "custom"),
+    { status: 502, type: "custom", code: "bad_gateway", message: "root" }
+  );
+  assert.deepEqual(normalizeUpstreamFailure({ response: { error: "invalid" }, error }), {
+    status: 429,
+    type: "rate_limit_error",
+    code: "rate_limited",
+    message: "slow down",
+  });
+  assert.deepEqual(
+    normalizeUpstreamFailure({
+      response: { error: { code: "context_length_exceeded", message: "" } },
+      error,
+    }),
+    { status: 400, type: "invalid_request_error", code: "context_length_exceeded", message: "" }
+  );
+});

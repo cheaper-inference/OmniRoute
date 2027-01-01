@@ -8,6 +8,7 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import {
   scanCliProxyAuthDir,
   toConnectionPayload,
+  type ParsedCliProxyAuth,
 } from "@/lib/oauth/utils/cliProxyAuthImport";
 
 /**
@@ -28,11 +29,41 @@ async function requireImportAuth(request: Request) {
   return requireManagementAuth(request, { invalidApiKeyStatus: 401 });
 }
 
+/**
+ * The on/off state and the excluded models of the file are for a new account only. On an
+ * account that is already here, the import renews the login and keeps the choices made here.
+ * Returns false for a file that was left out.
+ */
+async function importCandidate(candidate: ParsedCliProxyAuth, created: Set<unknown>) {
+  try {
+    const payload = { ...toConnectionPayload(candidate), allowOverwrite: false };
+    created.add((await createProviderConnection(payload))?.id);
+  } catch (err) {
+    const conflict = err as { code?: string; existingId?: string } | null;
+    if (conflict?.code !== "PROVIDER_NAME_CONFLICT") throw err;
+    // Two files of one import can share a connection (one email, two organizations).
+    // A disabled file must not replace the login of the first one. The login of an
+    // enabled file does, so its settings do too.
+    const replaces = created.has(conflict.existingId);
+    if (replaces && candidate.disabled) return false;
+    const { excludedModels = [] } = candidate;
+    await createProviderConnection(
+      replaces
+        ? { ...toConnectionPayload({ ...candidate, excludedModels }), isActive: true }
+        : toConnectionPayload({ ...candidate, disabled: undefined, excludedModels: undefined })
+    );
+  }
+  return true;
+}
+
 export async function GET(request: Request) {
   const authResponse = await requireImportAuth(request);
   if (authResponse) return authResponse;
   try {
-    const { candidates, skipped, scanned } = await scanCliProxyAuthDir(cliProxyConfigDir(), Date.now());
+    const { candidates, skipped, scanned } = await scanCliProxyAuthDir(
+      cliProxyConfigDir(),
+      Date.now()
+    );
     // Sanitize: never return access/refresh tokens to the client.
     const accounts = candidates.map((c) => ({
       provider: c.provider,
@@ -52,14 +83,19 @@ export async function POST(request: Request) {
   const authResponse = await requireImportAuth(request);
   if (authResponse) return authResponse;
   try {
-    const { candidates, skipped, scanned } = await scanCliProxyAuthDir(cliProxyConfigDir(), Date.now());
+    const { candidates, skipped, scanned } = await scanCliProxyAuthDir(
+      cliProxyConfigDir(),
+      Date.now()
+    );
     let imported = 0;
+    let leftOut = 0;
+    const created = new Set<unknown>();
     const results: Array<{ provider: string; email: string | null; ok: boolean; error?: string }> =
       [];
     for (const candidate of candidates) {
       try {
-        await createProviderConnection(toConnectionPayload(candidate));
-        imported++;
+        if (await importCandidate(candidate, created)) imported++;
+        else leftOut++;
         results.push({ provider: candidate.provider, email: candidate.email, ok: true });
       } catch (err) {
         results.push({
@@ -70,7 +106,7 @@ export async function POST(request: Request) {
         });
       }
     }
-    return NextResponse.json({ scanned, skipped, imported, results });
+    return NextResponse.json({ scanned, skipped: skipped + leftOut, imported, results });
   } catch (error) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error instanceof Error ? error.message : String(error)) },

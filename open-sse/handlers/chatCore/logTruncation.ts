@@ -5,9 +5,9 @@ import {
   getChatLogMaxObjectKeys,
   getChatLogMaxBodyBytes,
 } from "@/lib/logEnv";
-import { createHash } from "node:crypto";
 import { parseBase64DataUrl } from "../../utils/dataUrl.ts";
 import { estimateSizeFast } from "../../utils/estimateSize.ts";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 
 export const MEMORY_EXTRACTION_TEXT_LIMIT = 64 * 1024;
 
@@ -40,7 +40,7 @@ export function collapseOversizedDataUrlForLog(value: string): string | Record<s
     _omniroute_image_ref: true,
     mime: parsed.mediaType,
     base64Bytes: parsed.data.length,
-    sha256: createHash("sha256").update(parsed.data).digest("hex").slice(0, 16),
+    sha256: opaqueTokenFingerprint(parsed.data, { length: 16 }),
     head: value.slice(0, 64),
   };
 }

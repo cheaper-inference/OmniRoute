@@ -1,4 +1,5 @@
 import { handleChat } from "@/sse/handlers/chat";
+import { withClaudeLimitHeaders } from "@/sse/handlers/chat/claudeLimitHeaders";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
 import { initTranslators } from "@omniroute/open-sse/translator/index.ts";
@@ -206,7 +207,9 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
     const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(request.signal);
     return applyBifrostHeaders(
       await withEarlyStreamKeepalive(
-        handleChat(request, null, body, correlationId, streamSignal).then(toAnthropicErrorResponse),
+        withClaudeLimitHeaders(true, () =>
+          handleChat(request, null, body, correlationId, streamSignal)
+        ).then(toAnthropicErrorResponse),
         {
           signal: streamSignal,
           thresholdMs: resolveMessagesKeepaliveThreshold(body?.model, request.headers),
@@ -246,7 +249,7 @@ async function respondNonStreaming(
     if (fastPath.response) return toAnthropicErrorResponse(fastPath.response);
     state.nativeFallback = { header: fastPath.fallbackHeader };
     const native = await toAnthropicErrorResponse(
-      await handleChat(request, null, body, correlationId)
+      await withClaudeLimitHeaders(false, () => handleChat(request, null, body, correlationId))
     );
     return applyBifrostHeaders(native, bifrostConfig, relayBackend, fastPath.fallbackHeader);
   };

@@ -1,0 +1,1 @@
+- **Wait for Cooldown:** a request that waited for a rate-limited model could still answer 429 "All credentials for model … are cooling down" at the moment the cooldown ended, without calling the provider again. It now waits until the cooldown is really over ([#25098](https://github.com/cheaper-inference/OmniRoute/pull/25098)).

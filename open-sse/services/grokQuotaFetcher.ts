@@ -28,7 +28,17 @@ import {
 } from "./quotaPreflight.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  chownSync,
+  existsSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -191,23 +201,55 @@ function pickAuthEntry(file: Record<string, GrokAuthEntry>): ResolvedAuth | null
   };
 }
 
-function writeRefreshedTokens(
-  entryId: string,
-  update: { access: string; refresh?: string; expiresAtIso: string }
-): void {
-  const file = readAuthFile();
-  if (!file || !file[entryId]) return;
-  file[entryId] = {
-    ...file[entryId],
-    key: update.access,
-    ...(update.refresh ? { refresh_token: update.refresh } : {}),
-    expires_at: update.expiresAtIso,
-  };
+/** A folder that takes no new file, or a file-only mount: only then write the file in place. */
+const NO_REPLACE_CODES = new Set(["EACCES", "EPERM", "EROFS", "EBUSY"]);
+
+/** Replace the login file in one step: a write that stops part-way must not cost the old login. */
+function saveAuthFile(file: Record<string, GrokAuthEntry>): void {
+  const data = `${JSON.stringify(file, null, 2)}\n`;
+  const target = realpathSync(getAuthPath()); // a symlinked login file stays a link
+  const { uid, gid, mode } = statSync(target);
+  // A rename makes the writer the owner, so another user's file is written in place.
+  if (process.geteuid && uid !== process.geteuid()) return writeFileSync(target, data);
+  const temporary = `${target}.${process.pid}.tmp`;
   try {
-    writeFileSync(getAuthPath(), `${JSON.stringify(file, null, 2)}\n`, { encoding: "utf8" });
-  } catch {
-    // Non-fatal: token is still valid in-memory this session
+    rmSync(temporary, { force: true }); // left by a crash, maybe readable by others
+    writeFileSync(temporary, data, { mode: 0o600, flag: "wx" });
+    chownSync(temporary, uid, gid); // without this, another group could read the login
+    chmodSync(temporary, mode & 0o777);
+    renameSync(temporary, target);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    if (!NO_REPLACE_CODES.has((error as NodeJS.ErrnoException).code ?? "")) throw error;
+    writeFileSync(target, data);
   }
+}
+
+/**
+ * Refreshed logins that are not in their file yet. `used` is the refresh token that the file
+ * still holds: the issuer accepts it only once.
+ */
+const unsaved = new Map<string, { entryId: string; used: string; update: GrokAuthEntry }>();
+
+/** The login file, with a refreshed login that still waits to be saved. */
+function readLogin(): Record<string, GrokAuthEntry> | null {
+  const file = readAuthFile();
+  const path = getAuthPath();
+  const kept = unsaved.get(path);
+  if (!file || !kept) return file;
+  const entry = file[kept.entryId];
+  if (entry?.refresh_token?.trim() !== kept.used) {
+    unsaved.delete(path); // someone else wrote a newer login
+    return file;
+  }
+  const next = { ...file, [kept.entryId]: { ...entry, ...kept.update } };
+  try {
+    saveAuthFile(next);
+    unsaved.delete(path);
+  } catch {
+    // Kept in memory: the next read tries again.
+  }
+  return next;
 }
 
 async function discoverTokenEndpoint(
@@ -231,19 +273,23 @@ async function discoverTokenEndpoint(
   return endpoint;
 }
 
-async function refreshAccessToken(
-  auth: ResolvedAuth,
-  signal: AbortSignal,
-  connectionId: string
-): Promise<ResolvedAuth> {
+type RenewableAuth = ResolvedAuth & { refreshToken: string; clientId: string };
+
+function assertRenewable(auth: ResolvedAuth): asserts auth is RenewableAuth {
   if (!auth.refreshToken) {
     throw new Error("auth expired — run `grok login`");
   }
   if (!auth.clientId) {
     throw new Error("auth missing client id — run `grok login`");
   }
+}
 
-  const tokenEndpoint = await discoverTokenEndpoint(auth.issuer, signal, connectionId);
+async function refreshAccessToken(
+  auth: RenewableAuth,
+  tokenEndpoint: string,
+  signal: AbortSignal,
+  connectionId: string
+): Promise<ResolvedAuth> {
   const res = await fetchWithConnectionProxy(connectionId, tokenEndpoint, {
     method: "POST",
     headers: {
@@ -278,15 +324,14 @@ async function refreshAccessToken(
   const expiresAtIso = new Date(expiresAtMs).toISOString();
   const refresh = String(payload.refresh_token || auth.refreshToken).trim();
 
-  try {
-    writeRefreshedTokens(auth.entryId, {
-      access,
-      refresh,
-      expiresAtIso,
-    });
-  } catch {
-    // Non-fatal
-  }
+  const path = getAuthPath();
+  const kept = unsaved.get(path);
+  unsaved.set(path, {
+    entryId: auth.entryId,
+    used: kept?.entryId === auth.entryId ? kept.used : auth.refreshToken,
+    update: { key: access, refresh_token: refresh, expires_at: expiresAtIso },
+  });
+  readLogin(); // saves it
 
   return {
     ...auth,
@@ -302,13 +347,41 @@ function needsRefresh(auth: ResolvedAuth): boolean {
   return auth.expiresAtMs <= Date.now() + EXPIRY_SKEW_MS;
 }
 
+/** Running refreshes by login file: two reads must not send the same refresh token. */
+const refreshes = new Map<string, Promise<ResolvedAuth>>();
+
+async function refreshOnce(
+  stale: ResolvedAuth,
+  signal: AbortSignal,
+  connectionId: string
+): Promise<ResolvedAuth> {
+  const path = getAuthPath();
+  assertRenewable(stale);
+  // Before any wait: a proxy that fails or never answers stops only its own read here.
+  const tokenEndpoint = await discoverTokenEndpoint(stale.issuer, signal, connectionId);
+  const running = refreshes.get(path);
+  if (running) return running;
+  // Another read, or `grok` itself, may have refreshed the login since `stale` was read.
+  const file = readLogin();
+  const current = (file && pickAuthEntry(file)) || stale;
+  if (current.token !== stale.token && !needsRefresh(current)) return current;
+  // `tokenEndpoint` belongs to the issuer of `stale`; another issuer has its own.
+  if (current.issuer !== stale.issuer) return refreshOnce(current, signal, connectionId);
+  assertRenewable(current);
+  const refresh = refreshAccessToken(current, tokenEndpoint, signal, connectionId).finally(() =>
+    refreshes.delete(path)
+  );
+  refreshes.set(path, refresh);
+  return refresh;
+}
+
 async function resolveAuth(signal: AbortSignal, connectionId: string): Promise<ResolvedAuth> {
-  const file = readAuthFile();
+  const file = readLogin();
   if (!file) throw new Error("no grok auth — run `grok login`");
   const auth = pickAuthEntry(file);
   if (!auth) throw new Error("no usable Grok credentials — run `grok login`");
   if (needsRefresh(auth)) {
-    return refreshAccessToken(auth, signal, connectionId);
+    return refreshOnce(auth, signal, connectionId);
   }
   return auth;
 }
@@ -482,7 +555,7 @@ export async function fetchGrokWebQuota(
         const msg = err instanceof Error ? err.message : "";
         // One retry with token refresh on auth errors
         if (msg.startsWith("auth ") && auth.refreshToken) {
-          auth = await refreshAccessToken(auth, controller.signal, connectionId);
+          auth = await refreshOnce(auth, controller.signal, connectionId);
           const snap = await fetchBilling(auth.token, controller.signal, connectionId);
           const quota = snapshotToQuotaInfo(snap);
           quotaCache.set(connectionId, { quota, error: null, fetchedAt: Date.now() });

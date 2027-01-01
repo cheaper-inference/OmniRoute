@@ -22,6 +22,10 @@ import { ZENMUX_IMAGE_PROVIDER } from "./providers/registry/zenmux/imageModels.t
 import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageModels.ts";
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
+import {
+  MINIMAX_H3_IMAGE_MODELS,
+  MINIMAX_H3_SIZES,
+} from "./providers/registry/minimax/imageModels.ts";
 import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
 import { OPENROUTER_IMAGE_MODELS } from "./providers/registry/openrouter/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
@@ -524,9 +528,8 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     models: [{ id: "gen2", name: "Gen 2 Image" }],
     supportedSizes: ["16:9", "9:16", "1:1", "4:3", "3:4"],
   },
-  // #2482: MiniMax already has entries in musicRegistry/audioRegistry/videoRegistry,
-  // but was missing an image provider entirely, so MiniMax image-model requests
-  // fell through the format dispatch below to a 400/unmatched-format response.
+  // Image-01 keeps its legacy endpoint (#2482). H3 dispatch selects the regional
+  // /images/{generations,edits} endpoint by provider and model.
   minimax: {
     id: "minimax",
     baseUrl: "https://api.minimax.io/v1/image_generation",
@@ -536,8 +539,18 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     models: [
       { id: "image-01", name: "MiniMax Image-01" },
       { id: "image-01-live", name: "MiniMax Image-01 Live" },
+      ...MINIMAX_H3_IMAGE_MODELS,
     ],
     supportedSizes: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "1024x1024"],
+  },
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "minimax-image",
+    models: MINIMAX_H3_IMAGE_MODELS,
+    supportedSizes: MINIMAX_H3_SIZES,
   },
   leonardo: {
     id: "leonardo",
@@ -735,6 +748,21 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
   },
 
+  // Distinct Auto ids keep image and video entries separate in the combined catalog.
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-image",
+    models: [
+      { id: "auto-image", name: "Auto Image (Pixel Router)" },
+      { id: "bytedance/seedream-5-5", name: "Seedream 5.5 (Pixel Router)" },
+      { id: "google/nano-banana-3", name: "Nano Banana 3 (Pixel Router)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792"],
+  },
+
   // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
   // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
   // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
@@ -753,6 +781,19 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
       { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
     ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
+  },
+
+  // ImagineArt async generation API: POST /v1/image/generate { model, input }, results
+  // polled from /v1/generations/<id>/status. Any image model id of the account can be
+  // addressed as imagineart/<model id>; the entry below is the catalog default.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-image",
+    models: [{ id: "imagineart-2.0", name: "ImagineArt 2.0" }],
     supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
   nanogpt: {

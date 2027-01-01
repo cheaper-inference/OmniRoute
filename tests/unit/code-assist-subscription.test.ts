@@ -112,3 +112,30 @@ test("extractCodeAssistOnboardTierId flag does not change paid, eligible or defa
     );
   });
 });
+
+test("mixed allowed tiers preserve the first default record for display and onboarding", () => {
+  const subscription = {
+    ineligibleTiers: [{}],
+    allowedTiers: [
+      null,
+      42,
+      "other",
+      Object.assign([], { isDefault: true, id: "array" }),
+      { id: "regular" },
+      { isDefault: true, id: " first ", name: "  " },
+      { isDefault: true, id: "second" },
+    ],
+  };
+  assert.equal(extractCodeAssistSubscriptionTier(subscription), "first (Restricted)");
+  assert.equal(extractCodeAssistOnboardTierId(subscription), "first");
+});
+
+test("non-array allowed tiers cannot supply a restricted display tier", () => {
+  assert.equal(
+    extractCodeAssistSubscriptionTier({
+      ineligibleTiers: [{}],
+      allowedTiers: { isDefault: true, id: "single" },
+    }),
+    null
+  );
+});

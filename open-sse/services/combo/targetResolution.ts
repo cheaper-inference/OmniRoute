@@ -81,7 +81,11 @@ import {
   expandProviderWildcardsInCombo,
   expandProviderWildcardsInCollection,
 } from "./providerWildcard.ts";
-import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
+import {
+  preScreenTargets,
+  type HeldTargetLookup,
+  type PreScreenResult,
+} from "./quotaStrategies.ts";
 import { reserveInflight } from "./quotaShareInflight.ts";
 import { preferSessionAccountTarget } from "./sessionAccountContinuity.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
@@ -94,6 +98,7 @@ import {
 import {
   applySessionStickiness,
   clearStickyBindingsForCombo,
+  findHeldTarget,
   normalizeStickinessMessages,
   resolveDisableSessionStickiness,
   type ApplyStickinessResult,
@@ -115,6 +120,7 @@ import type {
 import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import { chargeComboCallBudget } from "./comboCallBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
+import { deferToolRejectingTargets } from "./toolRejectionTracker.ts";
 
 export interface ResolveComboTargetPipelineDeps {
   candidateToken?: number;
@@ -237,7 +243,13 @@ async function describeWeightedExclusion(
   }
   if (isModelAvailable) {
     const availability = await isModelAvailable(target.modelStr, target);
-    if (typeof availability === "object" && availability?.reason === "connection_cooldown") {
+    if (
+      typeof availability === "object" &&
+      (availability?.reason === "connection_cooldown" ||
+        (availability?.reason === "quota_exhausted" &&
+          typeof availability.retryAfterMs === "number" &&
+          availability.retryAfterMs > 0))
+    ) {
       return exclude("connection_cooldown", availability.retryAfterMs);
     }
     if (availability !== true) return exclude("unavailable");
@@ -489,6 +501,17 @@ function logPipelineFallthrough(pipelineErr: unknown, log: ComboLogger): void {
   }
 }
 
+/** Lookup of the target already serving this conversation; absent when stickiness is off. */
+function buildHeldTargetLookup(deps: ResolveComboTargetPipelineDeps): HeldTargetLookup | undefined {
+  const { body, combo, config, settings, relayOptions } = deps;
+  if (resolveDisableSessionStickiness(config, settings)) return undefined;
+  return (targets) =>
+    findHeldTarget(targets, normalizeStickinessMessages(body), combo.name, {
+      sessionKey: relayOptions?.occupancySessionKey,
+      callerScope: relayOptions?.apiKeyId,
+    });
+}
+
 /**
  * Strategy ordering: the `auto` router for auto combos, the jev judge for jev
  * combos, the per-strategy chain for everything else. `autoUsedExplicitRouter`
@@ -560,6 +583,7 @@ async function orderByStrategy(
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
       sessionKey: resolveOccupancySessionKey(deps.relayOptions),
       exclusions,
+      findHeldTarget: buildHeldTargetLookup(deps),
     }
   );
   return { orderedTargets, autoUsedExplicitRouter: false, quotaShareRelease };
@@ -1146,6 +1170,10 @@ export async function resolveComboTargetPipeline(
       lookupConnectionId,
     });
   }
+
+  // Opt-in (OMNIROUTE_TOOL_REJECTION_DEFER): targets that keep rejecting tool requests go last.
+  // Before the reservation transfer, so the in-flight slot follows the target dispatched first.
+  orderedTargets = deferToolRejectingTargets(orderedTargets, body as Record<string, unknown>);
 
   quotaShareRelease = transferInflightReservation(
     traits.inflightReservation,
