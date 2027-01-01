@@ -66,6 +66,8 @@ export function isVideoPromptOptional(parsed: { provider: string | null; model: 
         parsed.provider === "qwen-cloud-token-plan" ||
         parsed.provider === "qwen-cloud")) ||
     (parsed.provider === "qwen-cloud" && parsed.model === "wan2.7-i2v") ||
+    (parsed.provider === "gmi-serving" &&
+      (parsed.model === "kling-3.0-turbo-i2v" || parsed.model === "happyhorse-1.1-i2v")) ||
     (parsed.provider === "alibaba" &&
       (parsed.model === "wan2.7-i2v-2026-04-25" || parsed.model === "wan2.6-i2v-flash"))
   );
