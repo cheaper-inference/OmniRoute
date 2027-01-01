@@ -3,12 +3,12 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b5",
+    "batchId": "b6",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b5-c5b8c8fd99f6",
-    "candidateSha": "c5b8c8fd99f6ed6d9d0137566ab4715450d9a444",
+    "candidateRef": "omni-queue/release-v3.8.58/b6-3f789b2aff54",
+    "candidateSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
     "baseSha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
-    "treeSha": "2b912e25c828919902fccdef43579a31ab8b6c22",
+    "treeSha": "caae4f96a5dac92b0c3b63a2ba7bee5bceef0d24",
     "prs": [
       {
         "n": 25447,
@@ -51,10 +51,17 @@
         "title": "fix(domain): apply per-key budget changes made by another process",
         "author": "xiaoyaner0201",
         "labeledAt": "2027-01-01T16:01:15Z"
+      },
+      {
+        "n": 25457,
+        "head": "adca0d6670f48ab15587f87c1e14dbad223952dd",
+        "title": "docs(setup): add a table of reverse proxy idle limits",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T16:05:20Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2027-01-01T16:05:56.018Z",
+    "startedAt": "2027-01-01T16:12:56.000Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
@@ -123,11 +130,11 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 6,
-    "ciRuns": 6,
+    "batchSeq": 7,
+    "ciRuns": 7,
     "landedPrs": 10,
     "landedBatches": 4,
-    "redBatches": 0,
+    "redBatches": 1,
     "bisections": 0,
     "culprits": 0
   },
@@ -391,25 +398,113 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53163895034"
+    },
+    {
+      "at": "2027-01-01T16:43:41.098Z",
+      "type": "checks-red",
+      "batchId": "b5",
+      "prs": [
+        25447,
+        25449,
+        25451,
+        25358,
+        25324,
+        25325
+      ],
+      "sha": "c5b8c8fd99f6ed6d9d0137566ab4715450d9a444",
+      "detail": "Gate / CI, Unit Tests (10/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167826353"
+    },
+    {
+      "at": "2027-01-01T16:44:46.247Z",
+      "type": "batch-started",
+      "batchId": "b7",
+      "prs": [
+        25450,
+        25453,
+        25454,
+        25455,
+        25227
+      ],
+      "sha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
+      "detail": "5 PR(s) on 3f789b2aff54; window 6; stacked on b6, compared with cca4562deb8b",
+      "labeledAt": {
+        "25227": "2027-01-01T16:43:36Z",
+        "25450": "2027-01-01T16:15:06Z",
+        "25453": "2027-01-01T16:25:41Z",
+        "25454": "2027-01-01T16:30:22Z",
+        "25455": "2027-01-01T16:32:02Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167826353"
     }
   ],
-  "updatedAt": "2027-01-01T16:41:40.405Z",
-  "lastFullReadAt": "2027-01-01T16:12:00.922Z",
+  "updatedAt": "2027-01-01T16:44:48.203Z",
+  "lastFullReadAt": "2027-01-01T16:43:43.168Z",
+  "abandoned": [
+    {
+      "batchId": "b5",
+      "candidateRef": "omni-queue/release-v3.8.58/b5-c5b8c8fd99f6",
+      "candidateSha": "c5b8c8fd99f6ed6d9d0137566ab4715450d9a444",
+      "at": "2027-01-01T16:43:41.554Z",
+      "why": "b6 above it is green, it lands with it"
+    }
+  ],
   "stack": [
     {
-      "batchId": "b6",
-      "candidateRef": "omni-queue/release-v3.8.58/b6-3f789b2aff54",
-      "candidateSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
-      "baseSha": "c5b8c8fd99f6ed6d9d0137566ab4715450d9a444",
+      "batchId": "b7",
+      "candidateRef": "omni-queue/release-v3.8.58/b7-9ff8f2007db5",
+      "candidateSha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
+      "baseSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
       "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "treeSha": "caae4f96a5dac92b0c3b63a2ba7bee5bceef0d24",
+      "treeSha": "30dae705edf369f19f8c135b75e0c4397b70e96f",
       "prs": [
         {
-          "n": 25457,
-          "head": "adca0d6670f48ab15587f87c1e14dbad223952dd",
-          "title": "docs(setup): add a table of reverse proxy idle limits",
+          "n": 25450,
+          "head": "9dd0c81b31193e172139b8319072c22adc1c614f",
+          "title": "fix(sse): send spec-compliant ACP initialize in devin-cli executor",
+          "author": "olehmelnyk",
+          "labeledAt": "2027-01-01T16:15:06Z"
+        },
+        {
+          "n": 25453,
+          "head": "d1f1f6418c83ddff2d105418faf753c116b73e21",
+          "title": "fix(claude): forward the titles and fine-grained streaming betas a client sends",
           "author": "serenity-X",
-          "labeledAt": "2027-01-01T16:05:20Z"
+          "labeledAt": "2027-01-01T16:25:41Z"
+        },
+        {
+          "n": 25454,
+          "head": "348c938f273796a9d13adba8681c649222f81d81",
+          "title": "fix(claude): keep safeguards when Claude Code sends a newer classifier beta",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T16:30:22Z"
+        },
+        {
+          "n": 25455,
+          "head": "04d031a0b5be8dfe587277dd2d63ce38856966a1",
+          "title": "fix(codex): send bare GPT-6 Sol and Luna ids to an active Codex plan",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T16:32:02Z"
+        },
+        {
+          "n": 25227,
+          "head": "cd9f7cd73d2656df99f8512e883281a4024f7be5",
+          "title": "feat(budget): configure fail-closed rule store errors",
+          "author": "fabioKoruja00",
+          "labeledAt": "2027-01-01T16:43:36Z"
         }
       ],
       "chainPrs": [
@@ -482,10 +577,17 @@
           "title": "fix(domain): apply per-key budget changes made by another process",
           "author": "xiaoyaner0201",
           "labeledAt": "2027-01-01T16:01:15Z"
+        },
+        {
+          "n": 25457,
+          "head": "adca0d6670f48ab15587f87c1e14dbad223952dd",
+          "title": "docs(setup): add a table of reverse proxy idle limits",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T16:05:20Z"
         }
       ],
-      "startedAt": "2027-01-01T16:12:56.000Z",
-      "status": "green"
+      "startedAt": "2027-01-01T16:44:40.531Z",
+      "status": "testing"
     }
   ]
 }
