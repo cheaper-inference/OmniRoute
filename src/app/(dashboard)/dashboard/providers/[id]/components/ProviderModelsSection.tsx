@@ -43,6 +43,7 @@ import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
+import { useModelOutputOverrides } from "../hooks/useModelOutputOverrides";
 import { parseVisionOverrides, useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import type { ModelCompatSavePatch } from "../hooks/useModelVisibilityHandlers";
 
@@ -350,6 +351,7 @@ export default function ProviderModelsSection({
   const visionOverrides = useModelVisionOverrides(providerId, t, fetchProviderModelMeta, {
     enabled: false,
   });
+  const outputOverrides = useModelOutputOverrides(providerId, t, { enabled: isCatalogBranch });
   const catalogVisionOverrides = useMemo(
     () =>
       parseVisionOverrides({
@@ -739,6 +741,10 @@ export default function ProviderModelsSection({
       contextWindowOverride={contextOverrides[model.id] ?? null}
       onSaveContextWindowOverride={saveContextWindowOverride}
       savingContextOverride={savingContextModelId === model.id}
+      maxOutputTokenOverride={outputOverrides.overrides[model.id] ?? null}
+      onSaveMaxOutputTokenOverride={outputOverrides.save}
+      savingOutputOverride={outputOverrides.savingModelId === model.id}
+      isFree={model.isFree}
       visionOverride={catalogVisionOverrides[model.id]}
       onSaveVisionOverride={visionOverrides.save}
       savingVisionOverride={visionOverrides.savingModelId !== null}

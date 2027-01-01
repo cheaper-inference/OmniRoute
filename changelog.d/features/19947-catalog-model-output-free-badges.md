@@ -1,0 +1,1 @@
+- **feat(dashboard):** Catalog model cards show max output token limits and Free badges ([#19947](https://github.com/cheaper-inference/OmniRoute/pull/19947)) — thanks @RayJW
