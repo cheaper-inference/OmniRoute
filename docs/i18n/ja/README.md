@@ -2415,7 +2415,7 @@ MIT License - 詳細は [LICENSE](../../../LICENSE) を参照してください�
 
 **[⬆ トップに戻る](#omniroute--the-free-ai-gateway)** · オープンソース AI コミュニティのために ❤️ を込めて開発されています。
 
-<sub>作成者：<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ライセンス · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>作成者：<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT ライセンス · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- コミュニティの Q&A のために GitHub Discussions が有効になっています -->
