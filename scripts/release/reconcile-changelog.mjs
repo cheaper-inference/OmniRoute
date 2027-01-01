@@ -88,6 +88,11 @@ const TYPE_LABEL = {
 const BOT_RE = /dependabot|\[bot\]|^app\//i;
 const DEPENDABOT_RE = /^(?:app\/)?dependabot(?:-preview)?(?:\[bot\])?$/i;
 const GITHUB_NOREPLY_RE = /^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$/i;
+/** Accounts that are not the author, by lowercase login: who gets the credit, or null for nobody. */
+const CREDIT_LOGINS = new Map([
+  ["keakreleasebot", "ekeane"],
+  ["cavorubot", null],
+]);
 
 // ───────────────────────────── pure helpers (unit-tested) ─────────────────────────────
 
@@ -161,9 +166,17 @@ export function parseBlocks(text, { fixedSection = null, collapse = false } = {}
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const mentions = (b, h) => new RegExp(`@${escapeRegExp(h)}(?![A-Za-z0-9_-])`, "i").test(b);
 
+/** The login to credit for a GitHub account, or null when the account gets no credit. */
+const creditLogin = (login) => {
+  const key = login?.toLowerCase();
+  return CREDIT_LOGINS.has(key) ? CREDIT_LOGINS.get(key) : login;
+};
+
 /** Append `— thanks @a / @b` (or extend an existing trailing thanks group) for handles not yet mentioned. */
 export function addCredit(bullet, handles, maintainer = MAINTAINER) {
-  const hs = [...new Set(handles.filter((h) => h && h !== maintainer && !mentions(bullet, h)))];
+  const hs = [...new Set(handles.map(creditLogin))].filter(
+    (h) => h && h !== maintainer && !mentions(bullet, h)
+  );
   if (!hs.length) return bullet;
   const lines = bullet.split("\n");
   let last = lines[lines.length - 1];
@@ -346,8 +359,9 @@ export function rankAuthors(rows, limit = 25) {
     const maintainer =
       /^(?:diegosouzapw|Diego Rodrigues de Sa e Souza)$/i.test(r.authorName) ||
       /diegosouzapw/i.test(r.authorEmail ?? "");
-    const login = r.authorEmail?.match(GITHUB_NOREPLY_RE)?.[1] || r.prAuthor;
-    const identity = maintainer ? MAINTAINER : login || r.authorName;
+    const account = r.authorEmail?.match(GITHUB_NOREPLY_RE)?.[1];
+    const identity = maintainer ? MAINTAINER : creditLogin(account || r.prAuthor) || r.authorName;
+    if ([account, identity].some((x) => creditLogin(x) === null)) continue;
     const normalized = identity.toLowerCase();
     if (!keys.has(normalized)) keys.set(normalized, identity);
     const k = keys.get(normalized);

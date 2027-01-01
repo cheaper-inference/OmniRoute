@@ -1,18 +1,25 @@
 "use client";
 
-import { useEffect, useInsertionEffect, useState } from "react";
+import { useInsertionEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { buttonVariants } from "@omniroute/ui-kit/button";
 import Icon from "./Icon";
+
+const LOGIN_STATE = "/api/settings/require-login";
+
+/** The first-run wizard opens without a session. */
+const isFirstRunWizard = (path: string | null) => !!path?.endsWith("/dashboard/onboarding");
 
 /** Calls `onRefused` each time the management guard refuses a request for lack of a session. */
 function watchRefusals(onRefused: () => void): () => void {
   const originalFetch = globalThis.fetch;
   const watchedFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const response = await originalFetch(input, init);
-    if (response.status === 401) {
+    // The question about the login state is not a page's request, and must not ask itself again.
+    if (response.status === 401 && !String(input).endsWith(LOGIN_STATE)) {
       // A copy, because the page still reads the body to show its own message.
       void response
         .clone()
@@ -31,7 +38,7 @@ function watchRefusals(onRefused: () => void): () => void {
 /** `null` when the server did not say. */
 async function askWhetherSessionEnded(): Promise<boolean | null> {
   try {
-    const response = await fetch("/api/settings/require-login", { cache: "no-store" });
+    const response = await fetch(LOGIN_STATE, { cache: "no-store" });
     const state = await response.json();
     if (typeof state.authenticated !== "boolean" || state.settingsUnavailable) return null;
     // A new install has neither, and opens the dashboard on this machine without a session.
@@ -53,30 +60,53 @@ export default function SessionEndedBanner() {
   const [ended, setEnded] = useState(false);
   const t = useTranslations("common");
 
+  const inWizard = isFirstRunWizard(usePathname());
+  // The wizard can sign the person in, so the notice waits for a new refusal after it.
+  if (ended && inWizard) setEnded(false);
+
   // An insertion effect, so that the first requests of the page are watched too.
   useInsertionEffect(() => {
-    let asking = false;
-    return watchRefusals(async () => {
-      // The first-run wizard opens without a session.
-      if (asking || window.location.pathname.endsWith("/dashboard/onboarding")) return;
-      asking = true;
-      const answer = await askWhetherSessionEnded();
-      asking = false;
-      if (answer !== null) setEnded(answer);
-    });
-  }, []);
+    let lastAnswer = false;
+    let asked = 0;
+    let answered = 0;
+    let checking = false;
+    let refusedAgain = false;
 
-  // The person may sign in again on another tab and come back to this one.
-  useEffect(() => {
-    if (!ended) return;
-    const checkAgain = async () => {
-      if ((await askWhetherSessionEnded()) === false) setEnded(false);
+    const ask = async () => {
+      const order = ++asked;
+      const answer = await askWhetherSessionEnded();
+      // A later question may have been answered first. This answer is then out of date.
+      if (answer === null || order < answered) return;
+      answered = order;
+      lastAnswer = answer;
+      setEnded(answer);
+    };
+
+    const stopWatching = watchRefusals(async () => {
+      if (isFirstRunWizard(window.location.pathname)) return;
+      // One question at a time. The session may have ended after the one under way was answered.
+      refusedAgain = true;
+      if (checking) return;
+      checking = true;
+      while (refusedAgain) {
+        refusedAgain = false;
+        await ask();
+      }
+      checking = false;
+    });
+
+    // The person may sign in again on another tab and come back to this one.
+    const checkAgain = () => {
+      if (lastAnswer || checking) void ask();
     };
     window.addEventListener("focus", checkAgain);
-    return () => window.removeEventListener("focus", checkAgain);
-  }, [ended]);
+    return () => {
+      stopWatching();
+      window.removeEventListener("focus", checkAgain);
+    };
+  }, []);
 
-  if (!ended) return null;
+  if (!ended || inWizard) return null;
 
   // The same strip as MaintenanceBanner. It cannot be dismissed: nothing works until the login.
   return (

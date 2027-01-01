@@ -148,38 +148,59 @@ test("zero-member team retains successful historical budget, report includes fai
   assert.equal(await budgets.getTeamUsageLimitStatusForTeam(team.id, at), null);
 });
 
-test("handler transfer checks expected source inside transaction and preserves history on conflict", async () => {
-  const admin = await keys.createApiKey("admin", "fixture-admin", ["manage"]);
-  const source = teams.createTeam({ name: "Source" });
-  const middle = teams.createTeam({ name: "Middle" });
-  const destination = teams.createTeam({ name: "Destination" });
-  teams.assignApiKeyBillingTeam(admin.id, source.id, "2026-01-01T00:00:00.000Z");
-  teams.assignApiKeyBillingTeam(admin.id, middle.id, "2026-01-02T00:00:00.000Z");
-  const url = "/api/teams/" + destination.id + "/members";
-  for (const expectedTeamId of [source.id, null]) {
-    const conflict = await memberRoute.PUT(
-      req(url, admin.key, { apiKeyId: admin.id, expectedTeamId }),
-      params(destination.id)
-    );
-    assert.equal(conflict.status, 409);
-    assert.equal(teams.getActiveBillingTeamForApiKey(admin.id)?.id, middle.id);
-    assert.equal(teams.listApiKeyBillingHistory(admin.id).length, 2);
-  }
-  assert.equal(
-    (
-      await memberRoute.PUT(
-        req(url, admin.key, { apiKeyId: admin.id, expectedTeamId: middle.id }),
+// Exercise the real route on both sides of the former fixed reassignment date.
+for (const now of [
+  "2026-12-31T23:59:59.998Z",
+  "2027-01-01T00:00:00.000Z",
+  "2035-06-01T12:00:00.000Z",
+]) {
+  test(`handler transfer checks expected source inside transaction and preserves history on conflict (${now})`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: new Date(now) });
+    const admin = await keys.createApiKey("admin", "fixture-admin", ["manage"]);
+    const source = teams.createTeam({ name: "Source" });
+    const middle = teams.createTeam({ name: "Middle" });
+    const destination = teams.createTeam({ name: "Destination" });
+    teams.assignApiKeyBillingTeam(admin.id, source.id, "2026-01-01T00:00:00.000Z");
+    teams.assignApiKeyBillingTeam(admin.id, middle.id, "2026-01-02T00:00:00.000Z");
+    const url = "/api/teams/" + destination.id + "/members";
+    for (const expectedTeamId of [source.id, null]) {
+      const conflict = await memberRoute.PUT(
+        req(url, admin.key, { apiKeyId: admin.id, expectedTeamId }),
         params(destination.id)
-      )
-    ).status,
-    200
-  );
-  assert.equal(teams.getActiveBillingTeamForApiKey(admin.id)?.id, destination.id);
-  assert.equal(teams.listApiKeyBillingHistory(admin.id).length, 3);
-  // Omitted fourth argument keeps legacy assignment semantics.
-  teams.assignApiKeyBillingTeam(admin.id, source.id, "2027-01-01T00:00:00.000Z");
-  assert.equal(teams.getActiveBillingTeamForApiKey(admin.id)?.id, source.id);
-});
+      );
+      assert.equal(conflict.status, 409);
+      assert.equal(teams.getActiveBillingTeamForApiKey(admin.id)?.id, middle.id);
+      assert.equal(teams.listApiKeyBillingHistory(admin.id).length, 2);
+    }
+    assert.equal(
+      (
+        await memberRoute.PUT(
+          req(url, admin.key, { apiKeyId: admin.id, expectedTeamId: middle.id }),
+          params(destination.id)
+        )
+      ).status,
+      200
+    );
+    assert.equal(teams.getActiveBillingTeamForApiKey(admin.id)?.id, destination.id);
+    const history = teams.listApiKeyBillingHistory(admin.id);
+    assert.equal(history.length, 3);
+    const active = history[2];
+    assert.equal(active.teamId, destination.id);
+    assert.equal(active.validTo, null);
+    assert.equal(history[1].validTo, active.validFrom);
+    // Omitted fourth argument keeps legacy assignment semantics. Advance one
+    // millisecond past the timestamp actually assigned by the route.
+    const reassignedAt = new Date(Date.parse(active.validFrom) + 1).toISOString();
+    teams.assignApiKeyBillingTeam(admin.id, source.id, reassignedAt);
+    assert.equal(teams.getActiveBillingTeamForApiKey(admin.id)?.id, source.id);
+    const updated = teams.listApiKeyBillingHistory(admin.id);
+    assert.equal(updated.length, 4);
+    assert.deepEqual(updated.slice(0, 2), history.slice(0, 2));
+    assert.equal(updated[2].validTo, reassignedAt);
+    assert.equal(updated[3].validFrom, reassignedAt);
+    assert.equal(updated[3].validTo, null);
+  });
+}
 
 test("a previously unassigned key accepts explicit null expectation", async () => {
   const admin = await keys.createApiKey("admin", "fixture-admin", ["manage"]);

@@ -40,6 +40,14 @@ type NovitaHandlerResult =
   | { success: true; data: { created: number; data: [{ url: string; format: string }] } }
   | { success: false; status: number; error: string };
 
+function errorFields(value: unknown): { message?: unknown; status?: unknown } {
+  if (value === null || (typeof value !== "object" && typeof value !== "function")) return {};
+  return {
+    message: "message" in value ? value.message : undefined,
+    status: "status" in value ? value.status : undefined,
+  };
+}
+
 /** Submit the async video task; returns the task_id or a ready-to-return error result. */
 async function submitNovitaTask(
   submitUrl: string,
@@ -52,12 +60,11 @@ async function submitNovitaTask(
     headers,
     body: JSON.stringify(payload),
   });
-  const submitData = await submitRes.json().catch(() => ({}));
+  const submitData: unknown = await submitRes.json().catch(() => ({}));
   const taskId = parseNovitaTaskId(submitData);
   if (taskId) return { taskId };
 
-  const errorMessage =
-    (submitData as { message?: unknown })?.message || "Novita did not return a task_id";
+  const errorMessage = errorFields(submitData).message || "Novita did not return a task_id";
   log?.error?.("VIDEO", `Novita createTask failed: ${JSON.stringify(submitData)}`);
   return {
     error: {
@@ -96,7 +103,7 @@ async function pollNovitaTask(
       headers: { Authorization: `Bearer ${token}` },
       ...(signal ? { signal } : {}),
     });
-    const pollData = await pollRes.json().catch(() => ({}));
+    const pollData: unknown = await pollRes.json().catch(() => ({}));
     const result = parseNovitaTaskResult(pollData);
     lastStatus = result.status;
 
@@ -162,7 +169,7 @@ export async function handleNovitaVideoGeneration({
       pollIntervalMs,
       signal
     );
-  } catch (err) {
+  } catch (err: unknown) {
     return novitaFailureResult(err, signal, log);
   }
 }
@@ -174,7 +181,7 @@ function novitaFailureResult(
   log: NovitaHandlerArgs["log"]
 ): NovitaHandlerResult {
   if (signal?.aborted) return abortedVideoResult();
-  const e = (err ?? {}) as { message?: string; status?: number };
+  const e = errorFields(err);
   log?.error?.("VIDEO", `Novita video generation failed: ${e.message}`);
   return {
     success: false,

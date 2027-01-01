@@ -49,6 +49,8 @@ export type StreamFailurePayload = {
   /** Detected only after the stream had already been recorded as completed (#22014). */
   afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
+  /** Added to the call-log body next to the error (streamPartialReply.ts). */
+  partialReply?: object;
 };
 
 export type ProjectedStreamFailureEvent = {
@@ -644,11 +646,13 @@ export async function formatResponsesContextOverflow(
 /**
  * End of a translated stream. A cut Responses upstream is only detected by the translator's
  * flush, which also returns a closing Chat chunk. A Chat client would read that chunk as a
- * finished turn: drop it and hand back the error frame instead.
+ * finished turn: drop it and hand back the error frame instead. A Claude client gets the error
+ * frame only when the cut left half a tool call. Any other cut keeps the `max_tokens` ending of
+ * the wrapper (#7699), so Claude Code continues from the partial turn.
  */
 export function closeTranslatedStream(
   flushed: Record<string, unknown>[] | null | undefined,
-  state: { upstreamError?: unknown } | null | undefined,
+  state: { upstreamError?: unknown; cutInsideToolCall?: unknown } | null | undefined,
   targetFormat: string,
   sourceFormat: string,
   reqLogger?: { appendConvertedChunk?: (chunk: string) => void } | null
@@ -657,7 +661,8 @@ export function closeTranslatedStream(
   const cut =
     !!state?.upstreamError &&
     targetFormat === FORMATS.OPENAI_RESPONSES &&
-    sourceFormat === FORMATS.OPENAI;
+    (sourceFormat === FORMATS.OPENAI ||
+      (sourceFormat === FORMATS.CLAUDE && state.cutInsideToolCall === true));
   if (!cut) return { items, errorFrame: "" };
   const errorFrame = formatTranslatedStreamError(state.upstreamError, sourceFormat);
   reqLogger?.appendConvertedChunk?.(errorFrame);

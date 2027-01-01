@@ -12,6 +12,11 @@ import assert from "node:assert/strict";
 
 const { POST: upscalePOST } = await import("../../src/app/api/v1/images/upscale/route.ts");
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 const MB = 1024 * 1024;
 
 /** A chunked body: a stream with no Content-Length header, `total` bytes of spaces. */
@@ -61,4 +66,37 @@ test("images/upscale answers 400 when the body cannot be read", async () => {
   } as RequestInit & { duplex: "half" });
   const res = await upscalePOST(request, {});
   assert.equal(res.status, 400);
+});
+
+test("multipart upscale reads file parts and reaches model validation", async () => {
+  const form = new FormData();
+  form.append(
+    "image",
+    new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" }),
+    "sample.webp"
+  );
+  form.append("image", new Blob([]), "empty.png");
+  form.append("prompt", "sample");
+  const response = await upscalePOST(
+    new Request("http://omniroute.example/api/v1/images/upscale", { method: "POST", body: form }),
+    {}
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.message, "Invalid request");
+});
+
+test("multipart upscale without a boundary returns the body error", async () => {
+  const response = await upscalePOST(
+    new Request("http://omniroute.example/api/v1/images/upscale", {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data" },
+      body: "invalid",
+    }),
+    {}
+  );
+  assert.equal(response.status, 400);
+  assert.equal(
+    (await response.json()).error.message,
+    "Invalid request body. Send JSON or multipart/form-data with an image."
+  );
 });

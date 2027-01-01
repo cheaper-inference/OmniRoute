@@ -794,7 +794,7 @@ test("v1 image generation POST resolves proxy and executes with proxy context wh
   assert.match(body.error.message, /unreachable/i);
 });
 
-test("v1 image generation POST executes directly when proxy resolution fails gracefully", async () => {
+test("v1 image generation POST fails, like chat, when proxy resolution throws", async () => {
   const connection = await seedConnection("openai", { apiKey: "image-proxy-fail-key" });
 
   const db = core.getDbInstance();
@@ -802,15 +802,10 @@ test("v1 image generation POST executes directly when proxy resolution fails gra
     "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('proxyConfig', 'keys', 'corrupt-json')"
   ).run();
 
-  globalThis.fetch = async (url) => {
-    const stringUrl = String(url);
-    if (stringUrl === "https://api.openai.com/v1/images/generations") {
-      return new Response(
-        JSON.stringify({ created: 123, data: [{ url: "https://cdn.example.com/proxy-fail.png" }] }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      );
-    }
-    throw new Error(`Unexpected URL: ${stringUrl}`);
+  let upstreamCalls = 0;
+  globalThis.fetch = async () => {
+    upstreamCalls += 1;
+    throw new Error("no upstream call is expected");
   };
 
   const response = await imageRoute.POST(
@@ -824,9 +819,8 @@ test("v1 image generation POST executes directly when proxy resolution fails gra
     })
   );
 
-  const body = (await response.json()) as ImageResponseBody;
-  assert.equal(response.status, 200);
-  assert.equal(body.data[0].url, "https://cdn.example.com/proxy-fail.png");
+  assert.equal(response.status, 500);
+  assert.equal(upstreamCalls, 0);
 });
 
 test("v1 image generation POST executes directly when credentials.connectionId is absent (authType: none)", async () => {
@@ -1221,6 +1215,51 @@ test("v1 image edit POST rotates to the next Codex account after an upstream 401
   assert.equal(response.status, 200, JSON.stringify(body));
   assert.deepEqual(authorizationHeaders, ["Bearer expired-edit-key", "Bearer healthy-edit-key"]);
   assert.equal(body.data[0].b64_json, "ZWRpdGVk");
+});
+
+test("v1 image edit POST reports the quota of the Codex account that served the edit", async () => {
+  const failing = await seedConnection("codex", { apiKey: "expired-edit-key", priority: 1 });
+  const serving = await seedConnection("codex", { apiKey: "healthy-edit-key", priority: 2 });
+  for (const { id } of [failing, serving]) {
+    await providersDb.updateProviderConnection(id, { lastError: "earlier failure" });
+  }
+  const adminKey = await apiKeysDb.createApiKey("quota-admin", "machine-quota", ["admin"]);
+  const plainKey = await apiKeysDb.createApiKey("quota-plain", "machine-quota", []);
+  const quota = (used: string) => ({ "x-codex-5h-usage": used, "x-codex-5h-limit": "80" });
+  globalThis.fetch = async (_url, options: RequestInit = {}) => {
+    if (new Headers(options.headers).get("authorization") === "Bearer expired-edit-key") {
+      return Response.json(
+        { error: { message: "expired access token" } },
+        { status: 401, headers: quota("80") }
+      );
+    }
+    const item = { type: "image_generation_call", status: "completed", result: "ZWRpdGVk" };
+    return new Response(
+      `event: response.output_item.done\ndata: ${JSON.stringify({ type: "response.output_item.done", item })}\n\n`,
+      { status: 200, headers: quota("32") }
+    );
+  };
+  const edit = (key: string) =>
+    imageEditRoute.POST(
+      new Request("http://localhost/api/v1/images/edits", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "x-omniroute-codex-quota-telemetry": "1" },
+        body: createCodexEditForm("make the cup blue"),
+      })
+    );
+
+  const response = await edit(adminKey.key);
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get("x-omniroute-codex-5h-remaining"), "60");
+  // The success belongs to the second account, so only its earlier failure is cleared.
+  const lastErrorOf = async (id: string) =>
+    (await providersDb.getProviderConnectionById(id))?.lastError ?? null;
+  assert.equal(await lastErrorOf(serving.id), null);
+  assert.equal(await lastErrorOf(failing.id), "earlier failure");
+
+  const withoutAdmin = await edit(plainKey.key);
+  assert.equal(withoutAdmin.status, 200, await withoutAdmin.clone().text());
+  assert.equal(withoutAdmin.headers.has("x-omniroute-codex-5h-remaining"), false);
 });
 
 test("v1 image edit POST refreshes an expired Codex OAuth token before dispatch", async () => {

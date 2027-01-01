@@ -34,7 +34,8 @@ const REDEEM_REQUEST_TOKEN_ID_FIELD = 10;
 type ProtoField =
   | { wireType: typeof WIRE_TYPE_VARINT; value: number }
   | {
-      wireType: typeof WIRE_TYPE_FIXED64 | typeof WIRE_TYPE_FIXED32 | typeof WIRE_TYPE_LENGTH_DELIMITED;
+      wireType:
+        typeof WIRE_TYPE_FIXED64 | typeof WIRE_TYPE_FIXED32 | typeof WIRE_TYPE_LENGTH_DELIMITED;
       bytes: Buffer;
     };
 
@@ -124,32 +125,22 @@ function readField(buffer: Buffer, offset: number): { tagged: TaggedField; next:
     return {
       tagged: {
         fieldNumber,
-        field: { wireType: WIRE_TYPE_LENGTH_DELIMITED, bytes: buffer.subarray(bodyStart, bodyStart + length) },
+        field: {
+          wireType: WIRE_TYPE_LENGTH_DELIMITED,
+          bytes: buffer.subarray(bodyStart, bodyStart + length),
+        },
       },
       next: bodyStart + length,
     };
   }
-  if (wireType === WIRE_TYPE_FIXED64) {
-    if (tagResult.next + 8 > buffer.length) return null;
-    return {
-      tagged: {
-        fieldNumber,
-        field: { wireType: WIRE_TYPE_FIXED64, bytes: buffer.subarray(tagResult.next, tagResult.next + 8) },
-      },
-      next: tagResult.next + 8,
-    };
-  }
-  if (wireType === WIRE_TYPE_FIXED32) {
-    if (tagResult.next + 4 > buffer.length) return null;
-    return {
-      tagged: {
-        fieldNumber,
-        field: { wireType: WIRE_TYPE_FIXED32, bytes: buffer.subarray(tagResult.next, tagResult.next + 4) },
-      },
-      next: tagResult.next + 4,
-    };
-  }
-  return null;
+  if (wireType !== WIRE_TYPE_FIXED64 && wireType !== WIRE_TYPE_FIXED32) return null;
+  const width = wireType === WIRE_TYPE_FIXED64 ? 8 : 4;
+  const next = tagResult.next + width;
+  if (next > buffer.length) return null;
+  return {
+    tagged: { fieldNumber, field: { wireType, bytes: buffer.subarray(tagResult.next, next) } },
+    next,
+  };
 }
 
 function walkFields(buffer: Buffer): TaggedField[] | null {
@@ -204,7 +195,11 @@ export function decodeGrokGrpcWebRpc(
     offset = frameEnd;
   }
   const grpcStatus =
-    trailerStatus !== null ? String(trailerStatus) : headerStatus && headerStatus.trim() ? headerStatus.trim() : "13";
+    trailerStatus !== null
+      ? String(trailerStatus)
+      : headerStatus && headerStatus.trim()
+        ? headerStatus.trim()
+        : "13";
   const grpcMessage = trailerMessage ?? decodeTrailerMessage(headerMessage ?? null);
   return { grpcStatus, grpcMessage };
 }
@@ -245,7 +240,8 @@ function timestampSeconds(field: ProtoField): number | null {
   const nested = walkFields(field.bytes);
   if (!nested) return null;
   const seconds = nested.find(
-    (item) => item.fieldNumber === TIMESTAMP_FIELD_SECONDS && item.field.wireType === WIRE_TYPE_VARINT
+    (item) =>
+      item.fieldNumber === TIMESTAMP_FIELD_SECONDS && item.field.wireType === WIRE_TYPE_VARINT
   );
   if (!seconds || seconds.field.wireType !== WIRE_TYPE_VARINT) return null;
   return Number.isFinite(seconds.field.value) ? seconds.field.value : null;

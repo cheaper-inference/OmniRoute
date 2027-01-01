@@ -6,6 +6,7 @@ import {
   transformSseData,
   createTextCompletionStreamTransformer,
   asTextCompletionResponse,
+  promptToChatBody,
 } from "../../src/app/api/v1/completions/textCompletionTransform.ts";
 
 // #3571 — /v1/completions (legacy OpenAI Completions API) must return
@@ -48,6 +49,123 @@ test("#3571 stream chunk: chat.completion.chunk(delta) → text_completion with 
   assert.equal(out.object, "text_completion");
   assert.equal(out.choices[0].text, "Hi");
   assert.equal(out.choices[0].delta, undefined);
+});
+
+test("the legacy logprobs number becomes the two chat parameters", () => {
+  const convert = (logprobs: unknown) =>
+    promptToChatBody({ model: "gpt-4.1", prompt: "Hi", logprobs });
+  assert.deepEqual(convert(5), {
+    model: "gpt-4.1",
+    messages: [{ role: "user", content: "Hi" }],
+    logprobs: true,
+    top_logprobs: 5,
+  });
+  // 0 asks for the chosen tokens only
+  assert.equal(convert(0).logprobs, true);
+  assert.equal(convert(0).top_logprobs, 0);
+  assert.equal(convert(null).logprobs, null);
+  assert.equal("top_logprobs" in convert(null), false);
+});
+
+const chatLogprobs = (...tokens: [string, number][]) => ({
+  content: tokens.map(([token, logprob]) => ({
+    token,
+    logprob,
+    bytes: null,
+    top_logprobs: [
+      { token, logprob, bytes: null },
+      { token: "?", logprob: -9, bytes: null },
+    ],
+  })),
+  refusal: null,
+});
+
+test("chat logprobs come back in the text completion shape", () => {
+  const out = toTextCompletionObject({
+    object: "chat.completion",
+    choices: [
+      {
+        index: 0,
+        message: { role: "assistant", content: "Hello world" },
+        logprobs: chatLogprobs(["Hello", -0.1], [" world", -0.2]),
+        finish_reason: "stop",
+      },
+    ],
+  });
+  assert.deepEqual(out.choices[0].logprobs, {
+    tokens: ["Hello", " world"],
+    token_logprobs: [-0.1, -0.2],
+    top_logprobs: [
+      { Hello: -0.1, "?": -9 },
+      { " world": -0.2, "?": -9 },
+    ],
+    text_offset: [0, 5],
+  });
+});
+
+test("streamed logprobs keep counting text_offset for each choice", async () => {
+  const chunk = (index: number, token: string) =>
+    `data: ${JSON.stringify({
+      object: "chat.completion.chunk",
+      choices: [{ index, delta: { content: token }, logprobs: chatLogprobs([token, -0.1]) }],
+    })}\n\n`;
+  const sse = chunk(0, "Hello") + chunk(1, "Bye") + chunk(0, " world") + chunk(1, " now");
+  const res = await asTextCompletionResponse(
+    new Response(sse, { headers: { "content-type": "text/event-stream" } })
+  );
+  const choices = (await res.text())
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)).choices[0]);
+  assert.deepEqual(
+    choices.map((c) => [c.index, c.logprobs.tokens[0], c.logprobs.text_offset[0]]),
+    [
+      [0, "Hello", 0],
+      [1, "Bye", 0],
+      [0, " world", 5],
+      [1, " now", 3],
+    ]
+  );
+});
+
+test("top_logprobs always holds the sampled token", () => {
+  const convert = (top_logprobs: unknown) => {
+    const content = [{ token: "Hi", logprob: -3, bytes: [72, 105], top_logprobs }];
+    const out = toTextCompletionObject({
+      object: "chat.completion",
+      choices: [{ index: 0, message: { content: "Hi" }, logprobs: { content } }],
+    }) as { choices: { logprobs: { top_logprobs: unknown } }[] };
+    return out.choices[0].logprobs.top_logprobs;
+  };
+  assert.deepEqual(convert([]), [{ Hi: -3 }]);
+  assert.deepEqual(convert([{ token: "Yo", logprob: -0.1, bytes: null }]), [{ Yo: -0.1, Hi: -3 }]);
+});
+
+test("text_offset follows a character that is split over two tokens", async () => {
+  const tokens = [
+    { token: "\\xe2\\x82", bytes: [0xe2, 0x82] },
+    { token: "\\xac", bytes: [0xac] },
+    { token: "x", bytes: [0x78] },
+  ].map((t) => ({ ...t, logprob: -0.1, top_logprobs: [] }));
+  const offsets = async (...parts: [string, number, number][]) => {
+    const sse = parts
+      .map(([content, from, to]) => ({
+        object: "chat.completion.chunk",
+        choices: [{ index: 0, delta: { content }, logprobs: { content: tokens.slice(from, to) } }],
+      }))
+      .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+      .join("");
+    const res = await asTextCompletionResponse(
+      new Response(sse, { headers: { "content-type": "text/event-stream" } })
+    );
+    return (await res.text())
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .flatMap((line) => JSON.parse(line.slice(6)).choices[0].logprobs.text_offset);
+  };
+  assert.deepEqual(await offsets(["\u20acx", 0, 3]), [0, 0, 1]);
+  assert.deepEqual(await offsets(["", 0, 1], ["\u20acx", 1, 3]), [0, 0, 1]);
+  assert.deepEqual(await offsets(["", 0, 1], ["\u20ac", 1, 2], ["x", 2, 3]), [0, 0, 1]);
 });
 
 test("#3571 transformSseData: passes [DONE] and non-JSON through, rewrites chat JSON", () => {

@@ -110,3 +110,17 @@ test("STRIP_UPSTREAM_HEADER_NAMES: contains expected three lowercase names", () 
   assert.ok(STRIP_UPSTREAM_HEADER_NAMES.has("content-length"));
   assert.ok(STRIP_UPSTREAM_HEADER_NAMES.has("transfer-encoding"));
 });
+
+test("filterUpstreamResponseHeaderEntries preserves yielded duplicates and ignores generator completion", () => {
+  function* entries(): Generator<[string, string], number, void> {
+    yield ["link", "</first>"];
+    yield ["Content-Length", "42"];
+    yield ["link", "</second>"];
+    return 3;
+  }
+
+  assert.deepEqual(filterUpstreamResponseHeaderEntries(entries()), [
+    ["link", "</first>"],
+    ["link", "</second>"],
+  ]);
+});

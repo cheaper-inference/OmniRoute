@@ -85,3 +85,20 @@ test("Kiro -> OpenAI: unknown or empty events are ignored", () => {
   assert.equal(convertKiroToOpenAI("event:unknown\ndata:{}\n\n", {}), null);
   assert.equal(convertKiroToOpenAI("event:assistantResponseEvent\n\n", {}), null);
 });
+
+test("Kiro mixed events emit one role and advance the index only for deltas", () => {
+  const state = { chunkIndex: 0 };
+  assert.equal(convertKiroToOpenAI("event:done\n", state), null);
+  assert.deepEqual(state, { chunkIndex: 0 });
+  const first = convertKiroToOpenAI(
+    ':event-type:reasoningContentEvent\n:content-type:application/json\n{"content":"plan"}',
+    state
+  );
+  assert.deepEqual(first.choices[0].delta, { role: "assistant", reasoning_content: "plan" });
+  assert.equal(convertKiroToOpenAI({ assistantResponseEvent: { content: "" } }, state), null);
+  const next = convertKiroToOpenAI({ assistantResponseEvent: { content: "answer" } }, state);
+  assert.deepEqual(next.choices[0].delta, { content: "answer" });
+  const done = convertKiroToOpenAI({ messageStopEvent: {} }, state);
+  assert.deepEqual(done.choices[0].delta, {});
+  assert.equal(state.chunkIndex, 2);
+});

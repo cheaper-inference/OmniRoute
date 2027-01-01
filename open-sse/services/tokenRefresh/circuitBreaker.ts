@@ -10,6 +10,7 @@
 // deactivate the account instead of looping every 60s.
 import { createHash } from "node:crypto";
 import { raceClientAbort, sleepWithAbort, throwIfClientAborted } from "../../utils/clientAbort.ts";
+import { waitForVacuum } from "../../utils/activeVacuum.ts";
 import { isPassiveCodex } from "./passiveCodex.ts";
 import type { RefreshLogger } from "./shared.ts";
 import { isUnrecoverableRefreshError, NO_REFRESH_NEEDED } from "./shared.ts";
@@ -272,6 +273,23 @@ async function waitForRefreshRetry(
   }
 }
 
+/** Back off before a retry, and wait for a VACUUM: it blocks saving the new token. */
+async function waitForAttempt(
+  attempt: number,
+  maxRetries: number,
+  accountId: string,
+  key: string,
+  log: RefreshLogger,
+  signal: AbortSignal | null
+): Promise<boolean> {
+  if (attempt > 0 && !(await waitForRefreshRetry(attempt, maxRetries, accountId, log, signal))) {
+    return false;
+  }
+  if (await waitForVacuum(REFRESH_TIMEOUT_MS)) return true;
+  log?.warn?.("TOKEN_REFRESH", `Refresh for ${key} not started: a database VACUUM is running`);
+  return false;
+}
+
 function completeRefreshAttempt<T>(result: T, key: string, log: RefreshLogger): T | null {
   if (!isUnrecoverableRefreshError(result)) {
     recordSuccess(key);
@@ -318,17 +336,8 @@ export async function refreshWithRetry(
   }
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
-    if (
-      attempt > 0 &&
-      !(await waitForRefreshRetry(
-        attempt,
-        maxRetries,
-        options?.connectionId || provider,
-        log,
-        signal
-      ))
-    )
-      return null;
+    const accountId = options?.connectionId || provider;
+    if (!(await waitForAttempt(attempt, maxRetries, accountId, key, log, signal))) return null;
 
     try {
       throwIfClientAborted(signal);

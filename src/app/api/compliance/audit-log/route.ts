@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { countAuditLog, getAuditLog } from "@/lib/compliance/index";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { getRangeEndIso } from "@/lib/usage/analyticsDateRange";
 import { AuditLogQuerySchema } from "@/shared/schemas/quota";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
       status: searchParams.get("status") || undefined,
       requestId: searchParams.get("requestId") || searchParams.get("request_id") || undefined,
       from: searchParams.get("from") || searchParams.get("since") || undefined,
-      to: searchParams.get("to") || searchParams.get("until") || undefined,
+      to: getRangeEndIso(searchParams.get("to") || searchParams.get("until")) ?? undefined,
       limit: parsePagination(searchParams.get("limit"), 50, 1, 500),
       offset: parsePagination(searchParams.get("offset"), 0, 0, 10_000),
       levelFilter,

@@ -32,6 +32,7 @@ import {
 test("rateLimitManager/headers — parseResetTime: nullish → null", () => {
   assert.equal(parseResetTime(""), null);
   assert.equal(parseResetTime(null), null);
+  assert.equal(parseResetTime(undefined), null);
   assert.equal(parseResetTime("not-a-duration"), null);
 });
 
@@ -39,6 +40,8 @@ test("rateLimitManager/headers — parseResetTime: duration strings → ms", () 
   assert.equal(parseResetTime("30s"), 30_000);
   assert.equal(parseResetTime("500ms"), 500);
   assert.equal(parseResetTime("1m30s"), 90_000);
+  assert.equal(parseResetTime("2m59.56s"), 179_560);
+  assert.equal(parseResetTime("1h2m3s4ms"), 3_723_004);
 });
 
 test("rateLimitManager/headers — parseResetTime: bare number → seconds*1000", () => {

@@ -18,7 +18,8 @@ export interface UseTranslateDeepLinkReturn {
   state: TranslateDeepLink;
   setTab: (tab: TranslatorTab) => void;
   setMode: (mode: TranslateMode) => void;
-  setAdvanced: (slug: AdvancedSlug | null) => void;
+  /** `mode`: the mode on screen, when the caller knows it, so that the link reopens the same page. */
+  setAdvanced: (slug: AdvancedSlug | null, mode?: TranslateMode) => void;
 }
 
 export function useTranslateDeepLink(): UseTranslateDeepLinkReturn {
@@ -31,7 +32,7 @@ export function useTranslateDeepLink(): UseTranslateDeepLinkReturn {
     const advanced = params.get("advanced");
     return {
       tab: VALID_TABS.has(tab as TranslatorTab) ? (tab as TranslatorTab) : "translate",
-      mode: VALID_MODES.has(mode as TranslateMode) ? (mode as TranslateMode) : "send",
+      mode: VALID_MODES.has(mode as TranslateMode) ? (mode as TranslateMode) : null,
       advanced:
         advanced && VALID_ADVANCED.has(advanced as AdvancedSlug)
           ? (advanced as AdvancedSlug)
@@ -44,7 +45,8 @@ export function useTranslateDeepLink(): UseTranslateDeepLinkReturn {
       const next = new URLSearchParams(params?.toString() ?? "");
       const merged: TranslateDeepLink = { ...state, ...patch };
       next.set("tab", merged.tab);
-      next.set("mode", merged.mode);
+      if (merged.mode) next.set("mode", merged.mode);
+      else next.delete("mode");
       if (merged.advanced) next.set("advanced", merged.advanced);
       else next.delete("advanced");
       router.replace(`?${next.toString()}`, { scroll: false });
@@ -56,6 +58,6 @@ export function useTranslateDeepLink(): UseTranslateDeepLinkReturn {
     state,
     setTab: (tab) => update({ tab }),
     setMode: (mode) => update({ mode }),
-    setAdvanced: (advanced) => update({ advanced }),
+    setAdvanced: (advanced, mode) => update(mode ? { advanced, mode } : { advanced }),
   };
 }

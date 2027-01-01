@@ -1,10 +1,11 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { z } from "zod";
 
 import { runCliTarget } from "../../../bin/cli/commands/run.mjs";
 
@@ -13,7 +14,7 @@ const originalPath = process.env.PATH;
 
 // All executable fixtures below are POSIX scripts. Keep that capability check in one
 // place; each case is still registered and reports its own skip on Windows.
-function requirePosix(t: import("node:test").TestContext): boolean {
+function requirePosix(t: TestContext): boolean {
   if (process.platform !== "win32") return true;
   t.skip("POSIX executable/signal fixture; Windows behavior has launcher-specific tests");
   return false;
@@ -36,6 +37,22 @@ async function withReachableOmniRoute<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
+const argsCapture = z.object({ argv: z.array(z.string()) });
+const aiderCapture = argsCapture.extend({ base: z.string(), key: z.string() });
+const homeCapture = argsCapture.extend({ home: z.string(), baseUrl: z.string() });
+const geminiCapture = homeCapture.extend({
+  key: z.string(),
+  defaultAuth: z.string(),
+  selectedType: z.string(),
+});
+const qwenCapture = homeCapture.extend({ model: z.string() });
+const overlayCapture = z.object({ overlayExistedAfterSignal: z.boolean() });
+const exitCapture = z.object({ finishedAt: z.number() });
+
+async function readCapture(file: string): Promise<unknown> {
+  return JSON.parse(await readFile(file, "utf8"));
+}
+
 async function waitForFile(file: string, timeoutMs = 3000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (!existsSync(file) && Date.now() < deadline) await delay(10);
@@ -48,7 +65,7 @@ for (const remote of [
   "https://relay.example.test/v1",
   "https://relay.example.test/v1/",
 ]) {
-  test(`run Aider uses one /v1 API suffix for ${remote} and preserves exit code`, async (t) => {
+  test(`run Aider uses one /v1 API suffix for ${remote} and preserves exit code`, async (t: TestContext) => {
     if (!requirePosix(t)) return;
 
     const capture = await mkdtemp(path.join(os.tmpdir(), "omniroute-run-capture-"));
@@ -73,7 +90,7 @@ process.exit(7);`
         ])
       );
       assert.equal(code, 7);
-      const result = JSON.parse(await readFile(capturePath, "utf8"));
+      const result = aiderCapture.parse(await readCapture(capturePath));
       assert.deepEqual(result.argv.slice(0, 2), ["--model", "openai/glm/glm-5.2"]);
       assert.deepEqual(result.argv.slice(2), ["--message", "reply OK"]);
       assert.equal(result.base, "https://relay.example.test/v1");
@@ -87,7 +104,7 @@ process.exit(7);`
   });
 }
 
-test("run gives Gemini an isolated GEMINI_CLI_HOME forcing api-key auth and removes it", async (t) => {
+test("run gives Gemini an isolated GEMINI_CLI_HOME forcing api-key auth and removes it", async (t: TestContext) => {
   if (!requirePosix(t)) return;
 
   const capture = await mkdtemp(path.join(os.tmpdir(), "omniroute-run-gemini-capture-"));
@@ -118,7 +135,7 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({
       )
     );
     assert.equal(code, 0);
-    const result = JSON.parse(await readFile(capturePath, "utf8"));
+    const result = geminiCapture.parse(await readCapture(capturePath));
     assert.deepEqual(result.argv, ["--model", "glm/glm-5.2", "-p", "reply OK"]);
     assert.equal(result.baseUrl, "https://relay.example.test");
     assert.equal(result.key, "sk_private");
@@ -133,7 +150,7 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({
   }
 });
 
-test("run gives Qwen an isolated temporary home and removes it after exit", async (t) => {
+test("run gives Qwen an isolated temporary home and removes it after exit", async (t: TestContext) => {
   if (!requirePosix(t)) return;
 
   const capture = await mkdtemp(path.join(os.tmpdir(), "omniroute-run-qwen-capture-"));
@@ -162,7 +179,7 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({
       )
     );
     assert.equal(code, 0);
-    const result = JSON.parse(await readFile(capturePath, "utf8"));
+    const result = qwenCapture.parse(await readCapture(capturePath));
     assert.deepEqual(result.argv, ["--model", "glm/glm-5.2", "-p", "reply OK"]);
     assert.equal(result.model, "glm/glm-5.2");
     assert.equal(result.baseUrl, "https://relay.example.test/v1");
@@ -175,7 +192,7 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({
   }
 });
 
-test("run waits for a signalled child to close before removing its temporary home", async (t) => {
+test("run waits for a signalled child to close before removing its temporary home", async (t: TestContext) => {
   if (!requirePosix(t)) return;
 
   const capture = await mkdtemp(path.join(os.tmpdir(), "omniroute-run-signal-capture-"));
@@ -208,7 +225,7 @@ setInterval(() => {}, 1000);`
     process.emit("SIGTERM", "SIGTERM");
     const code = await runPromise;
     await waitForFile(capturePath);
-    const result = JSON.parse(await readFile(capturePath, "utf8"));
+    const result = overlayCapture.parse(await readCapture(capturePath));
 
     assert.equal(code, 143);
     assert.equal(result.overlayExistedAfterSignal, true);
@@ -221,7 +238,7 @@ setInterval(() => {}, 1000);`
   }
 });
 
-test("legacy Claude launcher resolves only after a signalled child closes", async (t) => {
+test("legacy Claude launcher resolves only after a signalled child closes", async (t: TestContext) => {
   if (!requirePosix(t)) return;
 
   const capture = await mkdtemp(path.join(os.tmpdir(), "omniroute-claude-signal-"));
@@ -252,7 +269,7 @@ setInterval(() => {}, 1000);`
     const code = await runPromise;
     const resolvedAt = Date.now();
     await waitForFile(capturePath);
-    const result = JSON.parse(await readFile(capturePath, "utf8"));
+    const result = exitCapture.parse(await readCapture(capturePath));
 
     assert.equal(code, 143);
     assert.ok(resolvedAt >= result.finishedAt, "launcher resolved before the child finished");
@@ -265,7 +282,7 @@ setInterval(() => {}, 1000);`
   }
 });
 
-test("legacy Codex launcher resolves only after a signalled child closes", async (t) => {
+test("legacy Codex launcher resolves only after a signalled child closes", async (t: TestContext) => {
   if (!requirePosix(t)) return;
 
   const capture = await mkdtemp(path.join(os.tmpdir(), "omniroute-codex-signal-"));
@@ -296,7 +313,7 @@ setInterval(() => {}, 1000);`
     const code = await runPromise;
     const resolvedAt = Date.now();
     await waitForFile(capturePath);
-    const result = JSON.parse(await readFile(capturePath, "utf8"));
+    const result = exitCapture.parse(await readCapture(capturePath));
 
     assert.equal(code, 143);
     assert.ok(resolvedAt >= result.finishedAt, "launcher resolved before the child finished");

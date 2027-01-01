@@ -20,8 +20,10 @@
 import { parseModelFromRegistry, getAllModelsFromRegistry } from "./registryUtils.ts";
 import { toRegistryUpscaleModels as toSyntxUpscaleModels } from "../services/syntxMediaCatalog.ts";
 
+type NonEmptyFactors = readonly [number, ...number[]];
+
 /** Scale factors offered by default when a model does not restrict them. */
-export const DEFAULT_UPSCALE_FACTORS: readonly number[] = Object.freeze([2, 4]);
+export const DEFAULT_UPSCALE_FACTORS = Object.freeze([2, 4] satisfies NonEmptyFactors);
 
 export interface UpscaleModelEntry {
   id: string;
@@ -145,7 +147,9 @@ export const UPSCALE_PROVIDERS: Record<string, UpscaleProviderConfig> = {
   },
 };
 
-export function getUpscaleProvider(providerId: string | null | undefined): UpscaleProviderConfig | null {
+export function getUpscaleProvider(
+  providerId: string | null | undefined
+): UpscaleProviderConfig | null {
   if (!providerId) return null;
   return UPSCALE_PROVIDERS[providerId] || null;
 }
@@ -180,6 +184,10 @@ export function isRegisteredUpscaleModel(modelStr: string | null): boolean {
   return getUpscaleModelEntry(modelStr) !== null;
 }
 
+function hasFactors(factors: readonly number[]): factors is NonEmptyFactors {
+  return factors.length > 0;
+}
+
 /**
  * Normalize a requested scale factor to one the model actually supports.
  *
@@ -191,8 +199,8 @@ export function normalizeUpscaleFactor(
   value: unknown,
   allowed: readonly number[] = DEFAULT_UPSCALE_FACTORS
 ): number {
-  const factors = allowed.length > 0 ? [...allowed] : [...DEFAULT_UPSCALE_FACTORS];
-  const fallback = factors.includes(2) ? 2 : factors[0]!;
+  const factors = hasFactors(allowed) ? allowed : DEFAULT_UPSCALE_FACTORS;
+  const fallback = factors.includes(2) ? 2 : factors[0];
 
   let n: number = NaN;
   if (typeof value === "number") {
@@ -203,8 +211,8 @@ export function normalizeUpscaleFactor(
   }
   if (!Number.isFinite(n) || n <= 0) return fallback;
 
-  let best = factors[0]!;
-  let bestDelta = Math.abs(factors[0]! - n);
+  let best = factors[0];
+  let bestDelta = Math.abs(best - n);
   for (const f of factors) {
     const delta = Math.abs(f - n);
     if (delta < bestDelta) {

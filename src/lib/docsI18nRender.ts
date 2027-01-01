@@ -75,6 +75,19 @@ function assignHeadingIds(
   return titles.map(slug);
 }
 
+function isHeading(
+  token: Pick<Tokens.Generic, "type" | "raw" | "tokens">
+): token is Tokens.Heading {
+  return (
+    token.type === "heading" &&
+    "depth" in token &&
+    typeof token.depth === "number" &&
+    "text" in token &&
+    typeof token.text === "string" &&
+    Array.isArray(token.tokens)
+  );
+}
+
 async function renderMirrorMarkdown(
   body: string,
   docRelPath: string,
@@ -90,8 +103,8 @@ async function renderMirrorMarkdown(
 
   const sections: Tokens.Heading[] = [];
   marked.walkTokens(tokens, (token) => {
-    if (token.type === "heading" && (token as Tokens.Heading).depth > 1) {
-      sections.push(token as Tokens.Heading);
+    if (isHeading(token) && token.depth > 1) {
+      sections.push(token);
     }
   });
 
@@ -190,7 +203,7 @@ export async function loadTranslatedDoc(
     const body = stripMirrorPreamble(fs.readFileSync(path.join(sectionDir, match), "utf8"));
     const rendered = await renderMirrorMarkdown(body, `${slug.join("/")}.md`, englishToc);
     return { ...rendered, hasOwnTitle: /^#\s/.test(body) };
-  } catch (err) {
+  } catch (err: unknown) {
     log.warn({ err, locale, slug: slug.join("/") }, "Could not render translated doc");
     return null;
   }

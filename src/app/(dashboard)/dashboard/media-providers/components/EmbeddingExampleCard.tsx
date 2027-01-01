@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
-import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { useServiceModel } from "./useServiceModel";
 import { useMediaExample } from "./useMediaExample";
 import { PlaygroundCard } from "./PlaygroundCard";
 
@@ -16,13 +16,8 @@ const ENDPOINT_PATH = "/api/v1/embeddings";
 
 export function EmbeddingExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
-  const { models } = useProviderModels(providerId);
-
-  const firstModel = models[0]?.id ?? "";
-  const [model, setModel] = useState<string>("");
+  const { options, effectiveModel, setModel, message } = useServiceModel(providerId, "embedding");
   const [inputText, setInputText] = useState<string>(() => t("embeddingSample"));
-
-  const effectiveModel = model || firstModel;
 
   const buildBody = () => ({ model: effectiveModel, input: inputText });
 
@@ -32,7 +27,7 @@ export function EmbeddingExampleCard({ providerId }: Props) {
     buildBody
   );
 
-  const modelOptions = models.length > 0 ? models : [{ id: "text-embedding-3-small" }];
+  if (message) return <p className="text-sm text-text-muted">{message}</p>;
 
   return (
     <PlaygroundCard
@@ -47,9 +42,9 @@ export function EmbeddingExampleCard({ providerId }: Props) {
       {/* Model select */}
       <Select
         label={t("model")}
-        value={model || firstModel}
+        value={effectiveModel}
         onChange={(e) => setModel(e.target.value)}
-        options={modelOptions.map((m) => ({ value: m.id, label: m.id }))}
+        options={options}
       />
       {/* Input text */}
       <Input

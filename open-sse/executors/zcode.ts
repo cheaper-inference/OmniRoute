@@ -19,6 +19,8 @@ import {
 import { executeZcodeGateway } from "./zcode/gateway.ts";
 import { readZcodeIndividualCodingPlanApiKey } from "./zcode/profileAuth.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
+import { applyCacheWriteAlias, CACHE_WRITE_USAGE_ALIAS_FLAG } from "../utils/cacheWriteUsage.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { MAX_CURSOR_IMAGES, resolveCursorImages } from "../utils/cursorImages.ts";
 import { isInstanceDraining as isDraining } from "../utils/drainStatus.ts";
 
@@ -344,6 +346,19 @@ function defaultCommand(): ZcodeCommand {
   return { command: process.env.ZCODE_BIN || "zcode", args: parseArgs(process.env.ZCODE_ARGS) };
 }
 
+// ZCode's inputTokens is the total input, cache reads and writes included. The written count
+// is reported only with CACHE_WRITE_USAGE_ALIAS on, so default responses keep their shape.
+function promptTokenDetails(nativeUsage: JsonRecord): JsonRecord {
+  const details: JsonRecord = { cached_tokens: Number(nativeUsage.cacheReadTokens || 0) };
+  const written = Number(nativeUsage.cacheWriteTokens || 0);
+  if (written > 0 && isRegisteredFeatureFlagEnabled(CACHE_WRITE_USAGE_ALIAS_FLAG)) {
+    details.cache_creation_tokens = written;
+    details.cache_creation_in_prompt = true;
+    applyCacheWriteAlias(details);
+  }
+  return details;
+}
+
 function completion(model: string, result: JsonRecord): JsonRecord {
   const toolCalls = (Array.isArray(result.toolCalls) ? result.toolCalls : []).map((value) => {
     const call = asRecord(value);
@@ -383,7 +398,7 @@ function completion(model: string, result: JsonRecord): JsonRecord {
       prompt_tokens: promptTokens,
       completion_tokens: completionTokens,
       total_tokens: Number(nativeUsage.totalTokens ?? promptTokens + completionTokens),
-      prompt_tokens_details: { cached_tokens: Number(nativeUsage.cacheReadTokens || 0) },
+      prompt_tokens_details: promptTokenDetails(nativeUsage),
       completion_tokens_details: { reasoning_tokens: Number(nativeUsage.reasoningTokens || 0) },
     },
   };

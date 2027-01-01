@@ -341,19 +341,22 @@ export function extractResponsesWebSearchEvidence(chunk: unknown): ResponsesWebS
   return { citations: [] };
 }
 
-export function normalizeUpstreamFailure(data: unknown, fallbackType = "server_error") {
-  const root = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+function selectUpstreamError(root: Record<string, unknown>): Record<string, unknown> | null {
   const response =
     root.response && typeof root.response === "object"
       ? (root.response as Record<string, unknown>)
       : null;
-  const error =
-    response?.error && typeof response.error === "object"
-      ? (response.error as Record<string, unknown>)
-      : root.error && typeof root.error === "object"
-        ? (root.error as Record<string, unknown>)
-        : null;
+  if (response?.error && typeof response.error === "object") {
+    return response.error as Record<string, unknown>;
+  }
+  return root.error && typeof root.error === "object"
+    ? (root.error as Record<string, unknown>)
+    : null;
+}
 
+export function normalizeUpstreamFailure(data: unknown, fallbackType = "server_error") {
+  const root = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const error = selectUpstreamError(root);
   const code = typeof error?.code === "string" ? error.code : "";
   const message =
     typeof error?.message === "string"

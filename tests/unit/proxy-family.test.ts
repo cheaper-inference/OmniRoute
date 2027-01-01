@@ -21,6 +21,12 @@ describe("proxyFamily", () => {
     assert.equal(detectIpLiteralFamily("203.0.113.7"), 4);
     assert.equal(detectIpLiteralFamily("proxy.example.com"), null);
   });
+  it("keeps IPv4-mapped addresses in the IPv6 family and rejects malformed literals", () => {
+    assert.equal(detectIpLiteralFamily("[::ffff:192.0.2.1]"), 6);
+    for (const host of ["", "192.0.2.256", "[2001:db8::1", "[::1]:8080"]) {
+      assert.equal(detectIpLiteralFamily(host), null, host);
+    }
+  });
   it("parses the ProxyFamily directive, defaulting to auto", () => {
     assert.equal(parseProxyFamily("ipv6"), "ipv6");
     assert.equal(parseProxyFamily("ipv4"), "ipv4");
