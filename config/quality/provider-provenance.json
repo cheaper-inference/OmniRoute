@@ -538,8 +538,8 @@
       "addedOn": "2026-12-06",
       "discoveredVia": "provider-page",
       "sourceUrl": "https://synap402.com/api/account/free-tier",
-      "checkedAt": "2026-12-06",
-      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":50000,\"dailyRequests\":10}",
+      "checkedAt": "2026-12-31",
+      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":30000,\"dailyRequests\":25}",
       "tos": {
         "verdict": "caution",
         "url": "https://synap402.com/ai/terms.html",
@@ -6537,7 +6537,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://synap402.com/api/account/free-tier",
-          "checkedAt": "2026-12-06"
+          "checkedAt": "2026-12-31"
         }
       ],
       "historicalGaps": []
