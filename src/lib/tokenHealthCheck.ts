@@ -24,6 +24,7 @@ import * as tokenRefresh from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { createProviderLimiter } from "@/lib/providerConcurrencyLimiter";
 import { ROTATION_LOCK_GROUP } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import { pickMaskedDisplayValue } from "@/shared/utils/maskEmail";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
@@ -593,7 +594,7 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   // after the network call: an inference request may have set a cooldown meanwhile.
   const current = await getProviderConnectionById(connectionId);
   const rateLimitedUntil = current?.rateLimitedUntil;
-  if (typeof rateLimitedUntil === "string" && Date.parse(rateLimitedUntil) > Date.now()) {
+  if (typeof rateLimitedUntil === "string" && cooldownUntilMs(rateLimitedUntil) > Date.now()) {
     return {};
   }
   // Nor that the account passed Google's "verify your account" check: while the

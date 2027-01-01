@@ -13,6 +13,7 @@ import { APIKEY_PROVIDERS_TRUSTEDROUTER } from "./trustedrouter";
 import { APIKEY_PROVIDERS_FLEXAI } from "./flexai";
 import { APIKEY_PROVIDERS_FASTRUN } from "./fastrun";
 import { APIKEY_PROVIDERS_FLATKEY } from "./flatkey";
+import { APIKEY_PROVIDERS_NODEHELIX } from "./nodehelix";
 import { APIKEY_PROVIDERS_FRONTIER } from "./frontier-labs";
 import { APIKEY_PROVIDERS_INFERENCE } from "./inference-hosts";
 import { APIKEY_PROVIDERS_ENTERPRISE } from "./enterprise-cloud";
@@ -51,6 +52,7 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_FLEXAI,
   ...APIKEY_PROVIDERS_FASTRUN,
   ...APIKEY_PROVIDERS_FLATKEY,
+  ...APIKEY_PROVIDERS_NODEHELIX,
   ...APIKEY_PROVIDERS_FRONTIER,
   ...APIKEY_PROVIDERS_INFERENCE,
   ...APIKEY_PROVIDERS_ENTERPRISE,

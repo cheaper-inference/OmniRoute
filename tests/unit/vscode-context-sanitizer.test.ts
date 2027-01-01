@@ -146,11 +146,31 @@ test("vscode sanitizer still redacts sensitive file paths referenced in object c
   // The object-level path+content redaction must keep working after the text-scan
   // narrowing — a structured attachment whose path matches a keyword pattern is redacted.
   const result = sanitizeVscodeRequestBody({
-    attachments: [{ filePath: "/home/user/.aws/credentials", content: "aws_secret_access_key=..." }],
+    attachments: [
+      { filePath: "/home/user/.aws/credentials", content: "aws_secret_access_key=..." },
+    ],
   });
 
   assert.equal(result.changed, true);
   const sanitizedBody = result.body as TestPayload;
   assert.equal(sanitizedBody.attachments?.[0].content, "[REDACTED SENSITIVE CONTEXT]");
   assert.deepEqual(result.audit.redactedSensitivePaths, ["/home/user/.aws/credentials"]);
+});
+
+test("vscode request sanitizer preserves mixed nested array entries around implicit context", async () => {
+  const request = new Request("https://example.test/chat", {
+    method: "POST",
+    body: JSON.stringify([null, false, [42, { editorContext: "ignored", content: "keep" }]]),
+  });
+  const result = await sanitizeVscodeRequest(request);
+  assert.deepEqual(await result.json(), [null, false, [42, { content: "keep" }]]);
+  assert.equal(request.bodyUsed, false);
+});
+
+test("vscode request sanitizer leaves malformed JSON and unchanged arrays readable", async () => {
+  for (const body of ["{", "null", '[["keep"], 0]']) {
+    const request = new Request("https://example.test/chat", { method: "POST", body });
+    assert.equal(await sanitizeVscodeRequest(request), request);
+    assert.equal(await request.text(), body);
+  }
 });

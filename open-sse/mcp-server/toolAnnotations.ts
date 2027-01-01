@@ -60,6 +60,7 @@ export const MCP_TOOL_ANNOTATIONS: Readonly<Record<string, Readonly<ToolAnnotati
   omniroute_web_search: OPEN_WORLD_READ,
   omniroute_x_search: OPEN_WORLD_READ,
   omniroute_web_fetch: OPEN_WORLD_READ,
+  omniroute_web_map: OPEN_WORLD_READ,
   omniroute_switch_combo: MUTATING,
   omniroute_create_combo: { readOnlyHint: false, destructiveHint: false },
   omniroute_set_budget_guard: MUTATING,

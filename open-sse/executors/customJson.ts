@@ -38,8 +38,15 @@ type JsonRecord = Record<string, unknown>;
 
 const REDACTED = "[REDACTED]";
 
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function rethrowIfAborted(
+  signal: { aborted: boolean; reason: unknown } | null | undefined,
+  error: unknown
+): void {
+  if (signal?.aborted) throw signal.reason ?? error;
 }
 
 function setHeader(headers: Record<string, string>, name: string, value: string): void {
@@ -143,25 +150,27 @@ async function callEndpoint(
       // A pinned redirect mode makes dispatchGuarded send exactly one request (no follow).
       redirect: "manual",
       signal: input.signal ?? undefined,
-      fetchFn: (url, init) => dispatchGuarded(provider, String(url), init ?? {}, input.credentials),
+      fetchFn: (url: RequestInfo | URL, init?: RequestInit) =>
+        dispatchGuarded(provider, String(url), init ?? {}, input.credentials),
     });
     if (reply.status >= 300 && reply.status < 400) {
       void reply.body?.cancel().catch(() => {});
       return errorResponse(502, "Custom JSON endpoint request failed");
     }
     return reply;
-  } catch (error) {
-    if (input.signal?.aborted) throw input.signal.reason ?? error;
+  } catch (error: unknown) {
+    rethrowIfAborted(input.signal, error);
     return errorResponse(fetchFailureStatus(error), "Custom JSON endpoint request failed");
   }
 }
 
 async function completionFromReply(input: ExecuteInput, config: CustomJsonConfig, reply: Response) {
   try {
-    const text = extractCustomJsonText(config, JSON.parse(await reply.text()));
+    const payload: unknown = JSON.parse(await reply.text());
+    const text = extractCustomJsonText(config, payload);
     return buildCompletionResponse(text, input.model, input.stream === true);
-  } catch (error) {
-    if (input.signal?.aborted) throw input.signal.reason ?? error;
+  } catch (error: unknown) {
+    rethrowIfAborted(input.signal, error);
     const reason = error instanceof CustomJsonError ? error.message : "invalid JSON";
     return errorResponse(502, `Custom JSON response: ${reason}`);
   }
@@ -171,13 +180,14 @@ export async function executeCustomJson(
   input: ExecuteInput,
   provider: string = DEFAULT_CUSTOM_JSON_PROVIDER
 ): Promise<ExecutorExecuteResult> {
-  const providerData = asRecord(input.credentials?.providerSpecificData);
+  const data: unknown = input.credentials?.providerSpecificData;
+  const providerData = isRecord(data) ? data : {};
   const endpoint = typeof providerData.baseUrl === "string" ? providerData.baseUrl.trim() : "";
 
   let prepared: PreparedRequest;
   try {
     prepared = prepareRequest(input, providerData, endpoint);
-  } catch (error) {
+  } catch (error: unknown) {
     const known = error instanceof CustomJsonError;
     const response = errorResponse(
       known ? error.status : 400,

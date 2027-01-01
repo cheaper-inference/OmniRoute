@@ -161,8 +161,9 @@ work without it.
 
 ## Composition
 
-`subscription` and `thrifty` are `AutoTier` values, so they compose with every category:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, and so on. The two flat ids
+`subscription` and `thrifty` are `AutoTier` values, so they compose with every category and every
+[model family](./AUTO-COMBO.md#model-families-and-tiers): `auto/coding:thrifty`,
+`auto/reasoning:subscription`, `auto/gpt-sol:subscription`, and so on. The two flat ids
 (`auto/subscription`, `auto/thrifty`) are advertised in `/v1/models` and the dashboard.
 
 Neither id is paid-tier, so `isPaidTierAutoId()` returns `false` for both and

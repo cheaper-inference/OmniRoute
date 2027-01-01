@@ -529,7 +529,15 @@ export const DEFAULT_PRICING_OAUTH = {
       reasoning: 4.5,
       cache_creation: 0.5,
     },
-    "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
+    // GitHub's price list no longer has this model, so its last known rate stays.
+    // https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing
+    "gemini-3.7-flash": {
+      input: 0.75,
+      output: 3.75,
+      cached: 0.075,
+      reasoning: 3.75,
+      cache_creation: 0.75,
+    },
     "gemini-2.5-pro": {
       input: 2.0,
       output: 12.0,

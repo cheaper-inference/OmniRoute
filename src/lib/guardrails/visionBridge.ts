@@ -10,8 +10,7 @@
 
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import { followsBuiltInRoute, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
 import { getCompatibleModelVision, getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 // Installs the native-vision rule the combo engine reads (auto/vision target filter).
@@ -19,6 +18,8 @@ import "@/lib/providerModels/nativeVision";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import {
   extractImageParts,
+  isImageText,
+  isTextImage,
   callVisionModel as defaultCallVisionModel,
   composeVisionPrompt,
   replaceImageParts,
@@ -267,7 +268,8 @@ function extractLastUserText(messages: unknown[]): string | undefined {
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i] as { role?: unknown; content?: unknown } | null | undefined;
     if (message?.role !== "user") continue;
-    if (typeof message.content === "string" && message.content.trim()) {
+    if (typeof message.content === "string") {
+      if (!message.content.trim() || isImageText(message.content)) continue;
       return message.content;
     }
     if (Array.isArray(message.content)) {
@@ -410,7 +412,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
 
     // The `auto` route that serves the request, asked for by its name or by an alias.
     // Its images stay with the models and accounts the route may use.
-    let autoRoute = isBuiltInAutoRoute(model) ? model : null;
+    let autoRoute = (await followsBuiltInRoute(model)) ? model : null;
 
     // Declare before the conditional so they're available to the rest of preCall
     let forceVisionBridge = false;
@@ -502,10 +504,15 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // 8. Detect replaceable images in both top-level content and nested Claude
     // tool_result parts. Responses function_call_output needs its separate
     // detector for reroute mode (the output array is not message.content).
-    const imageParts = extractImageParts(messages as Parameters<typeof extractImageParts>[0]);
+    const requestMessages = messages as Parameters<typeof extractImageParts>[0];
+    const imageParts = extractImageParts(requestMessages);
     const nestedToolImageCount = countNestedToolOutputImages(messages as unknown[]);
     const detectedImageCount = imageParts.length + nestedToolImageCount;
-    if (detectedImageCount === 0) {
+    // An image that came as text can only be described. A vision model would get it as text too,
+    // so it is no reason to move the request there.
+    const textImageCount = imageParts.filter((part) => isTextImage(requestMessages, part)).length;
+    const reroutableImageCount = detectedImageCount - textImageCount;
+    if (detectedImageCount === 0 || (runtime.mode === "reroute" && reroutableImageCount === 0)) {
       return { block: false };
     }
 
@@ -519,7 +526,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         forceVisionBridge = true;
         comboVisionBridgeDecision = "process";
       }
-      if (bareResolvedTargetModel && isBuiltInAutoRoute(bareResolvedTargetModel)) {
+      if (bareResolvedTargetModel && (await followsBuiltInRoute(bareResolvedTargetModel))) {
         autoRoute = bareResolvedTargetModel;
       }
       if (requestedModelVision === true && !forceVisionBridge && !autoRoute) {
@@ -547,7 +554,8 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         ? combineCredentialChecks(this.deps.hasUsableCredentials, keyScope)
         : keyScope.hasUsableCredentials;
     const scopedRouterConfig = keyScope ? { cacheScope: keyScope.cacheScope } : {};
-    const rerouteTextOnly = settings.visionBridgeRerouteTextOnly === true;
+    const rerouteTextOnly =
+      settings.visionBridgeRerouteTextOnly === true && reroutableImageCount > 0;
 
     // 8c. An `auto` route has its own rules on accounts and cost. Its images follow them.
     let describers: VisionDescriber[] | null = null;
@@ -557,13 +565,13 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         key: context.apiKeyInfo,
         mayUseModel: keyScope?.hasUsableCredentials,
         preferredModel: runtime.model,
-        alwaysDescribe: runtime.mode === "describe",
+        alwaysDescribe: runtime.mode === "describe" || reroutableImageCount === 0,
       });
       const decision = decideAutoRouteImages(plan, {
         model,
         mode: runtime.mode,
         prefersReroute: rerouteTextOnly || nestedToolImageCount > 0,
-        imageCount: detectedImageCount,
+        imageCount: reroutableImageCount,
       });
       if ("result" in decision) {
         const { meta } = decision.result;
@@ -635,6 +643,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     }
     const rerouteEligible =
       !autoRoute &&
+      reroutableImageCount > 0 &&
       (runtime.mode === "reroute" ||
         (!bareIdUnknownVision &&
           (rerouteTextOnly ||
@@ -711,7 +720,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
             // even when it succeeds. The report was that it happened silently.
             context.log?.warn?.(
               "VISION_BRIDGE",
-              `Whole-request vision reroute ${model} -> ${bestModel} for ${detectedImageCount} image(s)`
+              `Whole-request vision reroute ${model} -> ${bestModel} for ${reroutableImageCount} image(s)`
             );
             return {
               block: false,
@@ -720,7 +729,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
                 rerouted: true,
                 fromModel: model,
                 toModel: bestModel,
-                imagesKept: detectedImageCount,
+                imagesKept: reroutableImageCount,
               },
             };
           }
@@ -729,7 +738,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       // Fall through: describe images as text (or no-op if describe path can't run)
     }
 
-    if (runtime.mode === "reroute") return noVisionModelForReroute(model, detectedImageCount);
+    if (runtime.mode === "reroute") return noVisionModelForReroute(model, reroutableImageCount);
 
     // 10. Get configuration — fed from the resolved runtime values so the new
     // modalityBridge* keys are honored; getVisionBridgeConfig keeps producing
@@ -757,7 +766,8 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         // API-key scope forbids all available captioning routes. An explicit
         // local rejection is safer than a guaranteed opaque upstream 400 and
         // does not spend a provider's credit outside the caller's key policy.
-        if (requestedModelVision === false || forceVisionBridge) {
+        // An image that came as text is still valid text for that target.
+        if (reroutableImageCount > 0 && (requestedModelVision === false || forceVisionBridge)) {
           return {
             block: true,
             message: "No permitted vision model can describe images for this text-only target",

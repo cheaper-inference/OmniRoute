@@ -138,6 +138,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // cannot dispatch. Ownership, connection limits and later-message budgets are route-tested.
     "src/lib/fal/runtime.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
+    // Direct H3 batches select one account through the image quota preflight
+    // within the caller's connection scope. No independent chat dispatch (class B).
+    "src/lib/images/minimaxH3Route.ts": 1,
     // PR #21478: the built-in embedding providers and the #11390 derived-provider
     // fallback now share one read-only key presence probe, hasEmbeddingProviderCredentials,
     // used to decide whether a provider may appear in the memory embedding-source dropdown, 2->1.
@@ -275,6 +278,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/playground/simulate-route/route.ts": 1,
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
+    // #25132: a manual Cursor renewal counts the Cursor connections, because a single one keeps
+    // following the login on this host. The list is only counted: no selection or dispatch (class C).
+    "src/app/api/providers/[id]/refresh-cursor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
     // #15130 / #21499: the connection test re-reads the row uncached before/during/after
     // the probe so an operator disable, ban, or active exclusive lease is honored — state
@@ -422,6 +428,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // token. A state read, not connection selection or dispatch, class C (4 -> 5).
     "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
+    // #25132: the scheduled Cursor renewal counts the connections the same way (class C).
+    "src/lib/tokenHealthCheckCursor.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
     "src/lib/transfer/providerTransfer.ts": 1,
@@ -476,6 +484,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // one with isConnectionUnavailableToAuxiliaryActivity before probing it.
     "src/shared/services/modelHealthCheckScheduler.ts": 1,
     "src/shared/services/modelSyncScheduler.ts": 1,
+    // #21725: after the upstream refused an account, its row is re-read by id only to learn the
+    // provider and auth type that the operator's auto-disable setting is scoped by. The caller
+    // already names the connection: state read guarding a state write (class C).
+    "src/shared/utils/terminalStatus.ts": 1,
     // #15234: Muse session ownership lists the active muse-code OAuth connections only to
     // pick/validate the session's owner account. It selects nothing for dispatch — every
     // attempt still resolves credentials through the class-A path in chat.ts, pinned to that

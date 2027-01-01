@@ -106,7 +106,7 @@ export async function PATCH(request: Request) {
 /**
  * DELETE /api/pricing
  * Reset pricing to defaults
- * Query params: ?provider=xxx&model=yyy (optional)
+ * Query params: ?provider=xxx&model=yyy (optional). `model` needs `provider` (400 otherwise).
  */
 export async function DELETE(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -116,6 +116,14 @@ export async function DELETE(request: Request) {
     const { searchParams } = new URL(request.url);
     const provider = searchParams.get("provider");
     const model = searchParams.get("model");
+
+    if (model && !provider) {
+      // A model alone names no scope: falling through would reset every provider's overrides.
+      return NextResponse.json(
+        { error: "provider is required when model is set" },
+        { status: 400 }
+      );
+    }
 
     if (provider && model) {
       // Reset specific model

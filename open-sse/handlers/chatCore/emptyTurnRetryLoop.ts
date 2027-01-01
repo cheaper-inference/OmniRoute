@@ -103,7 +103,7 @@ export async function runEmptyTurnRetryLoop(
   let finalBody: unknown = deps.finalBody;
   let adopted = false;
   let timeouts: Timeouts = { timeoutMs: deps.timeoutMs, maxTimeoutMs: deps.maxTimeoutMs };
-  const spentAccounts = new Set<unknown>();
+  const spentAccounts = new Set<string>();
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const read = await readBoundedResponseOutcome(
@@ -131,7 +131,7 @@ export async function runEmptyTurnRetryLoop(
       break;
     }
     if (isSpentAccount(verdict)) await pauseSpentAccount(deps, providerResponse, spentAccounts);
-    if (deps.otherAccountsOnly) spentAccounts.add(deps.credentials.connectionId);
+    if (deps.otherAccountsOnly) spentAccounts.add(String(deps.credentials.connectionId));
     const adoptedRetry = await attemptRetry(
       deps,
       providerResponse,
@@ -165,9 +165,9 @@ function isSpentAccount(verdict: Verdict): boolean {
 async function pauseSpentAccount(
   deps: EmptyTurnRetryDeps,
   refused: Response,
-  spentAccounts: Set<unknown>
+  spentAccounts: Set<string>
 ): Promise<void> {
-  spentAccounts.add(deps.credentials.connectionId);
+  spentAccounts.add(String(deps.credentials.connectionId));
   try {
     await deps.onAccountSpent?.(refused);
   } catch {
@@ -195,12 +195,6 @@ function noteBudgetExhausted(
   note(verdict, null, true);
 }
 
-/** The accounts the next pick leaves out; with per-request billing, also those that answered. */
-function accountsToSkip(deps: EmptyTurnRetryDeps, spentAccounts: Set<unknown>) {
-  if (!deps.otherAccountsOnly) return deps.usedConnectionIds;
-  return [...(deps.usedConnectionIds ?? []), ...[...spentAccounts].map(String)];
-}
-
 interface AdoptedRetry {
   upstreamHttpSelection?: HttpAttemptSelection | null;
   response: Response;
@@ -214,7 +208,7 @@ async function attemptRetry(
   getProviderCredentials: typeof defaultGetProviderCredentials,
   note: typeof noteBufferedVerdictOutcome,
   verdict: Verdict,
-  spentAccounts: Set<unknown>
+  spentAccounts: Set<string>
 ): Promise<AdoptedRetry | null> {
   deps.log?.warn?.(
     "FLUSH_EMPTY_RETRY",
@@ -247,7 +241,8 @@ async function attemptRetry(
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
-    usedConnectionIds: accountsToSkip(deps, spentAccounts),
+    // The pause of a spent account may not be stored, so the selection is told to skip it.
+    usedConnectionIds: [...(deps.usedConnectionIds ?? []), ...spentAccounts],
   })) as { connectionId?: string; providerSpecificData?: unknown } | null;
   // A spent or billed account is never asked again: one account, a pinned one or a lease ends here.
   if (!nextCreds?.connectionId || spentAccounts.has(nextCreds.connectionId)) return null;

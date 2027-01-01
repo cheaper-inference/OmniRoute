@@ -49,13 +49,26 @@ test("Fix A: runWithOnPersist + getActiveOnPersist are exported for executor plu
   assert.match(src, /AsyncLocalStorage/);
 });
 
-test("Fix A: chatCore.ts wraps executor.refreshCredentials with runWithOnPersist", async () => {
-  const src = await read("open-sse/handlers/chatCore.ts");
+test("Fix A: the reactive refresh wraps executor.refreshCredentials with runWithOnPersist", async () => {
+  const src = await read("open-sse/handlers/chatCore/reactiveRefresh.ts");
   assert.match(
     src,
     /runWithOnPersist\([\s\S]{0,200}executor\.refreshCredentials/,
-    "chatCore.ts reactive 401 path must wrap refreshCredentials with runWithOnPersist"
+    "the reactive 401 path must wrap refreshCredentials with runWithOnPersist"
   );
+  for (const caller of ["chatCore.ts", "chatCore/streamingResponse.ts"]) {
+    const callerSrc = await read(`open-sse/handlers/${caller}`);
+    assert.match(
+      callerSrc,
+      /await runReactiveRefresh\(\{/,
+      `${caller} must use runReactiveRefresh`
+    );
+    assert.doesNotMatch(
+      callerSrc,
+      /executor\.refreshCredentials\(/,
+      `${caller} must not bypass it`
+    );
+  }
 });
 
 test("Fix A: base.ts proactive refresh also wraps refreshCredentials with runWithOnPersist", async () => {
@@ -183,10 +196,10 @@ test("Mutex consolidation: src/sse wrapper no longer holds its own connectionRef
   }
 });
 
-test("Imports: chatCore.ts imports runWithOnPersist from open-sse tokenRefresh", async () => {
-  const src = await read("open-sse/handlers/chatCore.ts");
+test("Imports: reactiveRefresh.ts imports runWithOnPersist from open-sse tokenRefresh", async () => {
+  const src = await read("open-sse/handlers/chatCore/reactiveRefresh.ts");
   assert.match(src, /runWithOnPersist/);
-  assert.match(src, /from\s+"\.\.\/services\/tokenRefresh\.ts"/);
+  assert.match(src, /from\s+"\.\.\/\.\.\/services\/tokenRefresh\.ts"/);
 });
 
 test("Imports: base.ts imports runWithOnPersist from open-sse tokenRefresh", async () => {

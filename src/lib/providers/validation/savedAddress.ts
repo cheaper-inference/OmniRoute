@@ -23,6 +23,7 @@ const PROVIDER_SERVER_VALIDATORS = new Set([
   "longcat",
   "martllm",
   "moondream",
+  "voight",
 ]);
 
 type ProviderSpecificData = { baseUrl?: unknown } | null | undefined;

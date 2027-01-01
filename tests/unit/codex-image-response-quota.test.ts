@@ -10,6 +10,7 @@ import {
   parseCodexImageQuotaSnapshot,
   CODEX_IMAGE_QUOTA_REQUEST_HEADER,
 } from "../../open-sse/services/codexImageQuotaTelemetry.ts";
+import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 // DATA_DIR must be set before the DB core loads, and the image handler must be imported
 // before a test swaps globalThis.fetch: importing it pulls in open-sse/utils/proxyFetch.ts,
@@ -19,13 +20,18 @@ const previousDataDir = process.env.DATA_DIR;
 const dataDir = mkdtempSync(join(tmpdir(), "omniroute-codex-quota-"));
 process.env.DATA_DIR = dataDir;
 const core = await import("../../src/lib/db/core.ts");
+const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
 
-test.after(() => {
+test.after(async () => {
+  // The image handler does not wait for its call-log save, and a worker thread writes the detail
+  // file. Removing the directory during that write fails with ENOTEMPTY.
+  const isSaved = await waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS);
   core.resetDbInstance();
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
   rmSync(dataDir, { recursive: true, force: true });
+  assert.equal(isSaved, true, "the call-log saves did not finish");
 });
 
 function quotaHeaders(): Headers {

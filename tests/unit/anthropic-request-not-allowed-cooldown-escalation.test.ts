@@ -33,6 +33,7 @@ const chatRouteModule = await import("../../src/app/api/v1/chat/completions/rout
 const postChatCompletion = chatRouteModule.POST;
 const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const {
   __resetRequestRejectedStreaksForTests,
   __setRequestRejectedClockForTests,
@@ -255,6 +256,7 @@ test("a successful response resets the streak — sporadic refusals never accumu
 });
 
 test("any other claude 403 still bans on the first response (regression guard)", async () => {
+  await updateSettings({ autoDisableBannedAccounts: true });
   const connId = await createClaudeConnection();
   mockAnthropic403("Your organization has been disabled.");
   await sendOnce(connId);

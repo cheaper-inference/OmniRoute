@@ -31,34 +31,58 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-14298-")
 process.env.OMNIROUTE_API_KEY = "***";
 process.env.NODE_ENV = "test";
 
-const { runOAuthStart } = await import(
-  new URL("../../bin/cli/commands/oauth.mjs", import.meta.url).href
-);
+const { runOAuthStart } = await import("../../bin/cli/commands/oauth.mjs");
 
-function startFakeServer(handler) {
-  const requests = [];
+interface RecordedRequest {
+  method: string;
+  url: string;
+  body: unknown;
+}
+
+interface StartOptions {
+  provider: string;
+  browser: boolean;
+  baseUrl: string;
+  timeout: number;
+}
+
+type ExitCode = Parameters<typeof process.exit>[0] | null;
+
+function startFakeServer(
+  handler: (
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+    count: number
+  ) => void | Promise<void>
+) {
+  const requests: RecordedRequest[] = [];
   const server = http.createServer((req, res) => {
     let rawBody = "";
-    req.on("data", (c) => (rawBody += c));
+    req.on("data", (c: Buffer | string) => (rawBody += c));
     req.on("end", async () => {
-      let body = null;
+      let body: unknown = null;
       try {
         body = rawBody ? JSON.parse(rawBody) : null;
       } catch {
         body = rawBody;
       }
+      assert.ok(req.method && req.url);
       requests.push({ method: req.method, url: req.url, body });
       await handler(req, res, requests.length);
     });
   });
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve({ server, requests, baseUrl: `http://127.0.0.1:${server.address().port}` });
-    });
-  });
+  return new Promise<{ server: http.Server; requests: RecordedRequest[]; baseUrl: string }>(
+    (resolve) => {
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        assert.ok(address && typeof address !== "string");
+        resolve({ server, requests, baseUrl: `http://127.0.0.1:${address.port}` });
+      });
+    }
+  );
 }
 
-function respondJson(res, status, obj) {
+function respondJson(res: http.ServerResponse, status: number, obj: Record<string, unknown>) {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(obj));
 }
@@ -72,18 +96,18 @@ async function closeFakeServer(server: http.Server) {
 
 // process.exit is called by the CLI on failure paths; capture the code and
 // unwind so the test process survives.
-async function runStartCatchingExit(opts) {
+async function runStartCatchingExit(opts: StartOptions) {
   const realExit = process.exit;
-  let exitCode = null;
+  let exitCode: ExitCode = null;
   process.exit = (code) => {
     exitCode = code ?? 0;
     throw new Error(`__process_exit_${exitCode}`);
   };
-  let error = null;
+  let error: unknown = null;
   try {
     await runOAuthStart(opts, undefined);
-  } catch (e) {
-    if (!String(e && e.message).startsWith("__process_exit_")) error = e;
+  } catch (e: unknown) {
+    if (!(e instanceof Error && e.message.startsWith("__process_exit_"))) error = e;
   } finally {
     process.exit = realExit;
   }
@@ -152,12 +176,10 @@ test("#14298: copilot device flow resolves to the github backend key and polls /
       (r) => r.method === "POST" && r.url === "/api/oauth/github/poll"
     );
     assert.ok(pollReqs.length >= 2, "poll must be called until the server reports success");
-    assert.equal(pollReqs[0].body.deviceCode, "device-code-1", "poll must carry the device code");
-    assert.equal(
-      pollReqs[0].body.codeVerifier,
-      "verifier-1",
-      "poll must carry the PKCE verifier when present"
-    );
+    const { body } = pollReqs[0];
+    assert.ok(body && typeof body === "object" && "deviceCode" in body && "codeVerifier" in body);
+    assert.equal(body.deviceCode, "device-code-1", "poll must carry the device code");
+    assert.equal(body.codeVerifier, "verifier-1", "poll must carry the PKCE verifier when present");
   } finally {
     await closeFakeServer(server);
   }
@@ -185,13 +207,13 @@ test("#14298: a fatal poll error ends the flow instead of looping until timeout"
     respondJson(res, 404, { error: "Unknown provider" });
   });
 
-  const stderrChunks = [];
+  const stderrChunks: string[] = [];
   const realWrite = process.stderr.write;
-  process.stderr.write = (chunk) => {
+  process.stderr.write = (chunk: string | Uint8Array) => {
     stderrChunks.push(String(chunk));
     return true;
   };
-  let exitCode;
+  let exitCode: ExitCode;
   try {
     const started = Date.now();
     exitCode = await runStartCatchingExit({

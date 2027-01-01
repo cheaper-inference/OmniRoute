@@ -126,8 +126,15 @@ export function inspectAttachmentPart(obj: Record<string, unknown>): Attachment 
   return { kind: fileKind(obj, file, source, ref), ref, shape: "file_part" };
 }
 
+/**
+ * A data URI names a `type/subtype`; "Data: 31/12/2026" and "data: [DONE]" are ordinary text.
+ * RFC 6838 names, but the type starts with a letter: "Data:31/12, meeting" is text too.
+ */
+const DATA_URI_MIME =
+  /^data:([a-z][\w.+!#$&^-]{0,126}\/(?:\*|[a-z0-9][\w.+!#$&^-]{0,126}))(?:[;,]|$)/i;
+
 /** Classify the MIME prefix of a data URI without decoding its content. */
 export function dataUriKind(value: string): MediaKind | null {
-  const mime = /^data:([^;,]+)/i.exec(value)?.[1];
+  const mime = DATA_URI_MIME.exec(value)?.[1];
   return mime ? mimeKind(mime) : null;
 }

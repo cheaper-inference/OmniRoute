@@ -91,6 +91,7 @@ export {
 } from "./codex/quota.ts";
 import { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { resolveWebSocketProxyUrl } from "../utils/webSocketProxy.ts";
 import {
   ensureCodexCompactionReplayTools,
   isCodexCompactionWebReplay,
@@ -1239,10 +1240,13 @@ export class CodexExecutor extends BaseExecutor {
         nextInput.signal?.addEventListener("abort", abortHandler, { once: true });
 
         try {
-          ws = await websocketFn(toWebSocketUrl(url), {
+          const wsUrl = toWebSocketUrl(url);
+          const proxy = resolveWebSocketProxyUrl(wsUrl);
+          ws = await websocketFn(wsUrl, {
             browser: newestChromeProfile(),
             os: "windows",
             headers,
+            ...(proxy ? { proxy } : {}),
           });
           if (closed) return;
           if (nextInput.signal?.aborted) {

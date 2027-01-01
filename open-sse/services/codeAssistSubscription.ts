@@ -15,8 +15,16 @@ export const CODE_ASSIST_INELIGIBLE_ONBOARD_LEGACY_TIER_FLAG =
 
 type JsonRecord = Record<string, unknown>;
 
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !isList(value);
+}
+
 function toRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function pickTierField(tier: unknown, field: "name" | "id"): string | null {
@@ -27,11 +35,11 @@ function pickTierField(tier: unknown, field: "name" | "id"): string | null {
 
 function isIneligible(subscription: JsonRecord): boolean {
   const ineligible = subscription.ineligibleTiers;
-  return Array.isArray(ineligible) && ineligible.length > 0;
+  return isList(ineligible) && ineligible.length > 0;
 }
 
 function findDefaultAllowedTier(subscription: JsonRecord): JsonRecord | null {
-  if (!Array.isArray(subscription.allowedTiers)) return null;
+  if (!isList(subscription.allowedTiers)) return null;
   for (const tierValue of subscription.allowedTiers) {
     const tier = toRecord(tierValue);
     if (tier.isDefault) return tier;
