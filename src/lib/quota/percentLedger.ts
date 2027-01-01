@@ -298,9 +298,12 @@ export function isLedgerCurrentWithoutReading(state: LedgerState, nowMs: number)
 // Storage boundary, shared by both stores
 // ---------------------------------------------------------------------------
 
+function isLedgerRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function isKeyState(value: unknown): value is LedgerKeyState {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  return isUsableNumber((value as Record<string, unknown>).startTokens);
+  return isLedgerRecord(value) && isUsableNumber(value.startTokens);
 }
 
 /**
@@ -326,7 +329,7 @@ export function isStorableLedgerState(state: LedgerState): boolean {
  */
 export function storedLedgerKeys(rawKeys: unknown): Record<string, LedgerKeyState> {
   const keys: Record<string, LedgerKeyState> = {};
-  if (typeof rawKeys !== "object" || rawKeys === null || Array.isArray(rawKeys)) return keys;
+  if (!isLedgerRecord(rawKeys)) return keys;
   for (const [apiKeyId, value] of Object.entries(rawKeys)) {
     if (isKeyState(value)) keys[apiKeyId] = { startTokens: value.startTokens };
   }
