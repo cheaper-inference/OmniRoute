@@ -18,6 +18,7 @@ import {
   supportsClaudeMaxEffort,
   supportsXHighEffort,
 } from "../../config/providerModels.ts";
+import { isAdaptiveThinkingOnly } from "../../services/claudeAdaptiveThinking.ts";
 import { resolveProviderModelAlias } from "../../services/modelCanonicalization.ts";
 import { isClaudeCodeCompatibleProvider } from "../../services/claudeCodeCompatible.ts";
 import { FORMATS } from "../../translator/formats.ts";
@@ -137,6 +138,35 @@ export function resolveClaudeEffortVariantBase(
   return { baseModel: resolveProviderModelAlias(provider, baseModel) ?? baseModel, effort };
 }
 
+/** Providers whose own docs confirm the effort levels that the registry lists for Claude models. */
+const ROUTE_EFFORT_PROVIDERS = new Set(["claude", "anthropic"]);
+
+/**
+ * The route splits a registered variant (`claude-opus-5-5-high`) before the handler runs: the id
+ * arrives as the base model and only `resolvedThinkingEffort` still carries the level.
+ *
+ * On a model that still takes a thinking budget (Opus 4.6, Sonnet 4.6), translation turns the level
+ * into that budget and raises `max_tokens` to fit it, far above what the client set. Those models
+ * keep their default, except on a native Claude request, which takes the level as it is.
+ */
+function routeEffortVariant(
+  provider: string | null | undefined,
+  model: string,
+  sourceFormat: string,
+  effort: string | null | undefined
+): { baseModel: string; effort: string } | null {
+  if (!provider || !ROUTE_EFFORT_PROVIDERS.has(provider) || !effort) return null;
+  if (!isKnownClaudeEffortBaseModel(model)) return null;
+  if (sourceFormat !== FORMATS.CLAUDE && !isAdaptiveThinkingOnly(model)) return null;
+  return { baseModel: model, effort };
+}
+
+/** Set when the level in the request is the one the route took off the id. */
+export type RouteEffort = {
+  /** Translation turned thinking on for that level: the client had not asked for it. */
+  addsThinking: boolean;
+};
+
 function withAdaptiveOutputConfigEffort(
   claudeBody: Record<string, unknown>,
   provider: string | null | undefined,
@@ -184,15 +214,22 @@ export function applyClaudeEffortVariant(opts: {
   /** Mutated in place (model + reasoning_effort) when an effort suffix is stripped. */
   body: unknown;
   sourceFormat: string;
-}): { effectiveModel: string; log: string | null } {
+  /** The level the route already took off the requested id. */
+  resolvedThinkingEffort?: string | null;
+}): { effectiveModel: string; routeEffort?: RouteEffort; log: string | null } {
   const { provider, body, sourceFormat } = opts;
-  const variant = resolveClaudeEffortVariantBase(provider, opts.effectiveModel);
+  const suffixVariant = resolveClaudeEffortVariantBase(provider, opts.effectiveModel);
+  const variant =
+    suffixVariant ??
+    routeEffortVariant(provider, opts.effectiveModel, sourceFormat, opts.resolvedThinkingEffort);
   if (!variant) return { effectiveModel: opts.effectiveModel, log: null };
 
   const { baseModel: resolvedBase, effort } = variant;
+  const clientSetThinking = Boolean((body as Record<string, unknown> | null)?.thinking);
   const appliedVia = applyClaudeEffortBody(body, sourceFormat, provider, resolvedBase, effort);
   return {
     effectiveModel: resolvedBase,
+    ...(appliedVia && !suffixVariant && { routeEffort: { addsThinking: !clientSetThinking } }),
     log: `Claude effort variant: stripped "-${effort}" → ${resolvedBase}${
       appliedVia ? ` (${appliedVia}=${effort})` : ""
     }`,

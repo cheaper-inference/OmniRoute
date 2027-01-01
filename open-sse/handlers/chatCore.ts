@@ -168,7 +168,8 @@ import { throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
-import { applyClaudeEffortVariant } from "./chatCore/claudeEffortVariant.ts";
+import { applyClaudeEffortVariant, type RouteEffort } from "./chatCore/claudeEffortVariant.ts";
+import { withClaudeRouteEffortFallback } from "./chatCore/claudeRouteEffortFallback.ts";
 import { applyKimiCodingEffortVariant } from "./chatCore/kimiCodingEffortVariant.ts";
 import {
   getStripTypesForProviderModel,
@@ -1094,14 +1095,17 @@ async function handleChatCoreInner({
   // original behavior) for the claude/Claude-Code-compatible lane; for any other provider it
   // additionally requires isKnownClaudeEffortBaseModel(baseModel) to verify the base id is a
   // real, effort-capable Claude model before stripping (vertex-claude-catalog-dispatch fix).
+  let claudeRouteEffort: RouteEffort | undefined;
   {
     const effortVariant = applyClaudeEffortVariant({
       provider,
       effectiveModel,
       body,
       sourceFormat,
+      resolvedThinkingEffort,
     });
     effectiveModel = effortVariant.effectiveModel;
+    claudeRouteEffort = effortVariant.routeEffort;
     if (effortVariant.log) {
       log?.info?.("PARAMS", effortVariant.log);
     }
@@ -3237,6 +3241,7 @@ async function handleChatCoreInner({
   const trustedEffortContext = Object.freeze({
     requestedUnavailableGeminiWebEffort,
     originModel,
+    hasClaudeRouteEffort: Boolean(claudeRouteEffort),
     resolvedThinkingEffort,
     defaultThinkingEffort,
     modelServiceTier,
@@ -3278,7 +3283,11 @@ async function handleChatCoreInner({
 
   // Resolve executor with optional upstream proxy routing. The native / cliproxyapi / dario /
   // fallback modes and the #6339 per-connection override live in chatCore/executorProxy.ts.
-  const resolveExecutorWithProxy = createExecutorResolver(log, credentials, validationExecutorFence);
+  const resolveExecutorWithProxy = withClaudeRouteEffortFallback(
+    createExecutorResolver(log, credentials, validationExecutorFence),
+    claudeRouteEffort,
+    log
+  );
 
   // === Quota Share enforcement PRE-hook (B/F7) + G2 combo soft penalty ===
   // Extracted to chatCore/quotaSharePreHook.ts (chatCore slice 2). Fail-open per B16; a block
