@@ -567,10 +567,6 @@ if (!isIsolatedChild) {
         [{ version: "074", name: "inspector_custom_hosts" }],
         "an abort must restore the marker that was rehomed to calculate the real pending set"
       );
-      const afterFirstAbort = listPreMigrationBackups();
-      const created = afterFirstAbort.filter((name) => !backupsBefore.includes(name));
-      assert.equal(created.length, 1, "the first abort must retain one restore point");
-      assert.match(created[0]!, /^db_state-[a-f0-9]{64}_pre-migration\.sqlite$/);
 
       assert.throws(runOnce, /threshold is 1/i);
       assert.deepEqual(
@@ -580,8 +576,24 @@ if (!isIsolatedChild) {
       );
       assert.deepEqual(
         listPreMigrationBackups(),
-        afterFirstAbort,
-        "the identical retry must reuse the first content-addressed snapshot"
+        backupsBefore,
+        "an abort changes nothing, so it must not copy the database"
+      );
+
+      process.env.OMNIROUTE_MAX_PENDING_MIGRATIONS = "0";
+      assert.equal(runOnce(), 3, "the repaired marker covers 081; 074, 151 and 152 run");
+      const created = listPreMigrationBackups().filter((name) => !backupsBefore.includes(name));
+      assert.equal(created.length, 1, "an upgrade that runs must leave one restore point");
+      assert.match(created[0]!, /^db_state-[a-f0-9]{64}_pre-migration\.sqlite$/);
+      const snapshot = new Database(path.join(dataDir, "db_backups", created[0]!), {
+        readonly: true,
+      });
+      const ledger = snapshot.prepare("SELECT version, name FROM _omniroute_migrations").all();
+      snapshot.close();
+      assert.deepEqual(
+        ledger,
+        [{ version: "074", name: "inspector_custom_hosts" }],
+        "the restore point must hold the ledger from before the repair"
       );
     } finally {
       db.close();
