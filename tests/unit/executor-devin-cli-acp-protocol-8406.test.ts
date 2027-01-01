@@ -84,6 +84,23 @@ rl.on('line', (line) => {
 
     const receivedFrames: AcpFrame[] = JSON.parse(fs.readFileSync(framesFile, "utf-8"));
 
+    const initFrame = receivedFrames.find((f) => f.method === "initialize");
+    assert.ok(initFrame, "initialize frame must be sent");
+    assert.equal(
+      initFrame.params.protocolVersion,
+      1,
+      "initialize protocolVersion must be integer 1 per ACP spec (devin strict-validates and rejects other shapes with -32602)"
+    );
+    assert.ok(
+      "clientCapabilities" in initFrame.params,
+      "initialize must use the clientCapabilities field"
+    );
+    assert.equal(
+      initFrame.params.capabilities,
+      undefined,
+      "initialize must not use the capabilities field"
+    );
+
     const newFrame = receivedFrames.find((f) => f.method === "session/new");
     assert.ok(newFrame, "session/new frame must be sent");
     assert.ok(

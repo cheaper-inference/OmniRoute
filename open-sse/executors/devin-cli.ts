@@ -445,9 +445,9 @@ export class DevinCliExecutor extends BaseExecutor {
 
         // ── Send initialize ───────────────────────────────────────────────
         sendRpc("initialize", {
-          protocolVersion: "0.3",
+          protocolVersion: 1,
           clientInfo: { name: "omniroute", version: "1.0" },
-          capabilities: {},
+          clientCapabilities: {},
         });
       },
       cancel() {
