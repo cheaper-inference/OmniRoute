@@ -1,31 +1,4 @@
-/**
- * Registry-only (class N) provider from plan 05 wave C4: an OpenAI-compatible LLM API with live
- * model discovery and no free offer to list. Only the fields that differ are passed in.
- */
-function registryOnlyProvider<Id extends string>(
-  id: Id,
-  name: string,
-  color: string,
-  textIcon: string,
-  website: string,
-  freeNote: string,
-  apiHint: string
-) {
-  return {
-    id,
-    alias: id,
-    name,
-    icon: "api",
-    color,
-    textIcon,
-    website,
-    serviceKinds: ["llm"],
-    passthroughModels: true,
-    hasFree: false,
-    freeNote,
-    apiHint,
-  };
-}
+import { registryOnlyProvider } from "./registryOnlyProvider";
 
 export const APIKEY_PROVIDERS_COVERAGE_C4 = {
   compactif: registryOnlyProvider(
