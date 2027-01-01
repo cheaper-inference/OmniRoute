@@ -3,7 +3,10 @@ import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import CachePage from "@/app/(dashboard)/dashboard/cache/page";
-import { cachePercent, cacheRatio } from "@/app/(dashboard)/dashboard/cache/cacheUsageDisplay";
+import {
+  cacheActivityRate,
+  cacheReuseRate,
+} from "@/app/(dashboard)/dashboard/cache/cacheUsageDisplay";
 import messages from "@/i18n/messages/en.json";
 afterEach(() => {
   cleanup();
@@ -130,22 +133,32 @@ it("cache activity requires known reads and writes while reuse remains read-only
 });
 
 it("shows partial Cache Rate and Cache Reuse Ratio when cache columns are partially populated (#25456)", async () => {
-  const partialLabel = messages.common.usageEvidence.historicalUnknown;
-  expect(cacheRatio(4, 10, false)).toBe(40);
-  expect(cacheRatio(null, 10, false)).toBeNull();
-  expect(cachePercent(40, "N/A", false, partialLabel)).toBe(`40.0% (${partialLabel})`);
+  // Ten requests, two without cache data. The rates divide by the other eight.
+  const known = {
+    cacheReadKnownRequests: 8,
+    cacheReadKnownInputTokens: 8,
+    cacheActivityKnownRequests: 8,
+    cacheActivityKnownCachedRequests: 5,
+  };
+  const notCounted = "2 requests not counted";
+  expect(cacheReuseRate(known, 4, 10, 10, false)).toEqual({ percent: 50, notCounted: 2 });
+  expect(cacheReuseRate(known, null, 10, 10, false).percent).toBeNull();
+  expect(cacheActivityRate(known, 5, 10, false)).toEqual({ percent: 62.5, notCounted: 2 });
 
   const data = fixture(4, false);
   data.promptCache.estimated = false;
   data.promptCache.totalRequests = 10;
   data.promptCache.requestsWithCacheControl = 5;
+  Object.assign(data.promptCache, known);
   data.promptCache.byProvider.synthetic.estimated = false;
   data.promptCache.byProvider.synthetic.requests = 5;
   data.promptCache.byProvider.synthetic.cachedRequests = 5;
   data.promptCache.byProvider.synthetic.totalRequests = 10;
+  Object.assign(data.promptCache.byProvider.synthetic, known);
   data.trend[0].estimated = false;
   data.trend[0].requests = 10;
   data.trend[0].cachedRequests = 5;
+  Object.assign(data.trend[0], known);
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: true, json: async () => data }))
@@ -153,8 +166,9 @@ it("shows partial Cache Rate and Cache Reuse Ratio when cache columns are partia
   render(<CachePage />);
   const row = (await screen.findByText("synthetic")).closest("tr")!;
   const cells = within(row).getAllByRole("cell");
-  expect(cells[4].textContent).toBe(`40.0% (${partialLabel})`);
-  expect(cells[5].textContent).toBe(`50.0% (${partialLabel})`);
-  expect(screen.getAllByText(`50.0% (${partialLabel})`).length).toBeGreaterThanOrEqual(2);
-  expect(screen.getAllByText(`40.0% (${partialLabel})`).length).toBeGreaterThanOrEqual(2);
+  expect(cells[4].textContent).toBe(`50.0%${notCounted}`);
+  expect(cells[5].textContent).toBe(`62.5%${notCounted}`);
+  expect(screen.getAllByText("62.5%").length).toBeGreaterThanOrEqual(2);
+  expect(screen.getAllByText("50.0%").length).toBeGreaterThanOrEqual(2);
+  expect(screen.getAllByText(notCounted).length).toBeGreaterThanOrEqual(4);
 });

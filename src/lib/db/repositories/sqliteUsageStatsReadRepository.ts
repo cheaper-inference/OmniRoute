@@ -12,6 +12,8 @@
  */
 
 import type {
+  CacheActivityKnown,
+  CacheReadKnown,
   CacheTrendBucket,
   CacheUsageByProvider,
   CacheUsageByStrategy,
@@ -22,7 +24,7 @@ import type {
 import type { SqliteAdapter } from "../adapters/types";
 import { getDbInstance } from "../core";
 
-type CacheTotalsRow = {
+interface CacheTotalsRow extends CacheActivityKnown, CacheReadKnown {
   estimated: number;
   cachedRequests: number;
   totalCachedTokensComplete: number;
@@ -31,9 +33,9 @@ type CacheTotalsRow = {
   totalInputTokens: number | null;
   totalCachedTokens: number | null;
   totalCacheCreationTokens: number | null;
-};
+}
 
-type CacheByProviderRow = {
+interface CacheByProviderRow extends CacheActivityKnown, CacheReadKnown {
   provider: string;
   totalRequests: number;
   cachedRequests: number;
@@ -43,7 +45,7 @@ type CacheByProviderRow = {
   cacheCreationTokens: number | null;
   cachedTokensComplete: number;
   cacheCreationTokensComplete: number;
-};
+}
 
 type CacheByStrategyRow = {
   strategy: string;
@@ -56,7 +58,7 @@ type CacheByStrategyRow = {
   cacheCreationTokensComplete: number;
 };
 
-type CacheTrendRow = {
+interface CacheTrendRow extends CacheActivityKnown {
   hour: string;
   requests: number;
   cachedRequests: number;
@@ -66,7 +68,7 @@ type CacheTrendRow = {
   cacheCreationTokens: number | null;
   cachedTokensComplete: number;
   cacheCreationTokensComplete: number;
-};
+}
 
 type ConnectionSpeedDbRow = {
   model: unknown;
@@ -75,6 +77,15 @@ type ConnectionSpeedDbRow = {
   tokens_output: unknown;
   tokens_reasoning: unknown;
 };
+
+// A row says whether it used the cache only when it reported both counters. Some providers report
+// reads and never writes: counting just their hits as known would show a cache rate of 100%.
+const CACHE_ACTIVITY_KNOWN_COLUMNS = `
+        COUNT(CASE WHEN tokens_cache_read IS NOT NULL AND tokens_cache_creation IS NOT NULL
+          THEN 1 END) as cacheActivityKnownRequests,
+        COUNT(CASE WHEN tokens_cache_read IS NOT NULL AND tokens_cache_creation IS NOT NULL
+          AND (tokens_cache_read > 0 OR tokens_cache_creation > 0)
+          THEN 1 END) as cacheActivityKnownCachedRequests`;
 
 function readCacheTotals(db: SqliteAdapter): CacheUsageSnapshot["totals"] {
   // Aggregate totals from usage_history
@@ -89,6 +100,9 @@ function readCacheTotals(db: SqliteAdapter): CacheUsageSnapshot["totals"] {
         MAX(CASE WHEN usage_provenance = 'estimated' THEN 1 ELSE 0 END) as estimated,
         COUNT(tokens_cache_read) = COUNT(*) as totalCachedTokensComplete,
         COUNT(tokens_cache_creation) = COUNT(*) as totalCacheCreationTokensComplete,
+        COUNT(tokens_cache_read) as cacheReadKnownRequests,
+        SUM(CASE WHEN tokens_cache_read IS NOT NULL THEN tokens_input END) as cacheReadKnownInputTokens,
+        ${CACHE_ACTIVITY_KNOWN_COLUMNS},
         SUM(CASE WHEN tokens_cache_read > 0 OR tokens_cache_creation > 0 THEN 1 ELSE 0 END) as cachedRequests
       FROM usage_history
     `
@@ -105,6 +119,10 @@ function readCacheTotals(db: SqliteAdapter): CacheUsageSnapshot["totals"] {
         estimated: Boolean(totalsRow.estimated),
         totalCachedTokensComplete: Boolean(totalsRow.totalCachedTokensComplete),
         totalCacheCreationTokensComplete: Boolean(totalsRow.totalCacheCreationTokensComplete),
+        cacheReadKnownRequests: totalsRow.cacheReadKnownRequests,
+        cacheReadKnownInputTokens: totalsRow.cacheReadKnownInputTokens,
+        cacheActivityKnownRequests: totalsRow.cacheActivityKnownRequests,
+        cacheActivityKnownCachedRequests: totalsRow.cacheActivityKnownCachedRequests,
       }
     : null;
 }
@@ -137,7 +155,12 @@ function readCacheByProvider(db: SqliteAdapter): CacheUsageByProvider[] {
         SUM(tokens_cache_creation) as cacheCreationTokens,
         MAX(CASE WHEN usage_provenance = 'estimated' THEN 1 ELSE 0 END) as estimated,
         COUNT(tokens_cache_read) = COUNT(*) as cachedTokensComplete,
-        COUNT(tokens_cache_creation) = COUNT(*) as cacheCreationTokensComplete
+        COUNT(tokens_cache_creation) = COUNT(*) as cacheCreationTokensComplete,
+        COUNT(tokens_cache_read) as cacheReadKnownRequests,
+        SUM(CASE WHEN tokens_cache_read IS NOT NULL
+          AND (tokens_cache_read > 0 OR tokens_cache_creation > 0)
+          THEN tokens_input END) as cacheReadKnownInputTokens,
+        ${CACHE_ACTIVITY_KNOWN_COLUMNS}
       FROM usage_history
       WHERE provider IS NOT NULL
       GROUP BY provider
@@ -155,6 +178,10 @@ function readCacheByProvider(db: SqliteAdapter): CacheUsageByProvider[] {
     estimated: Boolean(row.estimated),
     cachedTokensComplete: Boolean(row.cachedTokensComplete),
     cacheCreationTokensComplete: Boolean(row.cacheCreationTokensComplete),
+    cacheReadKnownRequests: row.cacheReadKnownRequests,
+    cacheReadKnownInputTokens: row.cacheReadKnownInputTokens,
+    cacheActivityKnownRequests: row.cacheActivityKnownRequests,
+    cacheActivityKnownCachedRequests: row.cacheActivityKnownCachedRequests,
   }));
 }
 
@@ -212,7 +239,8 @@ function listCacheTrendSync(db: SqliteAdapter, hours: number): CacheTrendBucket[
           SUM(tokens_cache_creation) as cacheCreationTokens,
         MAX(CASE WHEN usage_provenance = 'estimated' THEN 1 ELSE 0 END) as estimated,
         COUNT(tokens_cache_read) = COUNT(*) as cachedTokensComplete,
-        COUNT(tokens_cache_creation) = COUNT(*) as cacheCreationTokensComplete
+        COUNT(tokens_cache_creation) = COUNT(*) as cacheCreationTokensComplete,
+        ${CACHE_ACTIVITY_KNOWN_COLUMNS}
         FROM usage_history
         WHERE timestamp >= datetime('now', ?)
         GROUP BY hour
@@ -231,6 +259,8 @@ function listCacheTrendSync(db: SqliteAdapter, hours: number): CacheTrendBucket[
     estimated: Boolean(row.estimated),
     cachedTokensComplete: Boolean(row.cachedTokensComplete),
     cacheCreationTokensComplete: Boolean(row.cacheCreationTokensComplete),
+    cacheActivityKnownRequests: row.cacheActivityKnownRequests,
+    cacheActivityKnownCachedRequests: row.cacheActivityKnownCachedRequests,
   }));
 }
 

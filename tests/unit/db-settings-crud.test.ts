@@ -915,6 +915,10 @@ test("cache metrics and trend preserve unknown cache aggregates", async () => {
             inputTokens: null,
             cachedTokens: null,
             cacheCreationTokens: null,
+            cacheReadKnownRequests: 0,
+            cacheReadKnownInputTokens: null,
+            cacheActivityKnownRequests: 0,
+            cacheActivityKnownCachedRequests: 0,
           },
         ],
       };
@@ -944,6 +948,8 @@ test("cache metrics and trend preserve unknown cache aggregates", async () => {
             inputTokens: null,
             cachedTokens: null,
             cacheCreationTokens: null,
+            cacheActivityKnownRequests: 0,
+            cacheActivityKnownCachedRequests: 0,
           },
         ],
       };
@@ -972,6 +978,10 @@ test("cache metrics and trend preserve unknown cache aggregates", async () => {
       cacheCreationTokens: null,
       cachedTokensComplete: false,
       cacheCreationTokensComplete: false,
+      cacheReadKnownRequests: 0,
+      cacheReadKnownInputTokens: 0,
+      cacheActivityKnownRequests: 0,
+      cacheActivityKnownCachedRequests: 0,
     });
     assert.deepEqual(metrics.byStrategy.direct, {
       requests: 2,
@@ -993,6 +1003,8 @@ test("cache metrics and trend preserve unknown cache aggregates", async () => {
         cacheCreationTokens: null,
         cachedTokensComplete: false,
         cacheCreationTokensComplete: false,
+        cacheActivityKnownRequests: 0,
+        cacheActivityKnownCachedRequests: 0,
       },
     ]);
     assert.equal(updated.totalCachedTokens, null);

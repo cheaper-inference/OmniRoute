@@ -13384,6 +13384,8 @@
     "cacheHitRate": "Cache Hit Rate",
     "cacheRate": "Cache Rate",
     "cacheRateDesc": "of total requests",
+    "rateNotCounted": "{count, plural, one {# request not counted} other {# requests not counted}}",
+    "rateCountsKnownOnly": "The rates count only requests that came back with full cache data.",
     "cachedTokens": "Cache Read Tokens",
     "cacheCreationTokens": "Cache Write Tokens",
     "cacheMetrics": "Prompt Cache Metrics",

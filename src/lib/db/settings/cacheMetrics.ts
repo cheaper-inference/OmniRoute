@@ -6,8 +6,26 @@
  * the empty result on failure) exactly as before.
  */
 
+import type {
+  CacheActivityKnown,
+  CacheReadKnown,
+} from "@/domain/persistence/usageStatsReadRepository";
 import { getDbInstance } from "../core";
 import { usageStatsRepositories } from "../repositories/usageStatsRepositories";
+
+type KnownCacheCounts = CacheActivityKnown & { [K in keyof CacheReadKnown]: number };
+
+/** What the rates divide by: only the requests that reported their cache counters. */
+function knownCacheCounts(
+  row: (CacheActivityKnown & CacheReadKnown) | undefined
+): KnownCacheCounts {
+  return {
+    cacheReadKnownRequests: row?.cacheReadKnownRequests ?? 0,
+    cacheReadKnownInputTokens: row?.cacheReadKnownInputTokens ?? 0,
+    cacheActivityKnownRequests: row?.cacheActivityKnownRequests ?? 0,
+    cacheActivityKnownCachedRequests: row?.cacheActivityKnownCachedRequests ?? 0,
+  };
+}
 
 export async function getCacheMetrics() {
   const db = getDbInstance();
@@ -45,7 +63,7 @@ export async function getCacheMetrics() {
         cacheCreationTokens: number | null;
         cachedTokensComplete: boolean;
         cacheCreationTokensComplete: boolean;
-      }
+      } & KnownCacheCounts
     > = {};
     for (const row of byProviderRows) {
       byProvider[row.provider] = {
@@ -58,6 +76,7 @@ export async function getCacheMetrics() {
         cacheCreationTokens: row.cacheCreationTokens,
         cachedTokensComplete: row.cachedTokensComplete,
         cacheCreationTokensComplete: row.cacheCreationTokensComplete,
+        ...knownCacheCounts(row),
       };
     }
 
@@ -95,6 +114,7 @@ export async function getCacheMetrics() {
       totalCacheCreationTokens: totalsRow?.totalCacheCreationTokens ?? null,
       totalCachedTokensComplete: Boolean(totalsRow?.totalCachedTokensComplete),
       totalCacheCreationTokensComplete: Boolean(totalsRow?.totalCacheCreationTokensComplete),
+      ...knownCacheCounts(totalsRow),
       savingsComplete: Boolean(totalsRow?.totalCachedTokensComplete),
       tokensSaved,
       estimatedCostSaved,
@@ -113,6 +133,7 @@ export async function getCacheMetrics() {
       totalCacheCreationTokens: null,
       totalCachedTokensComplete: false,
       totalCacheCreationTokensComplete: false,
+      ...knownCacheCounts(undefined),
       savingsComplete: false,
       tokensSaved: null,
       estimatedCostSaved: null,
@@ -129,7 +150,7 @@ export async function updateCacheMetrics(_metrics: Record<string, unknown>) {
   return getCacheMetrics();
 }
 
-export interface CacheTrendPoint {
+export interface CacheTrendPoint extends CacheActivityKnown {
   estimated: boolean;
   timestamp: string;
   requests: number;
@@ -157,6 +178,8 @@ export async function getCacheTrend(hours = 24): Promise<CacheTrendPoint[]> {
       cacheCreationTokens: r.cacheCreationTokens,
       cachedTokensComplete: r.cachedTokensComplete,
       cacheCreationTokensComplete: r.cacheCreationTokensComplete,
+      cacheActivityKnownRequests: r.cacheActivityKnownRequests,
+      cacheActivityKnownCachedRequests: r.cacheActivityKnownCachedRequests,
     }));
   } catch (error) {
     console.error("Failed to fetch cache trend:", error);
