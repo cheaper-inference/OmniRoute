@@ -32,22 +32,22 @@ describe("proxyFamilyResolve DNS family cache (#9158)", () => {
     assert.equal(lookupCount, 2, "cleared cache must re-invoke DNS");
   });
 
-  it("caches a negative result without re-invoking DNS", async () => {
-    let lookupCount = 0;
-    const failingFn = async () => {
-      lookupCount += 1;
-      throw new Error("boom");
-    };
-    await assert.rejects(
-      assertHostnameSupportsFamily("relay.example.test", 6, failingFn),
-      /resolution/i
-    );
-    await assert.rejects(
-      assertHostnameSupportsFamily("relay.example.test", 6, failingFn),
-      /resolution/i
-    );
-    assert.equal(lookupCount, 1, "negative result must be cached");
-  });
+  for (const failure of [new Error("boom"), "timeout"]) {
+    const detail = failure instanceof Error ? "boom" : "timeout";
+    it(`caches the DNS failure diagnostic for ${detail}`, async () => {
+      let lookupCount = 0;
+      const lookup = async (): Promise<never> => {
+        lookupCount += 1;
+        throw failure;
+      };
+      const expected = {
+        message: `[ProxyFamily] DNS resolution failed for relay.example.test; refusing to egress (fail-closed): ${detail}`,
+      };
+      await assert.rejects(assertHostnameSupportsFamily("relay.example.test", 6, lookup), expected);
+      await assert.rejects(assertHostnameSupportsFamily("relay.example.test", 6, lookup), expected);
+      assert.equal(lookupCount, 1);
+    });
+  }
 
   it("no-ops for bracketed IPv6 literals without any DNS lookup", async () => {
     const failingFn = async () => {

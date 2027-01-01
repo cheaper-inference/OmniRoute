@@ -15,12 +15,15 @@ function parseJsonValue(raw: string): unknown {
   }
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
 function pickString(value: unknown, keys: string[]): string {
   if (typeof value === "string") return value;
-  if (!value || typeof value !== "object") return "";
-  const data = value as Record<string, unknown>;
+  if (!isObject(value)) return "";
   for (const key of keys) {
-    const candidate = data[key];
+    const candidate = value[key];
     if (typeof candidate === "string") return candidate;
   }
   return JSON.stringify(value);
@@ -65,11 +68,7 @@ export function parseArenaSSE(line: string): ArenaSSEEvent | null {
     case "3":
       return { type: "error", content: pickString(value, ["error", "message"]) };
     case "d": {
-      if (
-        value &&
-        typeof value === "object" &&
-        (value as Record<string, unknown>).finishReason === "error"
-      ) {
+      if (isObject(value) && value.finishReason === "error") {
         return { type: "error", content: "Arena stream finished with an error" };
       }
       return { type: "done" };
@@ -87,22 +86,19 @@ interface OpenAIMessage {
 function contentToText(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
-    return content
+    const parts: readonly unknown[] = content;
+    return parts
       .map((part) => {
         if (typeof part === "string") return part;
-        if (!part || typeof part !== "object") return "";
-        const data = part as Record<string, unknown>;
-        if (typeof data.text === "string") return data.text;
-        if (data.type === "image_url") return "[image]";
+        if (!isObject(part)) return "";
+        if (typeof part.text === "string") return part.text;
+        if (part.type === "image_url") return "[image]";
         return "";
       })
       .filter(Boolean)
       .join("\n");
   }
-  if (content && typeof content === "object") {
-    const data = content as Record<string, unknown>;
-    if (typeof data.text === "string") return data.text;
-  }
+  if (isObject(content) && typeof content.text === "string") return content.text;
   return content == null ? "" : String(content);
 }
 

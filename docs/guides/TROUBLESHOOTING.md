@@ -243,6 +243,14 @@ For `gemini-web` and `gweb`, OmniRoute maps an effective reasoning effort of
 If those settings lower or remove the effort, that choice still takes precedence.
 Other unsupported controls can still produce `400 unsupported_control_for_provider`.
 
+By default, that effort turns on Extended Thinking. To select the Low, Medium or
+High thinking level instead, set `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1`
+and restart OmniRoute. The level can come from the reasoning effort, a thinking
+budget or a `-low`, `-medium` or `-high` suffix on the model id. If the account
+does not offer the level, or OmniRoute cannot confirm it in the Gemini page, the
+request returns `400`. The level menu has not been checked against a live account
+yet, so turn the option off again if your requests start to fail.
+
 If a Gemini Web request returns `503` with a message that Playwright Chromium
 is not installed, the npm package is present but the browser binary is missing.
 Playwright deliberately keeps browser downloads separate from npm package
@@ -894,19 +902,19 @@ Issues specific to the v3.8.0 release and their current workarounds. If a fix la
 2. Set `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` in the production server env (and any client that talks to the bridge)
 3. Restart OmniRoute
 
-### Responses API: background mode degraded to synchronous
+### Responses API: `background: true` fails or is ignored
 
 **Symptoms:**
 
-- Warning logged: `background mode degraded to synchronous`
-- A `background: true` request returns a normal synchronous response instead of a background job handle
+- A non-streaming `background: true` request fails with 502 on an OpenAI connection, a custom Responses endpoint or a Persistent turn of the Codex app-server
+- Another provider returns a normal synchronous response instead of a background job handle; when the request goes through Chat Completions, the log shows `BACKGROUND_DEGRADE provider=... model=...`
 
-**Cause:** v3.8.0 intentionally degrades `background: true` on the Responses API to synchronous execution while emitting a warning. Full async background execution is a future deliverable.
+**Cause:** OmniRoute does not support background execution yet. It rejects the unfinished response that a Responses provider returns, and it removes `background` for the other providers.
 
 **Fix:**
 
-- Adjust the client to call without `background`, or
-- Wait for a later release that ships full async background mode (track the changelog)
+- Send the request with `stream: true`, or without `background`
+- Do not retry the 502 automatically: the provider may still be running, and billing, the first task
 
 ---
 

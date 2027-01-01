@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import type { AttemptSink } from "../../open-sse/utils/upstreamStatusCapture.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(resetDbInstance);
+
 // The upstream status is captured once, around the process-wide fetch, and only while a
 // provider request is being dispatched. These tests pin the wrapper on its own.
 
@@ -127,4 +132,37 @@ test("isProviderRequestCaptureActive is true only until runWithCapture settles",
   release();
   assert.equal(await later, false, "a continuation started inside sees the dispatch ended");
   assert.equal(isProviderRequestCaptureActive(), false);
+});
+
+test("nested capture clears the shared attempt after a non-Error rejection", async () => {
+  const sink: AttemptSink = { proxy: "first", rotationAccount: "a" };
+  const failure = { message: "provider unavailable" };
+  const wrap = (send: () => Promise<Response>) =>
+    withUpstreamStatusCapture(
+      send,
+      () => sink,
+      () => true
+    );
+  const failing = wrap(
+    wrap(async () => {
+      throw failure;
+    })
+  );
+  await assert.rejects(failing(), (error: unknown) => error === failure);
+  sink.proxy = "second";
+  sink.rotationAccount = "b";
+  await wrap(wrap(respond(200)))();
+
+  assert.deepEqual(
+    sink.attempts?.map(({ proxy, rotationAccount, upstreamStatus }) => [
+      proxy,
+      rotationAccount,
+      upstreamStatus,
+    ]),
+    [
+      ["first", "a", undefined],
+      ["second", "b", 200],
+    ]
+  );
+  assert.equal(sink.upstreamStatus, 200);
 });

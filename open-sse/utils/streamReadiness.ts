@@ -3,7 +3,9 @@ import {
   hasTrustedEmptyTurnWithoutBlocks,
   inheritEmptyTurnPolicy,
 } from "./emptyTurnPolicy.ts";
+import { hasPartValue } from "./streamHelpers.ts";
 import { normalizeStreamFailurePayload, type StreamFailurePayload } from "./streamErrorFormat.ts";
+import { createPlanRefusalProbe } from "./planRefusalProbe.ts";
 import { HTTP_STATUS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
 import { MAX_PENDING_SSE_LINE_BYTES } from "./streamSummaryHelpers.ts";
@@ -65,6 +67,8 @@ export type StreamReadinessResult =
       anyByteAt?: number | null;
       /** An actual upstream rejection, not a readiness stall eligible for a probe retry. */
       upstreamFailure?: true;
+      /** `error.code` of an error-only payload, as sent. Google puts the HTTP status there. */
+      upstreamErrorCode?: unknown;
     };
 
 /** Response-header carrier for the anyByteAt telemetry signal (see the type
@@ -131,6 +135,15 @@ function isUsefulToolSearchOrCompaction(
   return contentProbe && (value.type === "function_call" || value.type === "tool_use");
 }
 
+// Image output has no text key to walk into. An empty image is not output.
+function hasImageOutput(value: Record<string, unknown>): boolean {
+  if (hasPartValue(value.images)) return true;
+  const inline = value.inlineData ?? value.inline_data;
+  if (isRecord(inline) && hasNonEmptyString(inline.data)) return true;
+  const item = isRecord(value.item) ? value.item : value;
+  return item.type === "image_generation_call" && hasNonEmptyString(item.result);
+}
+
 function hasUsefulValue(value: unknown, contentProbe = false): boolean {
   if (hasNonEmptyString(value)) return true;
   if (Array.isArray(value)) return value.some((item) => hasUsefulValue(item, contentProbe));
@@ -138,6 +151,7 @@ function hasUsefulValue(value: unknown, contentProbe = false): boolean {
 
   // A Responses compaction item or native tool_search_call IS the turn's output.
   if (isUsefulToolSearchOrCompaction(value, contentProbe)) return true;
+  if (hasImageOutput(value)) return true;
   if (!contentProbe && hasThinkingLiveness(value)) {
     return true;
   }
@@ -154,6 +168,7 @@ function hasUsefulValue(value: unknown, contentProbe = false): boolean {
     "thinking",
     "reasoning_details",
     "partial_json",
+    "refusal",
     "arguments",
     "name",
     "thought",
@@ -989,6 +1004,8 @@ export async function ensureStreamReadiness(
     log?: StreamReadinessLogger | null;
     /** Brief content check after the first lifecycle event; expiry hands off, never aborts. */
     contentProbeMs?: number;
+    /** Longest wait for a ChatGPT plan refusal behind the opening events (#23854). */
+    planRefusalProbeMs?: number;
     /** Request signal. An abort on it that is not a deadline is a client disconnect, not a stall. */
     signal?: AbortSignal | null;
   }
@@ -1031,6 +1048,9 @@ export async function ensureStreamReadiness(
   const contentWatcher = options.contentProbeMs
     ? createStreamContentWatcher({ contentProbe: true })
     : null;
+  const planRefusal = createPlanRefusalProbe(options.provider, options.planRefusalProbeMs);
+  // The opening events repeat the caller's instructions and tools, so they can pass 64 KiB.
+  const probeMaxBytes = planRefusal ? PRE_SIGNAL_MAX_BYTES : 64 * 1024;
   let contentProbeDeadline = 0;
   let bufferedBytes = 0;
   let openEvent: OpenEvent = { bytes: 0, tail: "" };
@@ -1096,12 +1116,69 @@ export async function ensureStreamReadiness(
     };
   };
 
+  /** An upstream failure read before the hand-off, with its own status. */
+  const failClassified = (
+    failure: StreamFailurePayload
+  ): Extract<StreamReadinessResult, { ok: false }> => {
+    // cancel() throws synchronously on a terminated TransformStream that still queues a
+    // chunk (Kiro queues the error frame and [DONE] before it terminates); the classified
+    // failure below must not depend on it.
+    try {
+      void reader.cancel(failure.message).catch(() => {});
+    } catch {
+      /* the stream is already finished */
+    }
+    const code = failure.code || "upstream_error";
+    const type = failure.type || "api_error";
+    return {
+      ok: false,
+      reason: sanitizeErrorMessage(failure.message),
+      classificationReason: failure.message,
+      upstreamFailure: true,
+      code,
+      type,
+      response: createErrorResponse(failure.status, failure.message, code, type),
+    };
+  };
+
+  // A departed client is not an upstream stall: report 499, not a 504. Deadlines
+  // (TimeoutError / BodyTimeoutError) are gateway-owned and stay on the stall path.
+  const clientLeft = () =>
+    options.signal?.aborted === true && !isDeadlineAbortReason(options.signal.reason);
+
+  const failDisconnected = (): Extract<StreamReadinessResult, { ok: false }> => {
+    const reason = "Client disconnected before the stream produced a non-ping SSE event";
+    options.log?.debug?.(
+      "STREAM",
+      `${reason} (${options.provider || "provider"}/${options.model || "unknown"})`
+    );
+    return {
+      ok: false,
+      reason,
+      classificationReason: reason,
+      code: "client_disconnected",
+      type: "client_disconnected",
+      response: createErrorResponse(499, reason, "client_disconnected", "client_disconnected"),
+    };
+  };
+
+  /** No other account can take the turn of a client that left, so its refusal is a 499, not a 429. */
+  const failRefused = (refusal: StreamFailurePayload) =>
+    clientLeft() ? failDisconnected() : failClassified(refusal);
+
+  /**
+   * Hands the probed stream over. A client that left during the plan-refusal wait gets the 499
+   * instead: the stream finalizer, which logs a disconnect, is only installed after the gate.
+   */
+  const endProbe = (): StreamReadinessResult => {
+    if (planRefusal && clientLeft()) return failDisconnected();
+    handedOffReader = true;
+    return { ok: true, response: buildReadyResponse() };
+  };
+
   try {
     while (true) {
-      if (contentProbeDeadline && Date.now() >= contentProbeDeadline) {
-        handedOffReader = true;
-        return { ok: true, response: buildReadyResponse() };
-      }
+      if (contentProbeDeadline && Date.now() >= contentProbeDeadline) return endProbe();
       const remainingMs = (contentProbeDeadline || deadline) - Date.now();
       if (remainingMs <= 0) return failOnTimeout();
 
@@ -1116,39 +1193,14 @@ export async function ensureStreamReadiness(
         );
         pendingRead = null;
       } catch (error) {
-        if (contentProbeDeadline) {
-          // A slow reasoning turn is ready, not failed. The replay owns this exact
-          // pending read, including a rejection; starting another read would lose a chunk.
-          handedOffReader = true;
-          return { ok: true, response: buildReadyResponse() };
-        }
-        // A departed client is not an upstream stall: report 499, not a 504. Deadlines
-        // (TimeoutError / BodyTimeoutError) are gateway-owned and stay on the stall path.
+        // A slow reasoning turn is ready, not failed. The replay owns this exact
+        // pending read, including a rejection; starting another read would lose a chunk.
+        if (contentProbeDeadline) return endProbe();
         // Without a signal, only a bare AbortError can be told apart.
-        const signal = options.signal;
-        const clientAborted = signal
-          ? signal.aborted && !isDeadlineAbortReason(signal.reason)
+        const clientAborted = options.signal
+          ? clientLeft()
           : error instanceof Error && error.name === "AbortError";
-        if (clientAborted) {
-          const reason = "Client disconnected before the stream produced a non-ping SSE event";
-          options.log?.debug?.(
-            "STREAM",
-            `${reason} (${options.provider || "provider"}/${options.model || "unknown"})`
-          );
-          return {
-            ok: false,
-            reason,
-            classificationReason: reason,
-            code: "client_disconnected",
-            type: "client_disconnected",
-            response: createErrorResponse(
-              499,
-              reason,
-              "client_disconnected",
-              "client_disconnected"
-            ),
-          };
-        }
+        if (clientAborted) return failDisconnected();
         // A tool call the executor could not turn into an object ends a finished, unusable
         // reply, not a stall: the same content-free, request-scoped 502 as the non-streaming
         // path, with no stall code and no readiness retry (upstreamFailure).
@@ -1206,6 +1258,9 @@ export async function ensureStreamReadiness(
 
       if (readResult.done) {
         contentWatcher?.finish();
+        planRefusal?.finish();
+        const refusedAtEnd = planRefusal?.refusal();
+        if (refusedAtEnd) return failRefused(refusedAtEnd);
         if (
           contentProbeDeadline &&
           contentWatcher?.sawSseFrame() &&
@@ -1233,10 +1288,7 @@ export async function ensureStreamReadiness(
             ),
           };
         }
-        if (contentProbeDeadline) {
-          handedOffReader = true;
-          return { ok: true, response: buildReadyResponse() };
-        }
+        if (contentProbeDeadline) return endProbe();
         const tail = decoder.decode(undefined, { stream: false });
         if (tail && appendStreamReadinessSignal(readinessState, tail)) {
           handedOffReader = true;
@@ -1303,6 +1355,7 @@ export async function ensureStreamReadiness(
           ...(upstreamDiagnostic ? { upstreamDiagnostic } : {}),
           code: "STREAM_EARLY_EOF",
           type: "stream_early_eof",
+          upstreamErrorCode: readinessState.upstreamErrorFields?.code,
           response: createErrorResponse(
             HTTP_STATUS.BAD_GATEWAY,
             classificationReason,
@@ -1320,15 +1373,18 @@ export async function ensureStreamReadiness(
       bufferedBytes += readResult.value.byteLength;
       openEvent = advanceOpenEvent(openEvent, decodedChunk);
       contentWatcher?.note(decodedChunk);
+      planRefusal?.note(decodedChunk);
+      const refused = planRefusal?.refusal();
+      if (refused) return failRefused(refused);
       if (contentProbeDeadline) {
         if (
+          planRefusal?.released() ||
           contentWatcher?.sawContent() ||
           contentWatcher?.sawError() ||
           contentWatcher?.sawLegitEmptyTerminal() ||
-          bufferedBytes >= 64 * 1024
+          bufferedBytes >= probeMaxBytes
         ) {
-          handedOffReader = true;
-          return { ok: true, response: buildReadyResponse() };
+          return endProbe();
         }
         continue;
       }
@@ -1362,26 +1418,10 @@ export async function ensureStreamReadiness(
 
       if (appendStreamReadinessSignal(readinessState, decodedChunk)) {
         const failure = readinessState.cursorFailure;
-        if (failure) {
-          // cancel() throws synchronously on a terminated TransformStream that still queues a
-          // chunk (Kiro queues the error frame and [DONE] before it terminates); the classified
-          // failure below must not depend on it.
-          try {
-            void reader.cancel(failure.message).catch(() => {});
-          } catch {
-            /* the stream is already finished */
-          }
-          const code = failure.code || "upstream_error";
-          const type = failure.type || "api_error";
-          return {
-            ok: false,
-            reason: sanitizeErrorMessage(failure.message),
-            classificationReason: failure.message,
-            upstreamFailure: true,
-            code,
-            type,
-            response: createErrorResponse(failure.status, failure.message, code, type),
-          };
+        if (failure) return failClassified(failure);
+        if (planRefusal && !planRefusal.released() && bufferedBytes < probeMaxBytes) {
+          contentProbeDeadline = Date.now() + options.planRefusalProbeMs!;
+          continue;
         }
         if (
           contentWatcher &&

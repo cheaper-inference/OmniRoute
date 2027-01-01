@@ -16,6 +16,7 @@ import {
   getProviderConnectionById,
   updateProviderConnection,
 } from "@/lib/db/providers";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
@@ -23,6 +24,7 @@ import * as tokenRefresh from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { createProviderLimiter } from "@/lib/providerConcurrencyLimiter";
 import { ROTATION_LOCK_GROUP } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import { pickMaskedDisplayValue } from "@/shared/utils/maskEmail";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
@@ -40,6 +42,7 @@ import {
   isInRefreshBackoff,
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
 import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
@@ -53,8 +56,7 @@ const EXPIRED_RETRY_MAX = 3; // max retry attempts for expired connections befor
 const ROTATING_REFRESH_PROVIDERS = new Set(Object.keys(ROTATION_LOCK_GROUP));
 
 export function shouldNullRefreshTokenAfterUnrecoverable(provider: unknown): boolean {
-  const id = String(provider || "").toLowerCase();
-  return ROTATING_REFRESH_PROVIDERS.has(id) && !preservesRefreshTokenOnUnrecoverable(id);
+  return clearsRefreshTokenOnUnrecoverable(provider);
 }
 
 const EXPIRED_RETRY_BACKOFF_MIN = 5; // backoff between expired retries (minutes)
@@ -592,7 +594,7 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   // after the network call: an inference request may have set a cooldown meanwhile.
   const current = await getProviderConnectionById(connectionId);
   const rateLimitedUntil = current?.rateLimitedUntil;
-  if (typeof rateLimitedUntil === "string" && Date.parse(rateLimitedUntil) > Date.now()) {
+  if (typeof rateLimitedUntil === "string" && cooldownUntilMs(rateLimitedUntil) > Date.now()) {
     return {};
   }
   // Nor that the account passed Google's "verify your account" check: while the
@@ -618,7 +620,8 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
 }
 
 export async function checkConnection(conn: any) {
-  if (!conn?.id) return;
+  // The check saves its result and any new token, and a VACUUM blocks writes: the next sweep retries.
+  if (!conn?.id || getActiveVacuum()) return;
 
   const latestConnection = (await getCachedProviderConnectionById(conn.id)) || conn;
   conn = latestConnection;

@@ -46,7 +46,7 @@ import { realpathSync } from "node:fs";
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..", "..");
 
-export function loadMutationReport(reportPath) {
+function loadMutationReport(reportPath) {
   return JSON.parse(fs.readFileSync(reportPath, "utf8"));
 }
 

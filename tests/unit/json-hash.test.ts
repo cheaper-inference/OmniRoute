@@ -32,6 +32,8 @@ describe("jsonSha256 matches sha256hex(JSON.stringify(x)) for serializable value
     [[1], [2], [3]],
     [undefined, null, 1, "x"],
     {},
+    { __proto__: null, key: "dictionary", omitted: undefined },
+    { boxed: Object(42) },
     { a: 1, b: "two", c: [true, false] },
     { z: 1, a: 2, m: 3 }, // insertion order preserved
     { nested: { deep: { deeper: [{ ok: 1 }, null] } } },

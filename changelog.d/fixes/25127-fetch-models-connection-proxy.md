@@ -1,0 +1,1 @@
+- **Providers:** for most providers, "Fetch models" now uses the proxy of the connection, like chat. When the assigned proxy is switched off, the provider is not called and the known model list is shown with a warning; `PROXY_FAIL_OPEN=true` keeps the direct call. ([#25127](https://github.com/cheaper-inference/OmniRoute/pull/25127) — thanks @serenity-X)

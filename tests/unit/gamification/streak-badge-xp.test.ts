@@ -1,10 +1,11 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { emitGamificationEvent } from "../../../src/lib/gamification/events";
 import { advanceStreak, getStreak } from "../../../src/lib/gamification/streaks";
 import { XP_REWARDS } from "../../../src/lib/gamification/xp";
 import { addXp, getXp, unlockBadge } from "../../../src/lib/db/gamification";
-import { getDbInstance } from "../../../src/lib/db/core";
+import { getDbInstance, resetDbInstance } from "../../../src/lib/db/core";
+after(() => resetDbInstance());
 
 // `XP_REWARDS` documents `streak_bonus` ("per consecutive streak day, multiplied by streak
 // length") and `badge_unlock`, but the award pipeline never paid either: events.ts kept a
@@ -209,4 +210,34 @@ describe("badge unlock XP", () => {
       cleanup(identity);
     }
   });
+});
+
+it("unlocks only the highest matching streak badge on a same-day request", async () => {
+  for (const [days, expected] of [
+    [2, null],
+    [3, "daily-user"],
+    [6, "daily-user"],
+    [7, "weekly-warrior"],
+    [29, "weekly-warrior"],
+    [30, "monthly-master"],
+    [364, "monthly-master"],
+    [365, "unstoppable"],
+  ] as const) {
+    const key = `streak-boundary-${days}-${Date.now()}`;
+    try {
+      seedStreak(key, days, 0);
+      await emitGamificationEvent({ apiKeyId: key, action: "request" });
+      const badges = auditRows(key, "badge_unlock").map(
+        (row) => JSON.parse(row.metadata ?? "{}").badgeId
+      );
+      assert.deepEqual(
+        badges,
+        expected ? [expected, "first-token"] : ["first-token"],
+        String(days)
+      );
+      assert.equal(auditRows(key, "streak_bonus").length, 0);
+    } finally {
+      cleanup(key);
+    }
+  }
 });

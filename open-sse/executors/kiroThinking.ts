@@ -29,6 +29,15 @@ export type KiroThinkingState = {
   pendingTag: string;
 };
 
+// A complete tag was already ruled out. Keep the longest suffix that
+// could become the target tag when the next frame arrives.
+function partialTagStart(text: string, target: string): number {
+  for (let i = Math.max(0, text.length - target.length + 1); i < text.length; i++) {
+    if (target.startsWith(text.slice(i))) return i;
+  }
+  return text.length;
+}
+
 /**
  * Stream-safe splitter. Walks one slice of upstream content at a time and
  * routes characters to either the content channel or the reasoning channel
@@ -53,41 +62,18 @@ export function splitInlineThinking(
   let text = (state.pendingTag || "") + (raw || "");
   state.pendingTag = "";
 
-  // Maximum length of an unfinished tag we might still complete on the next
-  // frame: `</thinking>` is the longest at 11 chars.
-  const PARTIAL_MAX = 11;
-
   while (text.length > 0) {
     const target = state.thinkingMode ? "</thinking>" : "<thinking>";
+    const emit = state.thinkingMode ? onReasoning : onContent;
     const idx = text.indexOf(target);
+    const end = idx === -1 ? partialTagStart(text, target) : idx;
+    if (end > 0) emit(text.slice(0, end));
 
     if (idx === -1) {
-      // No full target tag in `text`. Look for a possible partial at the end
-      // so we can complete it on the next frame.
-      let holdFrom = text.length;
-      for (let i = Math.max(0, text.length - PARTIAL_MAX); i < text.length; i++) {
-        const tail = text.slice(i);
-        if (target.startsWith(tail) && tail.length > 0) {
-          holdFrom = i;
-          break;
-        }
-      }
-      const flushable = text.slice(0, holdFrom);
-      if (flushable) {
-        if (state.thinkingMode) onReasoning(flushable);
-        else onContent(flushable);
-      }
-      state.pendingTag = text.slice(holdFrom);
+      state.pendingTag = text.slice(end);
       return;
     }
 
-    // Found a complete target tag. Flush everything before it in the current
-    // mode, flip the mode, and keep walking the remainder.
-    const before = text.slice(0, idx);
-    if (before) {
-      if (state.thinkingMode) onReasoning(before);
-      else onContent(before);
-    }
     state.thinkingMode = !state.thinkingMode;
     text = text.slice(idx + target.length);
   }

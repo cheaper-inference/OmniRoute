@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { tryIdeAuth } from "@/lib/cursor/tokenExtractor";
 import {
@@ -114,6 +114,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         {
           accessToken: connection.accessToken ?? "",
           machineId: connection.providerSpecificData?.machineId as string | null | undefined,
+          accountId: (connection.providerSpecificData?.accountId ??
+            connection.providerSpecificData?.userId) as string | null | undefined,
+          onlyConnection: (await getProviderConnections({ provider: "cursor" })).length === 1,
         },
         { tryIdeAuth: uncachedTryIdeAuth }
       );
@@ -139,7 +142,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
             provider: "cursor",
             expiresAt: connection.expiresAt ?? null,
             refreshedAt: new Date().toISOString(),
-            message: "Cursor session is already current — no newer token found on this host.",
+            message:
+              "Cursor session is already current — no newer token for this account found on this host.",
           });
         }
         case "error": {

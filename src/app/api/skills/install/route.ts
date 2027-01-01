@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (authError) return authError;
 
   try {
-    const rawBody = await request.json();
+    const rawBody: unknown = await request.json();
     const validation = validateBody(installManifestSchema, rawBody);
     if (isValidationFailure(validation)) {
       return NextResponse.json(validation.error, { status: 400 });

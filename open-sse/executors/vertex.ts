@@ -312,6 +312,27 @@ function synthesizeClaudeSse(response: Record<string, unknown>): string {
           },
         });
       }
+      // Anthropic needs the signed thinking back unchanged on the next turn of a tool use.
+      if (typeof block.signature === "string" && block.signature) {
+        events.push({
+          event: "content_block_delta",
+          data: {
+            type: "content_block_delta",
+            index,
+            delta: { type: "signature_delta", signature: block.signature },
+          },
+        });
+      }
+      events.push({ event: "content_block_stop", data: { type: "content_block_stop", index } });
+    } else if (block.type === "redacted_thinking") {
+      events.push({
+        event: "content_block_start",
+        data: {
+          type: "content_block_start",
+          index,
+          content_block: { type: "redacted_thinking", data: block.data },
+        },
+      });
       events.push({ event: "content_block_stop", data: { type: "content_block_stop", index } });
     }
   });
