@@ -227,7 +227,8 @@ without an upstream body.
 Selective upstream 4xx passthrough preserves the provider's safe JSON shape and wording required by
 client auto-recovery, but it is not byte-for-byte passthrough: the recursive sanitizer always runs
 before serialization. Cyclic, BigInt-bearing, or hostile `toJSON()` bodies fail closed and are not
-eligible for passthrough. OCR and moderation apply the same rule; non-JSON, blank, or mislabeled
+eligible for passthrough. A content-policy refusal whose code the sanitizer would blank is not
+relayed either: it gets the OmniRoute envelope, which keeps the code that a combo reads. OCR and moderation apply the same rule; non-JSON, blank, or mislabeled
 upstream bodies are converted to the canonical OmniRoute JSON error envelope.
 
 ## Known CodeQL limitation: custom sanitizers not recognized

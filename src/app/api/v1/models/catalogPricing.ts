@@ -155,7 +155,7 @@ export function createPricingRowLookup(
     let row: PricingRow | null = null;
     if (providerPricing) {
       for (const key of getPricingLookupModels(provider, model)) {
-        row = findModelPricing(providerPricing, key, findIndexed);
+        row = findModelPricing(providerPricing, key, findIndexed, provider);
         if (row) break;
       }
     }

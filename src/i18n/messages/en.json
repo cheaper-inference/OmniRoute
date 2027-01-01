@@ -8246,7 +8246,7 @@
       "bailian-coding-plan": "Connect Alibaba Coding Plan with an API key.",
       "bedrock": "Native Bedrock integration: model discovery uses Bedrock foundation models and inference profiles, while chat uses the regional Bedrock Runtime Converse/ConverseStream APIs.",
       "anthropic": "Connect Anthropic with an API key.",
-      "ant-ling": "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface.",
+      "ant-ling": "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the connection can switch to the Anthropic-compatible endpoint instead. An account may send 2 requests per second.",
       "api-airforce": "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
       "arcee-ai": "Get API key at arcee.ai",
       "ashna": "Create an API key at https://app.ashna.ai (Account → API), then paste it here. OmniRoute routes chat traffic to https://api.ashna.ai/v1/api/chat/completions; the host also speaks Anthropic Messages and OpenAI Responses, and the live /models catalog (~88 ids) is discovered from upstream.",

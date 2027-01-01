@@ -150,7 +150,7 @@ export function requiredOutputHeadroom(
     const share = Math.min(DEFAULT_MAX_TOKENS, Math.floor(contextLimit / 3));
     return hasExplicitLimit ? 0 : Math.max(defaultHeadroom, share);
   }
-  if (!model || !provider || ["kimi-coding", "kimi-coding-apikey"].includes(provider)) {
+  if (!model || !provider || ["kimi-coding", "kimi-coding-apikey", "ant-ling"].includes(provider)) {
     return defaultHeadroom;
   }
   const isBedrock = path === "bedrock-claude";

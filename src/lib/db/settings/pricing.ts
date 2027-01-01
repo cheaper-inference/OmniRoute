@@ -15,6 +15,7 @@ import {
 } from "../models/syncedCatalogPricing";
 import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
+import { resolveRetiredModel } from "@omniroute/open-sse/services/modelDeprecation.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
 import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
 import { type JsonRecord, toRecord } from "./shared";
@@ -230,18 +231,23 @@ export function findProviderPricing(
   return providerPricing || null;
 }
 
-/** Model half of {@link getPricingForModel}: exact id, then dots replaced by hyphens. */
+/**
+ * Model half of {@link getPricingForModel}: exact id, then dots replaced by hyphens. With a
+ * `provider`, a name it retired that has no price of its own costs what its successor costs.
+ */
 export function findModelPricing(
   providerPricing: PricingModels,
   model: string,
-  find: PricingKeyFinder = findKeyInsensitive
+  find: PricingKeyFinder = findKeyInsensitive,
+  provider?: string
 ): JsonRecord | null {
   const mLower = (model || "").toLowerCase();
-  return (
+  const own =
     find<JsonRecord>(providerPricing, mLower) ||
-    find<JsonRecord>(providerPricing, mLower.replace(/\./g, "-")) ||
-    null
-  );
+    find<JsonRecord>(providerPricing, mLower.replace(/\./g, "-"));
+  if (own) return own;
+  const served = provider ? resolveRetiredModel(model, provider) : model;
+  return served === model ? null : findModelPricing(providerPricing, served, find);
 }
 
 export async function getPricingForModel(provider: string, model: string) {
@@ -262,7 +268,7 @@ export async function getPricingForModel(provider: string, model: string) {
     const nodeId = getProviderNodeIdByPrefixSync(provider);
     if (nodeId) providerPricing = findProviderPricing(pricing, nodeId);
   }
-  return providerPricing ? findModelPricing(providerPricing, model) : null;
+  return providerPricing ? findModelPricing(providerPricing, model, undefined, provider) : null;
 }
 
 export async function updatePricing(pricingData: PricingByProvider) {

@@ -6,6 +6,7 @@
  */
 
 import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
+import { resolveRetiredModel } from "@omniroute/open-sse/services/modelDeprecation.ts";
 
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
@@ -89,8 +90,10 @@ export function getModelPreserveVideoUrl(
   // A model whose static registry entry declares video input expects the
   // upstream's video content part. The OpenAI-format filter strips
   // `video_url` by default, which silently turns a video prompt into a
-  // text-only one (MiniMax M4 through Command Code / OpenCode Go).
-  const registryModel = getProviderModels(providerId).find((entry) => entry.id === modelId);
+  // text-only one (MiniMax M4 through Command Code / OpenCode Go). A retired name has no entry:
+  // the model that answers for it decides.
+  const servedId = resolveRetiredModel(modelId, providerId);
+  const registryModel = getProviderModels(providerId).find((entry) => entry.id === servedId);
   if (registryModel?.supportsVideo === true) return true;
   // Same rule for a model synced on an OpenAI-compatible node: its declared input types are what
   // makes the combo guard accept the video, so it must not be stripped after that.

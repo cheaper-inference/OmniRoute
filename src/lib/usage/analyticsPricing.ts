@@ -1,4 +1,5 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { resolveRetiredModel } from "@omniroute/open-sse/services/modelDeprecation.ts";
 import { mergeKimiPricingTables } from "../kimiPricing";
 import { isFlatRateProvider } from "./flatRateProviders";
 import { toNumber } from "@/shared/utils/numeric";
@@ -131,6 +132,18 @@ function findModelPricing(
   return null;
 }
 
+/** A retired name without its own price costs what its successor costs, as in getPricingForModel. */
+function findSuccessorPricing(
+  providerPricing: ModelPrices | null,
+  provider: string,
+  model: string,
+  normalizeModelName: (model: string) => string
+): Record<string, unknown> | null {
+  const served = resolveRetiredModel(model, provider);
+  if (served === model) return null;
+  return findModelPricing(providerPricing, getPricingModelCandidates(served, normalizeModelName));
+}
+
 export type PricingResolutionContext = {
   cache: Map<string, Record<string, unknown> | null>;
   reverseAlias: Record<string, string>;
@@ -146,7 +159,9 @@ function resolveModelPricingUncached(
 ): Record<string, unknown> | null {
   const providerPricing = resolveProviderPricing(pricingByProvider, providerAliasMap, providerRaw);
   const candidates = getPricingModelCandidates(model, normalizeModelName);
-  let pricing = findModelPricing(providerPricing, candidates);
+  let pricing =
+    findModelPricing(providerPricing, candidates) ??
+    findSuccessorPricing(providerPricing, providerRaw, model, normalizeModelName);
   if (!pricing) {
     for (const provider of Object.values(pricingByProvider)) {
       pricing = findModelPricing(provider, candidates);

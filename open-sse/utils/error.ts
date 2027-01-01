@@ -1,6 +1,7 @@
 import { CORS_HEADERS } from "./cors.ts";
 import { unwrapClinepassEnvelope } from "./clinepassEnvelope.ts";
 import { extractJsonErrorFields } from "./tencentEnvelope.ts";
+import { contentPolicyCodeForStatus, isContentPolicyRefusal } from "./contentPolicyError.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
 import {
@@ -8,6 +9,7 @@ import {
   isOpenRouterGuardrailCode,
   isOpenRouterGuardrailRefusalBody,
   isProviderSafetyStopsEnabled,
+  isPublicProviderSafetyCode,
   OPENROUTER_GUARDRAIL_CODE,
 } from "./providerSafety.ts";
 import { markNoReplayResponse } from "./noReplayResponse.ts";
@@ -692,6 +694,7 @@ export async function parseUpstreamError(
     responseBody = { _rawText: message };
   }
 
+  errorCode = contentPolicyCodeForStatus(provider, response.status) ?? errorCode;
   // Structured refusals belong to the request, independent of account health.
   const requestFailure =
     classifyProviderSafetyError({
@@ -746,6 +749,17 @@ function buildErrorResultHeaders(retryAfterMs: number | null | undefined): Recor
     headers["Retry-After"] = String(Math.ceil(retryAfterMs / 1000));
   }
   return headers;
+}
+
+/**
+ * True for a content-policy refusal whose code the relayed body would lose: the relay keeps only
+ * the public safety codes. A combo reads the code from the response to know that it must stop.
+ */
+function relayDropsRefusalCode(errorCode?: string, errorType?: string): boolean {
+  return (
+    isContentPolicyRefusal({ code: errorCode, type: errorType }) &&
+    !isPublicProviderSafetyCode(String(errorCode))
+  );
 }
 
 /**
@@ -827,7 +841,7 @@ export function createErrorResult(
     // Account fallback never rotates on this refusal; the combo stops only when
     // PROVIDER_SAFETY_STOPS_TERMINAL is on, like the other provider safety codes.
     if (isProviderSafetyStopsEnabled()) markNoReplayResponse(result.response);
-  } else if (opts?.passthrough) {
+  } else if (opts?.passthrough && !relayDropsRefusalCode(errorCode, errorType)) {
     const passthroughResponse = buildPassthroughErrorResponse(
       statusCode,
       upstreamDetails,

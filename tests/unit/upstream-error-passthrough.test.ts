@@ -241,4 +241,22 @@ test("createErrorResult opt-in passthrough (opts.passthrough)", async (t) => {
       assert.ok(body.error?.message, "sanitized body keeps the wrapped error.message shape");
     }
   );
+
+  await t.test("a content-policy refusal keeps its code instead of the relayed body", async () => {
+    const { createErrorResult } = await import("../../open-sse/utils/error.ts");
+    const upstreamBody = { error: { code: "content_filter", message: "blocked" } };
+    const read = async (code: string, type: string) =>
+      (await createErrorResult(400, "blocked", null, code, type, upstreamBody, {
+        passthrough: true,
+      }).response.json()) as { error: { code?: unknown; type?: unknown } };
+    assert.equal(
+      (await read("content_filter", "invalid_request_error")).error.code,
+      "content_filter"
+    );
+    assert.equal((await read("bad_request", "cyber_policy")).error.type, "cyber_policy");
+    // Any other error is still relayed in the provider's own shape.
+    assert.deepEqual(await read("bad_request", "invalid_request_error"), {
+      error: { code: "", message: "blocked" },
+    });
+  });
 });

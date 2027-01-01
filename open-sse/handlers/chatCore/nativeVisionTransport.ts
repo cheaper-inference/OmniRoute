@@ -10,10 +10,12 @@ export function hasUnsupportedRemoteVisionImages(
 ): boolean {
   const providerId = getRegistryEntry(provider)?.id;
   // The first-party Anthropic endpoint accepts URL image sources. Other Claude-wire
-  // endpoints may reject them, and the MiniMax Code executor only converts data URLs.
+  // endpoints may reject them, the MiniMax Code executor only converts data URLs, and Ant Ling
+  // takes Base64 images only (developer.ant-ling.com, Multimodal Understanding).
   const requiresInline =
     (targetFormat === FORMATS.CLAUDE && providerId !== "anthropic" && providerId !== "claude") ||
-    providerId === "minimax-code";
+    providerId === "minimax-code" ||
+    providerId === "ant-ling";
   if (!requiresInline) return false;
 
   // Scan both message content and Responses tool outputs without changing the body a
