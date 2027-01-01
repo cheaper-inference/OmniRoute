@@ -3,6 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+test.after(() => resetDbInstance());
+
 const { createUsageGuard } = await import("../../open-sse/utils/streamUsageGuard.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
@@ -70,4 +73,29 @@ test("a trailing usage-only chunk keeps the earlier known input untouched", () =
   const trailing = { choices: [], usage: { completion_tokens: 3, total_tokens: 3 } };
   assert.equal(guard.sanitizePassthrough(trailing), false);
   assert.deepEqual(trailing.usage, { completion_tokens: 3, total_tokens: 3 });
+});
+
+test("non-event payloads leave the accounting receipt untouched", () => {
+  const guard = createUsageGuard(
+    body,
+    FORMATS.CLAUDE,
+    () => null,
+    () => assert.fail("unexpected receipt")
+  );
+  for (const payload of [null, undefined, 0, "message_delta", [], { type: 1 }]) {
+    assert.equal(guard.sanitizePassthrough(payload), false);
+  }
+});
+
+test("final wire usage drops the charge even when repair replaces the usage object", () => {
+  const guard = createUsageGuard(
+    body,
+    FORMATS.CLAUDE,
+    () => null,
+    () => ({ output_tokens: 9 })
+  );
+  const event = { type: "message_delta", usage: { output_tokens: 3, buyer_cost_micro: 42 } };
+  assert.equal(guard.sanitizePassthrough(event), true);
+  assert.equal(event.usage.output_tokens, 9);
+  assert.equal(Object.hasOwn(event.usage, "buyer_cost_micro"), false);
 });

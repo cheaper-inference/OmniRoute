@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import {
   runCodexDeviceFlow,
   CodexDeviceFlowError,
@@ -40,7 +41,7 @@ export default function CodexConnectClient({ token }: { token: string }) {
           setStatus("ready");
         } else {
           const data = await res.json().catch(() => ({}));
-          setError(data?.error || t("codexLinkInvalidOrExpired"));
+          setError(extractApiErrorMessage(data, t("codexLinkInvalidOrExpired")));
           setStatus("error");
         }
       } catch {
@@ -85,7 +86,7 @@ export default function CodexConnectClient({ token }: { token: string }) {
       if (res.ok && data?.success) {
         setStatus("success");
       } else {
-        setError(data?.error || t("codexSaveConnectionError"));
+        setError(extractApiErrorMessage(data, t("codexSaveConnectionError")));
         setStatus("error");
       }
     } catch (err) {

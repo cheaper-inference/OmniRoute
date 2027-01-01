@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     if (authError) return authError;
 
     return NextResponse.json(await getNewModelsInbox());
-  } catch (error) {
+  } catch (error: unknown) {
     console.error(
       "[API] GET /api/models/new failed:",
       error instanceof Error ? error.name : "unknown error"

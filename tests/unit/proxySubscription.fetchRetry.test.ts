@@ -75,3 +75,29 @@ test("withRetry applies exponential backoff between attempts", async () => {
   // attempt0 → wait 100, attempt1 → wait 200 (min(cap, 100*2)); last attempt does not sleep
   assert.deepEqual(delays, [100, 200]);
 });
+
+test("withRetry passes the first rejection to the predicate and surfaces the final rejection unchanged", async () => {
+  const first = { status: 503 };
+  const last = { status: 429 };
+  let attempts = 0;
+  const checked: unknown[] = [];
+  await assert.rejects(
+    withRetry(
+      async () => {
+        attempts++;
+        throw attempts === 1 ? first : last;
+      },
+      {
+        maxAttempts: 2,
+        isRetryable(reason) {
+          checked.push(reason);
+          return reason === first;
+        },
+        sleep: async () => {},
+      }
+    ),
+    (reason: unknown) => reason === last
+  );
+  assert.equal(attempts, 2);
+  assert.deepEqual(checked, [first]);
+});

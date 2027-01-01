@@ -546,3 +546,33 @@ test("pauses the provider without any network I/O when no selectable Codex model
   assert.equal(state.pingModelCache.codex, null);
   assert.equal(state.failureCache["codex:codex-1"], undefined);
 });
+
+test("an account the upstream banned is not pinged while it stays switched on (#21725)", async () => {
+  let usageCalls = 0;
+  const { deps, calls } = baseDeps({
+    getProviderConnections: async ({ provider }) =>
+      provider === "codex"
+        ? [
+            {
+              id: "codex-1",
+              provider: "codex",
+              authType: "oauth",
+              accessToken: "token",
+              isActive: true,
+              testStatus: "banned",
+            },
+          ]
+        : [],
+    getCodexUsage: async () => {
+      usageCalls += 1;
+      return { quotas: { session: { used: 1, resetAt: "2026-01-01T17:01:00.000Z" } } };
+    },
+  });
+  const state = createQuotaAutoPingState();
+  state.resetCache["codex:codex-1"] = "2026-01-01T17:00:00.000Z";
+
+  await runQuotaAutoPingTick(deps, state, () => NOW_MS);
+
+  assert.equal(usageCalls, 0);
+  assert.equal(calls.executorExecute.length, 0);
+});

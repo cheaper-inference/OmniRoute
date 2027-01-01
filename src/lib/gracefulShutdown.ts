@@ -30,6 +30,7 @@ declare global {
     | undefined;
   var __omnirouteRequestShutdown: ((signal: string) => Promise<void>) | undefined;
   var __omnirouteCustomServerOwnsShutdown: boolean | undefined;
+  var __omnirouteStopCacheDiagnostics: (() => Promise<void>) | undefined;
 }
 
 function getShutdownState() {
@@ -141,6 +142,7 @@ async function cleanup(): Promise<void> {
       { closeLogRotation },
       { closeSharedLoggerResource },
       { closeCallLogSaves },
+      { closeOrphanScanCursor },
     ] = await Promise.all([
       import("@omniroute/open-sse/mcp-server/audit.ts"),
       import("@/lib/db/core"),
@@ -148,6 +150,7 @@ async function cleanup(): Promise<void> {
       import("@/lib/logRotation"),
       import("@/shared/utils/loggerResource"),
       import("@/lib/usage/callLogs"),
+      import("@/lib/usage/callLogRotation"),
     ]);
     const flushResult = await flushSpendBatchWriter();
     if (flushResult.flushedEntries > 0) {
@@ -156,11 +159,20 @@ async function cleanup(): Promise<void> {
       );
     }
     await closeCallLogSaves();
+    // Drop the resumable orphan-scan position so no call-log directory state survives shutdown.
+    closeOrphanScanCursor();
+    await (await import("@/lib/usage/usageBatchWriter")).flushUsageBatchOnShutdown();
     try {
       const { flushPayloadTraffic } = await import("@/lib/db/proxyTraffic");
       flushPayloadTraffic();
     } catch {
       /* proxy traffic metering never blocks shutdown; it reports its own persistence gaps */
+    }
+    try {
+      const { flushSemanticCacheMetrics } = await import("@/lib/semanticCacheMetrics");
+      flushSemanticCacheMetrics();
+    } catch {
+      /* cache telemetry never blocks shutdown */
     }
     if (closeAuditDb()) {
       console.log("[Shutdown] MCP audit database checkpointed and closed.");
@@ -194,6 +206,15 @@ async function cleanup(): Promise<void> {
       /* feature unused */
     }
 
+    // Pooled ZCode app-server clients must not outlive the server.
+    try {
+      const { stopZcodeAppServerPool } =
+        await import("@omniroute/open-sse/executors/zcodeClientPool.ts");
+      await stopZcodeAppServerPool();
+    } catch {
+      /* feature unused */
+    }
+
     await closeSharedLoggerResource();
     closeLogRotation();
     console.log("[Shutdown] Logger transport and log rotation stopped.");
@@ -221,6 +242,14 @@ export function requestGracefulShutdown(signal: string): Promise<void> {
       stopWebhookDeliveriesBefore(deadline),
     ]);
     await cleanup();
+
+    try {
+      await globalThis.__omnirouteStopCacheDiagnostics?.();
+    } catch {
+      console.warn(
+        `${new Date().toISOString()} WARNING [Shutdown] Private diagnostics cleanup unavailable`
+      );
+    }
 
     console.log("[Shutdown] Bye.");
   })();

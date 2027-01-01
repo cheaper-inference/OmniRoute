@@ -1,5 +1,6 @@
 import { FREE_MODEL_BUDGETS, grantsFreeAccess } from "@omniroute/open-sse/config/freeModelCatalog";
 import {
+  getProviderAlias,
   getProviderById,
   isAnthropicCompatibleProvider,
   isClaudeCodeCompatibleProvider,
@@ -7,7 +8,11 @@ import {
   resolveProviderId,
 } from "@/shared/constants/providers";
 import { globToRegex } from "@/shared/utils/globPattern";
-import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import {
+  hasPayloadFreeEvidence,
+  hasPayloadPaidEvidence,
+  hasPayloadZeroPriceEvidence,
+} from "@/shared/utils/payloadFreeEvidence";
 import { AI_MODELS } from "@/shared/constants/models";
 
 /**
@@ -57,6 +62,31 @@ const FREE_BUDGETS = FREE_MODEL_BUDGETS.filter((m) => grantsFreeAccess(m.freeTyp
 // SiliconFlow has a live free-labelled catalog but the shipped ten-flagship list
 // was actually billable (#17028). Accept only verified per-model live evidence.
 const LIVE_EVIDENCE_ONLY_PROVIDERS = ["siliconflow"] as const;
+
+// Nous Portal marks its free models in its own /models list (`isFree`, `:free` ids), but
+// the shipped Hermes-4 rows had no evidence and were removed (#16781/#16791), so it has no
+// catalog rows either. Only the free-only import reads that live evidence (#19562); Nous stays
+// out of PROVIDERS_WITH_FREE_MODELS, so isPaidModelTarget, the hide-paid filters and the
+// Auto-Combo free tier do not treat it as a free-tier provider.
+const LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS: readonly string[] = ["nous-research"];
+
+function isLiveEvidenceImportOnlyProvider(provider: string | undefined | null): boolean {
+  if (typeof provider !== "string") return false;
+  return (
+    LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS.includes(provider) ||
+    LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS.includes(resolveProviderId(provider))
+  );
+}
+
+/** Whether discovery must keep the per-model free evidence (no catalog rows to fall back on). */
+export function requiresLiveFreeEvidence(provider: string): boolean {
+  return (
+    (LIVE_EVIDENCE_ONLY_PROVIDERS as readonly string[]).includes(provider) ||
+    isLiveEvidenceImportOnlyProvider(provider) ||
+    isPricedPayloadImportProvider(provider)
+  );
+}
+
 export const PROVIDERS_WITH_FREE_MODELS: Set<string> = new Set([
   ...FREE_BUDGETS.map((m) => m.provider),
   ...LIVE_EVIDENCE_ONLY_PROVIDERS,
@@ -118,6 +148,31 @@ export function isFreeModel(provider: string, model: FreeModelCandidate): boolea
   }
   if (isCatalogFreeModel(provider, model.id)) return true;
   return providerHasFreeModels(provider) && hasPayloadFreeEvidence(model);
+}
+
+/**
+ * Drop a leading `<provider id>/` or `<provider alias>/` qualifier from a model id, as the
+ * dashboard's Test buttons send it (e.g. `horde/google/gemma-4-31b`). Only the provider's own
+ * id or alias is stripped, so a model whose first path segment is an upstream vendor
+ * (`google/gemma-4-31b`) is left as is.
+ */
+export function stripProviderQualifier(provider: string, modelId: string): string {
+  const prefix = [provider, getProviderAlias(provider)].find(
+    (p) => p && modelId.startsWith(`${p}/`)
+  );
+  return prefix ? modelId.slice(prefix.length + 1) : modelId;
+}
+
+/**
+ * hidePaidModels gate for single-model Test dispatches. Accepts the model id bare or
+ * qualified with the provider's id or alias. Stripping cannot make a paid model free: the
+ * unqualified id must still be a free entry for this same provider.
+ */
+export function isFreeTestTarget(provider: string, modelId: string): boolean {
+  return (
+    providerHasFreeModels(provider) &&
+    isFreeModel(provider, { id: stripProviderQualifier(provider, modelId) })
+  );
 }
 
 /** Reusable free predicate for fetched payloads — provider must have a documented free tier. */
@@ -235,9 +290,31 @@ export function isCompatibleFreeImportProvider(provider: string | undefined | nu
   );
 }
 
+/**
+ * Providers whose live `/models` payload carries per-model price data (`pricing.input` /
+ * `pricing.output`). They have no documented free tier, so they are NOT in
+ * `PROVIDERS_WITH_FREE_MODELS` (no free-tier routing or auto-combo effect); only the
+ * "import only free models" option applies, judged by payload price evidence alone.
+ */
+const PRICED_PAYLOAD_IMPORT_PROVIDERS: ReadonlySet<string> = new Set(["vercel-ai-gateway"]);
+
+/** Whether the provider's own model list carries prices the free-only import can trust. */
+export function isPricedPayloadImportProvider(provider: string | undefined | null): boolean {
+  if (typeof provider !== "string") return false;
+  return (
+    PRICED_PAYLOAD_IMPORT_PROVIDERS.has(provider) ||
+    PRICED_PAYLOAD_IMPORT_PROVIDERS.has(resolveProviderId(provider))
+  );
+}
+
 /** Whether the "import only free models" connection option applies to this provider. */
 export function providerSupportsFreeOnlyImport(provider: string | undefined | null): boolean {
-  return providerHasFreeModels(provider) || isCompatibleFreeImportProvider(provider);
+  return (
+    providerHasFreeModels(provider) ||
+    isCompatibleFreeImportProvider(provider) ||
+    isLiveEvidenceImportOnlyProvider(provider) ||
+    isPricedPayloadImportProvider(provider)
+  );
 }
 
 /** `providers.*` i18n key for the toggle hint: compatible nodes explain the payload rule. */
@@ -260,6 +337,16 @@ export function isFreeForCompatibleImport(model: FreeModelCandidate): boolean {
 }
 
 /**
+ * Import-time free verdict for a priced-payload provider (e.g. Vercel AI Gateway): stricter
+ * than {@link isFreeForCompatibleImport}. Only numeric zero input AND output prices count;
+ * a `free` tag or `isFree` flag on an unpriced entry is not enough, and any paid signal vetoes.
+ */
+export function isFreeForPricedPayloadImport(model: FreeModelCandidate): boolean {
+  if (typeof model.tier === "string" && model.tier.trim().toLowerCase() === "paid") return false;
+  return hasPayloadZeroPriceEvidence(model) && !hasPayloadPaidEvidence(model);
+}
+
+/**
  * Decide which fetched models to import. When `importFreeOnly` is false the list
  * passes through unchanged. When true, only free models are kept. Compatible nodes are
  * judged by their payload evidence only; enabling their import option does not grant
@@ -273,9 +360,14 @@ export function selectModelsForImport<T extends FreeModelCandidate>(
   if (!importFreeOnly) {
     return { models: fetchedModels, freeFilterEmpty: false };
   }
-  const isFree = isCompatibleFreeImportProvider(provider)
-    ? isFreeForCompatibleImport
-    : (m: T) => isFreeModel(provider, m);
+  let isFree: (m: T) => boolean;
+  if (isCompatibleFreeImportProvider(provider) || isLiveEvidenceImportOnlyProvider(provider)) {
+    isFree = isFreeForCompatibleImport;
+  } else if (isPricedPayloadImportProvider(provider)) {
+    isFree = isFreeForPricedPayloadImport;
+  } else {
+    isFree = (m: T) => isFreeModel(provider, m);
+  }
   const models = fetchedModels.filter((m) => isFree(m));
   const freeFilterEmpty = fetchedModels.length > 0 && models.length === 0;
   return { models, freeFilterEmpty };

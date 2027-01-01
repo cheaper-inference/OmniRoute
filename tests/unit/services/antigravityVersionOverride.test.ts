@@ -48,7 +48,7 @@ test("the hub override wins over the feed and the floor, even below the floor (#
   });
 });
 
-for (const pinned of ["2.5.5", "2.9.0"]) {
+for (const pinned of ["2.5.5", "2.10.0"]) {
   test(`an existing IDE pin of ${pinned} is never sent as a hub version`, async () => {
     await withEnv(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV, pinned, async () => {
       // The hub line still comes from the feed or the floor.

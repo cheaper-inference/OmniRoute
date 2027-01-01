@@ -17,11 +17,14 @@ import {
 import { v1ImageGenerationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import { runImageRequestWithAccounting } from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 
 function providerImagePolicy(rawProvider: string, providerId: string) {
   if (providerId === "qoder") {
@@ -73,12 +76,12 @@ export async function POST(request, { params }) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `Unknown image provider: ${rawProvider}`);
   }
 
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  const rawBody = await readRouteJsonBody(request, (tooLarge) =>
+    tooLarge
+      ? errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large")
+      : errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body")
+  );
+  if (rawBody instanceof Response) return rawBody;
   const validation = validateBody(v1ImageGenerationSchema, rawBody);
   if (isValidationFailure(validation)) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, validation.error.message);
@@ -119,6 +122,17 @@ export async function POST(request, { params }) {
       `Model "${body.model}" does not belong to image provider "${rawProvider}"`
     );
   }
+  if (isMinimaxH3(parsedModel.provider, parsedModel.model)) {
+    return serveMinimaxH3({
+      request,
+      provider: parsedModel.provider,
+      model: parsedModel.model,
+      operation: "generations",
+      body,
+      startTime,
+      scope,
+    });
+  }
   const requestedModel = body.model.slice(rawProvider.length + 1);
   const imagePolicy = providerImagePolicy(rawProvider, imageProvider.id);
   let credentials = await getProviderCredentialsWithQuotaPreflight(
@@ -151,9 +165,10 @@ export async function POST(request, { params }) {
           credentials: attemptCredentials,
           startTime,
         },
-        () =>
+        (requestApiKeyId) =>
           handleImageGeneration({
             prepareFalInput: getFalCompatibilityPreparer(),
+            requestApiKeyId,
             body,
             credentials: attemptCredentials,
             log,

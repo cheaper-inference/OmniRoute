@@ -9,6 +9,7 @@ import type { PlaygroundState } from "@/lib/playground/codeExport";
 import SearchToolsTopBar, { type ActiveTab } from "./components/SearchToolsTopBar";
 import SearchToolsConfigPane, { type ConfigState } from "./components/SearchToolsConfigPane";
 import SearchConceptCard from "./components/SearchConceptCard";
+import { comboNameFromSelectValue, type SearchToolsCombo } from "./comboRoutingOptions";
 
 import dynamic from "next/dynamic";
 
@@ -41,6 +42,7 @@ export default function SearchToolsClient() {
   // The Scrape tab gates Extract on the catalog only once it has actually loaded.
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [legacyProviders, setLegacyProviders] = useState<SearchProvider[]>([]);
+  const [combos, setCombos] = useState<SearchToolsCombo[]>([]);
   // Metrics shared across tabs (updated by active tab)
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [costUsd, setCostUsd] = useState<number | null>(null);
@@ -65,10 +67,25 @@ export default function SearchToolsClient() {
         setLegacyProviders(legacy);
       })
       .catch(() => {});
+
+    globalThis
+      .fetch("/api/combos")
+      .then((res) => (res.ok ? res.json() : { combos: [] }))
+      .then((data: { combos?: SearchToolsCombo[] }) => {
+        if (Array.isArray(data?.combos)) setCombos(data.combos);
+      })
+      .catch(() => {});
   }, []);
 
   const handleConfigChange = (patch: Partial<ConfigState>) => {
     setConfigState((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleTabChange = (tab: ActiveTab) => {
+    if (tab !== "scrape" && comboNameFromSelectValue(configState.provider)) {
+      handleConfigChange({ provider: "auto" });
+    }
+    setActiveTab(tab);
   };
 
   // Build export state from current config (passed to TopBar for ExportCodeModal)
@@ -92,7 +109,7 @@ export default function SearchToolsClient() {
       {/* Top bar: tabs + metrics + export */}
       <SearchToolsTopBar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         latencyMs={latencyMs}
         costUsd={costUsd}
         exportState={exportState}
@@ -117,6 +134,7 @@ export default function SearchToolsClient() {
               configState={configState}
               providers={legacyProviders}
               catalogProviders={catalogProviders}
+              combos={combos}
               onMetrics={(lMs, cUsd) => {
                 setLatencyMs(lMs);
                 setCostUsd(cUsd);
@@ -150,6 +168,7 @@ export default function SearchToolsClient() {
           onConfigChange={handleConfigChange}
           providers={catalogProviders}
           activeTab={activeTab}
+          combos={combos}
         />
       </div>
     </div>

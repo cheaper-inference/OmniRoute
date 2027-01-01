@@ -10,13 +10,18 @@
  */
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
-import { saveCallLog } from "@/lib/usageDb";
+import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
+import { isNoLog } from "@/lib/compliance/noLog";
 import { cloneLogPayload } from "@/lib/logPayloads";
-import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
+import { isNoLogRequested } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import * as log from "../utils/logger";
 
+type ChatPayloadRequest = { url: string; headers?: Headers };
+
 export interface AdmissionRejectionLogEntry {
-  path: string;
+  /** The refused request: its path names the row, its headers can keep the body out of it. */
+  request: ChatPayloadRequest;
   model: string;
   requestBody: unknown;
   apiKeyId: string | null;
@@ -36,27 +41,73 @@ export async function extractAdmissionRejectionReason(response: Response): Promi
   return FALLBACK_REASON;
 }
 
+/** Whether the request, or the key it presents, asks to leave the body out of the log. */
+async function omitsBody({ request, apiKeyId }: AdmissionRejectionLogEntry): Promise<boolean> {
+  if (isNoLogRequested(request.headers)) return true;
+  // saveCallLog reads the setting of a key that is already known.
+  if (apiKeyId) return false;
+  try {
+    // Lazy: the admission middleware loads this module without the key services.
+    const { resolveClientApiKey } = await import("../services/clientApiKeyResolver.ts");
+    const { getApiKeyMetadata } = await import("@/lib/db/apiKeys");
+    const { apiKey, valid } = await resolveClientApiKey(request);
+    const key = valid ? await getApiKeyMetadata(apiKey) : null;
+    return key !== null && (key.noLog === true || isNoLog(key.id));
+  } catch {
+    return true;
+  }
+}
+
+async function bodyForLog(entry: AdmissionRejectionLogEntry): Promise<unknown> {
+  const { requestBody } = entry;
+  if (requestBody == null || (await omitsBody(entry))) return null;
+  return cloneLogPayload(await maskRequestForLog(requestBody)) ?? null;
+}
+
 export async function logAdmissionRejection(
   rejection: Response,
   entry: AdmissionRejectionLogEntry
 ): Promise<void> {
   try {
+    const { pathname: path } = new URL(entry.request.url);
     const admissionError = await extractAdmissionRejectionReason(rejection);
     await saveCallLog({
       method: "POST",
-      path: entry.path,
+      path,
       status: rejection.status,
       model: entry.model,
       requestedModel: entry.model,
       provider: "-",
       duration: 0,
       error: admissionError,
-      requestBody: cloneLogPayload(redactVideoTranscriptFieldsForLog(entry.requestBody)) ?? null,
+      requestBody: await bodyForLog(entry),
       apiKeyId: entry.apiKeyId,
       apiKeyName: entry.apiKeyName,
       correlationId: entry.correlationId,
       sessionTag: null,
     });
+    // A rejection that names an API key also counts against that key in usage_history
+    // (success:false), as recordRejectedRequestUsage does; the per-key usage report reads this
+    // table, so a key whose traffic is all rejected would otherwise show zero requests.
+    // One call per rejected request, so the natural-key dedup (meant for replays of one
+    // write) is off: two rejections in the same millisecond are two requests.
+    if (entry.apiKeyId) {
+      await saveRequestUsage(
+        {
+          provider: "-",
+          model: entry.model,
+          apiKeyId: entry.apiKeyId,
+          apiKeyName: entry.apiKeyName,
+          tokens: {},
+          serviceTier: "standard",
+          status: String(rejection.status),
+          success: false,
+          latencyMs: 0,
+          endpoint: path,
+        },
+        { deduplicate: false }
+      );
+    }
   } catch {}
 }
 
@@ -68,12 +119,13 @@ export function logHandlerRejection(
   return rejection;
 }
 
-type ChatPayloadRequest = { url: string };
+// The limit /api/models/probe and /api/v1/session-leases already use for a model name.
+const MAX_MODEL_LENGTH = 512;
 
 function payloadModel(body: unknown): string {
   if (body !== null && typeof body === "object" && !Array.isArray(body)) {
     const model = (body as { model?: unknown }).model;
-    if (typeof model === "string" && model) return model;
+    if (typeof model === "string" && model) return model.slice(0, MAX_MODEL_LENGTH);
   }
   return "-";
 }
@@ -85,7 +137,7 @@ function rejectWith(
   message: string
 ): Response {
   return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, message), {
-    path: new URL(request.url).pathname,
+    request,
     model: payloadModel(body),
     requestBody: body ?? null,
     apiKeyId: null,
@@ -103,7 +155,17 @@ export function rejectPayload(body: unknown, request: ChatPayloadRequest, reqId:
     log.warn("CHAT", "Rejecting request whose body is not a JSON object");
     return rejectWith(request, reqId, null, "Request body must be a JSON object");
   }
-  const record = body as { tools?: unknown; input?: unknown };
+  const record = body as { model?: unknown; tools?: unknown; input?: unknown };
+  const names = [record.model, request.headers?.get("x-route-model")];
+  if (names.some((name) => typeof name === "string" && name.length > MAX_MODEL_LENGTH)) {
+    log.warn("CHAT", "Rejecting request with a model name that is too long");
+    return rejectWith(
+      request,
+      reqId,
+      body,
+      `model: Expected at most ${MAX_MODEL_LENGTH} characters`
+    );
+  }
   if (
     Array.isArray(record.tools) &&
     record.tools.some(

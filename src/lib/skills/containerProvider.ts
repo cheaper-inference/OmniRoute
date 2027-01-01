@@ -25,13 +25,7 @@ import { AgentSandboxProvider } from "./agentSandboxProvider.ts";
 const require = createRequire(import.meta.url);
 const childProcess = require("child_process") as typeof import("child_process");
 
-export type SandboxRuntimeId =
-  | "docker"
-  | "apple"
-  | "wsl"
-  | "orbstack"
-  | "podman"
-  | "agent-sandbox";
+export type SandboxRuntimeId = "docker" | "apple" | "wsl" | "orbstack" | "podman" | "agent-sandbox";
 
 export interface SandboxConfig {
   cpuLimit: number;
@@ -60,7 +54,7 @@ export interface ContainerProvider {
     image: string,
     command: string[],
     sandboxId: string,
-    config: SandboxConfig,
+    config: SandboxConfig
   ): ResolvedContainerCommand;
   /** Build a kill/stop command for a running container. */
   killCommand: string;
@@ -79,8 +73,7 @@ const SANDBOX_NAME = (sandboxId: string) => `omniroute-${sandboxId}`;
  * test mocks on `spawn` (but not `spawnSync`) are not disturbed.
  */
 function probeCommand(binary: string): boolean {
-  const args =
-    process.platform === "win32" ? ["where", binary] : ["which", binary];
+  const args = process.platform === "win32" ? ["where", binary] : ["which", binary];
   const r = childProcess.spawnSync(args[0], args.slice(1), {
     encoding: "utf8",
     stdio: "ignore",
@@ -100,6 +93,43 @@ function probeVersion(binary: string, expects = "v"): boolean {
   return r.status === 0 && !!r.stdout?.trim()?.includes(expects);
 }
 
+const PIDS_LIMIT = ["--pids-limit", "100"] as const;
+
+function buildRunArgs(
+  image: string,
+  command: string[],
+  sandboxId: string,
+  config: SandboxConfig,
+  processLimit: [] | typeof PIDS_LIMIT
+): string[] {
+  const args = [
+    "run",
+    "--rm",
+    "--name",
+    SANDBOX_NAME(sandboxId),
+    "--cpus",
+    `${config.cpuLimit / 100}`,
+    "--memory",
+    `${config.memoryLimit}m`,
+    "--network",
+    config.networkEnabled ? "bridge" : "none",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    ...processLimit,
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=64m",
+    "--tmpfs",
+    "/workspace:rw,noexec,nosuid,size=64m",
+    "--workdir",
+    "/workspace",
+  ];
+  if (config.readOnly) args.push("--read-only");
+  args.push(image, ...command);
+  return args;
+}
+
 // ----------------------------------------------------------------
 //  DockerProvider
 // ----------------------------------------------------------------
@@ -117,34 +147,9 @@ class DockerProvider implements ContainerProvider {
     image: string,
     command: string[],
     sandboxId: string,
-    config: SandboxConfig,
+    config: SandboxConfig
   ): ResolvedContainerCommand {
-    const args = [
-      "run",
-      "--rm",
-      "--name",
-      SANDBOX_NAME(sandboxId),
-      "--cpus",
-      `${config.cpuLimit / 100}`,
-      "--memory",
-      `${config.memoryLimit}m`,
-      "--network",
-      config.networkEnabled ? "bridge" : "none",
-      "--cap-drop",
-      "ALL",
-      "--security-opt",
-      "no-new-privileges",
-      "--pids-limit",
-      "100",
-      "--tmpfs",
-      "/tmp:rw,noexec,nosuid,size=64m",
-      "--tmpfs",
-      "/workspace:rw,noexec,nosuid,size=64m",
-      "--workdir",
-      "/workspace",
-    ];
-    if (config.readOnly) args.push("--read-only");
-    args.push(image, ...command);
+    const args = buildRunArgs(image, command, sandboxId, config, PIDS_LIMIT);
     return {
       command: "docker",
       args,
@@ -161,6 +166,8 @@ class DockerProvider implements ContainerProvider {
 //  AppleContainerProvider  (native Apple Container on macOS)
 // ----------------------------------------------------------------
 
+// Apple's `container` CLI has no confirmed --pids-limit, so it is left out (same for WSL below):
+// a flag the runtime rejects would stop the sandbox from starting.
 class AppleContainerProvider implements ContainerProvider {
   readonly id: SandboxRuntimeId = "apple";
   readonly displayName = "Apple Container";
@@ -174,32 +181,9 @@ class AppleContainerProvider implements ContainerProvider {
     image: string,
     command: string[],
     sandboxId: string,
-    config: SandboxConfig,
+    config: SandboxConfig
   ): ResolvedContainerCommand {
-    const args = [
-      "run",
-      "--rm",
-      "--name",
-      SANDBOX_NAME(sandboxId),
-      "--cpus",
-      `${config.cpuLimit}`,
-      "--memory",
-      `${config.memoryLimit}m`,
-      "--network",
-      config.networkEnabled ? "bridge" : "none",
-      "--cap-drop",
-      "ALL",
-      "--security-opt",
-      "no-new-privileges",
-      "--tmpfs",
-      "/tmp:rw,noexec,nosuid,size=64m",
-      "--tmpfs",
-      "/workspace:rw,noexec,nosuid,size=64m",
-      "--workdir",
-      "/workspace",
-    ];
-    if (config.readOnly) args.push("--read-only");
-    args.push(image, ...command);
+    const args = buildRunArgs(image, command, sandboxId, config, []);
     return {
       command: "container",
       args,
@@ -229,28 +213,9 @@ class WslContainerProvider implements ContainerProvider {
     image: string,
     command: string[],
     sandboxId: string,
-    config: SandboxConfig,
+    config: SandboxConfig
   ): ResolvedContainerCommand {
-    const args = [
-      "run",
-      "--rm",
-      "--name",
-      SANDBOX_NAME(sandboxId),
-      "--cpus",
-      `${config.cpuLimit}`,
-      "--memory",
-      `${config.memoryLimit}m`,
-      "--network",
-      config.networkEnabled ? "bridge" : "none",
-      "--tmpfs",
-      "/tmp:rw,noexec,nosuid,size=64m",
-      "--tmpfs",
-      "/workspace:rw,noexec,nosuid,size=64m",
-      "--workdir",
-      "/workspace",
-    ];
-    if (config.readOnly) args.push("--read-only");
-    args.push(image, ...command);
+    const args = buildRunArgs(image, command, sandboxId, config, []);
     return {
       command: "wslc",
       args,
@@ -280,30 +245,11 @@ class OrbStackProvider implements ContainerProvider {
     image: string,
     command: string[],
     sandboxId: string,
-    config: SandboxConfig,
+    config: SandboxConfig
   ): ResolvedContainerCommand {
     // OrbStack wraps Docker inside a Linux VM.  We invoke the `orbstack`
     // binary which shims `docker` transparently.
-    const args = [
-      "run",
-      "--rm",
-      "--name",
-      SANDBOX_NAME(sandboxId),
-      "--cpus",
-      `${config.cpuLimit}`,
-      "--memory",
-      `${config.memoryLimit}m`,
-      "--network",
-      config.networkEnabled ? "bridge" : "none",
-      "--tmpfs",
-      "/tmp:rw,noexec,nosuid,size=64m",
-      "--tmpfs",
-      "/workspace:rw,noexec,nosuid,size=64m",
-      "--workdir",
-      "/workspace",
-    ];
-    if (config.readOnly) args.push("--read-only");
-    args.push(image, ...command);
+    const args = buildRunArgs(image, command, sandboxId, config, PIDS_LIMIT);
     return {
       command: "orbstack",
       args,
@@ -333,32 +279,9 @@ class PodmanProvider implements ContainerProvider {
     image: string,
     command: string[],
     sandboxId: string,
-    config: SandboxConfig,
+    config: SandboxConfig
   ): ResolvedContainerCommand {
-    const args = [
-      "run",
-      "--rm",
-      "--name",
-      SANDBOX_NAME(sandboxId),
-      "--cpus",
-      `${config.cpuLimit / 100}`,
-      "--memory",
-      `${config.memoryLimit}m`,
-      "--network",
-      config.networkEnabled ? "bridge" : "none",
-      "--cap-drop",
-      "ALL",
-      "--security-opt",
-      "no-new-privileges",
-      "--tmpfs",
-      "/tmp:rw,noexec,nosuid,size=64m",
-      "--tmpfs",
-      "/workspace:rw,noexec,nosuid,size=64m",
-      "--workdir",
-      "/workspace",
-    ];
-    if (config.readOnly) args.push("--read-only");
-    args.push(image, ...command);
+    const args = buildRunArgs(image, command, sandboxId, config, PIDS_LIMIT);
     return {
       command: "podman",
       args,
@@ -390,7 +313,7 @@ export const ALL_PROVIDERS: ContainerProvider[] = [
 export const OPT_IN_PROVIDERS: ContainerProvider[] = [new AgentSandboxProvider()];
 
 export const PROVIDER_BY_ID = new Map<SandboxRuntimeId, ContainerProvider>(
-  [...ALL_PROVIDERS, ...OPT_IN_PROVIDERS].map((p) => [p.id, p]),
+  [...ALL_PROVIDERS, ...OPT_IN_PROVIDERS].map((p) => [p.id, p])
 );
 
 /** Priority order for auto-detection on each platform. */
@@ -425,17 +348,14 @@ async function runDetection(): Promise<void> {
     ALL_PROVIDERS.map(async (provider) => {
       const ok = await Promise.resolve(provider.detect());
       detectionCache.set(provider.id, ok);
-    }),
+    })
   );
 }
 
-function normaliseRuntimeOverride(
-  raw: string | undefined,
-): SandboxRuntimeId | null {
+function normaliseRuntimeOverride(raw: string | undefined): SandboxRuntimeId | null {
   if (!raw || raw === "auto") return null;
   const lowered = raw.toLowerCase().trim();
-  if (PROVIDER_BY_ID.has(lowered as SandboxRuntimeId))
-    return lowered as SandboxRuntimeId;
+  if (PROVIDER_BY_ID.has(lowered as SandboxRuntimeId)) return lowered as SandboxRuntimeId;
   return null;
 }
 
@@ -456,9 +376,7 @@ export async function resolveProvider(): Promise<ContainerProvider> {
   }
   await detectionInFlight;
 
-  const override = normaliseRuntimeOverride(
-    process.env.SKILLS_SANDBOX_RUNTIME,
-  );
+  const override = normaliseRuntimeOverride(process.env.SKILLS_SANDBOX_RUNTIME);
   if (override) {
     const provider = PROVIDER_BY_ID.get(override)!;
     if (detectionCache.get(provider.id)) return provider;
@@ -485,7 +403,7 @@ export function _resetProviderCacheForTests(): void {
  */
 export function buildKillCommand(
   provider: ContainerProvider,
-  sandboxId: string,
+  sandboxId: string
 ): { command: string; args: string[] } {
   const name = SANDBOX_NAME(sandboxId);
   return {

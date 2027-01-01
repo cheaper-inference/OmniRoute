@@ -7,8 +7,16 @@ export type DetailedJsonRetryHint = {
   provenance: JsonRetryHintProvenance;
 };
 
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function objectRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isJsonRecord(value) ? value : {};
+}
+
+function arrayEntries(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
 }
 
 function positiveCappedMs(value: unknown, maxMs: number): number | null {
@@ -110,7 +118,7 @@ export function parseDelayString(value: unknown): number | null {
 // `error.details[].{"@type": ".../google.rpc.RetryInfo", "retryDelay": "26s"}`.
 export function retryInfoDetailsMs(details: unknown): number | null {
   let longestMs = 0;
-  for (const detail of Array.isArray(details) ? details : []) {
+  for (const detail of arrayEntries(details)) {
     const detailRecord = objectRecord(detail);
     const type = detailRecord["@type"];
     if (typeof type !== "string" || !type.includes("RetryInfo")) continue;
@@ -128,7 +136,7 @@ export function retryInfoDetailsMs(details: unknown): number | null {
 // the relative delay when both are present.
 function errorInfoQuotaResetMs(details: unknown, maxMs: number): number | null {
   let longestMs: number | null = null;
-  for (const detail of Array.isArray(details) ? details : []) {
+  for (const detail of arrayEntries(details)) {
     const detailRecord = objectRecord(detail);
     const type = detailRecord["@type"];
     if (typeof type !== "string" || !type.includes("ErrorInfo")) continue;
@@ -212,12 +220,8 @@ export function parseDetailedRetryHintFromJsonBody(
 
   // `retry_after` in whole seconds (routerai, some OpenAI-compatible gateways) —
   // distinct from retry_after_ms; previously ignored, fell through to prose.
-  const secondsHint = positiveCappedMs(
-    typeof (errorObj.retry_after ?? root.retry_after) === "number"
-      ? ((errorObj.retry_after ?? root.retry_after) as number) * 1000
-      : NaN,
-    maxMs
-  );
+  const seconds = errorObj.retry_after ?? root.retry_after;
+  const secondsHint = positiveCappedMs(typeof seconds === "number" ? seconds * 1000 : NaN, maxMs);
   return secondsHint === null ? null : { retryAfterMs: secondsHint, provenance: "body" };
 }
 
@@ -277,11 +281,11 @@ function* googleQuotaIds(body: unknown): Generator<string> {
   }
   const root = objectRecord(parsed);
   const details = objectRecord(root.error).details ?? root.details;
-  for (const detail of Array.isArray(details) ? details : []) {
+  for (const detail of arrayEntries(details)) {
     const record = objectRecord(detail);
     const type = record["@type"];
     if (typeof type !== "string" || !QUOTA_FAILURE_TYPE_RE.test(type)) continue;
-    for (const violation of Array.isArray(record.violations) ? record.violations : []) {
+    for (const violation of arrayEntries(record.violations)) {
       const quotaId = objectRecord(violation).quotaId;
       if (typeof quotaId === "string") yield quotaId;
     }

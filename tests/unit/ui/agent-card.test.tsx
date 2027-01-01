@@ -133,6 +133,44 @@ describe("AgentCard", { timeout: 30000 }, () => {
     expect(document.body.innerHTML).toContain("startDns");
   }, 30000);
 
+  it.each([
+    [true, "captureOnlyNotice", "addMapping"],
+    [false, "addMapping", "captureOnlyNotice"],
+  ])(
+    "captureOnly=%s shows %s and not %s",
+    async (captureOnly, shown, hidden) => {
+      const { AgentCard } =
+        await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentCard");
+
+      const container = makeContainer();
+      await act(async () => {
+        const root = createRoot(container);
+        cleanupCallbacks.push(() => act(() => root.unmount()));
+        root.render(
+          React.createElement(AgentCard, {
+            target: { ...mockTarget, captureOnly },
+            agentState: undefined,
+            serverRunning: true,
+            serverState,
+            mappings: [],
+            onDnsToggle: vi.fn(),
+            onMappingsSave: vi.fn(),
+            onReset: vi.fn(),
+          })
+        );
+      });
+      await act(async () => {
+        container
+          .querySelector("button[aria-expanded]")
+          ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+
+      expect(document.body.innerHTML).toContain(shown);
+      expect(document.body.innerHTML).not.toContain(hidden);
+    },
+    30000
+  );
+
   it("calls onDnsToggle when DNS button clicked", async () => {
     const { AgentCard } =
       await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentCard");

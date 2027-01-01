@@ -17,6 +17,11 @@
       "status": 400,
       "throws": true
     },
+    "apiserpent-search": {
+      "message": "Provider \"apiserpent-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "brave-search": {
       "message": "Provider \"brave-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
@@ -32,13 +37,43 @@
       "status": 400,
       "throws": true
     },
+    "contextdev-search": {
+      "message": "Provider \"contextdev-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "dataforseo-search": {
+      "message": "Provider \"dataforseo-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "deepseek-search": {
+      "message": "Provider \"deepseek-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "desearch-search": {
+      "message": "Provider \"desearch-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "duckduckgo-free": {
       "message": "Provider \"duckduckgo-free\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },
+    "epochal-search": {
+      "message": "Provider \"epochal-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "exa-search": {
       "message": "Provider \"exa-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "fastcrw": {
+      "message": "Provider \"fastcrw\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },
@@ -72,6 +107,11 @@
       "status": 400,
       "throws": true
     },
+    "mojeek-search": {
+      "message": "Provider \"mojeek-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "nimble-search": {
       "message": "Provider \"nimble-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
@@ -79,6 +119,16 @@
     },
     "ollama-search": {
       "message": "Provider \"ollama-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "olostep-search": {
+      "message": "Provider \"olostep-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "outcrawl": {
+      "message": "Provider \"outcrawl\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },
@@ -102,13 +152,33 @@
       "status": 400,
       "throws": true
     },
+    "serpbase-search": {
+      "message": "Provider \"serpbase-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "serper-search": {
       "message": "Provider \"serper-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },
+    "serpsearch-search": {
+      "message": "Provider \"serpsearch-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "tavily-search": {
       "message": "Provider \"tavily-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "tinyfish": {
+      "message": "Provider \"tinyfish\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "wikipedia-search": {
+      "message": "Provider \"wikipedia-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },

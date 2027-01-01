@@ -127,7 +127,7 @@ function resolveArea(urlPath: string): SkillArea | null {
 }
 
 /** Opt-in routes stay in the API reference without entering the agent-skill surface. */
-function isSkillOperation(operation: unknown): operation is Record<string, any> {
+function isSkillOperation(operation: unknown): operation is Record<string, unknown> {
   return (
     Boolean(operation) &&
     typeof operation === "object" &&
@@ -135,7 +135,7 @@ function isSkillOperation(operation: unknown): operation is Record<string, any> 
   );
 }
 
-function extractOperations(pathsObj: Record<string, any>): OpenapiPath[] {
+function extractOperations(pathsObj: Record<string, Record<string, unknown>>): OpenapiPath[] {
   const ops: OpenapiPath[] = [];
 
   for (const [urlPath, pathItem] of Object.entries(pathsObj)) {

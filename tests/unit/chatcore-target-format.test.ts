@@ -7,6 +7,7 @@
 // `targetFormat`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { buildAzureAiChatUrl } from "../../open-sse/config/azureAi.ts";
 import { resolveChatCoreTargetFormat } from "../../open-sse/handlers/chatCore/targetFormat.ts";
 import {
   PROVIDER_ID_TO_ALIAS,
@@ -56,6 +57,105 @@ test("delegates byte-identically for a normal model (no apiFormat / no custom ov
     providerSpecificData: undefined,
   });
   assert.deepEqual(r, expected("openai", "gpt-4o", undefined, undefined, undefined));
+});
+
+test("OpenAI dual-protocol models require a native request and the unmodified public connection", () => {
+  const request = {
+    provider: "openai",
+    resolvedModel: "gpt-4o-mini",
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    isResponsesRequest: true,
+    apiFormat: undefined,
+    customModelTargetFormat: undefined,
+    providerSpecificData: undefined,
+  };
+  assert.equal(resolveChatCoreTargetFormat(request).targetFormat, FORMATS.OPENAI_RESPONSES);
+  assert.equal(resolveChatCoreTargetFormat(request).automaticOpenAIResponses, true);
+  assert.equal(
+    resolveChatCoreTargetFormat({ ...request, apiFormat: "responses" }).automaticOpenAIResponses,
+    undefined
+  );
+  for (const override of [
+    { isResponsesRequest: false },
+    { sourceFormat: FORMATS.OPENAI },
+    { resolvedModel: "unknown-deployment" },
+    { resolvedModel: "gpt-4o-audio-preview" },
+    { apiFormat: "chat-completions" },
+    { customModelTargetFormat: FORMATS.OPENAI },
+    { providerSpecificData: { baseUrl: "https://chat-only.invalid/v1" } },
+    { providerSpecificData: { apiType: "chat" } },
+    { providerSpecificData: { targetFormat: FORMATS.OPENAI } },
+  ]) {
+    assert.equal(
+      resolveChatCoreTargetFormat({ ...request, ...override }).targetFormat,
+      FORMATS.OPENAI,
+      JSON.stringify(override)
+    );
+  }
+});
+
+test("Azure classic deployments still use Chat even with apiType=responses", () => {
+  const baseUrl = "https://fixture.openai.azure.com";
+  const resolvedModel = "deployment";
+  assert.match(buildAzureAiChatUrl(baseUrl, "responses", resolvedModel), /\/chat\/completions\?/);
+  const { targetFormat } = resolveChatCoreTargetFormat({
+    provider: "azure-ai",
+    resolvedModel,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    isResponsesRequest: true,
+    apiFormat: undefined,
+    customModelTargetFormat: undefined,
+    providerSpecificData: { baseUrl, apiType: "responses" },
+  });
+  assert.equal(targetFormat, FORMATS.OPENAI);
+});
+
+test("#25084 Azure AI Foundry routes GPT-5.6+/GPT-6* to Responses while classic URLs stay on Chat", () => {
+  for (const providerSpecificData of [
+    { baseUrl: "https://fixture.services.ai.azure.com/openai/v1" },
+    { baseUrl: "https://fixture.openai.azure.com/openai/v1" },
+    undefined,
+  ]) {
+    assert.equal(
+      resolveChatCoreTargetFormat({
+        provider: "azure-ai",
+        resolvedModel: "gpt-6.3-astra",
+        apiFormat: undefined,
+        sourceFormat: FORMATS.OPENAI,
+        customModelTargetFormat: undefined,
+        providerSpecificData,
+      }).targetFormat,
+      FORMATS.OPENAI_RESPONSES
+    );
+  }
+
+  for (const baseUrl of [
+    "https://fixture.openai.azure.com",
+    "https://fixture.cognitiveservices.azure.com",
+  ]) {
+    assert.equal(
+      resolveChatCoreTargetFormat({
+        provider: "azure-ai",
+        resolvedModel: "gpt-6.3-astra",
+        apiFormat: undefined,
+        sourceFormat: FORMATS.OPENAI,
+        customModelTargetFormat: undefined,
+        providerSpecificData: { baseUrl },
+      }).targetFormat,
+      FORMATS.OPENAI
+    );
+    assert.equal(
+      resolveChatCoreTargetFormat({
+        provider: "azure-ai",
+        resolvedModel: "gpt-5.6-terra",
+        apiFormat: "responses",
+        sourceFormat: FORMATS.OPENAI,
+        customModelTargetFormat: undefined,
+        providerSpecificData: { baseUrl },
+      }).targetFormat,
+      FORMATS.OPENAI
+    );
+  }
 });
 
 test("provider-local target format does not leak from another provider", () => {
@@ -238,4 +338,31 @@ test("unmapped provider → alias falls back to the provider id", () => {
     providerSpecificData: undefined,
   });
   assert.equal(r.alias, "some-unmapped-provider");
+});
+
+test("Kimi Code uses Responses only when the saved connection choice says so", () => {
+  const resolve = (apiFormat: string | undefined, sourceFormat: string, psd: unknown) =>
+    resolveChatCoreTargetFormat({
+      provider: "kimi-coding",
+      resolvedModel: "kimi-for-coding",
+      apiFormat,
+      sourceFormat,
+      customModelTargetFormat: undefined,
+      providerSpecificData: psd,
+    }).targetFormat;
+
+  // The saved choice wins, with any caller protocol.
+  assert.equal(
+    resolve(undefined, FORMATS.OPENAI, { targetFormat: FORMATS.OPENAI_RESPONSES }),
+    FORMATS.OPENAI_RESPONSES
+  );
+  // No saved choice: a caller on /responses must not move a Kimi Code connection to Responses.
+  assert.equal(resolve("responses", FORMATS.OPENAI_RESPONSES, null), FORMATS.CLAUDE);
+  assert.equal(resolve("responses", FORMATS.OPENAI_RESPONSES, {}), FORMATS.CLAUDE);
+  assert.equal(resolve(undefined, FORMATS.OPENAI, null), FORMATS.CLAUDE);
+  // A saved value that is not a declared alternate falls back to the default.
+  assert.equal(
+    resolve("responses", FORMATS.OPENAI_RESPONSES, { targetFormat: "gemini" }),
+    FORMATS.CLAUDE
+  );
 });

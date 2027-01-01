@@ -8,7 +8,7 @@
 
 OmniRoute公开了一个可扩展的技能框架，该框架允许语言模型（和运算符）组成可重用的功能—从文件系统读取和HTTP请求到沙盒代码执行和策划的市场技能。
 
-技能是版本化的、模式定义的工作单元。 OmniRoute可以将技能作为工具定义注入到出站请求中，拦截从模型返回的工具调用，运行匹配的处理程序，并将结果反馈给模型，以便对话可以继续。该模型永远看不到实现—只看到工具接口。
+技能是版本化的、模式定义的工作单元。 OmniRoute可以将技能作为工具定义注入到出站请求中，拦截从模型返回的工具调用，运行匹配的处理程序，并且在打开服务器拥有的工具循环的非流请求上，将结果反馈给模型，以便对话可以继续（请参阅[流和服务器拥有的工具循环](#streaming-and-the-server-owned-tool-loop)）。该模型永远看不到实现—只看到工具接口。
 
 ---
 
@@ -38,39 +38,40 @@ OmniRoute有两个不同但互补的技能系统：
 
 ### 技能来源
 
-来自三个来源的技能共存于同一个注册表中：
+三个技能来源共存于同一个注册表中：
 
-1. **内置技能**（`src/lib/skills/builtins.ts`）——随 OmniRoute 一同提供，涵盖常见用例：
-   - `file_read`、`file_write`——位于 `<DATA_DIR>/skills/workspaces/<hashed-key>/` 下、按 API 密钥隔离的沙箱工作区
-   - `http_request`——通过 `safeOutboundFetch` 发送出站 HTTP 请求，并使用 `guard: "public-only"`
-   - `web_search`——支持缓存的可插拔搜索提供者（`executeWebSearch`）
-   - `eval_code`——使用 Docker 沙箱执行 `node` 或 `python`
-   - `execute_command`——使用 Docker 沙箱执行 shell 命令
-   - `browser`——由 Playwright 支持的脚手架，默认禁用（`builtin/browser.ts`）
-2. **SkillsMP**（OmniRoute 市场）——从 `https://skillsmp.com/api/v1/skills/search` 获取。需要在设置中配置 `skillsmpApiKey`。
-3. **SkillsSH**（`skills.sh` 社区目录）——从 `https://skills.sh/api/search` 获取。无需身份验证；SKILL.md 内容从 GitHub raw 拉取。
+1. **内置技能**(`src/lib/skills/builtins.ts`) —与OmniRoute一起提供。涵盖常见案例：
+   - `file_read`、 `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/`下的每个 API 密钥沙箱工作区
+   - `http_request` —出站HTTP通过`safeOutboundFetch`和`guard: "public-only"`
+   - `web_search` —带缓存的可插入搜索提供程序 (`executeWebSearch`)
+   - `eval_code` — Docker 沙盒`node`或`python`执行
+   - `execute_command` — Docker 沙盒 shell 命令
+2. **SkillsMP** （ OmniRoute市场） —从`https://skillsmp.com/api/v1/skills/search`获取。需要设置中的`skillsmpApiKey` 。
+3. **SkillsSH** （`skills.sh`社区目录） —从`https://skills.sh/api/search`获取。无需授权； SKILL.md内容从GitHub raw 中提取。
 
-由单个“活动提供者”控制仪表板从哪个目录安装技能（`src/lib/skills/providerSettings.ts`）。可以在 **设置 → 记忆与技能** 下切换。默认值：`skillsmp`。
+单个“活动提供程序”控制仪表板从哪个目录安装（`src/lib/skills/providerSettings.ts`）。切换到下面**设置→记忆和技能**。默认值： `skillsmp`。
 
-### 技能标识
+### 技能识别
 
-内存注册表（`src/lib/skills/registry.ts`）中的技能以 `name@version` 为键。版本必须符合 semver（`^\d+\.\d+\.\d+$`）。`resolveVersion()` 支持 `^`、`~`、`>`、`>=`、`<`、`<=`、`==` 和精确匹配约束。
+技能由`name@version`在内存注册表 (`src/lib/skills/registry.ts`) 中键入。版本必须是 semver (`^\d+\.\d+\.\d+$`)。 `resolveVersion()`理解`^`、 `~`、 `>`、 `>=`、 `<`、 `<=`、 `==`和精确匹配约束。
 
 ### 技能模式
 
-每项技能都有一个运行时模式，用于控制其何时被注入：
+每个技能都有一个运行时模式来控制何时注入：
 
-| 模式   | 行为                                                                    |
-| ------ | ----------------------------------------------------------------------- |
-| `on`   | 始终作为工具定义注入                                                    |
-| `off`  | 永不注入，也不可执行                                                    |
-| `auto` | 根据传入请求进行评分；仅当分数 ≥ `AUTO_MIN_SCORE`（默认值为 3）时才注入 |
+| 模式   | 行为                                                             |
+| ------ | ---------------------------------------------------------------- |
+| `on`   | 始终作为工具定义注入                                             |
+| `off`  | 从未注入，从未执行                                               |
+| `auto` | 根据传入请求进行评分；仅在得分≥ `AUTO_MIN_SCORE`时注入（默认 3） |
 
-`auto` 是从市场安装的技能的默认模式。`enabled=true` 与 `mode="off"` 同时存在表示“已注册但未激活”——通过旧版列切换 `enabled` 时，也会同步更新 `mode`，以使较旧的代码路径保持一致（`src/app/api/skills/[id]/route.ts`）。
+`auto`是市场安装技能的默认设置。 `enabled=true`和`mode="off"`一起意味着“已注册但不活动” —通过旧列切换`enabled`也会碰撞`mode`因此较旧的代码路径保持一致（`src/app/api/skills/[id]/route.ts`）。
+
+技能仅注入到OmniRoute运行非流式传输的请求中，因此使用`"stream": true`的请求通常不会得到任何内容，无论模式如何。请参阅[流式传输和服务器拥有的工具循环](#streaming-and-the-server-owned-tool-loop)。
 
 ### 状态（执行）
 
-技能执行记录在 `skill_executions` 表中，并具有以下状态（`src/lib/skills/types.ts`）：
+`skill_executions`表中跟踪技能执行情况，状态如下 (`src/lib/skills/types.ts`)：
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### 注册表缓存
 
-`SkillRegistry` 是一个具有 60 秒 TTL 缓存的单例（`registry.ts:14`）。`loadFromDatabase()` 是幂等的，并通过 `pendingLoad` 对并发调用进行去重。任何写操作（`register`/`unregister`/`unregisterById`）都会使缓存失效。使用 `getSkillVersions(name)` 和 `resolveVersion(name, constraint)` 查询版本。
+`SkillRegistry`是一个具有 60 秒TTL缓存 (`registry.ts:14`) 的单例。 `loadFromDatabase()`是幂等的，并通过`pendingLoad`消除并发调用的重复数据。任何写入 (`register`/`unregister`/`unregisterById`) 都会使缓存失效。通过`getSkillVersions(name)`和`resolveVersion(name, constraint)`查找版本。
 
-### 感知提供者的注入
+### 提供者感知注入
 
-`src/lib/skills/injection.ts` 中的 `injectSkills()` 是将已注册技能转换为特定于提供者的工具定义的入口点：
+`src/lib/skills/injection.ts`中的`injectSkills()`是将注册技能转变为特定于提供者的工具定义的入口点：
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-工具名称编码为 `name@version`，以便模型回调时，处理程序可以选择正确的版本。
+工具名称被编码为`name@version` ，以便处理程序可以在模型回调时选择正确的版本。
 
-### AUTO 评分
+### AUTO评分
 
-当 `mode="auto"` 时，会根据请求上下文对每个候选技能进行评分（`injection.ts` 中的 `scoreAutoSkill()`）：
+当`mode="auto"`时，每个候选技能都会根据请求上下文（ `injection.ts`中的`scoreAutoSkill()` ）进行评分：
 
-| 信号                               | 分值        |
+| 信号                               | 积分        |
 | ---------------------------------- | ----------- |
-| 技能名称在上下文中逐字出现         | +6          |
-| 每个与上下文词元匹配的名称词元     | +2          |
-| 每个与上下文匹配的标签子字符串     | +3          |
-| 每个与上下文匹配的描述词元         | +1          |
-| 后台原因与名称词元匹配             | 每个词元 +2 |
-| 后台原因与标签匹配                 | 每个词元 +2 |
+| 技能名称在上下文中逐字显示         | +6          |
+| 每个名称标记都与一个上下文标记匹配 | +2          |
+| 每个标签子字符串与上下文匹配       | +3          |
+| 每个描述标记都与上下文匹配         | +1          |
+| 背景原因与名称标记匹配             | 每个代币+ 2 |
+| 背景原因与标签匹配                 | 每个代币+ 2 |
 | 标签中的提供者提示与请求提供者匹配 | +2 / −2     |
 
-将注入得分 `score >= AUTO_MIN_SCORE = 3` 的前 `AUTO_MAX_SKILLS = 5` 个技能。得分相同时，先按 `installCount` 降序排序，再按名称字母顺序排序（`injection.ts:225-235`）。
+注入`score >= AUTO_MIN_SCORE = 3`的顶级`AUTO_MAX_SKILLS = 5`技能。关系由`installCount` (desc) 和字母名称 (`injection.ts:225-235`) 打破。
 
 ### 工具调用拦截
 
-上游返回工具调用响应后，聊天处理程序会调用 `src/lib/skills/interception.ts` 中的 `handleToolCallExecution()`：
+`src/lib/skills/interception.ts`中的`handleToolCallExecution()`在上游返回工具调用响应后由聊天处理程序调用：
 
-1. `extractToolCalls()` 读取特定于提供者的数据结构（OpenAI 的 `tool_calls` / Responses 的 `function_call`、Anthropic 的 `tool_use`、Gemini 的 `functionCalls`）。
-2. 首先解析内置工具别名（例如 `omniroute_web_search` → `web_search`）。内置处理程序以内联方式运行。
-3. 其他所有调用均通过 `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` 路由。
-4. 结果会被拼接回响应中——根据具体情况，作为 `tool_results`、`function_call_output` 项，或 Anthropic 的 `tool_result` 块。
+1. `extractToolCalls()`读取特定于提供者的形状（OpenAI `tool_calls` / 响应`function_call`、 Anthropic `tool_use`、 Gemini `functionCalls`）。
+2. 首先解析内置工具别名（例如`omniroute_web_search` → `web_search`）。内置处理程序内联运行。
+3. 其他任何内容都通过`skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`路由。
+4. 结果被拼接回响应中：聊天完成上的`tool_results`数组、响应API上的`function_call_output`项目以及Anthropic消息上的纯助理文本块，因为Anthropic仅接受用户消息中的`tool_result`块。 `omniroute_web_search`是个例外，它变成了`server_tool_use` + `web_search_tool_result`对。
 
-可以将执行上下文中的 `customSkillExecutionEnabled` 设置为 `false`，以仅允许内置拦截（供明确禁用用户定义处理程序的请求路径使用）。
+执行上下文中的`customSkillExecutionEnabled`可以设置为`false`以仅允许内置拦截（由显式禁用用户定义处理程序的请求路径使用）。
+
+### 流媒体和服务器拥有的工具循环
+
+技能和内置内存工具仅注入到OmniRoute运行非流式（`open-sse/handlers/chatCore/memorySkillsInjection.ts`）的请求中。 OmniRoute仅在非流式传输路径上拦截工具调用，并且流式客户端本身运行其工具，因此使用`"stream": true`的请求不会获得注入的工具，并且永远不会收到未声明的工具。例外情况是流式响应API客户端或路由到CursorClaude客户端，它声明了`web_search`工具OmniRoute替换为其自己的后备： OmniRoute运行该请求非流式传输并将最终答案重播为SSE (`open-sse/handlers/chatCore.ts`)，因此它遵循下面的非流式规则。需要技能或内存的流代理可以使用`omniroute_skills_*`工具（请参阅[MCP工具](#mcp-tools)）和`omniroute_memory_*`工具通过MCP调用它们。
+
+在非流式请求中，模型调用注入技能后会发生什么取决于`SERVER_OWNED_TOOL_LOOP_ENABLED`功能标志 ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) )，该标志默认情况下处于关闭状态：
+
+- **标记关闭（默认）。** OmniRoute运行技能并将结果添加到响应中，如[工具调用拦截](#tool-call-interception)中所述，但它不会再次调用模型，因此模型永远看不到结果。在聊天完成时，响应仍然以模型的工具调用 (`finish_reason: "tool_calls"`) 结束，并在`tool_results`中携带输出。要继续，客户端必须将结果发送回自己。
+- **旗帜开启。**对于聊天完成 (`/v1/chat/completions`) 和Anthropic消息 (`/v1/messages`)， OmniRoute将技能结果发送回模型并返回模型的下一个答案 (`src/lib/skills/serverOwnedToolLoop.ts`)。它在 120 秒预算 (`LOOP_BUDGET_MS`) 内最多进行 3 次后续调用 (`MAX_FOLLOW_UPS`)。当模型还调用客户端声明的工具时，当工具输出达到其大小限制时，或者当后续计数或时间预算用完时，循环会提前停止，并且响应会携带到目前为止收集的技能结果。
+
+该循环仅针对这两个APIs运行。它永远不会针对流请求或响应API (`/v1/responses`) 运行，无论标志显示什么 (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`)。在[#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478)中跟踪在流请求上运行它。
 
 ---
 
@@ -183,12 +195,6 @@ enum SkillStatus {
 
 ---
 
-## 混合执行器（预览）
-
-`src/lib/skills/hybrid.ts` 定义了一个 `HybridExecutor`，它会针对每次调用在 `direct`（进程内）和 `sandbox` 执行之间进行选择，并提供在发生超时/内存错误时通过 `autoUpgrade` 重试的路径。当前接入的 `directExecutor` / `sandboxRunner` 实现仍是存根（`executeDirect`、`executeInSandbox` 返回占位对象）——请将此模块视为一项仍在构建中的契约。实际执行仍通过 `skillExecutor` + `SandboxRunner` 进行。
-
----
-
 ## 存储
 
 架构位于两个迁移文件中：
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode`字符串是**处理程序名称查找**—不是可执行代码。执行器通过`skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) 映射它。 Marketplace 安装将SKILL.md文本存储在此字段中作为文档，并通过模型生成的工具调用路由执行。不评估任意用户提供的源。
+`handlerCode`字符串是**处理程序名称查找**—不是可执行代码。执行器通过`skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) 映射它。 Marketplace 安装将`SKILL.md`文本存储在此字段中：当模型调用此类工具时， OmniRoute会返回该文本作为工具结果，最多 32,000 个字符，并在被截断时发出通知。不会评估任意用户提供的源，并且不会执行来自市场的代码。
 
 ---
 
@@ -257,21 +263,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## A2A 集成
-
-`src/lib/skills/a2a.ts` 导出 `memory_aware_routing` A2A 技能描述符和 `registerA2ASkill(registry)` 辅助函数。自定义 A2A 技能位于 `src/lib/a2a/skills/` 中，并通过 `A2A_SKILL_HANDLERS`（`src/lib/a2a/taskExecution.ts`）进行分派。有关完整的任务生命周期，请参阅 [A2A-SERVER.md](./A2A-SERVER.md)。
-
----
-
 ## 添加新的内置技能
 
-1. **定义处理程序**：在 `src/lib/skills/builtins.ts`（或 `src/lib/skills/builtin/` 下的同级文件）中定义。签名：`(input, { apiKeyId, sessionId }) => Promise<output>`。
-2. **需要沙箱化的代码路径？** 调用 `sandboxRunner.run(image, command, env, sandboxConfig({...}))`。使用 `normalizeImage()` 对照允许列表进行检查。
-3. **需要访问文件系统路径？** 在操作磁盘之前，始终通过 `resolveWorkspacePath(input, context)` 处理路径。
-4. **需要进行网络调用？** 使用带有 `guard: "public-only"` 的 `safeOutboundFetch`；通过 `sanitizeHeaders()` 清理请求头。
-5. **注册**：将条目添加到 `builtinSkills`（或在启动时调用 `registerBrowserSkill(executor)` 风格的函数）。
-6. **关联内置工具别名**（可选）：如果上游模型生成了不同的名称，请在 `BUILTIN_TOOL_ALIASES`（`interception.ts:23`）中配置。
-7. **测试**：在 `src/lib/skills/__tests__/` 中编写（Vitest）。
+1. **定义处理程序**在`src/lib/skills/builtins.ts`.签名： `(input, { apiKeyId, sessionId }) => Promise<output>`。
+2. **沙盒代码路径？**打电话给`sandboxRunner.run(image, command, env, sandboxConfig({...}))`。对白名单使用`normalizeImage()` 。
+3. **文件系统路径？**在接触磁盘之前始终通过`resolveWorkspacePath(input, context)` 。
+4. **网络通话？**将`safeOutboundFetch`与`guard: "public-only"`一起使用；通过`sanitizeHeaders()`清理标头。
+5. **登记**通过将条目添加到`builtinSkills`。
+6. **连接内置工具别名**（可选）在`BUILTIN_TOOL_ALIASES` (`interception.ts:23`) 中，如果上游模型发出不同的名称。
+7. **测试**在`src/lib/skills/__tests__/` (Vitest) 中。
 
 ---
 
@@ -297,90 +297,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## 执行生命周期 (v3.8.16+)
+## 执行生命周期 (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) 是一个管理每次技能调用的**单例**。了解其生命周期对于调试超时、重试和执行状态至关重要。
+`SkillExecutor` (`src/lib/skills/executor.ts`) 是**单例**管理每个技能调用。了解其生命周期对于调试超时、重试和执行状态至关重要。
 
 ### 5 阶段生命周期
 
 ```
-   execute() 被调用
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← 已排队，尚未开始（已创建数据库行）
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ 启动处理器
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← 已调用处理器并设置超时
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   （没有其他路径——由父进程终止）
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   使用状态、输出和 durationMs 更新数据库行
+   DB row updated with status, output, durationMs
 ```
 
 ### 默认配置
 
-| 设置         | 默认值         | 配置方式                             |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30秒) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| 环境      | 默认          | 可配置通过                     |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **重要**：执行器是单例——调用 `setTimeout()` 会在全局范围内影响之后的所有调用。目前不支持针对单个技能设置超时；如果不同技能需要不同的超时时间，请提交独立进程或派生执行器。
+> **重要的**：执行器是一个单例—调用`setTimeout()`会影响全局的所有后续调用。目前不支持按技能超时；如果每个技能需要不同的超时，请提交单独的进程或分叉执行器。
 
 ### 状态值
 
-来自 `src/lib/skills/types.ts`：
+来自`src/lib/skills/types.ts`：
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // 已排队，尚未开始
-  RUNNING = "running", // 已调用处理器
-  SUCCESS = "success", // 处理器返回了有效输出
-  ERROR = "error", // 处理器抛出了异常
-  TIMEOUT = "timeout", // 超过了执行器的超时时间
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **注意**：`TIMEOUT` 状态已在枚举中定义，但当前执行器实现**实际上不会将其写入数据库**——超时会显示为 `ERROR`，并带有消息 `"Skill execution timed out"`。该状态枚举保留供将来使用。
+> **笔记**： `TIMEOUT`状态在枚举中定义，但**实际上没有写入DB**当前执行器实现—超时表面为带有消息`"Skill execution timed out"` `ERROR` 。状态枚举保留供将来使用。
 
-### 检查执行记录
+### 检查执行情况
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// 根据 ID 获取特定执行记录
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// 列出某个 API 密钥最近的执行记录
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// 统计执行总数
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
 ### 重试行为
 
-`maxRetries` 设置会被存储，但执行器的 `execute()` 方法**目前并未使用它**——该方法只会执行一次尝试。公开 `maxRetries` 值是为了未来实现相关功能，以及供需要读取该值的钩子使用。
+执行者不会重试。它的`execute()`方法进行了一次尝试。 `maxRetries`仍然是技能配置的一个字段（ `src/lib/skills/schemas.ts`中的`SkillConfigSchema` ，默认`3`），但执行器不会读取它。
 
-目前，重试必须在技能处理器内部实现。内置技能会注册到执行器（例如 `src/lib/skills/builtin/` 中的 `registerBuiltinSkills(executor)` / `registerBrowserSkill(executor)`）；你注册的任何处理器都可以封装自己的重试循环：
+目前，重试必须在技能处理程序本身内部实现。内置技能针对执行者注册（例如`registerBuiltinSkills(executor)`）；无论您注册哪个处理程序都可以包装自己的重试循环：
 
 ```ts
-// 在技能处理器内部
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -437,36 +436,21 @@ enum SkillMode {
 
 ## 内置技能目录
 
-OmniRoute 在 `src/lib/skills/builtin/` 中提供了一组精心筛选的内置技能。最常用的包括：
-
-### 浏览器自动化技能
-
-浏览器技能（`src/lib/skills/builtin/browser.ts`）通过 Playwright/Puppeteer 提供无头浏览器自动化。**该技能已实现，但未包含在默认技能目录中**——如需使用，请单独安装浏览器扩展插件。
-
-```ts
-// 在配置中启用
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // 始终要求显式调用
-  allowedSkills: ["browser"],
-  timeout: 60000, // 页面加载超时时间为 60 秒
-  maxRetries: 1,
-};
-```
+OmniRoute附带一组精选的内置技能 (`src/lib/skills/builtins.ts`)。最常见的：
 
 ### 其他内置类别
 
-| 类别     | 技能                                    | 模式   |
-| -------- | --------------------------------------- | ------ |
-| 文件 I/O | `file_read`、`file_write`               | AUTO   |
-| HTTP     | `http_request`                          | AUTO   |
-| 搜索     | `web_search`                            | AUTO   |
-| 代码执行 | `eval_code`（沙箱化 JavaScript/Python） | HYBRID |
-| 系统     | `execute_command`（沙箱化 CLI 执行）    | MANUAL |
+| 类别     | 技能                                  | 模式   |
+| -------- | ------------------------------------- | ------ |
+| 文件I/O  | `file_read`, `file_write`             | AUTO   |
+| HTTP     | `http_request`                        | AUTO   |
+| 搜索     | `web_search`                          | AUTO   |
+| 执行代码 | `eval_code` （沙盒JavaScript/Python） | HYBRID |
+| 系统     | `execute_command` （沙盒CLI执行）     | MANUAL |
 
 ### 添加自定义技能
 
-有关如何通过插件系统添加自定义技能，请参阅 [Plugin SDK 与技能集成](./PLUGIN_SDK.md)。
+请参阅[插件SDK和技能集成，](./PLUGIN_SDK.md)了解如何通过插件系统添加自定义技能。
 
 ---
 

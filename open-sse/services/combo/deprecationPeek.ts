@@ -85,8 +85,17 @@ export function createDeprecationPeekState(): DeprecationPeekState {
   };
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+// Nested property lookups also accept arrays, unlike record-only checks.
+function isObjectBag(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
+  return isObjectBag(value) && !isUnknownArray(value);
 }
 
 /** Read `parsed.<key>` as a nested object bag, or null when absent/not an object. */
@@ -95,7 +104,7 @@ export function asObject(
   key: string
 ): Record<string, unknown> | null {
   const value = parsed[key];
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+  return isObjectBag(value) ? value : null;
 }
 
 /**
@@ -136,7 +145,7 @@ function buildClientVersionUnsupportedFailure(text: string): StreamingUpstreamFa
 }
 
 function extractTextFromParts(parts: unknown): string {
-  if (!Array.isArray(parts)) return "";
+  if (!isUnknownArray(parts)) return "";
   return parts
     .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
     .filter(Boolean)
@@ -151,13 +160,13 @@ function extractTextFromParts(parts: unknown): string {
  */
 export function extractFirstChoiceText(json: Record<string, unknown>): string {
   const choices = json.choices;
-  if (!Array.isArray(choices) || choices.length === 0) return "";
+  if (!isUnknownArray(choices) || choices.length === 0) return "";
   const firstChoice = choices[0];
   if (!isRecord(firstChoice)) return "";
   const message = isRecord(firstChoice.message) ? firstChoice.message : null;
   const content = message?.content;
   if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
+  if (isUnknownArray(content)) {
     return content
       .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
       .join(" ");
@@ -167,7 +176,7 @@ export function extractFirstChoiceText(json: Record<string, unknown>): string {
 
 function extractOpenAiDeltaText(json: Record<string, unknown>): string {
   const choices = json.choices;
-  if (!Array.isArray(choices) || choices.length === 0 || !isRecord(choices[0])) return "";
+  if (!isUnknownArray(choices) || choices.length === 0 || !isRecord(choices[0])) return "";
   const delta = isRecord(choices[0].delta) ? choices[0].delta : null;
   if (!delta) return "";
   if (typeof delta.content === "string") return delta.content;
@@ -180,7 +189,7 @@ function extractClaudeContentText(json: Record<string, unknown>): string {
 }
 
 function extractResponsesOutputText(output: unknown): string {
-  if (!Array.isArray(output)) return "";
+  if (!isUnknownArray(output)) return "";
   return output
     .map((item) => (isRecord(item) ? extractTextFromParts(item.content) : ""))
     .filter(Boolean)
@@ -188,8 +197,8 @@ function extractResponsesOutputText(output: unknown): string {
 }
 
 function getGeminiCandidates(json: Record<string, unknown>): unknown[] | null {
-  if (Array.isArray(json.candidates)) return json.candidates;
-  if (isRecord(json.response) && Array.isArray(json.response.candidates)) {
+  if (isUnknownArray(json.candidates)) return json.candidates;
+  if (isRecord(json.response) && isUnknownArray(json.response.candidates)) {
     return json.response.candidates;
   }
   return null;
@@ -235,7 +244,7 @@ export function checkNonStreamingModelUnavailable(json: Record<string, unknown>)
 }
 
 function hasOpenAiDeltaNonTextSignal(delta: Record<string, unknown>): boolean {
-  if (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) return true;
+  if (isUnknownArray(delta.tool_calls) && delta.tool_calls.length > 0) return true;
   if (delta.function_call) return true;
   if (hasAnyReasoningSignal(delta)) return true;
   return typeof delta.refusal === "string" && delta.refusal.length > 0;
@@ -245,7 +254,7 @@ function extractOpenAiStreamSignal(
   parsed: Record<string, unknown>
 ): StreamingAssistantSignal | null {
   const choices = parsed.choices;
-  if (!Array.isArray(choices) || choices.length === 0 || !isRecord(choices[0])) return null;
+  if (!isUnknownArray(choices) || choices.length === 0 || !isRecord(choices[0])) return null;
   const delta = isRecord(choices[0].delta) ? choices[0].delta : null;
   if (!delta) return null;
   const text = typeof delta.content === "string" ? delta.content : "";
@@ -299,7 +308,7 @@ function extractResponsesCompletedSignal(
   parsed: Record<string, unknown>
 ): StreamingAssistantSignal {
   const resp = isRecord(parsed.response) ? parsed.response : null;
-  const output = Array.isArray(resp?.output) ? resp.output : [];
+  const output = isUnknownArray(resp?.output) ? resp.output : [];
   const hasNonMessage = output.some((item) => isRecord(item) && item.type !== "message");
   return {
     text: extractResponsesOutputText(output),
@@ -381,7 +390,7 @@ function extractGeminiStreamSignal(
   if (!candidates || candidates.length === 0 || !isRecord(candidates[0])) return null;
   const candidate = candidates[0];
   const content = isRecord(candidate.content) ? candidate.content : null;
-  const parts = Array.isArray(content?.parts) ? content.parts : [];
+  const parts = isUnknownArray(content?.parts) ? content.parts : [];
   const { text, nonTextSignal } = extractGeminiPartsSignal(parts);
   return {
     text,

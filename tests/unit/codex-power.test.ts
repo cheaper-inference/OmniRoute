@@ -301,3 +301,32 @@ test("Codex terminal translations do not price an echoed request as a provider o
   assert.equal(sol.credits, 0.245);
   assert.equal(sol.apiEquivalent, null);
 });
+
+test("Codex cache read and write share the release snapshot and tenant/provider scope", async () => {
+  const { scopeCodexCache, generateSignature, outputContractOf } =
+    await import("../../src/lib/semanticCache.ts");
+  const { snapshotBodyForCacheWrite } =
+    await import("../../open-sse/handlers/chatCore/semanticCacheStore.ts");
+  const body = { input: [{ role: "user", content: "original" }], temperature: 0 };
+  const snapshot = scopeCodexCache(snapshotBodyForCacheWrite(body), {
+    connection: "connection-a",
+    tier: "priority",
+  });
+  const signature = (cacheKey: string, provider: string) =>
+    generateSignature(
+      model,
+      snapshot.input,
+      snapshot.temperature,
+      1,
+      "owner",
+      outputContractOf(snapshot),
+      { cacheKey, provider, cacheByProvider: true }
+    );
+  const read = signature("tenant-a", "codex");
+  body.input = [{ role: "user", content: "sanitized" }];
+  assert.equal(signature("tenant-a", "codex"), read);
+  assert.notEqual(signature("tenant-b", "codex"), read);
+  assert.notEqual(signature("tenant-a", "openai"), read);
+  assert.deepEqual(snapshot.input, [{ role: "user", content: "original" }]);
+  assert.equal(Object.getOwnPropertySymbols(body).length, 0);
+});

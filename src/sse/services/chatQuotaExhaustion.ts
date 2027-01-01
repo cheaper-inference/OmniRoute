@@ -1,4 +1,5 @@
 import { shouldMarkAccountExhaustedFrom429 } from "@omniroute/open-sse/services/accountFallback.ts";
+import { readModelRateLimit } from "@omniroute/open-sse/services/accountFallback/commandCodeModelLimit.ts";
 import {
   getCachedClaudeQuotaScopeDecision,
   markAccountExhaustedFrom429,
@@ -14,12 +15,16 @@ export async function maybeMarkChatAccountExhaustedFrom429(input: {
   errorText: string;
   failureKind: FailureKind | undefined;
   passthroughModels: boolean | undefined;
+  headers?: Headers | null;
+  upstreamErrorBody?: unknown;
 }): Promise<void> {
   // Mark account as quota-exhausted only for explicit long-window quota signals.
   // A plain 429/high-traffic response should trigger fallback/cooldown, not poison
   // quotaCache as exhausted for 5 minutes while usage quota may still be available.
   if (
     input.status !== 429 ||
+    // A limit that names its model is no sign that the whole account is spent.
+    readModelRateLimit(input.provider, input.status, input.upstreamErrorBody) ||
     !shouldMarkAccountExhaustedFrom429(
       input.provider,
       input.model,
@@ -33,6 +38,7 @@ export async function maybeMarkChatAccountExhaustedFrom429(input: {
       status: input.status,
       errorText: input.errorText,
       model: input.model,
+      headers: input.headers,
     }).evidence !== "none"
   ) {
     return;

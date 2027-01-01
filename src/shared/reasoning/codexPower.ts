@@ -150,7 +150,8 @@ export function dispatchPower(power: Power, effort: string, speed: string) {
   };
 }
 
-// Snapshot 2026-12-12. https://learn.chatgpt.com/docs/pricing
+// Reviewed 2027-01-01 against https://learn.chatgpt.com/docs/pricing#speed-multipliers.
+// Historical discounts use Pacific midnight; the published March transition is still scheduled.
 export function creditFactor(id: string, tier: string, plan: string | null, at: number) {
   if (![astra, "gpt-6.2-astra", "gpt-6.2-sol"].includes(id)) return null;
   if (!Number.isFinite(at) || at < Date.parse("2026-12-11T00:00Z")) return null;
@@ -222,7 +223,7 @@ function estimate(
     id === astra
       ? ((input - cached) * rates.input + cached * rates.cached + output * rates.output) / 1e6
       : null;
-  return { credits, apiEquivalent, rateVersion: "2026-12-12" };
+  return { credits, apiEquivalent, rateVersion: "2027-01-01" };
 }
 
 function tierMismatch(requested: string, sent: string, reported: string | null) {

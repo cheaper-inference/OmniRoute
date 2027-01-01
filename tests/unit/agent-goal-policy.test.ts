@@ -78,3 +78,18 @@ test("OMNIROUTE_AGENT_GOAL_POLICY_ENABLED=false disables the heuristic entirely 
   );
   assert.equal(policy.streamRecoveryEnabled, false);
 });
+
+test("goal detection supports header readers and mixed-case array headers", () => {
+  const name = "X-OmniRoute-Agent-Goal";
+  assert.equal(resolveAgentGoalPolicy({}, new Headers({ [name]: "true" }), {}).detected, true);
+  assert.equal(resolveAgentGoalPolicy({}, { [name]: ["true"] }, {}).detected, true);
+  assert.equal(resolveAgentGoalPolicy({}, { get: "other", [name]: ["false"] }, {}).detected, false);
+});
+
+test("goal detection skips cycles and metadata while visiting later array entries", () => {
+  const items: unknown[] = [null, 42, { metadata: "/goal ignored", usage: "/goal ignored" }];
+  items.push(items);
+  assert.equal(isAgentGoalRequestBody(items), false);
+  items.push([{ content: "/goal continue" }]);
+  assert.equal(isAgentGoalRequestBody(items), true);
+});

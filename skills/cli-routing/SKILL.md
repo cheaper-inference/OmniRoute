@@ -18,14 +18,11 @@ omniroute --version
 
 ## Subcommands
 
-### `suggest`
+### `combo suggest`
 
 **Flags:**
 
-- `--task <description>`
-- `--max-cost <usd>`
-- `--max-latency-ms <ms>`
-- `--weights <json>`
+- `--task <type>`
 - `--top <n>`
 - `--explain`
 - `--switch`
@@ -33,15 +30,15 @@ omniroute --version
 **Example:**
 
 ```bash
-omniroute suggest
+omniroute combo suggest
 ```
 
-### `combo combo`
+### `combo`
 
 **Example:**
 
 ```bash
-omniroute combo combo
+omniroute combo
 ```
 
 ### `combo list`

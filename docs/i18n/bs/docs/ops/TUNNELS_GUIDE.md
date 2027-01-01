@@ -102,29 +102,29 @@ Ili putem kontrolne ploče: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` koristi **`@ngrok/ngrok` SDK** (in-process, bez CLI podprocesa). Izvorni modul se uvozi odloženo pri prvom pokretanju, tako da platforme bez unaprijed izgrađenih binarnih datoteka ne prekidaju rad aplikacije pri pokretanju.
+`src/lib/ngrokTunnel.ts` koristi**`@ngrok/ngrok` SDK** (u procesu, bez CLI potprocesa). Izvorni modul se uvozi lijeno pri prvom pokretanju, tako da platforme bez unaprijed izgrađenih binarnih datoteka ne pokvare aplikaciju pri pokretanju.
 
-### Preduslovi
+### Preduvjeti
 
-1. Registrujte se na <https://ngrok.com>.
+1. Prijavite se na <https://ngrok.com>.
 2. Kopirajte svoj authtoken sa ngrok kontrolne table.
-3. Navedite ga putem:
+3. Navedite ili putem:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, ili
-   - Kontrolne table: **Settings → Tunnels → ngrok**, ili
-   - REST tijela (jednokratno): `{"action":"enable","authToken":"<token>"}`.
+   - Kontrolna tabla:** Postavke → Tuneli → ngrok** , ili
+   - REST tijelo (jednokratno): `{"action":"enable","authToken":"<token>"}`, prihvaćeno samo sa ovog stroja ili njegove lokalne mreže (loopback ili privatni LAN, nikad preko obrnutog proxyja). Udaljena kontrolna tabla omogućava tunel sa `NGROK_AUTHTOKEN` servera.
 
-Ako ništa od navedenog nije konfigurisano, status vraća `phase: "needs_auth"`.
+Ako nijedno nije konfigurirano, status vraća `phase: "needs_auth"`.
 
-### Omogućavanje / onemogućavanje putem REST-a
+### Omogućite/onemogućite preko REST
 
 ```bash
-# Omogući (koristi NGROK_AUTHTOKEN iz env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Omogući sa inline tokenom
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -134,14 +134,14 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Onemogući
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Odgovor uključuje dodijeljeni `publicUrl` (npr. `https://abcd-1234.ngrok-free.app`). Prilagođeni domeni, regije i pravila politike moraju biti konfigurisani na ngrok kontrolnoj tabli — sam OmniRoute samo prosljeđuje lokalni ciljni URL do SDK-a.
+Odgovor uključuje dodijeljeni `publicUrl` (npr. `https://abcd-1234.ngrok-free.app`). Prilagođene domene, regije i pravila politike moraju se konfigurirati na ngrok kontrolnoj tabli — OmniRoute sam samo prosljeđuje lokalni cilj URL na SDK.
 
 ## 3. Tailscale Funnel
 
@@ -191,23 +191,25 @@ Ako Funnel nije omogućen u administratorskoj konzoli, odgovor uključuje `funne
 | --------------- | --------------------------------------------- |
 | `TAILSCALE_BIN` | Nadjačaj putanju `tailscale` binarne datoteke |
 
-## Pregled krajnjih tačaka
+## Sažetak krajnje tačke
 
-| Krajnja tačka                         | Metoda | Tijelo                              | Autorizacija |
-| ------------------------------------- | ------ | ----------------------------------- | ------------ |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management   |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management   |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management   |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management   |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management   |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management   |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management   |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management   |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management   |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management   |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management   |
+| Krajnja tačka                         | Metoda | Tijelo                              | Auth       |
+| ------------------------------------- | ------ | ----------------------------------- | ---------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | menadžment |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | menadžment |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | menadžment |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | menadžment |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | menadžment |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | menadžment |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | menadžment |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | menadžment |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | menadžment |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | menadžment |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | menadžment |
 
-Ne postoji centralna krajnja tačka `/api/settings/tunnels` — svaka pozadinska usluga (backend) je nezavisna.
+Ne postoji centralna `/api/settings/tunnels` krajnja tačka — svaka pozadina je nezavisna.
+
+ngrok `POST` prihvata `authToken` u tijelu samo iz povratne petlje ili privatnog LAN; udaljeni pozivalac dobija `403` i omogućava tunel sa `NGROK_AUTHTOKEN` servera.
 
 ## Razmatranja o OAuth povratnom pozivu (callback)
 
@@ -236,25 +238,27 @@ Za programsko praćenje anketirajte krajnje tačke `GET` po pozadinskom dijelu. 
 
 ## Rješavanje problema
 
-### "cloudflared binary not found"
+### "binarni fajl sa oblakom nije pronađen"
 
-OmniRoute pokušava automatski instalirati pri prvoj upotrebi. Ako je instalacija blokirana (ograničena mreža, nema pristupa GitHub-u), preuzmite `cloudflared` ručno sa <https://github.com/cloudflare/cloudflared/releases> i postavite `CLOUDFLARED_BIN=/path/to/cloudflared`.
+OmniRoute pokušava da se automatski instalira pri prvoj upotrebi. Ako je instalacija blokirana (ograničena mreža, nema GitHub pristupa), preuzmite `cloudflared` ručno sa
+<https://github.com/cloudflare/cloudflared/releases> i set
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken required"
+### "ngrok: potreban je authtoken"
 
-`phase: "needs_auth"` znači da `authtoken` nije pronađen. Postavite `NGROK_AUTHTOKEN` u `.env`, konfigurišite ga putem kontrolne table ili proslijedite `authToken` u tijelu `enable` POST zahtjeva.
+`phase: "needs_auth"` znači da nije pronađen authtoken. Postavite `NGROK_AUTHTOKEN` u `.env`, konfigurišite ga preko kontrolne table ili, sa ove mašine ili njene lokalne mreže, prosledite `authToken` u telu omogućavanja POST.
 
-### "tailscale: funnel not enabled"
+### "tailscale: lijevak nije omogućen"
 
-Kada odgovor na `enable` zahtjev uključuje `funnelNotEnabled: true`, Funnel je onemogućen za vašu tailnet mrežu. Otvorite vraćeni `enableUrl` (ili stranicu sa funkcijama u administratorskoj konzoli) i uključite Funnel.
+Kada odgovor za omogućavanje uključuje `funnelNotEnabled: true`, lijevak je onemogućen za vaš tailnet. Otvorite vraćeni `enableUrl` (ili stranicu sa funkcijama konzole administratora) i uključite Funnel.
 
-### Promjene URL-a tunela prekidaju OAuth
+### Tunel URL promjene prekidaju OAuth
 
-Koristite ngrok sa rezervisanom domenom ili Tailscale Funnel (oboje su stabilni po čvoru). Cloudflare Quick Tuneli su po dizajnu efemerni i ne preporučuju se za dugotrajne OAuth povratne pozive.
+Koristite ngrok sa rezerviranom domenom ili Tailscale lijevak (oba stabilna po čvoru). Cloudflare brzi tuneli su efemerni po dizajnu i ne preporučuju se za dugotrajne OAuth povratne pozive.
 
-### Permission denied na Linux/macOS za Tailscale
+### Odbijena dozvola za Linux/macOS za Tailscale
 
-`tailscaled` zahtijeva root privilegije. Navedite `sudoPassword` u relevantnoj `POST` krajnjoj tački ili sami pokrenite daemon (`sudo systemctl start tailscaled`).
+`tailscaled` treba root. Dajte `sudoPassword` relevantnoj krajnjoj tački POST ili sami pokrenite demon (`sudo systemctl start tailscaled`).
 
 ## Vidi također
 

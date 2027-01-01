@@ -206,7 +206,15 @@ export function resolveExecutionCredentials(opts: {
   // reads this marker so Responses requests do not land on chat/completions.
   // Mistral too: a custom model configured for Responses is not in the static
   // registry, so buildUrl("mistral") cannot see that opt-in any other way.
-  if (targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "poe" || provider === "mistral")) {
+  // OpenAI likewise: a custom-model or model-compat targetFormat override already
+  // translated the body to Responses, so the URL must follow it (#22705).
+  if (
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    (provider === "poe" ||
+      provider === "mistral" ||
+      provider === "openai" ||
+      provider === "ainestra")
+  ) {
     providerSpecificData._omnirouteForceResponsesUpstream = true;
   }
 

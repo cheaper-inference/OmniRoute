@@ -22,6 +22,7 @@ import {
 import { getAntigravityQuotaFamily } from "./antigravityQuotaFamily.ts";
 import { getCodexRateLimitKey } from "../executors/codex.ts";
 import { awaitProviderDefaultSlot, setProviderQuotaOverrides } from "./providerDefaultRateLimit.ts";
+import { RollingRpmGate } from "./rollingRpmGate.ts";
 import {
   DEFAULT_RESILIENCE_SETTINGS,
   resolveResilienceSettings,
@@ -36,15 +37,24 @@ import {
   toPlainHeaders,
 } from "./rateLimitManager/headers";
 import { checkQueueAdmission } from "./rateLimitManager/admission";
+import { readGroqTokenWindow } from "./rateLimitManager/groqTokenWindow.ts";
 import { isConnectionAutoProtected } from "./rateLimitManager/autoProtection";
 import { enabledConnections } from "./rateLimitManager/protectionState";
 export { isRateLimitEnabled } from "./rateLimitManager/protectionState";
 import { buildOverrideUpdates, loadOverrideMap } from "./rateLimitManager/overrideUpdates";
 import {
+  __resetRpdGateForTests,
+  loadRpdCounters,
+  refreshRpdLimit,
+  saveRpdCounters,
+  takeRpdSlot,
+} from "./rateLimitManager/rpdGate";
+import {
   markLocalRateLimitError,
   RATE_LIMIT_EXECUTION_TIMEOUT_CODE,
   RATE_LIMIT_QUEUE_WEDGED_CODE,
   LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE,
+  formatQueueTimeoutMessage,
 } from "./rateLimitManager/errors";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
 import { createCancellableJob } from "./rateLimitManager/queuedJobCancel";
@@ -52,6 +62,7 @@ import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
 import { errorRateLimit, logRateLimit, warnRateLimit } from "./rateLimitManager/log";
 import { toNumber } from "../utils/numeric.ts";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
+import { isConnectionCoolingDisabled, onCoolingOptOutEnabled } from "./coolingOptOut.ts";
 import {
   getExecutorTimeoutMs,
   resolveConnectionTimeoutMs,
@@ -70,6 +81,9 @@ interface LearnedLimitEntry {
   // (re)built, so it survives the eviction every 429 triggers and a restart.
   capRequests?: number;
   capWindowMs?: number;
+  // Groq token window (RATE_LIMIT_GROQ_TOKEN_TRACKING); see rateLimitManager/groqTokenWindow.ts.
+  tokenLimit?: number;
+  tokenRemaining?: number;
 }
 
 interface LimiterUpdateSettings {
@@ -105,8 +119,8 @@ let persistTimer: ReturnType<typeof setTimeout> | null = null;
 const pendingAsyncOperations = new Set<Promise<unknown>>();
 const PERSIST_DEBOUNCE_MS = 60_000; // Debounce persistence to every 60s max
 
-// Track initialization
-let initialized = false;
+// Set by the first caller; concurrent first requests wait for the same load.
+let initialization: Promise<void> | null = null;
 
 let currentRequestQueueSettings: RequestQueueSettings = DEFAULT_RESILIENCE_SETTINGS.requestQueue;
 export const ZAI_WEB_REQUEST_QUEUE_MAX_WAIT_MS = 60_000;
@@ -290,7 +304,7 @@ function reconcileLimitersWithOverrides(): void {
     const updates = buildOverrideUpdates(overrides);
     if (Object.keys(updates).length === 0) continue;
     for (const [key, limiter] of limiters)
-      if (key.includes(connectionId)) updateLimiterSettings(limiter, updates);
+      if (key.split(":", 2)[1] === connectionId) updateLimiterSettings(limiter, updates);
   }
 }
 
@@ -383,6 +397,7 @@ export function stopRateLimitWatchdog(): void {
  * removing that limiter from the cache so it can never accept new work.
  */
 function shutdownLimiters(): void {
+  saveRpdCounters();
   for (const limiter of limiters.values()) {
     limiter.stop({ dropWaitingJobs: false });
   }
@@ -417,9 +432,12 @@ function trackAsyncOperation<T>(promise: Promise<T>): Promise<T> {
  * Initialize rate limit protection from persisted connection settings.
  * Called once on app startup.
  */
-export async function initializeRateLimits() {
-  if (initialized) return;
-  initialized = true;
+export function initializeRateLimits(): Promise<void> {
+  initialization ??= loadRateLimitState();
+  return initialization;
+}
+
+async function loadRateLimitState(): Promise<void> {
   // Fix Bottleneck v2.19.5 doExpire bug before any limiter is created.
   applyBottleneckDoExpirePatch();
   applyBottleneckHeartbeatPatch();
@@ -450,6 +468,8 @@ export async function initializeRateLimits() {
       );
     }
 
+    loadRpdCounters();
+
     // Load persisted learned limits
     await loadPersistedLimits();
 
@@ -469,8 +489,10 @@ export async function applyRequestQueueSettings(nextSettings: RequestQueueSettin
   const connections = await getCachedProviderConnections();
   // Also discard any snapshot created while the asynchronous DB read yielded.
   preservedReplacementSettings.clear();
+  loadOverrideMap(connectionRateLimitOverrides, connections as Array<Record<string, unknown>>);
   reconcileEnabledConnections(connections as unknown[], currentRequestQueueSettings);
   updateAllLimiterSettings();
+  reconcileLimitersWithOverrides();
 }
 
 /**
@@ -517,6 +539,16 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
   }
+  refreshRpdLimit(connectionId, overrides);
+  resetConnectionLimiterState(connectionId);
+}
+
+/**
+ * Forget learned caps and live limiters (with their remembered upstream pause and
+ * drained reservoir) for one connection; the next request builds a fresh limiter.
+ * Also run when the connection opts out of cooling (#2997).
+ */
+function resetConnectionLimiterState(connectionId: string): void {
   clearPreservedReplacementSettings(connectionId);
   // The operator just restated this connection's limits: forget any cap
   // learned from a 429 body so a bad or stale one cannot outlive the change.
@@ -535,6 +567,26 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
       evictLimiter(key, limiter);
     }
   }
+}
+
+onCoolingOptOutEnabled(resetConnectionLimiterState);
+
+/**
+ * Upstream rate-limit hints pause only protected connections that did not opt out
+ * of cooling (#2997): an opted-out connection is never paused by them.
+ */
+function acceptsUpstreamPause(connectionId): boolean {
+  return enabledConnections.has(connectionId) && !isConnectionCoolingDisabled(connectionId);
+}
+
+/**
+ * Rate-limit headers are learned for every protected connection, opted-out ones included
+ * (#2997): 2xx x-ratelimit-* headers pace requests before a 429. Only a 429, which resets
+ * the limiter and drops its queue, is ignored for an opted-out connection.
+ */
+function acceptsHeaderSignal(connectionId, status): boolean {
+  if (!enabledConnections.has(connectionId)) return false;
+  return status !== 429 || !isConnectionCoolingDisabled(connectionId);
 }
 
 // Drop a limiter from the cache so the next request builds a fresh one. Do NOT
@@ -642,7 +694,7 @@ function getLimiter(provider, connectionId, model = null) {
  * @param {AbortSignal} signal - Optional abort signal to cancel waiting
  * @returns {Promise<unknown>} Result of fn()
  */
-export async function withRateLimit(
+async function withBottleneckLimit(
   provider,
   connectionId,
   model,
@@ -653,6 +705,58 @@ export async function withRateLimit(
   opts:
     | { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown }
     | undefined = undefined
+) {
+  // The daily cap (`rateLimitOverrides.rpd`) applies whether or not queue protection is on,
+  // and refuses before the queue. An aborted request never leaves, so it takes no slot.
+  const giveSlotBack =
+    connectionId && !signal?.aborted
+      ? takeRpdSlot(provider, connectionId, connectionRateLimitOverrides.get(connectionId))
+      : null;
+  if (!giveSlotBack) {
+    return runWithinLimiter(
+      provider,
+      connectionId,
+      model,
+      fn,
+      signal,
+      remainingBudgetMs,
+      correlationId,
+      opts
+    );
+  }
+
+  let dispatched = false;
+  const countedFn = (...args: unknown[]) => {
+    dispatched = true;
+    return fn(...args);
+  };
+  try {
+    return await runWithinLimiter(
+      provider,
+      connectionId,
+      model,
+      countedFn,
+      signal,
+      remainingBudgetMs,
+      correlationId,
+      opts
+    );
+  } finally {
+    // Queue full, queue timeout or abort while queued: the provider never saw it.
+    if (!dispatched) giveSlotBack();
+  }
+}
+
+/** The queueing part of `withRateLimit`: runs `fn` once the connection's limiter lets it. */
+async function runWithinLimiter(
+  provider,
+  connectionId,
+  model,
+  fn,
+  signal,
+  remainingBudgetMs,
+  correlationId,
+  opts: { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown } | undefined
 ) {
   if (!enabledConnections.has(connectionId)) {
     return fn();
@@ -732,8 +836,11 @@ export async function withRateLimit(
   // Issue #6593: opt-in admission cap — fast-reject before Bottleneck's
   // schedule() (and before any downstream compression/prompt work runs) when
   // the queue is already at/over maxQueueDepth. Default 0 = disabled.
+  // One snapshot of the load this request joins: the admission cap reads it,
+  // and a queue timeout reports it (#21184).
+  const queueCounts = limiter.counts();
   const admissionErr = checkQueueAdmission(
-    limiter.counts().QUEUED,
+    queueCounts.QUEUED,
     currentRequestQueueSettings.maxQueueDepth,
     model ? `${provider}/${model}` : provider
   );
@@ -749,7 +856,14 @@ export async function withRateLimit(
   let delayId: ReturnType<typeof setTimeout> | null = null;
   const queueTimeoutErr = markLocalRateLimitError(
     new Error(
-      `Request exceeded queue budget maxWaitMs=${queueRemainingMs}ms for ${provider}/${model ?? ""} — queue budget does not bound execution (executionMaxWaitMs=${executionExpirationMs}ms)`
+      formatQueueTimeoutMessage({
+        target: model ? `${provider}/${model}` : provider,
+        maxWaitMs: queueBudgetMs,
+        queueWaitMs: queueRemainingMs,
+        queuedAhead: queueCounts.RECEIVED + queueCounts.QUEUED,
+        runningAhead: queueCounts.RUNNING + queueCounts.EXECUTING,
+        executionMaxWaitMs: executionExpirationMs,
+      })
     ),
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );
@@ -757,7 +871,9 @@ export async function withRateLimit(
   const pauseErr = queueWaitDisabled
     ? null
     : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
-  if (pauseErr) throw pauseErr;
+  // A remembered upstream pause never holds back an opted-out connection (#2997). The
+  // opt-out is read only when a pause exists, which keeps SQLite off the request path.
+  if (pauseErr && !isConnectionCoolingDisabled(connectionId)) throw pauseErr;
   const timeoutPromise = new Promise<never>((_, reject) => {
     if (queueWaitDisabled) return; // sentinel: never fires
     delayId = setTimeout(() => {
@@ -895,6 +1011,100 @@ export async function withRateLimit(
   }
 }
 
+// Opt-in (OMNIROUTE_ROLLING_RPM_GATE): hold a per-connection `rpm` override to an exact
+// trailing 60 s window. Bottleneck's reservoir refills in one burst every minute, so it
+// can pass up to 2x rpm across a window edge. The gate sits in front of it, so the two
+// together admit no more than the gate alone does. Default off: no behaviour change.
+let rollingRpmGate: RollingRpmGate | null = null;
+
+function rollingRpmGateEnabled(): boolean {
+  return /^(1|true|yes|on)$/i.test((process.env.OMNIROUTE_ROLLING_RPM_GATE ?? "").trim());
+}
+
+function getRollingRpmGate(): RollingRpmGate {
+  rollingRpmGate ??= new RollingRpmGate({
+    getGlobalRpm: () => null, // Bottleneck's default rpm is per limiter, not process-wide
+    getProviderWindow: () => undefined, // provider defaults use awaitProviderDefaultSlot
+    getConnectionRpm: (connectionId) => connectionRateLimitOverrides.get(connectionId)?.rpm,
+    getLimiterKey,
+    createQueueTimeoutError: (provider, model, maxWaitMs) =>
+      markLocalRateLimitError(
+        new Error(
+          `Request exceeded queue budget maxWaitMs=${maxWaitMs}ms waiting for a rolling rpm slot for ${provider}/${model ?? ""}`
+        ),
+        LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
+      ),
+  });
+  return rollingRpmGate;
+}
+
+function bypassRollingRpmGate(connectionId, hasBudget: boolean, remainingBudgetMs): boolean {
+  // An exhausted explicit budget fails at once in withBottleneckLimit; the gate would read a
+  // non-positive wait as "no deadline" and could hold the call for a slot first.
+  return (
+    !rollingRpmGateEnabled() ||
+    !enabledConnections.has(connectionId) ||
+    (hasBudget && remainingBudgetMs <= 0)
+  );
+}
+
+export async function withRateLimit(
+  provider,
+  connectionId,
+  model,
+  fn,
+  signal = null,
+  remainingBudgetMs = undefined,
+  correlationId = undefined,
+  opts = undefined
+) {
+  const hasBudget = typeof remainingBudgetMs === "number" && Number.isFinite(remainingBudgetMs);
+  if (bypassRollingRpmGate(connectionId, hasBudget, remainingBudgetMs)) {
+    return withBottleneckLimit(
+      provider,
+      connectionId,
+      model,
+      fn,
+      signal,
+      remainingBudgetMs,
+      correlationId,
+      opts
+    );
+  }
+  const maxWaitMs = hasBudget
+    ? remainingBudgetMs
+    : resolveRequestQueueMaxWaitMs(provider, undefined, connectionId ?? undefined);
+  const startedAt = Date.now();
+  const lease = await getRollingRpmGate().acquire(
+    provider,
+    connectionId,
+    model ?? null,
+    signal,
+    maxWaitMs,
+    startedAt
+  );
+  let dispatched = false;
+  try {
+    return await withBottleneckLimit(
+      provider,
+      connectionId,
+      model,
+      (s) => {
+        dispatched = true;
+        return fn(s);
+      },
+      signal,
+      // The time spent at the gate comes off the same budget; maxWaitMs=0 stays "no deadline".
+      maxWaitMs > 0 ? maxWaitMs - (Date.now() - startedAt) : remainingBudgetMs,
+      correlationId,
+      opts
+    );
+  } finally {
+    // A slot is held for a call that never reached the upstream: give it back.
+    if (!dispatched) lease?.release();
+  }
+}
+
 /**
  * Update rate limiter based on API response headers.
  * Called after every successful or failed response from a provider.
@@ -906,7 +1116,7 @@ export async function withRateLimit(
  * @param {string} model - Model name
  */
 export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsHeaderSignal(connectionId, status)) return;
   if (!headers) return;
 
   const plainHeaders = toPlainHeaders(headers);
@@ -928,6 +1138,9 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
   const resetStr = getHeader(headerMap.reset);
   const retryAfterStr = getHeader(headerMap.retryAfter);
   const overLimit = getHeader(STANDARD_HEADERS.overLimit);
+
+  // Before the status-specific early returns: a 429 carries the exhausted window.
+  recordGroqTokenWindow(provider, connectionId, plainHeaders, model);
 
   // Handle 429 — rate limited
   if (status === 429) {
@@ -998,6 +1211,19 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
       { limit, remaining, minTime: updates.minTime },
       model
     );
+  }
+}
+
+// Opt-in (RATE_LIMIT_GROQ_TOKEN_TRACKING): Groq's token window, default off.
+function recordGroqTokenWindow(
+  provider: string,
+  connectionId: string,
+  plainHeaders: Record<string, string>,
+  model: string | null
+): void {
+  const tokenWindow = readGroqTokenWindow(provider, plainHeaders);
+  if (tokenWindow.tokenLimit !== undefined || tokenWindow.tokenRemaining !== undefined) {
+    recordLearnedLimit(provider, connectionId, tokenWindow, model);
   }
 }
 
@@ -1130,11 +1356,14 @@ export async function __resetRateLimitManagerForTests() {
   }
   limiters.clear();
   enabledConnections.clear();
-  initialized = false;
+  initialization = null;
+  __resetRpdGateForTests();
+  connectionRateLimitOverrides.clear();
   limiterLastUsed.clear();
   preservedReplacementSettings.clear();
   limiterFactory = defaultLimiterFactory;
   limiterWatchdog.reset();
+  rollingRpmGate = null;
   shutdownHandlersRegistered = false;
 
   for (const key of [...learnedLimits.keys()]) {
@@ -1259,7 +1488,7 @@ export function updateFromResponseBody(
   model = null,
   requestedModel = null
 ) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsUpstreamPause(connectionId)) return;
 
   const { retryAfterMs, reason } = parseRetryAfterFromBody(responseBody);
 

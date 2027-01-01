@@ -1,10 +1,20 @@
 import { getSettings } from "@/lib/db/settings";
+import { getApiKeyById } from "@/lib/db/apiKeys";
+import { isSyntheticApiKeyId } from "@/shared/constants/apiKeyIdentities";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import { getProviderCredentials } from "@/sse/services/auth";
+import {
+  keyAdmitsKeylessProviders,
+  resolveKeyConnectionScope,
+  withoutKeyScopeBlocked,
+} from "@/sse/services/keyConnectionScope";
 import { searchKeyLockModel } from "@omniroute/open-sse/handlers/search/borrowedKeyLock.ts";
 import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
-import { orderAutoSearchFallbacks } from "@/lib/search/codexSearchAutoFallback";
+import {
+  isCodexSearchAutoFallbackEnabled,
+  orderAutoSearchFallbacks,
+} from "@/lib/search/codexSearchAutoFallback";
 import { recordSearchUsageCost } from "@omniroute/open-sse/handlers/search/reportedCost.ts";
 import * as defaultLog from "@/sse/utils/logger";
 import {
@@ -18,6 +28,7 @@ import {
   type SearchProviderConfig,
   autoSearchCandidates,
   admitsAutoCandidate,
+  normalizedSearchProviderOrder,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { handleSearch, type SearchResponse } from "@omniroute/open-sse/handlers/search.ts";
 import {
@@ -69,10 +80,17 @@ export class WebSearchExecutionError extends Error {
   }
 }
 
-async function resolveSearchCredentials(providerId: string) {
-  const creds = await getProviderCredentials(providerId, null, null, null, {
-    serviceKind: "webSearch",
-  }).catch(() => null);
+/**
+ * Every lookup stays inside the caller key's connection scope
+ * (`allowedConnections`, null = unscoped), as on /v1/search. A provider whose
+ * connections are all outside the scope counts as unconfigured.
+ */
+async function resolveSearchCredentials(providerId: string, allowedConnections: string[] | null) {
+  const creds = withoutKeyScopeBlocked(
+    await getProviderCredentials(providerId, null, allowedConnections, null, {
+      serviceKind: "webSearch",
+    }).catch(() => null)
+  );
   if (creds && !isCredentialDiagnosticSentinel(creds)) {
     if (
       providerId === "codex-search" &&
@@ -84,13 +102,15 @@ async function resolveSearchCredentials(providerId: string) {
     return creds;
   }
   for (const fallbackId of getSearchCredentialFallbacks(providerId)) {
-    const fallback = await getProviderCredentials(
-      fallbackId,
-      null,
-      null,
-      searchKeyLockModel(providerId),
-      { serviceKind: "webSearch" }
-    ).catch(() => null);
+    const fallback = withoutKeyScopeBlocked(
+      await getProviderCredentials(
+        fallbackId,
+        null,
+        allowedConnections,
+        searchKeyLockModel(providerId),
+        { serviceKind: "webSearch" }
+      ).catch(() => null)
+    );
     if (fallback && !isCredentialDiagnosticSentinel(fallback)) {
       if (
         providerId === "codex-search" &&
@@ -105,11 +125,50 @@ async function resolveSearchCredentials(providerId: string) {
   return null;
 }
 
-/** The blockedProviders policy /v1/search applies to everything auto-select may pick. */
-async function loadAutoSelectPolicy() {
-  const settings = await getSettings().catch(() => null);
-  return (provider: SearchProviderConfig) =>
-    !isProviderBlockedByIdOrAlias(provider.id, settings?.blockedProviders);
+/** The blockedProviders policy /v1/search applies to an explicit provider and to auto-select. */
+/**
+ * Hosted search runs for the same key as the chat turn, so it gets that key's
+ * connection scope. "local" is the sentinel for keyless and local chat callers,
+ * and the synthetic env-key / self-loop identities have no `api_keys` row and
+ * no connection allowlist; all of them stay unscoped. Any other id that no
+ * longer names a key fails closed before a credential lookup or a cache read.
+ */
+async function resolveSearchKeyScope(
+  apiKeyId: string | null | undefined
+): Promise<string[] | null> {
+  if (!apiKeyId || apiKeyId === "local" || isSyntheticApiKeyId(apiKeyId)) return null;
+  const apiKeyInfo = await getApiKeyById(apiKeyId);
+  if (!apiKeyInfo) {
+    throw new WebSearchExecutionError("API key is no longer available for search", 403);
+  }
+  const scope = await resolveKeyConnectionScope(apiKeyInfo);
+  if (scope.rejection) {
+    throw new WebSearchExecutionError(
+      "No eligible connections matched the requested routing constraints",
+      scope.rejection.status
+    );
+  }
+  return scope.allowedConnections;
+}
+
+/**
+ * The search timeout settings reach hosted search only together with a provider order.
+ * Without one, every provider keeps its own timeout, as before the order existed.
+ */
+function preferredOrderTimeouts(
+  settings: Record<string, unknown> | null,
+  preferredOrder: readonly string[]
+): { timeoutMs?: number; providerTimeoutsMs?: Record<string, number> } {
+  if (!preferredOrder.length) return {};
+  const timeoutMs = settings?.searchTimeoutMs;
+  const providerTimeoutsMs = settings?.searchProviderTimeoutsMs;
+  return {
+    timeoutMs: typeof timeoutMs === "number" ? timeoutMs : undefined,
+    providerTimeoutsMs:
+      providerTimeoutsMs && typeof providerTimeoutsMs === "object"
+        ? (providerTimeoutsMs as Record<string, number>)
+        : undefined,
+  };
 }
 
 function buildDomainFilter(filters?: {
@@ -144,6 +203,13 @@ function normalizeMaxResults(input: ExecuteWebSearchInput, providerConfig: Searc
   return Math.min(Math.max(1, requested), providerConfig.maxMaxResults);
 }
 
+/** A model writes this value, so one that is not a positive whole number means the start. */
+function normalizeOffset(offset: unknown): number | undefined {
+  if (offset === undefined) return undefined;
+  const requested = Math.trunc(Number(offset));
+  return Number.isSafeInteger(requested) ? Math.max(0, requested) : 0;
+}
+
 function assertValidSearchInput(input: ExecuteWebSearchInput) {
   if (typeof input.query !== "string" || input.query.trim().length === 0) {
     throw new WebSearchExecutionError("Missing required field: query", 400);
@@ -165,6 +231,7 @@ export async function executeWebSearch(
   input: ExecuteWebSearchInput
 ): Promise<ExecuteWebSearchResult> {
   assertValidSearchInput(input);
+  const allowedConnections = await resolveSearchKeyScope(input.apiKeyId);
 
   const log = input.log || defaultLog;
   if (input.provider === "x_search") input.provider = "x-search";
@@ -176,11 +243,36 @@ export async function executeWebSearch(
   }
   if (input.provider === "x-search" || input.provider === "xquik-search") input.search_type = "x";
   const searchType = input.search_type || "web";
+  const settings = await getSettings().catch(() => null);
+  const isAllowed = (provider: SearchProviderConfig) =>
+    !isProviderBlockedByIdOrAlias(provider.id, settings?.blockedProviders);
+  const preferredOrder = input.provider
+    ? []
+    : normalizedSearchProviderOrder(settings?.searchProviderOrder).filter(
+        (id) => id !== "codex-search" || isCodexSearchAutoFallbackEnabled()
+      );
+  const resolveAutoCredentials = async (provider: SearchProviderConfig) => {
+    const found = await resolveSearchCredentials(provider.id, allowedConnections);
+    if (found) return found;
+    if (
+      preferredOrder.includes(provider.id) &&
+      (provider.id === "keenable-search" || provider.id === "duckduckgo-free") &&
+      keyAdmitsKeylessProviders(allowedConnections)
+    )
+      return {};
+    return null;
+  };
 
   if (input.provider) {
     const explicitProvider = resolveSearchProvider(input.provider);
     if (!explicitProvider) {
       throw new WebSearchExecutionError(`Unknown search provider: ${input.provider}`, 400);
+    }
+    if (!isAllowed(explicitProvider)) {
+      throw new WebSearchExecutionError(
+        `Search provider ${input.provider} is blocked by security policy`,
+        403
+      );
     }
     if (!supportsSearchType(explicitProvider, searchType)) {
       throw new WebSearchExecutionError(
@@ -205,12 +297,14 @@ export async function executeWebSearch(
   let credentials: Record<string, any> | null = null;
   let alternateProviderId: string | undefined;
   let alternateCredentials: Record<string, any> | null = null;
+  const preferredAlternates: Array<{ provider: string; credentials: Record<string, any> }> = [];
 
   if (input.provider) {
-    credentials = await resolveSearchCredentials(providerConfig.id);
+    credentials = await resolveSearchCredentials(providerConfig.id, allowedConnections);
     if (
       !credentials &&
       providerConfig.authType === "none" &&
+      keyAdmitsKeylessProviders(allowedConnections) &&
       typeof input.provider_options?.baseUrl === "string" &&
       input.provider_options.baseUrl.trim().length > 0
     ) {
@@ -230,12 +324,11 @@ export async function executeWebSearch(
     // credentials. Fallback-only free providers are a last resort, so a
     // configured paid provider is never skipped just because a cheaper
     // no-credentials provider appears first in the cost sort (issue #11524).
-    const isAllowed = await loadAutoSelectPolicy();
-    const candidateProviders = autoSearchCandidates(searchType).filter(isAllowed);
+    const candidateProviders = autoSearchCandidates(searchType, preferredOrder).filter(isAllowed);
 
     for (const candidate of candidateProviders) {
-      const candidateCredentials = await resolveSearchCredentials(candidate.id);
-      if (admitsAutoCandidate(candidate, candidateCredentials)) {
+      const candidateCredentials = await resolveAutoCredentials(candidate);
+      if (admitsAutoCandidate(candidate, candidateCredentials, preferredOrder)) {
         providerConfig = candidate;
         credentials = candidateCredentials;
         break;
@@ -256,10 +349,15 @@ export async function executeWebSearch(
       for (const fallbackProvider of fallbackProviders) {
         providerConfig = fallbackProvider;
         if (fallbackProvider.id === "duckduckgo-free") {
+          // A keyless provider is outside a connection scope unless the scope admits noauth.
+          if (!keyAdmitsKeylessProviders(allowedConnections)) continue;
           credentials = {};
           break;
         }
-        const fallbackCredentials = await resolveSearchCredentials(fallbackProvider.id);
+        const fallbackCredentials = await resolveSearchCredentials(
+          fallbackProvider.id,
+          allowedConnections
+        );
         if (fallbackCredentials) {
           credentials = fallbackCredentials;
           break;
@@ -284,16 +382,21 @@ export async function executeWebSearch(
 
     for (const providerId of otherIds) {
       const altConfig = getSearchProvider(providerId);
-      const altCreds = await resolveSearchCredentials(providerId);
-      if (altConfig && admitsAutoCandidate(altConfig, altCreds)) {
-        alternateProviderId = providerId;
-        alternateCredentials = altCreds;
-        break;
+      const altCreds = altConfig ? await resolveAutoCredentials(altConfig) : null;
+      if (altConfig && altCreds && admitsAutoCandidate(altConfig, altCreds, preferredOrder)) {
+        if (preferredOrder.length) {
+          preferredAlternates.push({ provider: providerId, credentials: altCreds });
+        } else {
+          alternateProviderId = providerId;
+          alternateCredentials = altCreds;
+          break;
+        }
       }
     }
   }
 
   const clampedMaxResults = normalizeMaxResults(input, providerConfig);
+  const offset = normalizeOffset(input.offset);
   const cacheKey = computeCacheKey(
     input.query.trim(),
     providerConfig.id,
@@ -303,8 +406,13 @@ export async function executeWebSearch(
     input.language,
     {
       filters: input.filters,
-      offset: input.offset,
+      offset,
       time_range: input.time_range,
+      preferred_order: preferredOrder.length ? preferredOrder : undefined,
+      // A scoped result must not be served to another scope (or to an unscoped caller).
+      connection_scope: allowedConnections
+        ? [...allowedConnections].sort((a, b) => a.localeCompare(b))
+        : undefined,
     }
   );
   const ttl = providerConfig.cacheTTLMs ?? SEARCH_CACHE_DEFAULT_TTL_MS;
@@ -318,7 +426,7 @@ export async function executeWebSearch(
       country: input.country,
       language: input.language,
       timeRange: input.time_range,
-      offset: input.offset,
+      offset,
       domainFilter: buildDomainFilter(input.filters),
       contentOptions: input.content,
       strictFilters: input.strict_filters,
@@ -326,6 +434,8 @@ export async function executeWebSearch(
       credentials,
       alternateProvider: alternateProviderId,
       alternateCredentials,
+      preferredAlternates,
+      ...preferredOrderTimeouts(settings, preferredOrder),
       log,
       connectionId: credentials?.connectionId || undefined,
       apiKeyId: input.apiKeyId || undefined,

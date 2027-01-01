@@ -1,4 +1,7 @@
-import { updateProviderConnection } from "@/lib/db/providers";
+import { TERMINAL_TEST_STATUSES as TERMINAL } from "@/shared/utils/parkedStatus";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
+import type { ConnectionAuthFailureContext } from "@/lib/webhooks/connectionAuthFailed";
+import { readBanAutoDisablePolicy } from "@/shared/utils/banAutoDisablePolicy";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
@@ -10,12 +13,13 @@ type Patch = {
   lastErrorType?: string | null;
   lastErrorAt?: string | null;
 };
-const TERMINAL = new Set(["banned", "expired", "deactivated", "credits_exhausted"]);
 
 export async function writeTerminalStatus(
   connectionId: string,
   patch: Patch,
-  origin: "probe" | "production"
+  origin: "probe" | "production",
+  authFailure?: ConnectionAuthFailureContext,
+  opts: { permanentBan?: boolean } = {}
 ): Promise<void> {
   const isTerminal = TERMINAL.has(patch.testStatus.toLowerCase());
   const persistedLastError =
@@ -49,5 +53,55 @@ export async function writeTerminalStatus(
   if (typeof patch.isActive === "boolean") {
     update.isActive = patch.isActive;
   }
-  await updateProviderConnection(connectionId, update);
+  if (opts.permanentBan) {
+    // A refusal is not a cooldown: nothing that waits for one to end may touch this account.
+    update.rateLimitedUntil = null;
+    update.backoffLevel = 0;
+  }
+  await updateProviderConnection(connectionId, update, {
+    ...opts,
+    ...(authFailure ? { authFailure } : {}),
+  });
+}
+
+async function operatorWantsSwitchOff(connectionId: string): Promise<boolean> {
+  try {
+    const connection = await getProviderConnectionById(connectionId);
+    const { switchOff } = await readBanAutoDisablePolicy({
+      provider: connection?.provider as string | undefined,
+      authType: connection?.authType as string | undefined,
+    });
+    return switchOff;
+  } catch (error) {
+    console.warn(
+      `[provider] Node ${connectionId} auto-disable setting could not be read, leaving the connection on:`,
+      error
+    );
+    return false;
+  }
+}
+
+/**
+ * Records that the upstream refused the whole account. The status alone keeps the account out of
+ * routing. The on/off switch belongs to the operator, so it only moves when the "auto-disable
+ * banned accounts" setting and its scope cover this connection. A connection left on is stored as
+ * `banned`, the status every routing filter knows, and marked so that the periodic credential test
+ * does not bring it back by itself.
+ *
+ * @returns Whether the connection was switched off.
+ */
+export async function writeRefusedAccountStatus(
+  connectionId: string,
+  patch: Omit<Patch, "isActive">,
+  origin: "probe" | "production"
+): Promise<boolean> {
+  const switchOff = await operatorWantsSwitchOff(connectionId);
+  await writeTerminalStatus(
+    connectionId,
+    switchOff ? { ...patch, isActive: false } : { ...patch, testStatus: "banned" },
+    origin,
+    undefined,
+    { permanentBan: !switchOff }
+  );
+  return switchOff && origin !== "probe";
 }

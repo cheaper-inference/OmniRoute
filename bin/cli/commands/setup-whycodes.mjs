@@ -13,12 +13,14 @@
  * never includes the API key value.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 
 const PROVIDER_ID = "omniroute";
 
@@ -71,17 +73,7 @@ export function resolveWhyCodesTarget(opts = {}) {
     }
     if (!root) root = `http://localhost:${Number(opts.port ?? process.env.PORT ?? 20128) || 20128}`;
   }
-  let apiKey = opts.apiKey ?? opts["api-key"];
-  if (!apiKey) {
-    try {
-      const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = contextCredentialFor(c, root);
-    } catch {
-      /* none */
-    }
-  }
-  if (!apiKey) apiKey = process.env.OMNIROUTE_API_KEY || "";
-  return { baseUrl: ensureV1(root), apiKey };
+  return { baseUrl: ensureV1(root), apiKey: toolApiKey(opts, root) };
 }
 
 function tomlString(value) {
@@ -191,8 +183,7 @@ export async function runSetupWhyCodesCommand(opts = {}) {
     console.log("\n" + printed);
     printInfo(`[dry-run] → ${configPath}`);
   } else {
-    mkdirSync(dirname(configPath), { recursive: true });
-    writeFileSync(configPath, out, { encoding: "utf8", mode: 0o600 });
+    writeToolKeyFile(configPath, out);
     printSuccess(`Wrote ${configPath}`);
   }
 
@@ -221,8 +212,8 @@ export function registerSetupWhyCodes(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupWhyCodesCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupWhyCodesCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

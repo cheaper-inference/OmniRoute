@@ -7,9 +7,7 @@
 //   node scripts/ci/release-green-suite-matrix.mjs < ci.yml   -> JSON array on stdout
 //
 // The ci.yml comes on stdin, never as a path argument: the script opens no file it is told to.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { readFileSync, realpathSync } from "node:fs";
 import { shardCountFromCi } from "../quality/validate-release-green.mjs";
 
 /** The matrix `include` list for a ci.yml, or null when its shard counts cannot be read. */
@@ -40,6 +38,6 @@ function main() {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   process.exitCode = main();
 }

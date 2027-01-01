@@ -17,14 +17,19 @@ import {
   getClientVisibleAgyModelName,
   isDiscoverableAgyModelId,
 } from "@omniroute/open-sse/config/agyModels.ts";
-import { normalizeAntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
+import {
+  normalizeAntigravityClientProfile,
+  type AntigravityClientProfile,
+} from "@/shared/constants/antigravityClientProfile";
 import {
   ensureAntigravityProjectAssigned,
   isUsableAntigravityProjectId,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import { requiresLiveFreeEvidence } from "@/shared/utils/freeModels";
 import { asRecord, toNonEmptyString } from "./helpers";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 
@@ -221,6 +226,22 @@ export function mapAntigravityModelForClient(
   };
 }
 
+function discoverAntigravityProject(
+  accessToken: string,
+  fetchImpl: Parameters<typeof ensureAntigravityProjectAssigned>[1],
+  profile: AntigravityClientProfile,
+  authMethod: unknown
+) {
+  return ensureAntigravityProjectAssigned(
+    accessToken,
+    fetchImpl,
+    profile,
+    undefined,
+    undefined,
+    authMethod
+  );
+}
+
 export async function fetchAntigravityDiscoveryModelsCached(
   accessToken: string,
   connectionId: string,
@@ -237,14 +258,16 @@ export async function fetchAntigravityDiscoveryModelsCached(
   }>;
   failure?: DiscoveryFailure;
 }> {
-  const profile = normalizeAntigravityClientProfile(asRecord(providerSpecificData).clientProfile);
+  const { clientProfile, authMethod } = asRecord(providerSpecificData);
+  const profile = normalizeAntigravityClientProfile(clientProfile);
   const cacheKey = `${provider}:${connectionId}:${accessToken.substring(0, 16)}:${profile}`;
   const inflight = antigravityDiscoveryInflight.get(cacheKey);
   if (inflight) return inflight;
 
   const promise = (async () => {
     await resolveAntigravityClientVersion(profile);
-    const discovered = await ensureAntigravityProjectAssigned(accessToken, fetch, profile);
+    const cliFetch = createAntigravityCliFetch(profile, { provider });
+    const discovered = await discoverAntigravityProject(accessToken, cliFetch, profile, authMethod);
     if (isUsableAntigravityProjectId(discovered)) {
       // #8491: persist the recovered id so it survives the next token refresh
       // or process restart instead of being silently rediscovered every time.
@@ -268,8 +291,9 @@ export async function fetchAntigravityDiscoveryModelsCached(
           guard: getProviderOutboundGuard(),
           proxyConfig: proxy,
           method: "POST",
-          headers: getAntigravityContentHeaders(profile, accessToken),
+          headers: getAntigravityContentHeaders(profile, accessToken, authMethod),
           body: JSON.stringify({}),
+          ...(profile === "cli" ? { fetchFn: cliFetch } : {}),
         });
 
         if (!response.ok) {
@@ -317,7 +341,11 @@ export function normalizeDataRobotCatalogResponse(
         toNonEmptyString(item.model) || toNonEmptyString(item.id) || toNonEmptyString(item.name);
       if (!model) return null;
       if (item.isActive === false) return null;
-      const name = toNonEmptyString(item.label) || toNonEmptyString(item.displayName) || model;
+      const name =
+        toNonEmptyString(item.label) ||
+        toNonEmptyString(item.displayName) ||
+        toNonEmptyString(item.name) ||
+        model;
       return { id: model, name };
     })
     .filter((value): value is { id: string; name: string } => Boolean(value));
@@ -344,12 +372,29 @@ function pickEffortDeclarations(item: Record<string, unknown>): Record<string, u
   return picked;
 }
 
-// Preserve SiliconFlow live evidence and other providers' paid vetoes through
+// Preserve live free evidence for providers without catalog rows (SiliconFlow, Nous Portal:
+// an unsuffixed free id has nothing else, #19562) and other providers' paid vetoes through
 // discovery. Project only the fields consumed by payloadFreeEvidence.
 function pickPricingEvidence(item: Record<string, unknown>): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
   for (const key of ["pricing", "isFree", "is_free", "free", "tags"] as const) {
     if (item[key] !== undefined && item[key] !== null) picked[key] = item[key];
+  }
+  return picked;
+}
+
+// The model limits that the sync extractor reads. Only a positive finite number is a limit.
+function pickTokenLimits(item: Record<string, unknown>): Record<string, unknown> {
+  // An image, video or audio model may report the cap of one prompt here (Poe: 150 to 2000). As a
+  // chat window it would refuse a conversation that reaches the provider today.
+  const outputs = modelStringList.safeParse(
+    item.output_modalities ?? asRecord(item.architecture).output_modalities
+  ).data;
+  if (outputs?.length && !outputs.some((output) => output.toLowerCase() === "text")) return {};
+  const picked: Record<string, unknown> = {};
+  for (const key of ["context_length", "max_model_len", "max_output_tokens"] as const) {
+    const value = item[key];
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) picked[key] = value;
   }
   return picked;
 }
@@ -430,9 +475,10 @@ export function normalizeOpenAiLikeModelsResponse(
       return {
         ...pickEffortDeclarations(item),
         ...(isNousCatalog ? pickNousModelCapabilities(item) : {}),
-        ...(fallbackOwner === "siliconflow" || hasPayloadPaidEvidence(item)
+        ...(requiresLiveFreeEvidence(fallbackOwner) || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),
+        ...pickTokenLimits(item),
         id,
         name,
         owned_by: ownedBy,

@@ -117,6 +117,11 @@ const lazyCliUserIDCache = new Map<string, string>();
 
 const HEX64_RE = /^[a-f0-9]{64}$/i;
 
+/** True for a value `resolveCliUserID` would accept as a persisted device id. */
+export function isValidCliUserID(value: unknown): value is string {
+  return typeof value === "string" && HEX64_RE.test(value);
+}
+
 /**
  * Resolve the cliUserID for an account, in priority order:
  *   1. providerSpecificData.cliUserID — persisted at OAuth provisioning.
@@ -220,6 +225,45 @@ async function backgroundFetchAccountUUID(accessToken: string, seed: string): Pr
   }
 }
 
+/** The account UUID stored on the connection (from the bootstrap at login), if any. */
+function persistedAccountUUID(
+  providerSpecificData: Record<string, unknown> | null | undefined
+): string | null {
+  const camel = providerSpecificData?.accountUUID;
+  if (typeof camel === "string" && camel.length >= 32) return camel;
+  const snake = providerSpecificData?.account_uuid;
+  if (typeof snake === "string" && snake.length >= 32) return snake;
+  return null;
+}
+
+/**
+ * Seed of the in-memory identity caches (session id, lazy device id, account uuid).
+ *
+ * The connection id survives a token refresh, but the OAuth management route can also put
+ * another account's token on an existing connection, and it keeps the connection's
+ * cliUserID (#10143). So the connection seeds the caches only together with the account
+ * UUID stored on it: a new account is a new seed and a fresh identity, and a bootstrap
+ * still in flight for the old account writes under the old seed. Without a stored account
+ * UUID (a setup token, an older connection) the token stays the seed.
+ */
+export function claudeIdentitySeed(
+  credentials:
+    | {
+        connectionId?: string | null;
+        accessToken?: string | null;
+        apiKey?: string | null;
+        providerSpecificData?: Record<string, unknown> | null;
+      }
+    | null
+    | undefined
+): string {
+  const accountUUID = persistedAccountUUID(credentials?.providerSpecificData);
+  if (credentials?.connectionId && accountUUID) {
+    return `connection:${credentials.connectionId}:${accountUUID}`;
+  }
+  return credentials?.accessToken || credentials?.apiKey || "anon";
+}
+
 /** Format-correct UUIDv4 from a 64-hex hash (deterministic fallback shape). */
 export function uuidV4FromHash(hex64: string): string {
   return [
@@ -244,10 +288,8 @@ export function resolveAccountUUID(
   seed: string,
   accessToken?: string
 ): string {
-  const camel = providerSpecificData?.accountUUID;
-  if (typeof camel === "string" && camel.length >= 32) return camel;
-  const snake = providerSpecificData?.account_uuid;
-  if (typeof snake === "string" && snake.length >= 32) return snake;
+  const persisted = persistedAccountUUID(providerSpecificData);
+  if (persisted) return persisted;
 
   const cached = accountUuidCache.get(seed);
   if (cached?.uuid) return cached.uuid;
@@ -327,6 +369,7 @@ const MID_CONVERSATION_SYSTEM_MODEL_PREFIXES = [
   "claude-opus",
   "claude-fable",
   "claude-sonnet-5-5",
+  "claude-sonnet-5-6",
   "claude-haiku-5-5",
 ];
 
@@ -384,7 +427,9 @@ export function selectBetaFlags(
   // requested produced malformed opus tool_use streams (#3415). When this is a
   // non-empty string we respect it and do NOT force those betas. For opaque clients
   // (no header — the OAuth identity cloak) the full set is retained unchanged.
-  clientBeta?: string | null
+  clientBeta?: string | null,
+  // A combo step marked `[1m]` asks for the long context on the client's behalf.
+  extendedContext = false
 ): string {
   const b = body || {};
   const clientBetaSet =
@@ -405,6 +450,12 @@ export function selectBetaFlags(
   // a proxy for ATU force-injects the heavy-agent pair the client never negotiated —
   // the same class of mutation #3415 closed. Opaque clients keep the full set.
   const allowHeavy = clientBetaSet === null || clientBetaSet.has("advanced-tool-use-2025-11-20");
+  // context-1m-2025-08-07 trips Anthropic's long-context credit gate on Claude Pro
+  // accounts (429 "Usage credits are required for long context requests."). When a
+  // real Claude Code client negotiated its own anthropic-beta, only emit context-1m
+  // if the client actually requested it. Opaque clients keep the full set.
+  const allowContext1m =
+    extendedContext || clientBetaSet === null || clientBetaSet.has("context-1m-2025-08-07");
   const hasSystem =
     !!b.system &&
     (typeof b.system === "string" || (Array.isArray(b.system) && b.system.length > 0));
@@ -418,7 +469,7 @@ export function selectBetaFlags(
   const effectiveModel = model ?? (typeof b.model === "string" ? b.model : "");
   const isHeavyAgent = isFullAgent && isHeavyAgentModel(effectiveModel);
   const isOpusAgent = shouldUseMidConversationSystem(b, effectiveModel);
-  const isContext1m = isFullAgent && isContext1mModel(effectiveModel);
+  const isContext1m = isFullAgent && isContext1mModel(effectiveModel) && allowContext1m;
   // Message-level output_config (per-message effort directive, #14746): Anthropic
   // rejects it with 400 `messages.N.output_config: Extra inputs are not permitted`
   // unless its gating beta ships on the same request.

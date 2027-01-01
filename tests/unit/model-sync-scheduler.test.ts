@@ -1298,3 +1298,40 @@ test("CodeQL #1407: a failed sync logs with a constant format, so a provider id 
   assert.ok(!String(entry[0]).includes("evil"), "the format string carries no caller data");
   assert.ok(entry.includes("socket hang up"), "the error message is still logged");
 });
+
+test("a banned account that stays switched on is left out of the model sync (#21725)", async () => {
+  const { waitForConnectionFollowUps } =
+    await import("../../src/lib/providers/connectionFollowUps.ts");
+  const create = (name: string) =>
+    providersDb.createProviderConnection({
+      provider: "openai",
+      authType: "apikey",
+      name,
+      apiKey: `gw-auth-placeholder-${name}`,
+      providerSpecificData: { autoSync: true },
+    });
+  const banned = await create("Banned");
+  const healthy = await create("Healthy");
+  const stored = await providersDb.updateProviderConnection(String(banned.id), {
+    testStatus: "banned",
+  });
+  const syncedIds = () =>
+    defaultFetchCalls.map((url) => /providers\/([^/]+)\/sync-models/.exec(url)?.[1]);
+
+  const timers = installTimerStubs();
+  try {
+    const scheduler = await loadScheduler("banned-account");
+    scheduler.startModelSyncScheduler("http://127.0.0.1:7777", 1000);
+    await timers.timeouts[0].fn();
+    scheduler.stopModelSyncScheduler();
+    assert.deepEqual(syncedIds(), [healthy.id]);
+  } finally {
+    timers.restore();
+  }
+
+  defaultFetchCalls.length = 0;
+  canonicalScheduler.startConnectionModelSync(stored);
+  canonicalScheduler.startConnectionModelSync(healthy);
+  await waitForConnectionFollowUps();
+  assert.deepEqual(syncedIds(), [healthy.id]);
+});

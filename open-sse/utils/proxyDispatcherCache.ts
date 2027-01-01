@@ -196,7 +196,7 @@ export function evictDispatcherPool(scope: DispatcherPoolScope): void {
   const cache = globalThis as GlobalWithDispatcherCache;
   for (const slots of [cache, cache[HTTP1_DIRECT_DISPATCHERS_KEY]]) {
     if (!slots) continue;
-    for (const key of Object.values(DIRECT_DISPATCHER_KEYS[scope])) {
+    for (const key of Object.values<keyof DirectDispatcherSlots>(DIRECT_DISPATCHER_KEYS[scope])) {
       try {
         closeDispatcher(slots[key]);
       } finally {
@@ -204,6 +204,28 @@ export function evictDispatcherPool(scope: DispatcherPoolScope): void {
       }
     }
   }
+}
+
+export function evictProxyDispatcher(proxyUrl: string): boolean {
+  const cache = getDispatcherCache();
+  let evicted = false;
+  const keysToCheck = [proxyUrl, `retry:${proxyUrl}`];
+  for (const key of keysToCheck) {
+    const dispatcher = cache.get(key);
+    if (dispatcher) {
+      cache.delete(key);
+      closeDispatcher(dispatcher);
+      evicted = true;
+    }
+  }
+  for (const [key, dispatcher] of cache.entries()) {
+    if (key.startsWith("codex-image:") && key.endsWith(`:${proxyUrl}`)) {
+      cache.delete(key);
+      closeDispatcher(dispatcher);
+      evicted = true;
+    }
+  }
+  return evicted;
 }
 
 export function __cacheProxyDispatcherForTest(key: string, dispatcher: Dispatcher): void {

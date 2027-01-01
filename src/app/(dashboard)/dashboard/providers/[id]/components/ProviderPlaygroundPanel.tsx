@@ -18,21 +18,11 @@ import { WebSearchExampleCard } from "@/app/(dashboard)/dashboard/media-provider
 import { WebFetchExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/WebFetchExampleCard";
 import { VideoExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/VideoExampleCard";
 import { MusicExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/MusicExampleCard";
+import { OcrExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/OcrExampleCard";
 import type { ServiceKind } from "@/shared/constants/providers";
-import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { providerText } from "../providerPageHelpers";
+import { resolvePlaygroundKinds } from "./playgroundKinds";
 import type { JSX } from "react";
-
-export const MEDIA_SERVICE_KINDS: ServiceKind[] = [
-  "embedding",
-  "image",
-  "tts",
-  "stt",
-  "webSearch",
-  "webFetch",
-  "video",
-  "music",
-];
 
 export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Element | null {
   switch (kind) {
@@ -54,6 +44,8 @@ export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Elem
       return <VideoExampleCard providerId={providerId} />;
     case "music":
       return <MusicExampleCard providerId={providerId} />;
+    case "ocr":
+      return <OcrExampleCard providerId={providerId} />;
     default:
       return null;
   }
@@ -61,34 +53,8 @@ export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Elem
 
 export default function ProviderPlaygroundPanel({ providerId }: { providerId: string }) {
   const t = useTranslations("providers");
-  // Resolve serviceKinds from AI_PROVIDERS.
-  // For providers without explicit serviceKinds (most LLM providers), we infer
-  // "llm" as the default.
-  const providerEntry = AI_PROVIDERS[providerId as keyof typeof AI_PROVIDERS] as
-    (Record<string, unknown> & { serviceKinds?: string[] }) | undefined;
-
-  const rawKinds: string[] = providerEntry?.serviceKinds ?? [];
-
-  const ALL_VALID_KINDS = [
-    "llm",
-    "embedding",
-    "image",
-    "imageToText",
-    "tts",
-    "stt",
-    "webSearch",
-    "webFetch",
-    "video",
-    "music",
-  ] as const;
-
-  const kinds: ServiceKind[] =
-    rawKinds.length > 0
-      ? rawKinds.filter((k): k is ServiceKind => (ALL_VALID_KINDS as readonly string[]).includes(k))
-      : ["llm"];
-
-  // Filter out kinds that have no playground implementation yet
-  const playgroundableKinds = kinds.filter((k) => k !== "imageToText");
+  // Declared kinds unioned with the registry-derived media kinds (see playgroundKinds.ts).
+  const playgroundableKinds = resolvePlaygroundKinds(providerId);
 
   // useState must be called unconditionally (Rules of Hooks)
   const [activeKind, setActiveKind] = useState<ServiceKind>(playgroundableKinds[0] ?? "llm");

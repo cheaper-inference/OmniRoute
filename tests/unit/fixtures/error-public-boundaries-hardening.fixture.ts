@@ -231,6 +231,7 @@ test("public identifier vocabulary preserves current internal machine-readable c
     "semaphore_queue_full",
     "RATE_LIMIT_EXECUTION_TIMEOUT",
     "RATE_LIMIT_QUEUE_FULL",
+    "RATE_LIMIT_RPD_EXCEEDED",
     "RATE_LIMIT_QUEUE_WEDGED",
     "RATE_LIMIT_QUEUE_TIMEOUT",
     "rate_limit_queue_wedged",
@@ -419,7 +420,7 @@ test("chatCore provider-failure writes use the projected persistent message", ()
   assert.doesNotMatch(failureBlock, /lastError:\s*message\b/);
   assert.match(
     failureBlock,
-    /await runWithCodexResponseFence\(providerResponse, \(\) =>\s*applyProviderFailureClassification\(/
+    /await runWithCodexResponseFence\(providerResponse, \(\) =>\s*runWithApiKeyFailureFence\(providerResponse, \(\) =>\s*applyProviderFailureClassification\(/
   );
   // #14527 moved the projection into chatCore/providerFailureRetention.ts (it adds a
   // video-transcript omission in front of the same sanitizer). Hold chatCore to calling the

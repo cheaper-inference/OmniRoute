@@ -99,7 +99,7 @@ export async function handleMiniMaxTranscription(
         "Content-Type": res.headers.get("content-type") || "application/json",
       },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof GeminiLiveError) return webmConversionErrorResponse(error);
     return audioErrorResponse(502, "MiniMax transcription request failed");
   }

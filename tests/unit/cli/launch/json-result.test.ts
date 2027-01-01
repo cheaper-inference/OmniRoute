@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { z } from "zod";
 
 import {
   LaunchError,
@@ -18,6 +19,20 @@ type ExecOpts = { afterExit: (result: { exitCode: number }) => Promise<unknown> 
 
 const TOKEN = "olx_secret_session_token_value";
 const SUMMARY = { sessionId: "s1", toolId: "fake", requests: 2, inputTokens: 10, outputTokens: 5 };
+
+const launchDocument = z.looseObject({
+  tool: z.string(),
+  sessionId: z.string(),
+  exitCode: z.number(),
+  summary: z.record(z.string(), z.unknown()).nullable(),
+  warnings: z.array(z.string()),
+});
+const launchFailure = z.looseObject({
+  code: z.string(),
+  message: z.string(),
+  hint: z.string(),
+});
+const errorDocument = z.looseObject({ error: launchFailure });
 
 const roots: string[] = [];
 test.after(() => {
@@ -42,7 +57,7 @@ function makeAdapter(planWarnings: string[] = []) {
     plan(ctx) {
       const base = createPlan("fake", {
         argv: ["fake-tool"],
-        env: { set: { FAKE_KEY: "${TOKEN}" } },
+        env: { set: { FAKE_KEY: "${TOKEN}" }, unset: [] },
         warnings: planWarnings,
         modelList: { strategy: "inject", viewHash: ctx.view.hash, injected: ctx.view.rows.length },
       });
@@ -139,7 +154,7 @@ test("json: one document {tool, sessionId, exitCode, summary, warnings} after a 
   assert.equal(r.outcome.exitCode, 3);
   assert.equal(r.outcome.sessionId, "s1");
   assert.equal(r.stdout.text.endsWith("\n"), true);
-  const doc = JSON.parse(r.stdout.text);
+  const doc = launchDocument.parse(JSON.parse(r.stdout.text));
   assert.deepEqual(Object.keys(doc).sort(), [
     "exitCode",
     "sessionId",
@@ -158,7 +173,7 @@ test("json: one document {tool, sessionId, exitCode, summary, warnings} after a 
 
 test("json: summary is null when the summary is disabled", async () => {
   const r = await run({ flags: { summary: false } });
-  const doc = JSON.parse(r.stdout.text);
+  const doc = launchDocument.parse(JSON.parse(r.stdout.text));
   assert.equal(doc.summary, null);
   assert.equal(doc.exitCode, 3);
   assertNoToken(r);
@@ -167,7 +182,7 @@ test("json: summary is null when the summary is disabled", async () => {
 test("json: unknown tool prints {error} on stdout and returns exit 2", async () => {
   const r = await run({ toolId: "nope" });
   assert.equal(r.outcome.exitCode, 2);
-  const doc = JSON.parse(r.stdout.text);
+  const doc = errorDocument.parse(JSON.parse(r.stdout.text));
   assert.deepEqual(Object.keys(doc), ["error"]);
   assert.equal(doc.error.code, "UsageError");
   assert.match(doc.error.message, /unknown tool/);
@@ -183,8 +198,8 @@ test("json: GatewayUnreachable prints {error} on stdout and returns exit 69", as
     },
   });
   assert.equal(r.outcome.exitCode, 69);
-  assert.equal(r.outcome.error?.code, "GatewayUnreachable");
-  const doc = JSON.parse(r.stdout.text);
+  assert.equal(errorDocument.parse(r.outcome).error.code, "GatewayUnreachable");
+  const doc = errorDocument.parse(JSON.parse(r.stdout.text));
   assert.deepEqual(doc.error, {
     code: "GatewayUnreachable",
     message: "gateway down",

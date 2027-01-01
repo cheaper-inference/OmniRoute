@@ -141,6 +141,41 @@ function countTools(tools: unknown, ctx: TokenizerContext): number {
   return tokens;
 }
 
+function estimateInputTokens(record: Record<string, unknown>, ctx: TokenizerContext): number {
+  let tokens = 0;
+
+  if (typeof record.instructions === "string") {
+    tokens += countTextTokens(record.instructions, ctx);
+  }
+
+  const input = record.input;
+  if (typeof input === "string") {
+    tokens += countTextTokens(input, ctx);
+  } else if (Array.isArray(input)) {
+    for (const item of input) tokens += countInputItem(item, ctx);
+  }
+
+  const hasTools = Array.isArray(record.tools) && record.tools.length > 0;
+  tokens += countTools(record.tools, ctx);
+
+  if (record.tool_choice !== undefined && typeof record.tool_choice !== "string") {
+    tokens += countTextTokens(stringify(record.tool_choice), ctx);
+  }
+  if (record.text !== undefined) tokens += countTextTokens(stringify(record.text), ctx);
+  if (record.reasoning !== undefined) tokens += countTextTokens(stringify(record.reasoning), ctx);
+
+  // Live A/B against Codex `usage.input_tokens` showed a stable ~9–10 token
+  // request-envelope overhead for requests without tools (short text through
+  // long/code inputs). Tool definitions already carry their own framing in
+  // `countTools`, so retain the percentage margin there rather than stacking
+  // the fixed base and systematically over-counting every tool request.
+  return tokens === 0
+    ? 0
+    : hasTools
+      ? Math.ceil(tokens * SAFETY_MARGIN)
+      : tokens + BASE_REQUEST_OVERHEAD_TOKENS;
+}
+
 async function postHandler(request: Request): Promise<Response> {
   let body: unknown;
   try {
@@ -181,44 +216,12 @@ async function postHandler(request: Request): Promise<Response> {
   if (authError) return authError;
 
   const model = record.model ?? "";
-  const policy = await enforceApiKeyPolicy(request, model);
+  // Counting dispatches nothing; mirror the /v1/responses boundary (chat combo routing).
+  const policy = await enforceApiKeyPolicy(request, model, { comboRouting: "full" });
   if (policy.rejection) return policy.rejection;
 
   const ctx = tokenizerContextFromBody(record);
-  let tokens = 0;
-
-  if (typeof record.instructions === "string") {
-    tokens += countTextTokens(record.instructions, ctx);
-  }
-
-  const input = record.input;
-  if (typeof input === "string") {
-    tokens += countTextTokens(input, ctx);
-  } else if (Array.isArray(input)) {
-    for (const item of input) tokens += countInputItem(item, ctx);
-  }
-
-  const hasTools = Array.isArray(record.tools) && record.tools.length > 0;
-  tokens += countTools(record.tools, ctx);
-
-  if (record.tool_choice !== undefined && typeof record.tool_choice !== "string") {
-    tokens += countTextTokens(stringify(record.tool_choice), ctx);
-  }
-  if (record.text !== undefined) tokens += countTextTokens(stringify(record.text), ctx);
-  if (record.reasoning !== undefined) tokens += countTextTokens(stringify(record.reasoning), ctx);
-
-  // Live A/B against Codex `usage.input_tokens` showed a stable ~9–10 token
-  // request-envelope overhead for requests without tools (short text through
-  // long/code inputs). Tool definitions already carry their own framing in
-  // `countTools`, so retain the percentage margin there rather than stacking
-  // the fixed base and systematically over-counting every tool request.
-  const inputTokens =
-    tokens === 0
-      ? 0
-      : hasTools
-        ? Math.ceil(tokens * SAFETY_MARGIN)
-        : tokens + BASE_REQUEST_OVERHEAD_TOKENS;
-
+  const inputTokens = estimateInputTokens(record, ctx);
   return json({
     object: "response.input_tokens",
     input_tokens: inputTokens,

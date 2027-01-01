@@ -5,7 +5,17 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
+import {
+  getProviderConnectionById,
+  updateProviderConnection,
+  type ProviderConnectionUpdateOpts,
+} from "@/lib/db/providers";
+import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
+import {
+  decodeChatGptWebCodexSecrets,
+  encodeChatGptWebCodexSecrets,
+} from "@omniroute/open-sse/executors/chatgpt-web-codex/credentials.ts";
 import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
@@ -268,13 +278,80 @@ function applyRefreshedExpiry(updates: Record<string, any>, newCredentials: any)
   }
 }
 
+/**
+ * ChatGPT Web (Codex): a cookie rotation carries the browser session only. Keep the
+ * runtime key stored on the connection, read inside the write transaction.
+ */
+function mergeChatGptWebCodexApiKey(currentApiKey: string | null, incomingApiKey: string): string {
+  const current = currentApiKey ? decodeChatGptWebCodexSecrets(currentApiKey) : {};
+  const incoming = decodeChatGptWebCodexSecrets(incomingApiKey);
+  return encodeChatGptWebCodexSecrets({
+    ...(incoming.cookie ? { cookie: incoming.cookie } : {}),
+    ...(incoming.storageState ? { storageState: incoming.storageState } : {}),
+    ...(current.runtimeKey ? { runtimeKey: current.runtimeKey } : {}),
+  });
+}
+
+function apiKeyMergeOpts(
+  newCredentials: { apiKey?: unknown },
+  provider: string | undefined
+): { mergeApiKey?: typeof mergeChatGptWebCodexApiKey } {
+  return newCredentials.apiKey && provider === "chatgpt-web-codex"
+    ? { mergeApiKey: mergeChatGptWebCodexApiKey }
+    : {};
+}
+
+/** Compare-and-write fence for credential updates (see updateProviderConnection). */
+export type CredentialUpdateFence = Pick<
+  ProviderConnectionUpdateOpts,
+  "expectedApiKey" | "expectedProviderSpecificData"
+>;
+
+/** The update options a credential fence turns into; empty without one. */
+function credentialFenceOptions(
+  credentialFence: CredentialUpdateFence | undefined
+): ProviderConnectionUpdateOpts {
+  const options: ProviderConnectionUpdateOpts = {};
+  if (credentialFence?.expectedApiKey !== undefined) {
+    options.expectedApiKey = credentialFence.expectedApiKey;
+  }
+  if (credentialFence?.expectedProviderSpecificData !== undefined) {
+    options.expectedProviderSpecificData = credentialFence.expectedProviderSpecificData;
+  }
+  return options;
+}
+
 // Local-specific: Update credentials in localDb
 export async function updateProviderCredentials(
   connectionId: string,
   newCredentials: any,
-  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void
+  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void,
+  provider?: string,
+  /** Apply the write only while the stored credential still equals what the caller read. */
+  credentialFence?: CredentialUpdateFence
 ) {
   try {
+    // An OAuth refresh must never silently switch a connection to another
+    // ChatGPT user. The ID token is not rotated by the Codex refresh endpoint;
+    // retain it as the stable identity reference for the new access token.
+    if (newCredentials.accessToken) {
+      const existing = await getProviderConnectionById(connectionId);
+      if (existing?.provider === "codex") {
+        const mismatch = codexCredentialBindingMismatch(
+          newCredentials.accessToken,
+          existing.providerSpecificData,
+          existing.idToken
+        );
+        if (mismatch) {
+          log.warn("TOKEN_REFRESH", "Rejected Codex OAuth identity change during token rotation", {
+            connectionId,
+            reason: mismatch,
+          });
+          return false;
+        }
+      }
+    }
+
     const updates: Record<string, any> = {};
 
     if (newCredentials.accessToken) {
@@ -329,8 +406,11 @@ export async function updateProviderCredentials(
     const fence = getCodexOperationFence(connectionId);
     preserveNewerRefreshFailure(updates, fence);
     const result = await updateProviderConnection(connectionId, updates, {
+      keepRefusal: true,
       ...(catalogRelevant ? {} : { skipModelCatalog: true }),
+      ...apiKeyMergeOpts(newCredentials, provider),
       ...(fence ? { expectedCodexFence: fence, onCodexFenceCommitted } : {}),
+      ...credentialFenceOptions(credentialFence),
     });
     log.info("TOKEN_REFRESH", "Credentials updated in localDb", {
       connectionId,
@@ -344,6 +424,17 @@ export async function updateProviderCredentials(
     });
     return false;
   }
+}
+
+/**
+ * Save credentials from the request path. During a VACUUM the save ends after it: a request must not
+ * wait for that.
+ */
+export async function saveCredentialsForRequest(
+  ...args: Parameters<typeof updateProviderCredentials>
+): Promise<void> {
+  const saved = updateProviderCredentials(...args);
+  if (!getActiveVacuum()) await saved;
 }
 
 // A transient Muse remint failure says nothing about the credential: keep it, as a null refresh does.
@@ -482,6 +573,12 @@ async function refreshExpiringCopilotToken(
   }
 }
 
+/** During a VACUUM a new token cannot be saved, so the current one is used while it is valid. */
+function expiresSoon(expiresAt: number, now: number, refreshLead: number): boolean {
+  if (expiresAt > now && getActiveVacuum()) return false;
+  return expiresAt - now < refreshLead;
+}
+
 async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
@@ -503,7 +600,7 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    if (force || expiresAt - now < refreshLead) {
+    if (force || expiresSoon(expiresAt, now, refreshLead)) {
       log.info(
         "TOKEN_REFRESH",
         force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",

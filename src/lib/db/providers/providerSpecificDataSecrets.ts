@@ -20,6 +20,9 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   "alibabaConsoleCookie",
   "alibabaConsoleSecToken",
   "xiaomiMimoConsoleCookie",
+  // Muse Code console session cookie (dev.meta.ai `llama_dev_sess`) for the
+  // live 5h/weekly quota fetch — same credential class as the cookies above.
+  "museConsoleSession",
   // Console-only quota cookies/tokens live alongside the inference API key;
   // none are SQLite identity fields. Keeping them plaintext on disk exposes
   // the cloud-console account to anyone who can read the database.
@@ -69,6 +72,8 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   "dcaToken",
   "clientSecret",
   "recaptchaV3Token",
+  // Serialized ES256 DPoP private JWK string bound to Google AI Ultra (Hermes) OAuth grants.
+  "dpopPrivateJwk",
   // Web-session providers keep the browser session under these keys
   // (src/shared/providers/webSessionCredentials.ts → storageKeys). Identity and
   // display fields of those providers (uuid, uid, sid, deviceId, userId, email,
@@ -127,11 +132,13 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
  * Not credentials at rest, but never echoed to a client or written to an audit record:
  * the transient ChatGPT Web (Codex) handles, the system-managed Codex fingerprint seed
  * (mirrors sub2api stripping `codex_fingerprint_seed`) and the runtime-only Codex
- * identity carriers (in-memory per request, never persisted) and connection-level
- * custom header origins. The server-side
+ * identity carriers (in-memory per request, never persisted), connection-level
+ * custom header origins, and `rawAuthJson`, the whole Grok Build auth.json that imports
+ * before this change kept (no longer written; a migration removes it). The server-side
  * partial-update merge keeps them alive without the client round-tripping them.
  */
 export const PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS = [
+  "rawAuthJson",
   "runtimeKey",
   "validationId",
   "codexFingerprintSeed",

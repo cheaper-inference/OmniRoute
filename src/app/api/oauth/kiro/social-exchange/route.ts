@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     const kiroService = new KiroService();
     const email = kiroService.extractEmailFromJWT(data.accessToken);
 
-    const providerSpecificData: Record<string, any> = {
+    const providerSpecificData: Record<string, unknown> = {
       authMethod: "imported",
       provider: provider.charAt(0).toUpperCase() + provider.slice(1),
     };
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
       profileArn: data.profileArn,
       email,
     });
-    const connection: any =
+    const connection =
       typeof match?.id === "string"
         ? await updateProviderConnection(match.id, record)
         : await createProviderConnection({
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
         email: connection.email,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Kiro social exchange error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

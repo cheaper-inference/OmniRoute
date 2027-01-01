@@ -122,65 +122,49 @@ function hasBadge(apiKeyId: string, badgeId: string): boolean {
   return !!row;
 }
 
+type EarnedBadgeRow = BadgeUnlockDetails & {
+  badge_id: string;
+  unlocked_at: string;
+  category: string | null;
+};
+
+function toUserBadge(row: EarnedBadgeRow, apiKeyId: string): UserBadge {
+  return {
+    apiKeyId,
+    badgeId: row.badge_id,
+    unlockedAt: row.unlocked_at,
+    badgeName: row.name,
+    badgeDescription: row.description,
+    badgeIcon: row.icon,
+    badgeCategory: row.category,
+    badgeRarity: row.rarity,
+  };
+}
+
 function listEarnedBadges(apiKeyId: string): UserBadge[] {
   const rows = db()
-    .prepare(
+    .prepare<EarnedBadgeRow & { api_key_id: string }>(
       `SELECT ub.api_key_id, ub.badge_id, ub.unlocked_at,
             bd.name, bd.description, bd.icon, bd.category, bd.rarity
      FROM user_badges ub
      JOIN badge_definitions bd ON bd.id = ub.badge_id
      WHERE ub.api_key_id = ?`
     )
-    .all(apiKeyId) as Array<{
-    api_key_id: string;
-    badge_id: string;
-    unlocked_at: string;
-    name: string;
-    description: string | null;
-    icon: string | null;
-    category: string | null;
-    rarity: string;
-  }>;
-  return rows.map((r) => ({
-    apiKeyId: r.api_key_id,
-    badgeId: r.badge_id,
-    unlockedAt: r.unlocked_at,
-    badgeName: r.name,
-    badgeDescription: r.description,
-    badgeIcon: r.icon,
-    badgeCategory: r.category,
-    badgeRarity: r.rarity,
-  }));
+    .all(apiKeyId);
+  return rows.map((row) => toUserBadge(row, row.api_key_id));
 }
 
 function listEarnedBadgesByAnyKey(): UserBadge[] {
   const rows = db()
-    .prepare(
+    .prepare<EarnedBadgeRow>(
       `SELECT ub.badge_id, MIN(ub.unlocked_at) AS unlocked_at,
               bd.name, bd.description, bd.icon, bd.category, bd.rarity
        FROM user_badges ub
        JOIN badge_definitions bd ON bd.id = ub.badge_id
        GROUP BY ub.badge_id`
     )
-    .all() as Array<{
-    badge_id: string;
-    unlocked_at: string;
-    name: string;
-    description: string | null;
-    icon: string | null;
-    category: string | null;
-    rarity: string;
-  }>;
-  return rows.map((r) => ({
-    apiKeyId: "*",
-    badgeId: r.badge_id,
-    unlockedAt: r.unlocked_at,
-    badgeName: r.name,
-    badgeDescription: r.description,
-    badgeIcon: r.icon,
-    badgeCategory: r.category,
-    badgeRarity: r.rarity,
-  }));
+    .all();
+  return rows.map((row) => toUserBadge(row, "*"));
 }
 
 // ──────────────── Invite Tokens ────────────────

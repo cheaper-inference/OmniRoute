@@ -111,7 +111,7 @@ test("#9683: the sync-models route gates on the combined predicate", async () =>
   );
   assert.match(
     source,
-    /if\s*\(\s*isDegradedDiscovery\(modelsData\)\s*\)/,
+    /if\s*\(\s*isDegradedDiscovery\(modelsData[^)]*\)\s*\)/,
     "model-sync must refuse both degraded shapes, not just local_catalog"
   );
   assert.ok(

@@ -1,12 +1,14 @@
 export const RATE_LIMIT_EXECUTION_TIMEOUT_CODE = "RATE_LIMIT_EXECUTION_TIMEOUT";
 export const RATE_LIMIT_QUEUE_FULL_CODE = "RATE_LIMIT_QUEUE_FULL";
 export const RATE_LIMIT_QUEUE_WEDGED_CODE = "RATE_LIMIT_QUEUE_WEDGED";
+export const RATE_LIMIT_RPD_EXCEEDED_CODE = "RATE_LIMIT_RPD_EXCEEDED";
 export const LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE = "RATE_LIMIT_QUEUE_TIMEOUT";
 
 export type LocalRateLimitErrorCode =
   | typeof RATE_LIMIT_EXECUTION_TIMEOUT_CODE
   | typeof RATE_LIMIT_QUEUE_FULL_CODE
-  | typeof RATE_LIMIT_QUEUE_WEDGED_CODE;
+  | typeof RATE_LIMIT_QUEUE_WEDGED_CODE
+  | typeof RATE_LIMIT_RPD_EXCEEDED_CODE;
 
 export type TrustedLocalRateLimitErrorCode =
   LocalRateLimitErrorCode | typeof LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE;
@@ -22,6 +24,7 @@ const localRateLimitResponses = new WeakMap<Response, TrustedLocalRateLimitFailu
 function getStatusForCode(code: TrustedLocalRateLimitErrorCode): 429 | 503 | 504 {
   switch (code) {
     case RATE_LIMIT_QUEUE_FULL_CODE:
+    case RATE_LIMIT_RPD_EXCEEDED_CODE:
       return 429;
     case RATE_LIMIT_EXECUTION_TIMEOUT_CODE:
       return 504;
@@ -91,4 +94,41 @@ export function inheritTrustedLocalRateLimitResponse(source: Response, target: R
   const failure = localRateLimitResponses.get(source);
   if (failure) localRateLimitResponses.set(target, failure);
   return target;
+}
+
+export interface QueueTimeoutMessageContext {
+  /** `provider/model`, or the bare provider when no model is known. */
+  target: string;
+  /** Effective `requestQueue.maxWaitMs` for this connection, in milliseconds. */
+  maxWaitMs: number;
+  /** How long this request was allowed to wait in the queue, in milliseconds. */
+  queueWaitMs: number;
+  /** Requests already waiting in the same limiter queue when this one joined. */
+  queuedAhead: number;
+  /** Requests already running in the same limiter queue when this one joined. */
+  runningAhead: number;
+  /** Execution backstop applied once a job leaves the queue, in milliseconds. */
+  executionMaxWaitMs: number;
+}
+
+/**
+ * Build the RATE_LIMIT_QUEUE_TIMEOUT message (#21184). The request never left
+ * OmniRoute, so the message says so, reports how busy its limiter queue was
+ * (one per connection, or per connection and model scope for some providers),
+ * and names the setting to change, instead of reading like an upstream
+ * outage. The `maxWaitMs=` and `executionMaxWaitMs=` tokens are kept for log
+ * searches.
+ *
+ * @param context - Target, budgets and the queue load seen at admission.
+ * @returns The client-safe error message.
+ */
+export function formatQueueTimeoutMessage(context: QueueTimeoutMessageContext): string {
+  return (
+    `Request waited ${context.queueWaitMs}ms in OmniRoute's local request queue for ` +
+    `${context.target} (requestQueue.maxWaitMs=${context.maxWaitMs}ms) and never reached the ` +
+    `provider; ${context.queuedAhead} request(s) queued and ${context.runningAhead} running ` +
+    `ahead of it in the same queue. This is local back-pressure, not an upstream outage: ` +
+    `lower client concurrency or raise requestQueue.maxWaitMs. The queue budget does not bound ` +
+    `execution (executionMaxWaitMs=${context.executionMaxWaitMs}ms).`
+  );
 }

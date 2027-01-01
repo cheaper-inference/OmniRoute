@@ -17,6 +17,7 @@ import {
   isCodexPersonalAccessToken,
   redactSecret,
 } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import {
   createProviderConnection,
   getProviderConnections,
@@ -304,7 +305,10 @@ async function importOneCodexRecord(
       // Keep operator-managed state (priority and providerSpecificData) when
       // the upsert matches an existing connection.
       const payload = preserveExistingCodexConnectionState(norm.payload, connections);
-      conn = await createProviderConnection(payload as Record<string, unknown>);
+      // The validation above may have used the imported refresh token, so the new one must be saved.
+      conn = await retryAfterVacuum(() =>
+        createProviderConnection(payload as Record<string, unknown>)
+      );
     }
     return {
       index,
@@ -334,9 +338,9 @@ export async function POST(request: Request) {
   }
 
   const parsed = bodySchema.safeParse(rawBody);
-  if (!parsed.success) {
+  if (parsed.success === false) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid request body" },
+      { error: sanitizeErrorMessage(parsed.error.issues[0]?.message ?? "Invalid request body") },
       { status: 400 }
     );
   }

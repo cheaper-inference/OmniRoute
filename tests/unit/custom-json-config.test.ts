@@ -272,3 +272,23 @@ test("isCustomJsonProviderData only matches the custom-json apiType", () => {
   assert.equal(isCustomJsonProviderData(null), false);
   assert.equal(isCustomJsonProviderData("custom-json"), false);
 });
+
+test("nested template arrays preserve text separators and ignore non-text parts", () => {
+  const normalized = normalizeCustomJsonConfig(
+    config({ requestTemplate: { rows: [["{{prompt}}", null, "{{stream}}"]] } }),
+    endpoint
+  );
+  const content = [
+    null,
+    { type: "text", text: "first" },
+    { type: "text", text: 42 },
+    { type: "image", text: "ignored" },
+    { type: "text", text: "last" },
+  ];
+  assert.deepEqual(
+    buildCustomJsonRequest(normalized, "m1", { messages: [{ role: "user", content }] }),
+    {
+      rows: [["first\n\nlast", null, false]],
+    }
+  );
+});

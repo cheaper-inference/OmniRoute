@@ -3,13 +3,18 @@
  */
 
 import { appendRequestLog } from "@/lib/usageDb";
-import { cacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage.ts";
+import {
+  applyCacheWriteAlias,
+  cacheCreationFields,
+  readCacheWriteUsage,
+} from "./cacheWriteUsage.ts";
 import {
   getLoggedInputTokens,
   getLoggedOutputTokens,
   getNoCacheTokens,
   getPromptCacheCreationTokensOrNull,
   getPromptCacheReadTokensOrNull,
+  getReasoningTokensOrNull,
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
 import { positiveReportedTotal } from "./reportedCounter.ts";
@@ -339,11 +344,12 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
     usage.prompt_tokens !== undefined &&
     usage.prompt_tokens_details?.cache_creation_in_prompt === true
   ) {
+    const cacheRead = getPromptCacheReadTokensOrNull(usage);
+    if (cacheRead === null) delete convertedUsage.cache_read_input_tokens;
+    else convertedUsage.cache_read_input_tokens = cacheRead;
     convertedUsage.input_tokens = Math.max(
       0,
-      usage.prompt_tokens -
-        (getPromptCacheReadTokensOrNull(usage) ?? 0) -
-        (getPromptCacheCreationTokensOrNull(usage) ?? 0)
+      usage.prompt_tokens - (cacheRead ?? 0) - (getPromptCacheCreationTokensOrNull(usage) ?? 0)
     );
   }
   // Helper to pick only defined fields from usage
@@ -428,6 +434,13 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
   }
 
   if (fields === formatFields.default) {
+    // The usage of a stream is rebuilt here, so the opt-in alias is added to the rebuilt details.
+    const details = applyCacheWriteAlias(
+      { ...convertedUsage.prompt_tokens_details },
+      convertedUsage.cache_creation_input_tokens || undefined
+    );
+    if (details.cache_write_tokens !== undefined) convertedUsage.prompt_tokens_details = details;
+
     // Re-emit the provider-billed cost as a bare USD number (OpenRouter's own shape),
     // also when only the normalized `cost_usd` survived extraction. Never estimated.
     const reportedCostUsd = pickReportedCostUsd(convertedUsage);
@@ -476,6 +489,17 @@ function hasValue(value: unknown): boolean {
   return true;
 }
 
+/** Hosted search or fetch tools and url sources add input the request body does not hold. */
+function bringsRemoteContext(value: unknown, depth = 0): boolean {
+  if (!value || typeof value !== "object" || depth > 8) return false;
+  if (Array.isArray(value)) return value.some((item) => bringsRemoteContext(item, depth + 1));
+
+  const { type, source } = value as { type?: unknown; source?: { type?: unknown } | null };
+  if (typeof type === "string" && /^web_(search|fetch)/.test(type)) return true;
+  if ((type === "image" || type === "document") && source?.type === "url") return true;
+  return Object.values(value).some((nested) => bringsRemoteContext(nested, depth + 1));
+}
+
 function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   if (!value || typeof value !== "object" || depth > 8) return false;
 
@@ -494,13 +518,30 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   return false;
 }
 
+// #20086: bodyBytes() serializes the whole request body; cache per body object so
+// repeated basis creation (sanitizeProviderUsageForRequest default param, etc.)
+// does not re-JSON.stringify on every chunk that carries usage.
+const serializedBodyBytesCache = new WeakMap<object, number | null>();
+
 function getSerializedBodyBytes(body: unknown): number | null {
-  if (!body || typeof body !== "object" || hasRemoteContextReference(body)) return null;
+  if (!body || typeof body !== "object") return null;
+  const cached = serializedBodyBytesCache.get(body);
+  if (cached !== undefined) return cached;
+  if (hasRemoteContextReference(body)) {
+    serializedBodyBytesCache.set(body, null);
+    return null;
+  }
   try {
     const serialized = JSON.stringify(body);
-    if (!serialized) return null;
-    return Buffer.byteLength(serialized, "utf8");
+    if (!serialized) {
+      serializedBodyBytesCache.set(body, null);
+      return null;
+    }
+    const bytes = Buffer.byteLength(serialized, "utf8");
+    serializedBodyBytesCache.set(body, bytes);
+    return bytes;
   } catch {
+    serializedBodyBytesCache.set(body, null);
     return null;
   }
 }
@@ -517,16 +558,22 @@ function tokenNumber(value: unknown): number {
  */
 export type RequestUsageBasis = {
   bodyBytes(): number | null;
+  remoteContext(): boolean;
   inputEstimate(): number;
 };
 
 export function createRequestUsageBasis(body: unknown): RequestUsageBasis {
   let bodyBytes: number | null | undefined;
+  let remoteContext: boolean | undefined;
   let inputEstimate: number | undefined;
   return {
     bodyBytes() {
       if (bodyBytes === undefined) bodyBytes = getSerializedBodyBytes(body);
       return bodyBytes;
+    },
+    remoteContext() {
+      if (remoteContext === undefined) remoteContext = bringsRemoteContext(body);
+      return remoteContext;
     },
     inputEstimate() {
       if (inputEstimate === undefined) inputEstimate = estimateInputTokens(body);
@@ -549,7 +596,8 @@ function isInputTokenCountPlausibleForBasis(
   const bodyBytes = basis.bodyBytes();
   if (bodyBytes === null) return true;
   const maximum = bodyBytes * INPUT_USAGE_BYTE_MULTIPLIER + INPUT_USAGE_FIXED_ALLOWANCE;
-  return inputTokens <= maximum;
+  // Only the upper bound is waived: a reported 0 is still repaired (#10705).
+  return inputTokens <= maximum || basis.remoteContext();
 }
 
 /**
@@ -616,6 +664,31 @@ function plausibleReportedInput(input: number, basis: RequestUsageBasis): boolea
   return bytes === null || bytes === 0;
 }
 
+function clearCacheCountsAfterInputRepair(
+  result: UsageLike & { usage_evidence: UsageEvidence }
+): void {
+  for (const key of [
+    "cached_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "cache_created_input_tokens",
+    "cache_write_tokens",
+    "cachedContentTokenCount",
+  ]) {
+    if (result[key] !== 0) delete result[key];
+  }
+  delete result.cache_creation;
+  delete result.cache_creation_tier_status;
+  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
+  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
+  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
+  // A preserved placeholder zero still needs measured cache-read evidence.
+  if (result.usage_evidence.cacheRead.source !== "unknown") {
+    result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
+  }
+  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+}
+
 /**
  * Replace only physically implausible provider input/cache usage with the local
  * request estimate. Valid usage is returned by reference and remains untouched.
@@ -640,23 +713,7 @@ export function sanitizeProviderUsageForRequest(
     usage_evidence: deriveUsageEvidence(usage),
   };
   result.usage_evidence.input = { source: "estimated", method: "request_body_heuristic" };
-  for (const key of [
-    "cached_tokens",
-    "cache_read_input_tokens",
-    "cache_creation_input_tokens",
-    "cache_created_input_tokens",
-    "cache_write_tokens",
-    "cachedContentTokenCount",
-  ]) {
-    if (result[key] !== 0) delete result[key];
-  }
-  delete result.cache_creation;
-  delete result.cache_creation_tier_status;
-  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
-  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
-  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
-  result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
-  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+  clearCacheCountsAfterInputRepair(result);
 
   if (format === FORMATS.CLAUDE) {
     result.input_tokens = estimatedInput;
@@ -721,12 +778,14 @@ export function sanitizeUsagePayloadForRequest(
     // message_delta is output-only by spec. #10705 0-input repair would
     // overwrite a valid message_start input count with an estimate.
     const delta = payload.usage;
-    const deltaInput =
-      tokenNumber(delta.input_tokens) +
-      tokenNumber(delta.cache_read_input_tokens) +
-      tokenNumber(delta.cache_creation_input_tokens);
-    if (deltaInput === 0) return false;
-    return replaceUsage(payload, "usage", FORMATS.CLAUDE);
+    const cleaned = withoutInvalidCacheCounters(delta);
+    const sanitized =
+      getReportedInputTokens(cleaned, FORMATS.CLAUDE) === 0
+        ? cleaned
+        : (sanitizeProviderUsageForRequest(cleaned, body, FORMATS.CLAUDE, basis) ?? cleaned);
+    if (sanitized === delta) return false;
+    payload.usage = sanitized;
+    return true;
   }
   if (payload.response?.usage) {
     return replaceUsage(payload.response, "usage", FORMATS.OPENAI_RESPONSES);
@@ -1027,6 +1086,11 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
       // OpenRouter's provider-billed USD cost (bare number in `usage.cost`).
       cost_usd: pickReportedCostUsd(chunk.usage),
     });
+    // normalizeUsage() flattens the details; a Chat client reads the write count there.
+    const cacheWrite = chunk.usage.prompt_tokens_details?.cache_write_tokens;
+    if (normalized && usableTokenCounter(cacheWrite)) {
+      normalized.prompt_tokens_details = { cache_write_tokens: cacheWrite };
+    }
     return carryEstimatedUsageMarker(chunk.usage, normalized);
   }
 
@@ -1062,7 +1126,8 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
             : cachedTokens > 0
               ? "hit"
               : "miss",
-        reasoning_tokens: thoughts,
+        // Gemini omits the counter when it has none to report: keep it unreported, not zero.
+        ...(usageMeta.thoughtsTokenCount == null ? {} : { reasoning_tokens: thoughts }),
       })
     );
   }
@@ -1141,6 +1206,18 @@ export function estimateUsage(
   targetFormat: string = FORMATS.OPENAI
 ) {
   return formatUsage(estimateInputTokens(body), estimateOutputTokens(contentLength), targetFormat);
+}
+
+/**
+ * Token details of a routing event. Each value is null when the provider does not report it,
+ * so a missing counter is never exported as zero.
+ */
+export function routingUsageDetails(usage: unknown) {
+  return {
+    cacheReadTokens: getPromptCacheReadTokensOrNull(usage),
+    cacheWriteTokens: getPromptCacheCreationTokensOrNull(usage),
+    reasoningTokens: getReasoningTokensOrNull(usage),
+  };
 }
 
 /**
