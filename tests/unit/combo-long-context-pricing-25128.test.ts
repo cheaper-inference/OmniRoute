@@ -5,7 +5,11 @@ import { DEFAULT_WEIGHTS } from "../../open-sse/services/autoCombo/scoring.ts";
 import { handleComboChat } from "../../open-sse/services/combo.ts";
 import { blend, resolvePoolCosts } from "../../open-sse/services/combo/candidateCost.ts";
 import { estimateRequestInputTokens } from "../../open-sse/services/combo/comboStructure.ts";
-import { isFamilyRecoveryWithinBudget } from "../../open-sse/services/combo/familyRecoveryBudget.ts";
+import {
+  getComboFamilyBudget,
+  isFamilyRecoveryWithinBudget,
+  type ComboFamilyBudget,
+} from "../../open-sse/services/combo/familyRecoveryBudget.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { createProviderConnection } from "../../src/lib/db/providers.ts";
 import { updatePricing } from "../../src/lib/db/settings/pricing.ts";
@@ -123,6 +127,70 @@ test("real Auto dispatcher prefers the cheaper tier in Chat Completions and Resp
       assert.deepEqual(dispatched, [tokens > limit ? b : a], `${format}/${tokens}`);
     }
   }
+});
+
+test("Responses instructions participate in Auto pricing and family recovery budgets", async () => {
+  const connection = await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "responses-instructions-pricing-test",
+    apiKey: "fake-test-key-never-sent",
+    isActive: true,
+    testStatus: "active",
+  });
+  const connectionId = String(connection.id);
+  await updatePricing({
+    openai: { "gpt-6.2-sol": tiered, "gpt-6.2-astra": { ...flat, long_context: null } },
+  });
+
+  // Both the standalone instructions field and the short user input reach the dispatcher.
+  const input = "hello";
+  for (const budgetCap of [undefined, 0.93]) {
+    const instructions = "a".repeat(1_200_000);
+    const body = { input, instructions, stream: false };
+    const dispatched: string[] = [];
+    let familyBudget: ComboFamilyBudget | undefined;
+    const response = await handleComboChat({
+      body,
+      sourceFormat: "openai-responses",
+      endpointPath: "/v1/responses",
+      combo: {
+        name: "context-cost-responses-instructions-" + (budgetCap ?? "unbounded"),
+        strategy: "auto",
+        models: [a, b].map((model) => ({ id: model, model, connectionId })),
+        autoConfig: { routerStrategy: "score", explorationRate: 0, weights },
+        config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+      },
+      relayOptions: budgetCap === undefined ? undefined : { budgetCap, budgetFallback: "strict" },
+      allCombos: null,
+      isModelAvailable: async () => true,
+      handleSingleModel: async (_body, modelStr) => {
+        dispatched.push(modelStr);
+        familyBudget = getComboFamilyBudget();
+        return Response.json({ choices: [{ message: { role: "assistant", content: "ok" } }] });
+      },
+      log,
+      settings: { promptCacheAffinityEnabled: false },
+    });
+    assert.equal(response.status, 200, await response.text());
+    assert.deepEqual(dispatched, [b], "long Responses instructions must raise A's price");
+    const estimatedInputTokens = estimateRequestInputTokens(body);
+    assert.ok(estimatedInputTokens >= 300_000 && estimatedInputTokens < 300_100);
+    if (budgetCap !== undefined) {
+      assert.ok(familyBudget, "the strict budget must be carried to family recovery");
+      assert.equal(familyBudget.estimatedInputTokens, estimatedInputTokens);
+      assert.equal(await isFamilyRecoveryWithinBudget("openai", a, familyBudget), false);
+      assert.equal(await isFamilyRecoveryWithinBudget("openai", b, familyBudget), true);
+    }
+  }
+
+  const withoutInstructions = estimateRequestInputTokens({ input });
+  assert.equal(estimateRequestInputTokens({ input, instructions: "" }), withoutInstructions);
+  assert.equal(estimateRequestInputTokens({ input, instructions: null }), withoutInstructions);
+  assert.equal(
+    estimateRequestInputTokens({ input, instructions: { invalid: true } }),
+    withoutInstructions
+  );
 });
 
 test.after(() => resetDbInstance());

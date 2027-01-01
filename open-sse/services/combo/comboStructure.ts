@@ -539,6 +539,12 @@ export function estimateRequestInputTokens(body: Record<string, unknown>): numbe
   for (const key of ["messages", "input", "tools", "functions", "response_format"]) {
     if (hasEstimableContent(body[key])) estimatePayload[key] = body[key];
   }
+  // Native Responses sends instructions separately from input. The translator removes
+  // instructions after converting them into a system message, so translated requests
+  // already account for them via messages.
+  if (typeof body.instructions === "string" && body.instructions.length > 0) {
+    estimatePayload.instructions = body.instructions;
+  }
   return Object.keys(estimatePayload).length > 0 ? estimateTokens(estimatePayload) : 0;
 }
 
