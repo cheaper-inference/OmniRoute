@@ -9,6 +9,8 @@ import { useLiveDashboard } from "@/hooks/useLiveDashboard";
 import type { CloudAgentTask } from "@/lib/cloudAgent/types";
 import type { A2ATask } from "@/lib/a2a/taskManager";
 import type { FleetSnapshot } from "@/lib/conductor/hubProxy";
+import { sourceActivities } from "../model/activityInbox";
+import { useActivityInbox } from "./useActivityInbox";
 import { fromCloudAgent } from "../model/fromCloudAgent";
 import { fromA2A } from "../model/fromA2A";
 import { fromConductor } from "../model/fromConductor";
@@ -30,8 +32,16 @@ const EMPTY_RAW: Raw = {
   conductor: { offline: true, runners: [], tasks: [] },
 };
 
+class AuthorizationLost extends Error {}
+
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const res = await fetch(url, { signal, cache: "no-store" });
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    (res.redirected && new URL(res.url).pathname.endsWith("/login"))
+  )
+    throw new AuthorizationLost("Dashboard authorization required");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -109,7 +119,22 @@ function buildSourceStatuses(
   return next;
 }
 
-export function useOrchestrationSnapshot() {
+type Ingest = ReturnType<typeof useActivityInbox>["ingest"];
+type PollResults = [
+  PromiseSettledResult<{ data: CloudAgentTask[] }>,
+  PromiseSettledResult<{ tasks: A2ATask[]; inbox?: unknown }>,
+  PromiseSettledResult<FleetSnapshot>,
+];
+
+function latestSources([ca, a2a, cond]: PollResults, prev: Raw): Raw {
+  return {
+    cloudAgent: ca.status === "fulfilled" ? ca.value.data : prev.cloudAgent,
+    a2a: a2a.status === "fulfilled" ? a2a.value.tasks : prev.a2a,
+    conductor: cond.status === "fulfilled" ? cond.value : prev.conductor,
+  };
+}
+
+function useSnapshotPolling(ingest: Ingest) {
   // `raw` and `polledAt` are React state (not refs) so the merge below reads them
   // during render like any other state — a ref read during render trips the
   // `react-hooks/refs` lint rule, and computing `Date.now()` inline in the memo
@@ -124,7 +149,6 @@ export function useOrchestrationSnapshot() {
   // staleness-filter at mount, so seeding `Date.now()` here changes no behavior.
   const [polledAt, setPolledAt] = useState<number>(() => Date.now());
   const [isLoading, setIsLoading] = useState(true);
-  const [showCompleted, setShowCompleted] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Populated by the mount effect below; lets `refetch()` (and the WS debounce
   // trigger) reach the same poll loop without hoisting it out of the effect —
@@ -135,23 +159,30 @@ export function useOrchestrationSnapshot() {
   useEffect(() => {
     const controller = new AbortController();
 
+    let sequence = 0;
+    let applied = 0;
     const poll = async () => {
-      const [ca, a2a, cond] = await Promise.allSettled([
+      const request = ++sequence;
+      const results: PollResults = await Promise.allSettled([
         fetchJson<{ data: CloudAgentTask[] }>("/api/v1/agents/tasks?limit=100", controller.signal),
-        fetchJson<{ tasks: A2ATask[] }>("/api/a2a/tasks?limit=200", controller.signal),
+        fetchJson<{ tasks: A2ATask[]; inbox?: unknown }>(
+          "/api/a2a/tasks?limit=200&inbox=1",
+          controller.signal
+        ),
         fetchJson<FleetSnapshot>("/api/conductor/fleet", controller.signal),
       ]);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || request < applied) return;
+      applied = request;
+      const [ca, a2a, cond] = results;
+      // Do not attach successful slices to an unconfirmed owner. Keep
+      // transient failures distinct from a verified loss of access.
+      const denied = a2a.status === "rejected" && a2a.reason instanceof AuthorizationLost;
+      if (a2a.status === "fulfilled")
+        ingest(a2a.value.inbox ?? null, sourceActivities(latestSources(results, EMPTY_RAW)));
+      else ingest(denied ? null : undefined, []);
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
-
-      // Failed sources keep the previously stored slice — only overwrite what
-      // actually resolved this round ("last good data" contract from the brief).
-      setRaw((prev) => ({
-        cloudAgent: ca.status === "fulfilled" ? ca.value.data : prev.cloudAgent,
-        a2a: a2a.status === "fulfilled" ? a2a.value.tasks : prev.a2a,
-        conductor: cond.status === "fulfilled" ? cond.value : prev.conductor,
-      }));
+      setRaw((prev) => (denied ? EMPTY_RAW : latestSources(results, prev)));
       // Functional updater form: gives `buildSourceStatuses` the latest previous
       // statuses (for the staleSince-pinning rule) without a stale closure over
       // `statuses` and without adding a ref or an extra effect for it.
@@ -169,7 +200,7 @@ export function useOrchestrationSnapshot() {
         debounceRef.current = null;
       }
     };
-  }, []);
+  }, [ingest]);
 
   const refetch = useCallback(() => {
     pollRef.current();
@@ -198,6 +229,13 @@ export function useOrchestrationSnapshot() {
     return () => clearInterval(id);
   }, [wsConnected]);
 
+  return { raw, statuses, polledAt, isLoading, refetch };
+}
+
+export function useOrchestrationSnapshot() {
+  const activity = useActivityInbox();
+  const { raw, statuses, polledAt, isLoading, refetch } = useSnapshotPolling(activity.ingest);
+  const [showCompleted, setShowCompleted] = useState(false);
   const snapshot: OrchSnapshot = useMemo(
     () =>
       mergeSnapshot(
@@ -226,5 +264,22 @@ export function useOrchestrationSnapshot() {
     setStableSnapshot(snapshot);
   }
 
-  return { snapshot: stableSnapshot, isLoading, showCompleted, setShowCompleted, refetch };
+  // Inbox details remain reachable when the live graph caps or hides finished tasks.
+  const activityNodes = useMemo(
+    () => [
+      ...fromA2A(raw.a2a).nodes,
+      ...fromCloudAgent(raw.cloudAgent).nodes,
+      ...fromConductor(raw.conductor).nodes,
+    ],
+    [raw]
+  );
+  return {
+    snapshot: stableSnapshot,
+    isLoading,
+    showCompleted,
+    setShowCompleted,
+    refetch,
+    activity,
+    activityNodes,
+  };
 }

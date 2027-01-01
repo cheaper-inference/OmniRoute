@@ -23,9 +23,15 @@ const log = logger("A2A_TASKS");
  * Publish an `agent.task.updated` transition for the orchestration canvas (Fase 2, Task B2).
  * Best-effort: a listener throwing must never break the task write path that triggered it.
  */
-function emitAgentTaskUpdated(source: "cloud-agent" | "a2a", taskId: string, state: string): void {
+function emitAgentTaskUpdated(task: A2ATask): void {
   try {
-    emit("agent.task.updated", { source, taskId, state, timestamp: Date.now() });
+    emit("agent.task.updated", {
+      source: "a2a",
+      taskId: task.id,
+      state: task.state,
+      revision: task.events.length,
+      timestamp: Date.parse(task.updatedAt),
+    });
   } catch {
     /* listeners never derail the write path */
   }
@@ -217,7 +223,7 @@ export class A2ATaskManager {
     };
     this.tasks.set(task.id, task);
     this.aborts.set(task.id, new AbortController());
-    emitAgentTaskUpdated("a2a", task.id, "submitted");
+    emitAgentTaskUpdated(task);
     this.persist(task, "state:submitted");
     return task;
   }
@@ -272,7 +278,7 @@ export class A2ATaskManager {
     if (state === "cancelled") this.aborts.get(taskId)?.abort();
     if (TERMINAL.has(state)) this.aborts.delete(taskId);
 
-    emitAgentTaskUpdated("a2a", taskId, state);
+    emitAgentTaskUpdated(task);
     this.persist(task, `state:${state}`, message);
     return task;
   }
@@ -367,7 +373,7 @@ export class A2ATaskManager {
         this.aborts.delete(id);
         task.updatedAt = now.toISOString();
         task.events.push({ timestamp: now.toISOString(), state: "failed", message: "TTL expired" });
-        emitAgentTaskUpdated("a2a", id, "failed");
+        emitAgentTaskUpdated(task);
         this.persist(task, "state:failed", "TTL expired");
       }
       // Remove terminal tasks older than 2x TTL

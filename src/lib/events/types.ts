@@ -175,6 +175,7 @@ export interface CompressionStepPayload {
  * route it to the right node type.
  */
 export interface AgentTaskUpdatedPayload {
+  revision?: number;
   source: "cloud-agent" | "a2a" | "conductor";
   taskId: string;
   state: string;

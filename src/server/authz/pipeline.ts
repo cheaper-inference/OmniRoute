@@ -194,6 +194,7 @@ async function refreshDashboardSessionIfNeeded(
       iat: payload.iat,
       passkeyId: payload.passkeyId,
       oidc: payload[OIDC_SESSION_CLAIM],
+      inboxScope: payload.inboxScope ?? payload.jti,
     });
 
     response.cookies.set(DASHBOARD_SESSION_COOKIE, freshToken, {

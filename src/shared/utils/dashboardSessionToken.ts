@@ -68,6 +68,8 @@ export type DashboardSessionMintOptions = {
   passkeyId?: unknown;
   /** True for a session opened through OIDC, so provider revalidation can apply to it. */
   oidc?: unknown;
+  /** The signed activity inbox identity (legacy sessions can use their stable jti). */
+  inboxScope?: unknown;
 };
 
 function sessionClaims({ passkeyId, oidc }: DashboardSessionMintOptions): JWTPayload {
@@ -90,7 +92,10 @@ export async function mintDashboardSessionToken(
   const exp = now + dashboardSessionMaxAgeSeconds();
   const { reserveDashboardSessionExpiry } = await import("@/lib/db/dashboardSessions");
   reserveDashboardSessionExpiry(jti, exp, { oidc: options.oidc === true });
-  return new SignJWT(sessionClaims(options))
+  // A new login gets a new scope; refresh keeps the scope of the verified session.
+  const inboxScope =
+    typeof options.inboxScope === "string" && options.inboxScope ? options.inboxScope : jti;
+  return new SignJWT({ ...sessionClaims(options), inboxScope })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(refreshing ? options.iat : now)
     .setJti(jti)
