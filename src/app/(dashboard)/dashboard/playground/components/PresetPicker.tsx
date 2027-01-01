@@ -25,7 +25,9 @@ interface PresetPickerProps {
  */
 export default function PresetPicker({ configState, setConfigState }: PresetPickerProps) {
   const t = useTranslations("playground");
+  const power = useTranslations("codexPower");
   const { presets, loading, list, create, remove } = usePresets();
+  const [pending, setPending] = useState<{ id: string; from: string; to: string } | null>(null);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -36,17 +38,32 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
     void list();
   }, [list]);
 
-  function handleLoad(presetId: string) {
+  function handleLoad(presetId: string, approved = false) {
     const preset = presets.find((p) => p.id === presetId);
     if (!preset) return;
+    if (configState.model && configState.model !== preset.model) {
+      if (configState.pinned) {
+        setSaveError(power("pinned"));
+        return;
+      }
+      if (!approved || pending?.from !== configState.model || pending.to !== preset.model) {
+        setPending({ id: preset.id, from: configState.model, to: preset.model });
+        return;
+      }
+    }
+    setSaveError(null);
 
     setConfigState((current) => ({
       ...current,
       endpoint: preset.endpoint as ConfigState["endpoint"],
       model: preset.model,
+      power: current.model === preset.model ? current.power : null,
       systemPrompt: preset.system ?? current.systemPrompt,
       params: {
         ...current.params,
+        effort: "",
+        codexSpeed: "",
+        thinking: false,
         ...(typeof preset.params === "object" && preset.params != null ? preset.params : {}),
       },
     }));
@@ -66,7 +83,7 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
       endpoint: configState.endpoint,
       model: configState.model,
       system: configState.systemPrompt || null,
-      params: configState.params as Record<string, unknown>,
+      params: { ...configState.params },
     });
 
     setSaving(false);
@@ -101,6 +118,7 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
 
         {/* Load preset select (native kit select: the value is reset after each load) */}
         <div className="flex items-center gap-2">
+          {saveError && !saveModalOpen && <p role="alert">{saveError}</p>}
           <Select
             disabled={loading || presets.length === 0}
             onChange={(e) => {
@@ -172,6 +190,30 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
         )}
       </div>
 
+      <Modal
+        isOpen={!!pending}
+        onClose={() => setPending(null)}
+        title={t("loadPreset")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setPending(null)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setPending(null);
+                if (pending) handleLoad(pending.id, true);
+              }}
+            >
+              {t("loadPreset")}
+            </Button>
+          </>
+        }
+      >
+        {pending && power("confirm", { current: pending.from, next: pending.to })}
+      </Modal>
       {/* Save preset modal (kit Dialog via the Modal adapter: focus trap, Escape, portal) */}
       <Modal
         isOpen={saveModalOpen}

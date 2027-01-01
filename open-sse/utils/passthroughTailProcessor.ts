@@ -23,6 +23,7 @@ type EventPrefixBuffer = {
 };
 
 export type PassthroughTailProcessorContext = {
+  codexUsage?: boolean;
   clientResponseFormat?: string | null;
   getSkipPassthroughEvent: () => boolean;
   setSkipPassthroughEvent: (value: boolean) => void;
@@ -390,7 +391,8 @@ export function processBufferedPassthroughLine(
 
     const projectedFailure = projectStreamFailureEvent(
       parsedPassthroughData,
-      context.clientResponseFormat
+      context.clientResponseFormat,
+      context.codexUsage
     );
     const parsed = projectedFailure
       ? projectedFailure.publicPayload

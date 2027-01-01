@@ -29,6 +29,7 @@ export default function CodexFastTierTab() {
   const [status, setStatus] = useState<"" | "saved" | "error">("");
   const [modelsOpen, setModelsOpen] = useState(false);
   const t = useTranslations("settings");
+  const power = useTranslations("codexPower");
 
   useEffect(() => {
     let cancelled = false;
@@ -191,7 +192,9 @@ export default function CodexFastTierTab() {
 
       <p className="mt-4 text-xs text-text-muted flex items-start gap-1.5 leading-relaxed">
         <Icon name="info" size={14} className="mt-0.5" />
-        <span>{t("codexFastTierHint")}</span>
+        <span>
+          {t("codexFastTierHint")} {power("fastHint")}
+        </span>
       </p>
     </Card>
   );

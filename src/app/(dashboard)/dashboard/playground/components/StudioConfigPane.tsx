@@ -1,5 +1,7 @@
 "use client";
 
+import { CodexPowerControls } from "@/shared/components/CodexPowerControls";
+import { readProfile, type Preview } from "@/shared/reasoning/codexPower";
 import { Field } from "@omniroute/ui-kit/field";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
@@ -8,7 +10,15 @@ import Textarea from "@/shared/components/Textarea";
 
 // src/app/(dashboard)/dashboard/playground/components/StudioConfigPane.tsx
 
-import { useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { useTranslations } from "next-intl";
 import ParamSliders, { type PlaygroundParams } from "./ParamSliders";
 import type { PlaygroundEndpoint } from "@/lib/playground/codeExport";
@@ -37,6 +47,10 @@ export interface ConfigState {
   // effort tiers). Kept here so the tabs (ChatTab) can gate `effort`/`thinking` on the request
   // body to models that actually support thinking.
   reasoning?: ReasoningControlSpec;
+  power?: Preview | null;
+  chatConnectionId?: string;
+  chatAccountId?: string;
+  pinned?: boolean;
 }
 
 export type ConfigStateSetter = Dispatch<SetStateAction<ConfigState>>;
@@ -127,10 +141,11 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
   // the first available model once the list resolves (mirrors the provider-detail chat).
   useEffect(() => {
     setConfigState((current) => {
+      if (current.pinned) return current;
       const next = pickDefaultModel(current.model, availableModels);
       return next === null ? current : { ...current, model: next };
     });
-  }, [availableModels, configState.model, setConfigState]);
+  }, [availableModels, configState.model, configState.pinned, setConfigState]);
 
   // #6241: keep the resolved reasoning spec on configState so the tabs (ChatTab) can gate the
   // `effort`/`thinking` request fields on models that support thinking. Sync only when it changes.
@@ -148,6 +163,29 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
   function update<K extends keyof ConfigState>(key: K, value: ConfigState[K]) {
     setConfigState((current) => ({ ...current, [key]: value }));
   }
+
+  const showPower =
+    !!readProfile(configState.model) &&
+    ["chat.completions", "responses"].includes(configState.endpoint);
+  const onPreview = useCallback(
+    (power: Preview | null) =>
+      setConfigState((current) =>
+        power && readProfile(current.model)?.model !== power.model ? current : { ...current, power }
+      ),
+    [setConfigState]
+  );
+  function clearReasoning(current: PlaygroundParams) {
+    const params = { ...current, effort: "", thinking: false };
+    delete params.codexSpeed;
+    return params;
+  }
+  const changeModel = (model: string) =>
+    setConfigState((current) => ({
+      ...current,
+      model,
+      power: null,
+      params: clearReasoning(current.params),
+    }));
 
   if (collapsed) {
     return (
@@ -216,9 +254,11 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
               ...current,
               provider: nextProvider,
               model: "",
+              power: null,
+              params: clearReasoning(current.params),
             }));
           }}
-          disabled={loadingProviders}
+          disabled={configState.pinned || loadingProviders}
           nativeSize="xs"
         >
           <option value="">{tp("autoProvider")}</option>
@@ -251,8 +291,8 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
               <Select
                 aria-labelledby={modelLabelId}
                 value={configState.model}
-                onChange={(e) => update("model", e.target.value)}
-                disabled={loadingModels}
+                onChange={(e) => changeModel(e.target.value)}
+                disabled={configState.pinned || loadingModels}
                 nativeSize="xs"
               >
                 {filteredModels.map((m) => (
@@ -267,7 +307,8 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
               type="text"
               aria-labelledby={modelLabelId}
               value={configState.model}
-              onChange={(e) => update("model", e.target.value)}
+              onChange={(e) => changeModel(e.target.value)}
+              disabled={configState.pinned}
               placeholder={tp("modelPlaceholder")}
               size="xs"
             />
@@ -299,11 +340,32 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
         </div>
 
         {/* Reasoning controls — only shown when the selected model supports thinking (#6241) */}
-        <ReasoningControls
-          spec={reasoningSpec}
-          params={configState.params}
-          setParams={(p) => update("params", p)}
-        />
+        {showPower || configState.pinned ? (
+          <CodexPowerControls
+            value={configState.model}
+            connectionId={configState.chatConnectionId}
+            accountId={configState.chatAccountId}
+            reserve={configState.params.max_tokens}
+            pinned={!!configState.pinned}
+            onPin={(pinned) => update("pinned", pinned)}
+            onPreview={onPreview}
+            onChange={(model) => update("model", model)}
+            speed={configState.params.codexSpeed}
+            effort={configState.params.effort}
+            onSettings={(effort, codexSpeed) =>
+              setConfigState((cur) => ({
+                ...cur,
+                params: { ...cur.params, effort, codexSpeed, thinking: false },
+              }))
+            }
+          />
+        ) : (
+          <ReasoningControls
+            spec={reasoningSpec}
+            params={configState.params}
+            setParams={(p) => update("params", p)}
+          />
+        )}
       </div>
     </aside>
   );

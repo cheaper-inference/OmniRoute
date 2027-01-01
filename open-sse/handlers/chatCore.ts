@@ -53,7 +53,11 @@ import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
 } from "./chatCore/turnExecutionGuard.ts";
-import { checkSemanticCache, isSemanticCacheEnabled } from "./chatCore/semanticCache.ts";
+import {
+  checkSemanticCache,
+  isSemanticCacheEnabled,
+  scopeCodexCache,
+} from "./chatCore/semanticCache.ts";
 import { snapshotBodyForCacheWrite } from "./chatCore/semanticCacheStore.ts";
 import { checkLifecycle, resolveLifecycle } from "./chatCore/modelLifecyclePolicy.ts";
 import {
@@ -360,6 +364,7 @@ import { buildUpstreamHeadersForExecute as buildUpstreamHeadersForExecuteFor } f
 import {
   applyModelReasoningEffort,
   applyModelServiceTier,
+  getCodexRequestDefaults,
   isOpenAIResponsesStoreEnabled,
   resolveEffectiveServiceTier as resolveEffectiveServiceTierFor,
   resolveReportedServiceTier as resolveReportedServiceTierFor,
@@ -1566,6 +1571,7 @@ async function handleChatCoreInner({
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
   const semanticCacheEnabled =
+    (provider !== "codex" || !!pendingConnId) &&
     modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
@@ -1636,7 +1642,22 @@ async function handleChatCoreInner({
   // sanitizeChatRequestBody edits its argument in place (renames token fields, replaces
   // messages/tools), so a plain alias would drift away from what the cache read just hashed.
   // The snapshot is a top-level copy, as those edits replace top-level keys; taken only when the cache is on.
-  const bodyForCacheWrite = semanticCacheEnabled ? snapshotBodyForCacheWrite(body) : body;
+  const bodyForCacheWrite =
+    provider === "codex" && semanticCacheEnabled
+      ? scopeCodexCache(snapshotBodyForCacheWrite(body), {
+        connection: pendingConnId,
+        project: credentials?.projectId,
+        workspace: credentials?.providerSpecificData?.workspaceId,
+        account: credentials?.providerSpecificData?.accountId,
+        defaults: getCodexRequestDefaults(credentials?.providerSpecificData),
+        originModel,
+        resolvedThinkingEffort,
+        defaultThinkingEffort,
+        tier: effectiveServiceTier,
+      })
+      : semanticCacheEnabled
+        ? snapshotBodyForCacheWrite(body)
+        : body;
 
   // ── Phase 9.1: Semantic cache check (temp=0, any streaming mode) ──
   const semanticCacheLookup = {
@@ -3398,6 +3419,7 @@ async function handleChatCoreInner({
 
   const dedupRequestBody: Record<string, unknown> = {
     ...(preparedAttempt?.body ?? translatedBody),
+    ...(provider === "codex" ? { service_tier: effectiveServiceTier } : {}),
     model: `${provider}/${model}`,
     stream,
   };

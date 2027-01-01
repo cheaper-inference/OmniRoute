@@ -179,12 +179,20 @@ export const SEMANTIC_CACHE_KEY_SCHEMA = 3;
  */
 export { canonicalJson };
 
+// Trusted route metadata travels only on the read/write snapshot. A JSON request
+// cannot supply this symbol, and JSON serialization cannot forward it upstream.
+const CODEX_SCOPE = Symbol("codex-answer-scope");
+export function scopeCodexCache<T extends object>(body: T, scope: Record<string, unknown>) {
+  return { ...body, [CODEX_SCOPE]: scope };
+}
+
 /** Who may share an entry: the caller's x-omniroute-cache-key tenant namespace. */
 export interface SignatureScope {
   cacheKey?: string | null;
 }
 
 export interface SignatureConstraints extends Partial<Record<GenerationParamKey, unknown>> {
+  codexRoute?: unknown;
   toolChoice?: unknown;
   tools?: unknown;
   responseFormat?: unknown;
@@ -257,6 +265,8 @@ export function outputContractOf(body: unknown): SignatureConstraints | null {
   const record = asRecord(body);
   const text = asRecord(record.text);
   const contract: SignatureConstraints = {};
+  const route = (record as { [CODEX_SCOPE]?: unknown })[CODEX_SCOPE];
+  if (route) contract.codexRoute = route;
   // Both spellings are set for each field so callers built against either the
   // pre-existing (#12734) camelCase constraints shape or this snake_case one
   // (matching the raw request body) can read the field they expect.
@@ -347,6 +357,7 @@ export function generateSignature(
         tools: constraints?.tools,
         response_format: constraints?.responseFormat ?? constraints?.response_format,
         text_format: constraints?.text_format,
+        codexRoute: constraints?.codexRoute,
         ...pickGenerationParams(constraints),
         cache_key: scoping?.cacheKey || undefined,
       })

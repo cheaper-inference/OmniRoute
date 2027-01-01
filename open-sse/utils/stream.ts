@@ -18,6 +18,7 @@ import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
 import type { PendingRequestIdentity } from "./pendingRequestCleanup.ts";
 import { clearPendingRequestOnce } from "./pendingRequestCleanup.ts";
 import { resolveTrailingUsageSummary } from "./passthroughTrailingUsage.ts";
+import { carryCodexChatUsage } from "./codexChatUsage.ts";
 import { createUsageGuard } from "./streamUsageGuard.ts";
 import { createByteLengthQueueStrategies } from "./byteQueueStrategy.ts";
 import { initTranslateStreamState } from "./streamTranslateState.ts";
@@ -273,6 +274,7 @@ type StreamOptions = {
 };
 
 type TranslateState = ReturnType<typeof initState> & {
+  modelIsFallback?: boolean;
   provider?: string | null;
   sessionKey?: string | null;
   toolNameMap?: unknown;
@@ -1095,7 +1097,8 @@ export function createSSEStream(options: StreamOptions = {}) {
     (mode === STREAM_MODE.PASSTHROUGH
       ? clientResponseFormat === FORMATS.ANTIGRAVITY
       : sourceFormat === FORMATS.ANTIGRAVITY) === true;
-  const projectFailure = (event: unknown) => projectStreamFailureEvent(event, clientResponseFormat);
+  const projectFailure = (event: unknown) =>
+    projectStreamFailureEvent(event, clientResponseFormat, provider === "codex");
 
   // Single source of truth for the [DONE] decision, used at both emission
   // sites below. Only OpenAI Chat Completions clients expect [DONE];
@@ -1739,6 +1742,13 @@ export function createSSEStream(options: StreamOptions = {}) {
       return;
     }
     if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
+    if (
+      provider === "codex" &&
+      targetFormat === FORMATS.OPENAI_RESPONSES &&
+      sourceFormat === FORMATS.OPENAI
+    ) {
+      carryCodexChatUsage(item, itemSanitized, state?.modelIsFallback === true);
+    }
 
     if (
       sourceFormat === FORMATS.CLAUDE &&
@@ -2069,7 +2079,12 @@ export function createSSEStream(options: StreamOptions = {}) {
     observeBuyerCostMicro(payload);
     failure.internalFailure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
     providerPayloadCollector.push(failure.providerPayload);
-    const output = formatTranslatedStreamError(failure.record, sourceFormat);
+    const output = formatTranslatedStreamError(
+      failure.record,
+      sourceFormat,
+      undefined,
+      provider === "codex"
+    );
     reqLogger?.appendConvertedChunk?.(output);
     forward(controller, encoder.encode(output));
     upstreamErrorForwarded = true;
@@ -3445,6 +3460,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
+              codexUsage: provider === "codex",
               setPassthroughResponsesId: (value: string) => {
                 passthroughResponsesId = value;
               },

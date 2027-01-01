@@ -1,4 +1,5 @@
 import {
+  scopeCodexCache,
   generateSignature,
   getCachedResponseEntry,
   isCacheableForRead,
@@ -44,6 +45,7 @@ function canReplayCachedResponse(
   return false;
 }
 
+export { scopeCodexCache };
 /**
  * The model rewrites a live answer gets, applied to a private copy of a cached one so the stored
  * entry keeps the upstream model. JSON: the resolved model (matches X-OmniRoute-Model, #6426), then
