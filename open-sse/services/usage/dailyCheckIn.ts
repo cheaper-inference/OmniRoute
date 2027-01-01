@@ -153,6 +153,11 @@ const workbuddyBuddy = z
   })
   .passthrough();
 const workbuddyInfoData = z.object({ buddy: z.unknown().nullish() }).passthrough();
+type WorkbuddyBuddy = z.infer<typeof workbuddyBuddy>;
+type WorkbuddyEnvelope = { raw: unknown; parsed: ReturnType<typeof workbuddyEnvelope.safeParse> };
+
+const WORKBUDDY_ALREADY_CLAIMED = new Set([10001, 1001, 14001]);
+const WORKBUDDY_INELIGIBLE = new Set([1002, 1003]);
 
 /**
  * Enterprise accounts have no personal Growth Buddy system: the gateway rejects
@@ -198,7 +203,7 @@ async function sendWorkbuddyActivity(
   });
 }
 
-async function readWorkbuddyEnvelope(response: Response) {
+async function readWorkbuddyEnvelope(response: Response): Promise<WorkbuddyEnvelope> {
   const raw: unknown = await response.json().catch(() => null);
   const parsed = workbuddyEnvelope.safeParse(raw);
   return { raw, parsed };
@@ -211,6 +216,56 @@ function workbuddyMessageOf(raw: unknown, parsedMsg?: string): string | undefine
     if (typeof msg === "string") return msg;
   }
   return undefined;
+}
+
+type WorkbuddyInfoResult = { outcome: DailyCheckInOutcome } | { buddy: WorkbuddyBuddy };
+
+function parseWorkbuddyInfo(response: Response, envelope: WorkbuddyEnvelope): WorkbuddyInfoResult {
+  const msg = workbuddyMessageOf(
+    envelope.raw,
+    envelope.parsed.success ? envelope.parsed.data.msg : undefined
+  );
+  if (requiresSignIn(response)) {
+    return { outcome: isWorkbuddyEnterpriseUnavailable(msg) ? "ineligible" : "auth-required" };
+  }
+  if (!envelope.parsed.success) return { outcome: "failed" };
+  if (envelope.parsed.data.code !== 0) {
+    return { outcome: isWorkbuddyEnterpriseUnavailable(msg) ? "ineligible" : "failed" };
+  }
+  const infoData = workbuddyInfoData.safeParse(envelope.parsed.data.data);
+  if (!infoData.success) return { outcome: "ineligible" };
+  const buddyRaw = infoData.data.buddy;
+  if (buddyRaw === null || buddyRaw === undefined) return { outcome: "ineligible" };
+  const buddy = workbuddyBuddy.safeParse(buddyRaw);
+  if (!buddy.success) return { outcome: "failed" };
+  return { buddy: buddy.data };
+}
+
+function workbuddyClaimBody(buddy: WorkbuddyBuddy): Record<string, unknown> {
+  const id = buddy.record_id;
+  if (buddy.state === "arrived" && typeof id === "number" && Number.isFinite(id)) {
+    return { record_id: id };
+  }
+  return {};
+}
+
+function workbuddyClaimOutcome(
+  response: Response,
+  envelope: WorkbuddyEnvelope
+): DailyCheckInOutcome {
+  const msg = workbuddyMessageOf(
+    envelope.raw,
+    envelope.parsed.success ? envelope.parsed.data.msg : undefined
+  );
+  if (isWorkbuddyEnterpriseUnavailable(msg)) return "ineligible";
+  if (!envelope.parsed.success) {
+    return requiresSignIn(response) ? "auth-required" : "failed";
+  }
+  const code = envelope.parsed.data.code;
+  if (code === 0) return "claimed";
+  if (WORKBUDDY_ALREADY_CLAIMED.has(code)) return "already-claimed";
+  if (WORKBUDDY_INELIGIBLE.has(code)) return "ineligible";
+  return requiresSignIn(response) ? "auth-required" : "failed";
 }
 
 /**
@@ -230,56 +285,16 @@ export async function claimWorkbuddyDailyCredit(
 
   const infoResponse = await sendWorkbuddyActivity(WORKBUDDY_GROWTH_INFO, headers, "GET");
   const info = await readWorkbuddyEnvelope(infoResponse);
-  const infoMsg = workbuddyMessageOf(
-    info.raw,
-    info.parsed.success ? info.parsed.data.msg : undefined
-  );
-
-  if (requiresSignIn(infoResponse)) {
-    return isWorkbuddyEnterpriseUnavailable(infoMsg) ? "ineligible" : "auth-required";
-  }
-  if (!info.parsed.success) return "failed";
-  if (info.parsed.data.code !== 0) {
-    return isWorkbuddyEnterpriseUnavailable(infoMsg) ? "ineligible" : "failed";
-  }
-
-  const infoData = workbuddyInfoData.safeParse(info.parsed.data.data);
-  if (!infoData.success) return "ineligible";
-  const buddyRaw = infoData.data.buddy;
-  if (buddyRaw === null || buddyRaw === undefined) return "ineligible";
-  const buddy = workbuddyBuddy.safeParse(buddyRaw);
-  if (!buddy.success) return "failed";
-
-  let claimBody: Record<string, unknown> = {};
-  if (
-    buddy.data.state === "arrived" &&
-    typeof buddy.data.record_id === "number" &&
-    Number.isFinite(buddy.data.record_id)
-  ) {
-    claimBody = { record_id: buddy.data.record_id };
-  }
+  const parsed = parseWorkbuddyInfo(infoResponse, info);
+  if ("outcome" in parsed) return parsed.outcome;
 
   if (!canSendClaim()) return "skipped";
   const claimResponse = await sendWorkbuddyActivity(
     WORKBUDDY_GROWTH_CLAIM,
     headers,
     "POST",
-    claimBody
+    workbuddyClaimBody(parsed.buddy)
   );
   const claim = await readWorkbuddyEnvelope(claimResponse);
-  const claimMsg = workbuddyMessageOf(
-    claim.raw,
-    claim.parsed.success ? claim.parsed.data.msg : undefined
-  );
-  if (isWorkbuddyEnterpriseUnavailable(claimMsg)) return "ineligible";
-  if (!claim.parsed.success) {
-    return requiresSignIn(claimResponse) ? "auth-required" : "failed";
-  }
-
-  const code = claim.parsed.data.code;
-  if (code === 0) return "claimed";
-  if (code === 10001 || code === 1001 || code === 14001) return "already-claimed";
-  if (code === 1002 || code === 1003) return "ineligible";
-  if (requiresSignIn(claimResponse)) return "auth-required";
-  return "failed";
+  return workbuddyClaimOutcome(claimResponse, claim);
 }

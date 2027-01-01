@@ -9,6 +9,18 @@ export const WORKBUDDY_USAGE_URL = "https://www.workbuddy.ai/v2/billing/meter/ge
 
 const LABEL = "WorkBuddy";
 
+type WorkbuddyBillingResponse = {
+  code?: number;
+  msg?: string;
+  data?: {
+    Response?: {
+      Data?: {
+        Accounts?: TencentAccount[];
+      };
+    };
+  };
+};
+
 function readProviderSpecificData(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null
     ? (value as Record<string, unknown>)
@@ -18,6 +30,35 @@ function readProviderSpecificData(value: unknown): Record<string, unknown> | und
 function addAccountHeader(headers: Record<string, string>, name: string, value: unknown) {
   if (typeof value === "string" && value.trim()) headers[name] = value.trim();
   else if (typeof value === "number" && Number.isFinite(value)) headers[name] = String(value);
+}
+
+function workbuddyUsageHeaders(token: string, data: Record<string, unknown> | undefined) {
+  const headers: Record<string, string> = {
+    ...getWorkbuddyClientHeaders(),
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "X-Product-Code": "workbuddy",
+  };
+  addAccountHeader(headers, "X-User-Id", data?.userId);
+  addAccountHeader(headers, "X-Enterprise-Id", data?.enterpriseId);
+  addAccountHeader(headers, "X-Tenant-Id", data?.enterpriseId);
+  return headers;
+}
+
+function mapWorkbuddyBillingResponse(json: WorkbuddyBillingResponse | null): CodeBuddyUsageResult {
+  if (json?.code !== 0) {
+    return { message: `${LABEL} quota error: ${json?.msg || "unknown"}` };
+  }
+
+  const payload = json?.data?.Response?.Data || {};
+  const accountsRaw: TencentAccount[] = Array.isArray(payload.Accounts) ? payload.Accounts : [];
+  if (accountsRaw.length === 0) {
+    return { message: `${LABEL} connected. No credit package found.` };
+  }
+
+  const { plan, quotas } = buildTencentAccountQuotas(accountsRaw, LABEL);
+  return { plan, quotas };
 }
 
 /**
@@ -42,18 +83,7 @@ export async function getWorkbuddyUsage(
     };
   }
 
-  const data = readProviderSpecificData(providerSpecificData);
-  const headers: Record<string, string> = {
-    ...getWorkbuddyClientHeaders(),
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "X-Product-Code": "workbuddy",
-  };
-  addAccountHeader(headers, "X-User-Id", data?.userId);
-  addAccountHeader(headers, "X-Enterprise-Id", data?.enterpriseId);
-  addAccountHeader(headers, "X-Tenant-Id", data?.enterpriseId);
-
+  const headers = workbuddyUsageHeaders(token, readProviderSpecificData(providerSpecificData));
   try {
     const response = await fetch(WORKBUDDY_USAGE_URL, {
       method: "POST",
@@ -68,29 +98,8 @@ export async function getWorkbuddyUsage(
       return { message: `${LABEL} quota API error (${response.status}).` };
     }
 
-    const json = (await response.json()) as {
-      code?: number;
-      msg?: string;
-      data?: {
-        Response?: {
-          Data?: {
-            Accounts?: TencentAccount[];
-          };
-        };
-      };
-    };
-    if (json?.code !== 0) {
-      return { message: `${LABEL} quota error: ${json?.msg || "unknown"}` };
-    }
-
-    const payload = json?.data?.Response?.Data || {};
-    const accountsRaw: TencentAccount[] = Array.isArray(payload.Accounts) ? payload.Accounts : [];
-    if (accountsRaw.length === 0) {
-      return { message: `${LABEL} connected. No credit package found.` };
-    }
-
-    const { plan, quotas } = buildTencentAccountQuotas(accountsRaw, LABEL);
-    return { plan, quotas };
+    const json = (await response.json()) as WorkbuddyBillingResponse | null;
+    return mapWorkbuddyBillingResponse(json);
   } catch (_error: unknown) {
     return { message: `${LABEL} error: failed to fetch quota.` };
   }
