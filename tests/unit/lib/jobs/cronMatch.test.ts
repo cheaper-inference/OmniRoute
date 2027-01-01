@@ -95,3 +95,19 @@ test("matchesCron — 0-7 in day-of-week is every day, not a restriction", () =>
   assert.equal(matchesCron("0 3 1 * 0-7", jul1), true);
   assert.equal(matchesCron("0 3 1 * 0-7", sun), false);
 });
+
+test("matchesCron anchors each list step to its own lower bound", () => {
+  const expr = "2-8/3,11/2,58-59 * * * *";
+  const minutes = Array.from({ length: 60 }, (_, minute) => minute);
+  assert.deepEqual(
+    minutes.filter((minute) => matchesCron(expr, new Date(2026, 6, 25, 12, minute))),
+    [2, 5, 8, 11, 58, 59]
+  );
+});
+
+test("matchesCron rejects the whole list when a later range or step is invalid", () => {
+  const due = new Date(2026, 6, 25, 12, 2);
+  for (const invalid of ["8-2", "59-60", "3-5/0", "1-2/", ""]) {
+    assert.equal(matchesCron(`2,${invalid} * * * *`, due), false, invalid);
+  }
+});
