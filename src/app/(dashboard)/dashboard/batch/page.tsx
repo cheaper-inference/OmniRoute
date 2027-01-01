@@ -28,6 +28,21 @@ const PROVIDER_NAMES: Record<string, string> = {
   gemini: "Gemini",
 };
 
+function mergeRefreshedRecords<T extends { id: string; createdAt: number }>(
+  previous: T[],
+  incoming: T[]
+): T[] {
+  const records = new Map(previous.map((record) => [record.id, record]));
+  for (const record of incoming) records.set(record.id, record);
+  return Array.from(records.values()).sort(
+    (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // technical sort: ASCII is intentional
+  );
+}
+
+function batchPageUrl(limit: number, append: boolean | undefined, lastId: string | null) {
+  return `/api/v1/batches?limit=${limit}` + (append && lastId ? `&after=${lastId}` : "");
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function BatchPage() {
@@ -64,54 +79,38 @@ export default function BatchPage() {
       if (opts.appendBatches) setLoadingMore(true);
       isFetchingRef.current = true;
       const limit = opts.limit ?? 20;
+
+      function applyBatchPage(data: {
+        data?: unknown[];
+        has_more?: boolean;
+        last_id?: string | null;
+        total_count?: number;
+      }) {
+        const mapped = (data.data || []).map(mapBatchApiToRecord);
+        const append = opts.appendBatches;
+        if (isBackground && !append) {
+          // A refresh updates loaded records without advancing the pagination cursor.
+          setBatches((prev) => mergeRefreshedRecords(prev, mapped));
+        } else {
+          setBatches(append ? (prev) => [...prev, ...mapped] : mapped);
+          setBatchesHasMore(Boolean(data.has_more));
+          setBatchesLastId(data.last_id || null);
+        }
+        setBatchesTotal(data.total_count || 0);
+      }
       try {
-        const batchUrl =
-          `/api/v1/batches?limit=${limit}` +
-          (opts.appendBatches && batchesLastId ? `&after=${batchesLastId}` : "");
+        const batchUrl = batchPageUrl(limit, opts.appendBatches, batchesLastId);
         const filesUrl = `/api/v1/files?limit=${limit}`;
 
         const [batchesRes, filesRes] = await Promise.all([fetch(batchUrl), fetch(filesUrl)]);
 
-        if (batchesRes.ok) {
-          const data = await batchesRes.json();
-          const mapped = (data.data || []).map(mapBatchApiToRecord);
-
-          if (opts.appendBatches) {
-            setBatches((prev) => [...prev, ...mapped]);
-            setBatchesHasMore(Boolean(data.has_more));
-            setBatchesLastId(data.last_id || null);
-          } else if (isBackground) {
-            // Background refresh: merge new items, preserve pagination state
-            setBatches((prev) => {
-              const batchMap = new Map(prev.map((b) => [b.id, b]));
-              for (const m of mapped) {
-                batchMap.set(m.id, m);
-              }
-              return Array.from(batchMap.values()).sort(
-                (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // technical sort: ASCII is intentional
-              );
-            });
-          } else {
-            setBatches(mapped);
-            setBatchesHasMore(Boolean(data.has_more));
-            setBatchesLastId(data.last_id || null);
-          }
-          setBatchesTotal(data.total_count || 0);
-        }
+        if (batchesRes.ok) applyBatchPage(await batchesRes.json());
 
         if (filesRes.ok) {
           const data = await filesRes.json();
           const mapped = (data.data || []).map(mapFileApiToRecord);
           if (isBackground) {
-            setFiles((prev) => {
-              const fileMap = new Map(prev.map((f) => [f.id, f]));
-              for (const m of mapped) {
-                fileMap.set(m.id, m);
-              }
-              return Array.from(fileMap.values()).sort(
-                (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // technical sort: ASCII is intentional
-              );
-            });
+            setFiles((prev) => mergeRefreshedRecords(prev, mapped));
           } else {
             setFiles(mapped);
           }

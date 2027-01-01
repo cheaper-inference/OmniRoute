@@ -25,6 +25,7 @@ import type { BaseExecutor, ExecuteInput } from "@omniroute/open-sse/executors/b
 import type { AntigravityExecuteInput } from "@omniroute/open-sse/executors/antigravity.ts";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { isDiscoverableAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { getAntigravityQuotaFamily } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { isModelSelectable } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getCodexUsage } from "@omniroute/open-sse/services/usage/codex.ts";
@@ -36,6 +37,7 @@ import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLease
 import { refreshAndUpdateCredentialsWithResolver } from "@/lib/usage/providerLimits/credentialRefresh";
 import { compareStringsByCodeUnit } from "@/shared/utils/compareStringsByCodeUnit";
 import { getCircuitBreaker } from "@/shared/utils/circuitBreaker";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 import {
   ANTIGRAVITY_AUTO_PING_MODEL,
   QUOTA_AUTO_PING_PROVIDER_IDS,
@@ -62,6 +64,7 @@ export interface QuotaAutoPingConnection {
   provider: string;
   authType?: string;
   isActive?: boolean | null;
+  testStatus?: string | null;
   projectId?: string | null;
   accessToken?: string;
   refreshToken?: string;
@@ -277,7 +280,7 @@ function shouldSkipAfterFailure(state: QuotaAutoPingState, key: string, nowMs: n
 
 function isRateLimited(connection: QuotaAutoPingConnection, nowMs: number): boolean {
   if (!connection.rateLimitedUntil) return false;
-  const untilMs = new Date(connection.rateLimitedUntil).getTime();
+  const untilMs = cooldownUntilMs(connection.rateLimitedUntil);
   return Number.isFinite(untilMs) && untilMs > nowMs;
 }
 
@@ -627,7 +630,11 @@ async function pingProviderConnections(
 ): Promise<void> {
   const connections = await deps.getProviderConnections({ provider, isActive: true });
   const targets = connections.filter(
-    (conn) => conn.isActive !== false && conn.authType === "oauth" && enabledMap[conn.id] === true
+    (conn) =>
+      conn.isActive !== false &&
+      !isBannedTestStatus(conn.testStatus) &&
+      conn.authType === "oauth" &&
+      enabledMap[conn.id] === true
   );
   for (const connection of targets) {
     try {

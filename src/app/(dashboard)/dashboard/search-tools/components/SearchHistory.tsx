@@ -8,7 +8,7 @@ interface HistoryEntry {
   query: string;
   provider: string;
   timestamp: string;
-  filters: Record<string, any>;
+  filters: Record<string, unknown>;
 }
 
 interface SearchHistoryProps {

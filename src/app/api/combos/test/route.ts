@@ -97,11 +97,11 @@ async function resolveAutoTestCombo(
   };
 }
 
-async function getInternalApiKey(): Promise<string | null> {
+async function getInternalApiKey(model?: string): Promise<string | null> {
   // Combo health-check probes hit /v1/chat/completions, which enforces
   // per-key model allowlists (see shared/utils/apiKeyPolicy.ts). Picking
   // an arbitrary active key is unsafe — see pickApiKeyForInternalUse.
-  return pickApiKeyForInternalUse("combo-health-check");
+  return pickApiKeyForInternalUse("combo-health-check", model);
 }
 
 type ComboTestResult = {
@@ -554,14 +554,13 @@ async function runComboTestPlan(
   }
 
   const baseInternalUrl = getInternalBaseUrl();
-  const internalApiKey = await getInternalApiKey();
   const results =
     targets.length > 0
-      ? await probeComboTargets(targets, baseInternalUrl, internalApiKey, signal)
+      ? await probeComboTargets(targets, baseInternalUrl, signal)
       : await probeCapabilityComboTargets(
           capabilityTargets,
           baseInternalUrl,
-          internalApiKey,
+          await getInternalApiKey(),
           signal
         );
   const jev =
@@ -574,7 +573,6 @@ async function runComboTestPlan(
 async function probeComboTargets(
   targets: ResolvedComboTarget[],
   baseInternalUrl: string,
-  internalApiKey: string | null,
   signal: AbortSignal | null
 ): Promise<ComboTestResult[]> {
   const results: ComboTestResult[] = [];
@@ -584,6 +582,7 @@ async function probeComboTargets(
     if (signal?.aborted) {
       break;
     }
+    const internalApiKey = await getInternalApiKey(target?.modelStr);
     results.push(await testComboTarget(target, baseInternalUrl, internalApiKey, signal));
   }
   return results;

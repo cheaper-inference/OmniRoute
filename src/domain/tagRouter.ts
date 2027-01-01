@@ -2,8 +2,12 @@ type JsonRecord = Record<string, unknown>;
 
 export type RoutingTagMatchMode = "any" | "all";
 
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function normalizeSingleRoutingTag(value: unknown): string | null {
@@ -13,7 +17,7 @@ function normalizeSingleRoutingTag(value: unknown): string | null {
 }
 
 export function normalizeRoutingTags(value: unknown): string[] {
-  const rawValues = Array.isArray(value)
+  const rawValues: readonly unknown[] = Array.isArray(value)
     ? value
     : typeof value === "string"
       ? value.split(",")

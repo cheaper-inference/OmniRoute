@@ -127,7 +127,7 @@ test("budget set warns when a limit borrowed from the daily one ends", async () 
   assert.equal(exitCode, 0);
   assert.match(stdout, /Budget set: \$50\.00 \/ borrowed-key \/ monthly/);
   const restore = ["set", "10", "--scope", id, "--period", "weekly"];
-  assert.ok(stderr.includes(`omniroute usage budget ${restore.join(" ")}\n`), stderr);
+  assert.ok(stderr.includes(`\`omniroute usage budget ${restore.join(" ")}\`\n`), stderr);
   assert.deepEqual(await limits(), ["daily 10", "monthly 50"]);
 
   assert.equal((await budget(...restore)).stderr, "");

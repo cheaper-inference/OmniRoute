@@ -5,6 +5,7 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
@@ -357,35 +358,18 @@ function convertContent(content, toolCallIds) {
       textParts.push({ type: "text", text: part.text });
     }
 
-    // Inline data (images)
-    if (part.inlineData) {
-      textParts.push({
-        type: "image_url",
-        image_url: {
-          url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
-        },
-      });
-    }
-
-    // File reference (fileData): the image, video and audio carriers of gemini-to-openai. Only an
+    // Inline data and file references (fileData): the carriers of gemini-to-openai. Only an
     // http(s) URI of those types maps; a document (PDF, text), a gs:// or a Files API reference
     // would reach `file.file_data`, which the downstream readers take as base64 or a data: URL,
-    // so it stays dropped, as on the release branch.
-    if (part.fileData && isHttpMediaFileUri(part.fileData)) {
+    // so it stays dropped.
+    if (part.inlineData || (part.fileData && isHttpMediaFileUri(part.fileData))) {
       const media = geminiMediaToOpenAI(part);
       if (media) textParts.push(media);
     }
 
     // Function call
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     // Function response → collect all, each becomes a separate tool message

@@ -370,6 +370,23 @@ function parseDelaySeconds(value: unknown): number | null {
   return Number.isFinite(bare) ? bare : null;
 }
 
+function retryDelayFromText(body: string): number | null {
+  const phrase = /please retry in (\d+(?:\.\d+)?)\s*s/i.exec(body);
+  if (phrase) return Number.parseFloat(phrase[1]);
+  return null;
+}
+
+function retryDelayFromDetails(details: unknown): number | null {
+  for (const detail of Array.isArray(details) ? details : []) {
+    if (detail === null || typeof detail !== "object") continue;
+    const entry = detail as Record<string, unknown>;
+    if (!String(entry["@type"] ?? "").includes("RetryInfo")) continue;
+    const seconds = parseDelaySeconds(entry.retryDelay);
+    if (seconds !== null && seconds >= 0) return seconds;
+  }
+  return null;
+}
+
 /**
  * Upstream-declared retry window in seconds, when the 429 carries one.
  *
@@ -394,8 +411,8 @@ function parseDelaySeconds(value: unknown): number | null {
 function upstreamRetryDelaySeconds(body: unknown): number | null {
   let root: unknown = body;
   if (typeof body === "string") {
-    const phrase = /please retry in (\d+(?:\.\d+)?)\s*s/i.exec(body);
-    if (phrase) return Number.parseFloat(phrase[1]);
+    const delay = retryDelayFromText(body);
+    if (delay !== null) return delay;
     try {
       root = JSON.parse(body);
     } catch {
@@ -407,19 +424,10 @@ function upstreamRetryDelaySeconds(body: unknown): number | null {
   const errorRecord =
     error !== null && typeof error === "object" ? (error as Record<string, unknown>) : {};
   const details = errorRecord.details ?? (root as Record<string, unknown>).details;
-  for (const detail of Array.isArray(details) ? details : []) {
-    if (detail === null || typeof detail !== "object") continue;
-    const entry = detail as Record<string, unknown>;
-    if (!String(entry["@type"] ?? "").includes("RetryInfo")) continue;
-    const seconds = parseDelaySeconds(entry.retryDelay);
-    if (seconds !== null && seconds >= 0) return seconds;
-  }
+  const delay = retryDelayFromDetails(details);
+  if (delay !== null) return delay;
   const message = errorRecord.message;
-  if (typeof message === "string") {
-    const phrase = /please retry in (\d+(?:\.\d+)?)\s*s/i.exec(message);
-    if (phrase) return Number.parseFloat(phrase[1]);
-  }
-  return null;
+  return typeof message === "string" ? retryDelayFromText(message) : null;
 }
 
 /**
@@ -472,6 +480,21 @@ export function classify429(response: {
   return "rate_limit";
 }
 
+function relativeRetrySeconds(trimmed: string): number | null {
+  const relMatch = trimmed.match(/^(\d+)([smh])$/i);
+  if (relMatch) {
+    const n = Number(relMatch[1]);
+    const unit = relMatch[2].toLowerCase();
+    if (Number.isFinite(n)) {
+      if (unit === "s") return n;
+      if (unit === "m") return n * 60;
+      if (unit === "h") return n * 3600;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Parse a `Retry-After` header value into seconds.
  *
@@ -492,16 +515,8 @@ export function parseRetryAfter(headerValue: string | undefined): number | null 
   if (!trimmed) return null;
 
   // Groq-style relative: must check BEFORE plain int parse.
-  const relMatch = trimmed.match(/^(\d+)([smh])$/i);
-  if (relMatch) {
-    const n = Number(relMatch[1]);
-    const unit = relMatch[2].toLowerCase();
-    if (Number.isFinite(n)) {
-      if (unit === "s") return n;
-      if (unit === "m") return n * 60;
-      if (unit === "h") return n * 3600;
-    }
-  }
+  const relative = relativeRetrySeconds(trimmed);
+  if (relative !== null) return relative;
 
   // Pure integer seconds.
   if (/^\d+$/.test(trimmed)) {
@@ -547,6 +562,30 @@ function normalizeHeaders(raw: unknown): Record<string, string> | undefined {
   return raw as Record<string, string>;
 }
 
+function readNestedResponse(resp: Record<string, unknown>, status: number | undefined) {
+  let headers: Record<string, string> | undefined;
+  let body: unknown;
+  if (typeof resp.status === "number" && status === undefined) {
+    status = resp.status;
+  }
+  if (resp.headers && typeof resp.headers === "object") {
+    headers = normalizeHeaders(resp.headers);
+  }
+  if (resp.data !== undefined) {
+    body = resp.data;
+  } else if (typeof resp.body !== "undefined") {
+    body = resp.body;
+  }
+  return { status, headers, body };
+}
+
+function fallbackErrorBody(e: Record<string, unknown>): unknown {
+  if (typeof e.body !== "undefined") return e.body;
+  if (typeof e.error !== "undefined") return e.error;
+  if (typeof e.message === "string") return e.message;
+  return undefined;
+}
+
 /**
  * Adapter that takes an error thrown by an HTTP client (fetch wrapper, axios,
  * upstream SDK, etc.) and produces a {@link FailureKind} suitable for the
@@ -578,32 +617,13 @@ export function classify429FromError(err: unknown): FailureKind | undefined {
   }
 
   if (e.response && typeof e.response === "object") {
-    const resp = e.response as Record<string, unknown>;
-    if (typeof resp.status === "number" && status === undefined) {
-      status = resp.status;
-    }
-    if (resp.headers && typeof resp.headers === "object") {
-      headers = normalizeHeaders(resp.headers);
-    }
-    if (resp.data !== undefined) {
-      body = resp.data;
-    } else if (typeof resp.body !== "undefined") {
-      body = resp.body;
-    }
+    ({ status, headers, body } = readNestedResponse(e.response as Record<string, unknown>, status));
   }
 
   if (headers === undefined && e.headers && typeof e.headers === "object") {
     headers = normalizeHeaders(e.headers);
   }
-  if (body === undefined) {
-    if (typeof e.body !== "undefined") {
-      body = e.body;
-    } else if (typeof e.error !== "undefined") {
-      body = e.error;
-    } else if (typeof e.message === "string") {
-      body = e.message;
-    }
-  }
+  if (body === undefined) body = fallbackErrorBody(e);
 
   if (typeof status !== "number") return undefined;
   return classify429({ status, headers, body });

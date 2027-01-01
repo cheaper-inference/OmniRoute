@@ -15,9 +15,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
 import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 import { writePrivateFileAtomic } from "../private-file.mjs";
 
 function stripToRoot(url) {
@@ -40,17 +41,7 @@ export function resolveClineTarget(opts = {}) {
     if (!baseUrl)
       baseUrl = `http://localhost:${Number(opts.port ?? process.env.PORT ?? 20128) || 20128}`;
   }
-  let apiKey = opts.apiKey ?? opts["api-key"];
-  if (!apiKey) {
-    try {
-      const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = contextCredentialFor(c, baseUrl);
-    } catch {
-      /* none */
-    }
-  }
-  if (!apiKey) apiKey = process.env.OMNIROUTE_API_KEY || "";
-  return { baseUrl, apiKey };
+  return { baseUrl, apiKey: toolApiKey(opts, baseUrl) };
 }
 
 /** Merge OmniRoute openai-compatible settings into Cline's globalState (Plan + Act). */
@@ -152,7 +143,7 @@ export async function runSetupClineCommand(opts = {}) {
     console.log(`\n── [dry-run] ${secPath} ── (openAiApiKey: ${apiKey ? "set" : "sk_omniroute"})`);
   } else {
     writePrivateFileAtomic(gsPath, JSON.stringify(globalState, null, 2) + "\n");
-    writePrivateFileAtomic(secPath, JSON.stringify(secrets, null, 2) + "\n");
+    writeToolKeyFile(secPath, JSON.stringify(secrets, null, 2) + "\n");
     printSuccess(`Wrote ${gsPath}`);
     printSuccess(`Wrote ${secPath}`);
   }

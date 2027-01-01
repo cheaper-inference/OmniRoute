@@ -2,15 +2,16 @@ import { systemMessageMustBeFirst } from "../../../src/lib/memory/injection.ts";
 
 type Message = { role: string; content: unknown; [key: string]: unknown };
 
+function isTextPart(part: unknown): part is { type: "text"; text?: unknown } {
+  return part !== null && typeof part === "object" && "type" in part && part.type === "text";
+}
+
 function toTextContent(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
-    return content
-      .filter((part): part is { type: string; text?: unknown } => {
-        return (
-          Boolean(part) && typeof part === "object" && (part as { type?: unknown }).type === "text"
-        );
-      })
+    const parts: unknown[] = content;
+    return parts
+      .filter(isTextPart)
       .map((part) => String(part.text ?? ""))
       .join("\n");
   }

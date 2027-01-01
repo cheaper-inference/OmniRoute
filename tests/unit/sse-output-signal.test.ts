@@ -158,3 +158,16 @@ test("comments, malformed and multi-event chunks", () => {
     true
   );
 });
+
+test("Gemini output detection skips malformed parts before a valid call", () => {
+  const malformed = [null, 1, "text", { text: false }, { functionCall: "invalid" }];
+  const event = (parts: readonly unknown[]) => ({ candidates: [{ content: { parts } }] });
+  for (const [parts, expected] of [
+    [malformed, false],
+    [[...malformed, { functionCall: { name: "lookup" } }], true],
+  ] as const) {
+    const payload = event(parts);
+    assert.equal(providerEventCarriesOutput(payload), expected);
+    assert.equal(sseChunkCarriesOutput(data({ response: payload })), expected);
+  }
+});

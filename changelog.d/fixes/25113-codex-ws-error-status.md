@@ -1,0 +1,1 @@
+- fix(codex): on the WebSocket transport, `context_length_exceeded` is a 400 with its code again, not a retryable 502, so Codex can compact. ([#25113](https://github.com/cheaper-inference/OmniRoute/pull/25113))

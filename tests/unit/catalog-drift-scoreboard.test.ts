@@ -5,6 +5,9 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { z } from "zod";
+
+import config from "../../config/quality/catalog-scoreboard/config.json" with { type: "json" };
 import baseline from "../fixtures/catalog-drift/scoreboard/classification.baseline.synthetic.json" with { type: "json" };
 import classification from "../fixtures/catalog-drift/scoreboard/classification.synthetic.synthetic.json" with { type: "json" };
 import driftReport from "../fixtures/catalog-drift/scoreboard/drift-report.synthetic.json" with { type: "json" };
@@ -22,16 +25,42 @@ const fixtures = fileURLToPath(new URL("../fixtures/catalog-drift/scoreboard/", 
 const script = fileURLToPath(
   new URL("../../scripts/quality/catalog-drift/scoreboard.mjs", import.meta.url)
 );
-const config = JSON.parse(
-  readFileSync(
-    new URL("../../config/quality/catalog-scoreboard/config.json", import.meta.url),
-    "utf8"
-  )
-);
+const strata = z.looseObject({ large: z.number(), random: z.number() });
+const frozenReport = z.looseObject({
+  universe: z.array(z.string()),
+  poolValues: z.record(z.string(), z.number()),
+  providers: z.looseObject({ large: z.array(z.string()), random: z.array(z.string()) }),
+  seed: z.number(),
+  frozenAt: z.string(),
+  largeDescription: z.string(),
+  strata,
+  rule: z.string(),
+  instructions: z.string(),
+});
+const monthlyReport = z.looseObject({
+  sample: z.looseObject({ size: z.number(), seed: z.number(), frozenAt: z.string(), strata }),
+  method: z.string(),
+  month: z.string(),
+  labels: z.looseObject({ correctPct: z.number() }),
+  modelLists: z.looseObject({
+    providers: z.array(z.string()),
+    catalogIds: z.number(),
+    aliveCatalogIds: z.number(),
+    alivePct: z.number().nullable(),
+    target: z.number(),
+    meetsTarget: z.boolean(),
+  }),
+  evidence: z.looseObject({ freshPct: z.number() }),
+});
+const publicReport = monthlyReport.extend({
+  providers: z.array(z.looseObject({ id: z.string(), class: z.string(), stratum: z.string() })),
+});
+
 const month = "2026-12";
 const seed = 20261118;
 const generatedAt = "2026-12-01T12:00:00.000Z";
 const inputs = {
+  publicProviders: undefined,
   config: { ...config, modelListProviders: sample.universe.slice(0, 7) },
   sample,
   classification,
@@ -109,24 +138,30 @@ test("freezeSample takes the largest pools, breaks ties by id and draws the sort
       largeCount: 4,
       sampleSize: 9,
     }),
-    { large: ["p01", "p02", "p03", "p04"], random: drawSample(names.slice(4), seed, 5) }
+    {
+      large: ["p01", "p02", "p03", "p04"],
+      random: z.array(z.string()).parse(drawSample(names.slice(4), seed, 5)),
+    }
   );
   assert.deepEqual(
-    freezeSample({ universe, poolValues: { p02: 1, p01: 1 }, seed, largeCount: 2, sampleSize: 2 })
-      .large,
+    frozenReport.shape.providers.parse(
+      freezeSample({ universe, poolValues: { p02: 1, p01: 1 }, seed, largeCount: 2, sampleSize: 2 })
+    ).large,
     ["p01", "p02"]
   );
 });
 
 test("freezeSample fills the random stratum when fewer providers have a positive pool", () => {
   const names = Array.from({ length: 50 }, (_, i) => `p${String(i + 1).padStart(2, "0")}`);
-  const { large, random } = freezeSample({
-    universe: names.slice().reverse(),
-    poolValues: { p01: 3, p02: 2, p03: 1, p04: 0 },
-    seed,
-    largeCount: 24,
-    sampleSize: 40,
-  });
+  const { large, random } = frozenReport.shape.providers.parse(
+    freezeSample({
+      universe: names.slice().reverse(),
+      poolValues: { p01: 3, p02: 2, p03: 1, p04: 0 },
+      seed,
+      largeCount: 24,
+      sampleSize: 40,
+    })
+  );
   assert.deepEqual(large, ["p01", "p02", "p03"]);
   assert.deepEqual(random, drawSample(names.slice(3), seed, 37));
 });
@@ -284,7 +319,7 @@ test("empty denominators do not meet the targets", () => {
 
 test("public output includes only the allowed provider fields when explicitly requested", () => {
   assert.equal("providers" in computeScoreboard(inputs), false);
-  const result = computeScoreboard({ ...inputs, publicProviders: true });
+  const result = publicReport.parse(computeScoreboard({ ...inputs, publicProviders: true }));
   assert.equal(result.providers.length, 40);
   assert.deepEqual(result.providers[0], {
     id: "p01",
@@ -293,14 +328,10 @@ test("public output includes only the allowed provider fields when explicitly re
     sourceUrl: "https://p01.example.invalid/plan",
     checkedAt: "2026-12-01",
   });
-  assert.equal(
-    result.providers.filter((provider: { stratum: string }) => provider.stratum === "random")
-      .length,
-    16
-  );
+  assert.equal(result.providers.filter((provider) => provider.stratum === "random").length, 16);
 });
 
-test("CLI reads the report files and promotes the explicitly requested monthly output", (t) => {
+test("CLI reads the report files and promotes the explicitly requested monthly output", (t: TestContext) => {
   const dir = scratch(t);
   const out = join(dir, "monthly.json");
   const latest = join(dir, "latest.json");
@@ -330,7 +361,7 @@ test("CLI reads the report files and promotes the explicitly requested monthly o
   assert.match(result.stdout, /95%/);
   assert.match(result.stdout, /100%/);
   assert.equal(readFileSync(out, "utf8"), readFileSync(latest, "utf8"));
-  const monthly = JSON.parse(readFileSync(out, "utf8"));
+  const monthly = publicReport.parse(JSON.parse(readFileSync(out, "utf8")));
   assert.deepEqual(monthly.sample, {
     size: 40,
     seed,
@@ -359,13 +390,14 @@ test("CLI reads the report files and promotes the explicitly requested monthly o
   assert.equal(existsSync(join(dir, "invalid.json")), false);
 });
 
-test("freeze CLI writes a reproducible synthetic sample and shares its instructions with help", (t) => {
+test("freeze CLI writes a reproducible synthetic sample and shares its instructions with help", (t: TestContext) => {
   const out = join(scratch(t), "frozen.json");
   const args = ["--freeze-sample", out, "--frozen-at", sample.frozenAt];
+  const poolValues: Record<string, number> = sample.poolValues;
   const rows = sample.universe
     .map((provider) => ({
       provider,
-      monthlyTokens: sample.poolValues[provider as keyof typeof sample.poolValues],
+      monthlyTokens: poolValues[provider],
       tos: "caution",
     }))
     .reverse();
@@ -382,7 +414,7 @@ test("freeze CLI writes a reproducible synthetic sample and shares its instructi
   const result = runCli(args, rows);
   assert.equal(result.status, 0, result.stderr);
   const json = readFileSync(out, "utf8");
-  const frozen = JSON.parse(json);
+  const frozen = frozenReport.parse(JSON.parse(json));
   assert.deepEqual(frozen.universe, sample.universe);
   assert.deepEqual(frozen.poolValues, sample.poolValues);
   assert.deepEqual(frozen.providers, sample.providers);
@@ -411,7 +443,7 @@ test("freeze CLI writes a reproducible synthetic sample and shares its instructi
   assert.ok(help.stdout.includes(frozen.rule));
 });
 
-test("CLI freezes and scores an all-random sample when every pool is zero", (t) => {
+test("CLI freezes and scores an all-random sample when every pool is zero", (t: TestContext) => {
   const dir = scratch(t);
   const frozenPath = join(dir, "frozen.json");
   const out = join(dir, "monthly.json");
@@ -419,11 +451,11 @@ test("CLI freezes and scores an all-random sample when every pool is zero", (t) 
   const frozen = runCli(["--freeze-sample", frozenPath, "--frozen-at", sample.frozenAt], rows);
   assert.equal(frozen.status, 0, frozen.stderr);
   assert.match(frozen.stdout, /40 providers \(0 large, 40 random\)/);
-  const frozenSample = JSON.parse(readFileSync(frozenPath, "utf8"));
+  const frozenSample = frozenReport.parse(JSON.parse(readFileSync(frozenPath, "utf8")));
   assert.deepEqual(frozenSample.strata, { large: 0, random: 40 });
   assert.deepEqual(frozenSample.providers, {
     large: [],
-    random: drawSample(sample.universe, seed, 40),
+    random: z.array(z.string()).parse(drawSample(sample.universe, seed, 40)),
   });
 
   const args = [
@@ -442,7 +474,7 @@ test("CLI freezes and scores an all-random sample when every pool is zero", (t) 
   ];
   const result = runCli(args);
   assert.equal(result.status, 0, result.stderr);
-  const monthly = JSON.parse(readFileSync(out, "utf8"));
+  const monthly = monthlyReport.parse(JSON.parse(readFileSync(out, "utf8")));
   assert.deepEqual(monthly.sample.strata, { large: 0, random: 40 });
 
   const cases = [

@@ -266,7 +266,7 @@ describe("export menu on the page", () => {
 
   it("exports the active breakdown with the filters and no matrix or session params", async () => {
     await renderPage("model=claude-sonnet");
-    await openTab("Branches");
+    await openTab("Git branches");
     await exportAs("CSV");
 
     const params = lastExport();
