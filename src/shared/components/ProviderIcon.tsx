@@ -299,7 +299,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "lemonade",
   "linkup-search",
   "llamafile",
-  "llamagate",
   "maritalk",
   "nanobot",
   "nanogpt",

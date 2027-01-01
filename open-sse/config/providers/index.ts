@@ -122,7 +122,6 @@ import { upstageProvider } from "./registry/upstage/index.ts";
 import { nebiusProvider } from "./registry/nebius/index.ts";
 import { fireworksProvider } from "./registry/fireworks/index.ts";
 import { freebuffProvider } from "./registry/freebuff/index.ts";
-import { llamagateProvider } from "./registry/llamagate/index.ts";
 import { glmProvider } from "./registry/glm/index.ts";
 import { glmtProvider } from "./registry/glm/t/index.ts";
 import { glm_cnProvider } from "./registry/glm/cn/index.ts";
@@ -474,7 +473,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nebius: nebiusProvider,
   fireworks: fireworksProvider,
   freebuff: freebuffProvider,
-  llamagate: llamagateProvider,
   glm: glmProvider,
   glmt: glmtProvider,
   "glm-cn": glm_cnProvider,

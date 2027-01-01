@@ -20,6 +20,7 @@ export const RUNTIME_RETIRED_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "clarifai",
   "lambda-ai",
   "lambda",
+  "llamagate",
   "galadriel",
   "crof",
   "playht",
