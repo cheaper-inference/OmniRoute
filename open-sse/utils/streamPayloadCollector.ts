@@ -126,6 +126,28 @@ function tryParseJson(raw: string): unknown {
   }
 }
 
+// Locate the closing delimiter. JSON.parse still validates every slice before use.
+function findArgumentEnd(raw: string, start: number): number {
+  let depth = 1;
+  let inString = false;
+  for (let i = start + 1; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (ch === "\\")
+        i++; // Skip the escaped character, including a quote or backslash.
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") depth++;
+    else if (ch === "}" || ch === "]") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
 /**
  * Splits a tool_call `arguments` string that is actually multiple back-to-back JSON
  * objects glued together with no separator, into its individual object substrings.
@@ -152,38 +174,16 @@ export function splitConcatenatedToolCallArguments(raw: string): string[] | null
   }
 
   const parts: string[] = [];
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  let start = -1;
-
   for (let i = 0; i < raw.length; i++) {
     const ch = raw[i];
-    if (start === -1) {
-      if (ch === " " || ch === "\n" || ch === "\r" || ch === "\t") continue;
-      if (ch !== "{" && ch !== "[") return null; // Not a value boundary — bail, leave untouched.
-      start = i;
-    }
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-      continue;
-    }
-    if (ch === "{" || ch === "[") depth++;
-    else if (ch === "}" || ch === "]") {
-      depth--;
-      if (depth === 0) {
-        parts.push(raw.slice(start, i + 1));
-        start = -1;
-      }
-    }
+    if (ch === " " || ch === "\n" || ch === "\r" || ch === "\t") continue;
+    if (ch !== "{" && ch !== "[") return null;
+    const end = findArgumentEnd(raw, i);
+    if (end === -1) return null;
+    parts.push(raw.slice(i, end + 1));
+    i = end;
   }
-  if (start !== -1 || depth !== 0 || parts.length < 2) return null;
+  if (parts.length < 2) return null;
 
   for (const part of parts) {
     try {

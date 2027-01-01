@@ -350,3 +350,165 @@
 .ci-wizard[data-footer-position="sticky"] .ci-wizard__actions > div .ci-button {
   min-width:0;
 }
+
+/* Editorial onboarding keeps one heading and one set of controls. The step
+   count and the heading share the artwork. Navigation follows the artwork. */
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  .ci-wizard[data-mobile-presentation="editorial"][data-mobile-layout="document"] {
+    margin-block:0;
+    background:transparent;
+    border:0;
+    box-shadow:none;
+
+    & > .ci-wizard__content:not(:has(> .ci-wizard__viewport[data-loading="true"])) {
+      display:grid;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto;
+      padding:0;
+      gap:0;
+    }
+    & .ci-wizard__viewport:not([data-loading="true"]),
+    & .ci-wizard__viewport:not([data-loading="true"]) > .ci-wizard__scroll { display:contents; }
+
+    & .ci-wizard__top {
+      position:relative;
+      pointer-events:none;
+      grid-area:1 / 1;
+      align-self:start;
+      justify-content:center;
+      z-index:1;
+      margin-top:.75rem;
+      font-weight:var(--ci-font-weight-medium);
+      color:#fffaf0;
+    }
+    & .ci-wizard__top > span:first-child { display:flex; align-items:center; gap:.75rem; text-shadow:0 1px 4px #111; }
+    & .ci-wizard__top > span:first-child::before, & .ci-wizard__top > span:first-child::after {
+      content:"";
+      width:2rem;
+      height:1px;
+      background:linear-gradient(90deg, transparent, #ffdbb3);
+    }
+    & .ci-wizard__top > span:first-child::after { transform:scaleX(-1); }
+    & .ci-wizard__top > .ci-tooltip { pointer-events:auto; position:absolute; inset-inline-end:.5rem; }
+    & .ci-wizard__top > .ci-tooltip > button { color:inherit; }
+    /* The title artwork is hidden while loading. Use the host theme then. */
+    & .ci-wizard__content:has(> .ci-wizard__viewport[data-loading="true"]) .ci-wizard__top {
+      color:var(--ci-color-text);
+      & > span:first-child { text-shadow:none; }
+      & > span:first-child::before, & > span:first-child::after { background:currentColor; }
+    }
+    & .ci-wizard__title {
+      grid-area:1 / 1;
+      display:block;
+      margin:0;
+      padding:2.75rem 1rem 1.5rem;
+      border-radius:var(--ci-radius-lg);
+      background:
+        radial-gradient(ellipse 63% 115% at 50% 46%, #10171de0, #10171d87 57%, transparent 90%),
+        linear-gradient(#09101259, #09101226),
+        var(--ci-wizard-artwork, none) center 32% / cover, #232822;
+      font:400 clamp(2rem, 9.6vw, 2.625rem)/1.02 var(--ci-wizard-title-font, Georgia, serif);
+      letter-spacing:-.02em;
+      text-align:center;
+      text-wrap:balance;
+      color:#fffaf0;
+      text-shadow:0 1px 8px #080a0b99;
+      overflow-wrap:anywhere;
+    }
+    & .ci-wizard__accent { display:block; font-style:italic; color:#ffdbb3; }
+    & .ci-wizard__title > .ci-wizard__title-badge {
+      display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem;
+      margin-top:.75rem; font-family:var(--ci-font-ui); text-shadow:none;
+    }
+
+    /* Each earlier step keeps its original button and accessible name. */
+    & .ci-wizard__steps {
+      grid-area:2 / 1;
+      display:flex;
+      gap:0;
+      align-items:center;
+      justify-self:center;
+      width:min(100%, 26rem);
+      margin:.375rem 0;
+      padding:0;
+      border:0;
+    }
+    & .ci-wizard__steps li, & .ci-wizard__steps li:last-child {
+      position:relative; display:flex; align-items:center; justify-content:center;
+      padding:0; width:auto; flex:1; min-width:0;
+    }
+    & .ci-wizard__steps li:not(:last-child)::after {
+      display:block; position:absolute; margin:0;
+      inset-inline-start:calc(50% + 1rem); width:calc(100% - 2rem);
+      top:50%; pointer-events:none; min-width:0;
+    }
+    & .ci-wizard__step-content { width:100%; min-height:2.75rem; align-items:center; justify-content:center; }
+    & .ci-wizard__step-content > svg { display:none; }
+    & .ci-wizard__steps .ci-wizard__step-title {
+      display:block; position:absolute; width:1px; height:1px;
+      padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+    }
+    & .ci-wizard__number { width:1.625rem; height:1.625rem; }
+    & .ci-wizard__steps [data-complete="true"]:not([aria-current]) .ci-wizard__number {
+      background:var(--ci-color-success-bg); border-color:transparent;
+    }
+    & .ci-wizard__description {
+      margin:0; padding:0 0 1rem; text-align:center; text-wrap:pretty;
+      line-height:1.45;
+    }
+    & .ci-wizard__content:not(:has(.ci-wizard__steps)) .ci-wizard__description { padding-top:1rem; }
+    & .ci-wizard__body { padding:0 0 1.25rem; min-width:0; overflow-wrap:anywhere; }
+    & .ci-wizard__substeps-mobile .ci-wizard__substeps { justify-content:center; }
+    & .ci-wizard__substep { justify-content:center; min-width:0; flex:1; text-align:center; }
+
+    /* The browser reserve belongs after the sticky bar. When the document
+       ends the entire bar can scroll above an in-app browser's controls. */
+    &[data-mobile-bottom-clearance="browser"] { margin-bottom:calc(6rem + var(--ci-wizard-viewport-occlusion, 0px)); }
+    & .ci-wizard__footer {
+      grid-column:1 / -1; margin-top:0;
+      padding:.75rem 0 calc(.75rem + env(safe-area-inset-bottom, 0px));
+      background:var(--ci-color-background);
+    }
+    & .ci-wizard__actions { display:flex; gap:.5rem; flex-wrap:nowrap; }
+    & .ci-wizard__actions > div { display:flex; flex:1; min-width:0; margin:0; }
+    & .ci-wizard__actions > div > * { flex:1; min-width:0; }
+    & .ci-wizard__actions .ci-button {
+      min-height:3rem; height:auto; padding:.625rem .875rem; border-radius:999px;
+      white-space:normal; text-align:center; line-height:1.2; overflow-wrap:anywhere;
+    }
+    & .ci-wizard__actions > div > .ci-button:last-child {
+      --ci-button-primary-bg:#f4bd8d;
+      --ci-button-primary-fg:#211708;
+      --ci-button-primary-hover:#ffdab9;
+      font-size:1rem;
+    }
+    & .ci-wizard__actions[data-skip] { display:grid; grid-template-columns:auto minmax(0,1fr); }
+    & .ci-wizard__actions[data-skip] > div { display:contents; }
+    & .ci-wizard__actions[data-skip] > div > .ci-button:last-child { grid-column:1 / -1; }
+
+    @media (max-height:650px) {
+      & .ci-wizard__top { margin-top:.25rem; }
+      & .ci-wizard__title { padding:2rem .75rem .75rem; font-size:2rem; }
+      & .ci-wizard__steps { margin:0; }
+      /* The heading already reports the count. Only collapse progress when
+         there are no navigation controls to reach. */
+      & .ci-wizard__steps:has(> li:first-child[aria-current]):not(:has(button)) {
+        display:none;
+      }
+      & .ci-wizard__content:has(.ci-wizard__steps > li:first-child[aria-current]) .ci-wizard__description {
+        padding-top:.375rem;
+      }
+      & .ci-wizard__content:has(.ci-wizard__steps > li:first-child[aria-current]):not(:has(.ci-wizard__description)) .ci-wizard__body {
+        padding-top:.75rem;
+      }
+      & .ci-wizard__description { padding-bottom:.5rem; }
+      & .ci-wizard__body { padding-bottom:.75rem; }
+      & .ci-wizard__footer { padding-block:.5rem calc(.5rem + env(safe-area-inset-bottom, 0px)); }
+    }
+  }
+}
+@media (max-width:760px) and (max-height:560px), (hover:none) and (pointer:coarse) and (max-height:560px) {
+  .ci-wizard[data-mobile-presentation="editorial"][data-mobile-layout="document"] .ci-wizard__footer {
+    position:static;
+  }
+}

@@ -69,33 +69,7 @@ export async function getNextFromDeck(
   try {
     await currentMutex;
 
-    const idsKey = [...itemIds].sort().join(",");
-    const existing = decks.get(namespace);
-
-    // If deck exists, same item set, and not exhausted — advance
-    if (existing && existing.idsKey === idsKey && existing.index < existing.order.length) {
-      const id = existing.order[existing.index];
-      decks.set(namespace, { ...existing, index: existing.index + 1 });
-      return id;
-    }
-
-    // Reshuffle — ensure last of previous cycle is not first of new cycle
-    const lastUsedId =
-      existing && existing.idsKey === idsKey && existing.order.length > 0
-        ? existing.order[existing.order.length - 1]
-        : undefined;
-
-    const newOrder = fisherYatesShuffle(itemIds);
-
-    if (lastUsedId !== undefined && newOrder[0] === lastUsedId && newOrder.length > 1) {
-      const swapIdx = 1 + secureRandomInt(newOrder.length - 1);
-      const tmp = newOrder[0];
-      newOrder[0] = newOrder[swapIdx];
-      newOrder[swapIdx] = tmp;
-    }
-
-    decks.set(namespace, { order: newOrder, index: 1, idsKey });
-    return newOrder[0];
+    return advanceDeck(namespace, itemIds);
   } finally {
     resolveMutex?.();
   }
@@ -111,31 +85,13 @@ export function getNextFromDeckSync(namespace: string, itemIds: readonly string[
   if (itemIds.length === 0) return "";
   if (itemIds.length === 1) return itemIds[0];
 
-  const idsKey = [...itemIds].sort().join(",");
-  const existing = decks.get(namespace);
+  return advanceDeck(namespace, itemIds);
+}
 
-  if (existing && existing.idsKey === idsKey && existing.index < existing.order.length) {
-    const id = existing.order[existing.index];
-    decks.set(namespace, { ...existing, index: existing.index + 1 });
-    return id;
-  }
-
-  const lastUsedId =
-    existing && existing.idsKey === idsKey && existing.order.length > 0
-      ? existing.order[existing.order.length - 1]
-      : undefined;
-
-  const newOrder = fisherYatesShuffle(itemIds);
-
-  if (lastUsedId !== undefined && newOrder[0] === lastUsedId && newOrder.length > 1) {
-    const swapIdx = 1 + secureRandomInt(newOrder.length - 1);
-    const tmp = newOrder[0];
-    newOrder[0] = newOrder[swapIdx];
-    newOrder[swapIdx] = tmp;
-  }
-
-  decks.set(namespace, { order: newOrder, index: 1, idsKey });
-  return newOrder[0];
+function advanceDeck(namespace: string, itemIds: readonly string[]): string {
+  const { selectedId, commit } = planDraw(namespace, itemIds);
+  commit();
+  return selectedId;
 }
 
 /** Plan a deck selection without advancing shared state until commit. */
@@ -143,6 +99,10 @@ export function planNextFromDeckSync(namespace: string, itemIds: readonly string
   if (itemIds.length === 0) return { selectedId: "", commit: () => {} };
   if (itemIds.length === 1) return { selectedId: itemIds[0], commit: () => {} };
 
+  return planDraw(namespace, itemIds);
+}
+
+function planDraw(namespace: string, itemIds: readonly string[]) {
   const idsKey = [...itemIds].sort().join(",");
   const existing = decks.get(namespace);
   if (existing && existing.idsKey === idsKey && existing.index < existing.order.length) {

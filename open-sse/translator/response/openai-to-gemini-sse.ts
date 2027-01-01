@@ -35,6 +35,7 @@ import {
   RETAINED_BUDGET_EXCEEDED_MESSAGE,
 } from "../../utils/streamRetainedBudget.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
+import { refusalText } from "../../utils/refusalText.ts";
 import { resolveStreamErrorFrameStatus } from "../../utils/streamErrorFormat.ts";
 import { geminiCallReference } from "../helpers/geminiToolCallIds.ts";
 import {
@@ -257,6 +258,8 @@ function choiceToGeminiCandidate(
   if (delta.content) {
     parts.push({ text: String(delta.content) });
   }
+  const refusal = refusalText(delta);
+  if (refusal) parts.push({ text: refusal });
 
   // Buffer arguments per choice, but charge every fragment to the same stream budget.
   let accum = state?.toolCallsByChoice?.get(index);

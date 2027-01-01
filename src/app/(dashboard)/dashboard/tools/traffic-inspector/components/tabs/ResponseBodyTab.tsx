@@ -12,6 +12,23 @@ interface ResponseBodyTabProps {
   request: InterceptedRequest;
 }
 
+function renderBodyFallback(body: string, isSSE: boolean) {
+  let parsed: unknown = null;
+  if (!isSSE) {
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      // not JSON
+    }
+  }
+
+  return parsed ? (
+    <JsonViewer data={parsed} />
+  ) : (
+    <pre className="text-xs font-mono text-text-main whitespace-pre-wrap break-all">{body}</pre>
+  );
+}
+
 export function ResponseBodyTab({ request }: ResponseBodyTabProps) {
   const t = useTranslations("trafficInspector");
   const [showRaw, setShowRaw] = useState(false);
@@ -24,15 +41,6 @@ export function ResponseBodyTab({ request }: ResponseBodyTabProps) {
   const isSSE = body.startsWith("data:") || body.includes("\ndata:");
   const events = isSSE ? parseSseStream(body) : [];
   const merged = isSSE && !showRaw ? mergeStream(events) : null;
-
-  let parsed: unknown = null;
-  if (!isSSE) {
-    try {
-      parsed = JSON.parse(body);
-    } catch {
-      // not JSON
-    }
-  }
 
   return (
     <div className="h-full flex flex-col gap-2 p-2">
@@ -55,7 +63,7 @@ export function ResponseBodyTab({ request }: ResponseBodyTabProps) {
       <div className="flex-1 overflow-auto rounded-control border border-border bg-bg-subtle p-2">
         {isSSE && showRaw ? (
           <SseEventList events={events} />
-        ) : isSSE && merged ? (
+        ) : merged ? (
           <div className="space-y-2">
             {merged.text && (
               <pre className="text-xs font-mono text-text-main whitespace-pre-wrap break-words">
@@ -66,12 +74,8 @@ export function ResponseBodyTab({ request }: ResponseBodyTabProps) {
               <JsonViewer data={merged.toolCalls} />
             )}
           </div>
-        ) : parsed ? (
-          <JsonViewer data={parsed} />
         ) : (
-          <pre className="text-xs font-mono text-text-main whitespace-pre-wrap break-all">
-            {body}
-          </pre>
+          renderBodyFallback(body, isSSE)
         )}
       </div>
     </div>

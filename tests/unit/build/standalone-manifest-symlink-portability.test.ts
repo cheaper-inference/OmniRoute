@@ -448,3 +448,22 @@ test("verification still fails a restored link that was retargeted", async () =>
     fs.rmSync(outDir, { recursive: true, force: true });
   }
 });
+
+test("manifest verification reports replaced and retargeted links in entry order", async (t) => {
+  const root = tmpDir("standalone-link-errors-");
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const name of ["first", "second"]) fs.symlinkSync("original", path.join(root, name));
+  const manifest = await buildStandaloneManifest(root);
+  fs.unlinkSync(path.join(root, "first"));
+  fs.writeFileSync(path.join(root, "first"), "");
+  fs.unlinkSync(path.join(root, "second"));
+  fs.symlinkSync("changed", path.join(root, "second"));
+
+  assert.deepEqual(await verifyStandaloneManifest(root, manifest), {
+    ok: false,
+    errors: [
+      "first: expected symlink, found regular entry",
+      "second: symlink target changed != original",
+    ],
+  });
+});

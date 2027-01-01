@@ -102,13 +102,13 @@ _Living section — reconciled 2027-01-01 from all cycle commits (`5872f8b33e` �
 
 | | |
 | --- | ---: |
-| 👥 People who contributed | **157** |
+| 👥 People who contributed | **155** |
 | 📝 Commits in the cycle (a PR landed by merge counts once) | **1,463** |
 | 🚦 Pull requests landed by omni-queue | **1,455** |
 | 🔀 Pull requests landed by merge commit | **4** |
 | 🔀 Pull requests referenced | **1,461** |
 | 📋 Changelog entries | **1,544** |
-| 🙌 Contributors credited in entries | **155** |
+| 🙌 Contributors credited in entries | **153** |
 | 🤖 Automated dependency commits | 6 |
 
 **Entries by type**

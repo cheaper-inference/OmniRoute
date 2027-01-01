@@ -237,7 +237,7 @@ Per environment:
 
 - **Dev / `npm install`** — installed automatically unless you passed `--omit=optional`
   (or `--no-optional`). No action needed.
-- **Global npm (`npm i -g omniroute`) / standalone** — run the install command above inside
+- **Global npm install / standalone** — run the install command above inside
   the installed package directory, or reinstall without omitting optional deps.
 - **Docker** — the published image includes the packages, so there is nothing to install. The
   model is still downloaded from the HuggingFace Hub on first use, unless `modelPath` points

@@ -43,6 +43,7 @@ import {
   type IngestBudgetAcquireResult,
 } from "./ingestByteAdmission";
 import { decodeRequestBodyBytes, normalizeContentEncoding } from "../utils/requestBodyEncoding";
+import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import {
   checkResourcePressureGuard,
   getBackgroundPressureShedCount,
@@ -1195,24 +1196,59 @@ async function getChatBodyLimitBytes(): Promise<number> {
   }
 }
 
+// A compressed body that expands past the large-body line takes one of 4 decode turns in the
+// process. zlib yields its output in small thread-pool jobs, so without this every large body that
+// arrives together grows its output at the same time. The turns are a ChatAdmissionController:
+// sessions take turns, the wait ends after queueMs, and a client that leaves drops out of the line.
+// A turn holder waits for nothing else. The line is not charged to the queued-bytes valve: a waiter
+// holds only its compressed bytes, and that 4 MiB valve would refuse an ordinary burst.
+const decodeTurns = getProcessStore(
+  "chatAdmission.decodeTurns",
+  () => new ChatAdmissionController(4, undefined, 0, () => {})
+);
+
 /**
- * Decode a compressed body exactly once, expanding to at most `maxOutputBytes` (decompression-
- * bomb guard; the hard limit, or less when the ingest budget has less room). Identity bodies
- * pass through as the same buffer, with no copy.
+ * Decode a compressed body, expanding to at most the hard limit (decompression-bomb guard). With
+ * `queue`, a first try stops at the large-body line; only a body that goes past it waits for a
+ * turn, and its limit (the hard limit, or less when the ingest budget has less room) is read when
+ * it gets one. Without `queue` (our own sub-requests) there is one decode and no wait. Identity
+ * bodies pass through as the same buffer, with no copy and no wait.
  */
 async function decodeAdmittedBody(
   request: Request,
   body: Uint8Array,
   hardMaxBytes: number,
-  maxOutputBytes = hardMaxBytes
+  queue?: {
+    largeBodyBytes: number;
+    queueMs: number;
+    sessionId: string;
+    maxOutputBytes: () => number;
+    busy: () => Response;
+  }
 ): Promise<{ body: Uint8Array } | { response: Response } | { budgetExceeded: true }> {
   const encoding = normalizeContentEncoding(request.headers.get("content-encoding"));
   if (!encoding) return { body };
-  const decoded = await decodeRequestBodyBytes(body, encoding, maxOutputBytes);
-  // `=== true` (not a truthiness test): the repo compiles without strictNullChecks, where
-  // only an equality check narrows the boolean discriminant to the failure branch below.
+  let outputLimit = queue ? Math.min(queue.largeBodyBytes, hardMaxBytes) : hardMaxBytes;
+  let decoded = await decodeRequestBodyBytes(body, encoding, outputLimit);
+  // `=== true` / `=== false` (not a truthiness test): the repo compiles without strictNullChecks,
+  // where only an equality check narrows the boolean discriminant.
+  const pastLine = decoded.ok === false && decoded.reason === "too_large";
+  if (queue && pastLine && outputLimit < hardMaxBytes) {
+    const { queueMs, sessionId } = queue;
+    const turn = await decodeTurns.acquireHeavyWithin(queueMs, request.signal, 0, sessionId);
+    if (!turn) {
+      const left = request.signal?.aborted;
+      return { response: left ? errorResponse(499, "Request aborted") : queue.busy() };
+    }
+    try {
+      outputLimit = queue.maxOutputBytes();
+      decoded = await decodeRequestBodyBytes(body, encoding, outputLimit);
+    } finally {
+      turn.release();
+    }
+  }
   if (decoded.ok === true) return { body: decoded.body };
-  if (decoded.reason === "too_large" && maxOutputBytes < hardMaxBytes) {
+  if (decoded.reason === "too_large" && outputLimit < hardMaxBytes) {
     return { budgetExceeded: true };
   }
   return {
@@ -1441,9 +1477,24 @@ export async function admitChatRequest(
   }
   // Never expand past what the budget could still hold for this request: zlib then fails before
   // allocating the oversized buffer, instead of the size being checked after decoding.
-  const budgetRoom = controller.maxInflightBytes - controller.inflightBytes + chargedBytes;
-  const maxDecodedBytes = Math.min(hardMaxBytes, Math.max(largeBodyBytes, budgetRoom));
-  const decoded = await decodeAdmittedBody(request, body, hardMaxBytes, maxDecodedBytes);
+  // A request that waited for a decode turn gets the larger of the room on arrival and the room
+  // now: the wait must not refuse a body that would have been decoded without it.
+  const budgetRoom = () => controller.maxInflightBytes - controller.inflightBytes + chargedBytes;
+  const roomOnArrival = budgetRoom();
+  let maxDecodedBytes = hardMaxBytes;
+  const decoded = await decodeAdmittedBody(request, body, hardMaxBytes, {
+    largeBodyBytes,
+    queueMs,
+    sessionId,
+    maxOutputBytes: () => {
+      const room = Math.max(largeBodyBytes, roomOnArrival, budgetRoom());
+      return (maxDecodedBytes = Math.min(hardMaxBytes, room));
+    },
+    busy: () => {
+      controller.recordShed("queue_timeout", sessionId);
+      return busyResponse();
+    },
+  });
   if ("response" in decoded) {
     releaseAll();
     return { admit: false, response: decoded.response };

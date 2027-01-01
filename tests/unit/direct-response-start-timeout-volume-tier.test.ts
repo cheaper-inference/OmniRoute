@@ -67,3 +67,9 @@ test("7. resolver binds the body once per request (attempt 0 window follows the 
   const resolve = directHeadersTimeoutResolver({ body: bodyOf(TIER1_BYTES + 1) });
   assert.equal(resolve(0), 60_000);
 });
+
+test("the 2 MiB tier changes only when the UTF-8 byte count exceeds the limit", () => {
+  const atLimit = "é".repeat(TIER2_BYTES / 2);
+  assert.equal(resolveDirectHeadersTimeoutMs(NO_OVERRIDES, atLimit), 60_000);
+  assert.equal(resolveDirectHeadersTimeoutMs(NO_OVERRIDES, atLimit + "x"), 90_000);
+});

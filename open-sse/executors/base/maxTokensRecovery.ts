@@ -8,7 +8,7 @@
  * applyReasoningEffortRecovery's contract.
  */
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
-import { HTTP_STATUS } from "../../config/constants.ts";
+import { isRequestClampCandidate, skippedRequestClamp } from "./requestClamp.ts";
 import {
   clampTopLevelMaxTokens,
   parseMaxTokensCeiling,
@@ -63,20 +63,11 @@ export interface MaxTokensRecoveryResult {
 export async function applyMaxTokensRecovery(
   params: MaxTokensRecoveryParams
 ): Promise<MaxTokensRecoveryResult> {
-  const { response, url, provider, model, fetchOptions, fetchFn, log } = params;
-  let body = params.body;
+  const { response, url, provider, model, fetchOptions, fetchFn, log, body } = params;
 
-  const notRecoverable = { response, body, retried: false as const, attempted: false as const };
+  const notRecoverable = skippedRequestClamp(response, body);
 
-  if (
-    response.status !== HTTP_STATUS.BAD_REQUEST &&
-    response.status !== HTTP_STATUS.UNPROCESSABLE_ENTITY
-  ) {
-    return notRecoverable;
-  }
-  if (!body || typeof body !== "object") {
-    return notRecoverable;
-  }
+  if (!isRequestClampCandidate(response, body)) return notRecoverable;
 
   const errText = await readResponseTextWithinCap(response.clone()).catch(() => "");
   const ceiling = parseMaxTokensCeiling(errText);

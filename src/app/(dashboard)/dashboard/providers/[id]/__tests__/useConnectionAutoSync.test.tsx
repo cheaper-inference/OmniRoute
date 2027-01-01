@@ -6,30 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useConnectionAutoSync } from "../hooks/useConnectionAutoSync";
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 
-const t = ((key: string) => key) as ((key: string) => string) & {
-  has: (key: string) => boolean;
-};
-t.has = () => false;
+const t = Object.assign((key: string) => key, { has: () => false });
 
 const notify = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 
 const roots: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 
 function renderHandler(initial: ConnectionRowConnection[]) {
-  const refresh = vi.fn().mockResolvedValue(undefined);
+  const refresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   let latest: {
     handler: (id: string, enabled: boolean) => Promise<void>;
     connections: ConnectionRowConnection[];
   } | null = null;
   function Wrapper() {
     const [connections, setConnections] = React.useState(initial);
-    const handler = useConnectionAutoSync(
-      connections,
-      setConnections as React.Dispatch<React.SetStateAction<ConnectionRowConnection[]>>,
-      notify,
-      t,
-      refresh
-    );
+    const handler = useConnectionAutoSync(connections, setConnections, notify, t, refresh);
     React.useEffect(() => {
       latest = { handler, connections };
     });
@@ -50,10 +41,8 @@ function renderHandler(initial: ConnectionRowConnection[]) {
 }
 
 beforeEach(() => {
-  (
-    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubGlobal("fetch", vi.fn());
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>());
   vi.clearAllMocks();
 });
 
@@ -72,7 +61,7 @@ describe("useConnectionAutoSync", () => {
     ];
     const h = renderHandler(conns);
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockResolvedValue({ ok: true } as Response);
+    fetchMock.mockResolvedValue(new Response());
 
     await act(async () => {
       await h.get().handler("conn-1", true);
@@ -104,13 +93,17 @@ describe("useConnectionAutoSync", () => {
     ];
     const h = renderHandler(conns);
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockResolvedValue({ ok: true } as Response);
+    fetchMock.mockResolvedValue(new Response());
 
     await act(async () => {
       await h.get().handler("conn-1", true);
     });
 
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    const request = fetchMock.mock.calls[0]?.[1];
+    if (request?.method !== "PUT" || typeof request.body !== "string") {
+      throw new Error("Expected a JSON PUT request");
+    }
+    const body: unknown = JSON.parse(request.body);
     expect(body).toEqual({
       providerSpecificData: { someOtherFlag: 42, autoSync: true },
     });
@@ -125,7 +118,7 @@ describe("useConnectionAutoSync", () => {
     ];
     const h = renderHandler(conns);
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
 
     await act(async () => {
       await h.get().handler("conn-1", true);
@@ -141,7 +134,7 @@ describe("useConnectionAutoSync", () => {
     ];
     const h = renderHandler(conns);
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockResolvedValueOnce({ ok: true } as Response);
+    fetchMock.mockResolvedValueOnce(new Response());
 
     await act(async () => {
       await h.get().handler("conn-1", false);
@@ -155,7 +148,7 @@ describe("useConnectionAutoSync", () => {
   it("does not resync a connection already enabled", async () => {
     const h = renderHandler([{ id: "conn-1", providerSpecificData: { autoSync: true } }]);
     const mock = vi.mocked(fetch);
-    mock.mockResolvedValue({ ok: true } as Response);
+    mock.mockResolvedValue(new Response());
     await act(async () => {
       await h.get().handler("conn-1", true);
     });
@@ -166,8 +159,8 @@ describe("useConnectionAutoSync", () => {
   it("retains the enabled flag after an immediate sync failure", async () => {
     const h = renderHandler([{ id: "conn-1", providerSpecificData: { autoSync: false } }]);
     const mock = vi.mocked(fetch);
-    mock.mockResolvedValueOnce({ ok: true } as Response);
-    mock.mockResolvedValueOnce({ ok: false, status: 502 } as Response);
+    mock.mockResolvedValueOnce(new Response());
+    mock.mockResolvedValueOnce(new Response(null, { status: 502 }));
     await act(async () => {
       await h.get().handler("conn-1", true);
     });

@@ -1,0 +1,1 @@
+- **fix(responses):** reading or cancelling a stored response at the provider now goes through the proxy assigned to its connection or API key, and stops with a 503 when the assigned proxy is unavailable. ([#25523](https://github.com/cheaper-inference/OmniRoute/pull/25523))

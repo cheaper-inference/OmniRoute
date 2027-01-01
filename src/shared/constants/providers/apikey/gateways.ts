@@ -1176,22 +1176,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "OpenAI-compatible endpoint at https://api.llm7.io/v1. Get an API key at token.llm7.io; no official free quota is published (checked 2026-11-23).",
   },
-  llamagate: {
-    id: "llamagate",
-    serviceKinds: ["llm"],
-    alias: "llamagate",
-    name: "LlamaGate",
-    icon: "gate",
-    color: "#16A34A",
-    textIcon: "LG",
-    website: "https://llamagate.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "llamagate.ai no longer exists and llamagate.dev did not answer (checked 2026-12-25).",
-  },
   gitlawb: {
     id: "gitlawb",
     serviceKinds: ["llm"],
@@ -1561,26 +1545,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use your X5Lab API key (x5-...) in Authorization: Bearer <key>. Fully OpenAI-compatible. API base URL: https://api.x5lab.dev/v1.",
     apiHint:
       "X5Lab exposes an OpenAI-compatible chat completions endpoint at https://api.x5lab.dev/v1/chat/completions, plus a live /v1/models catalog. OmniRoute uses the OpenAI protocol and lists models via passthrough.",
-  },
-  chenzk: {
-    id: "chenzk",
-    serviceKinds: ["llm"],
-    alias: "chenzk",
-    name: "Chenzk API",
-    icon: "hub",
-    color: "#10B981",
-    textIcon: "CZ",
-    passthroughModels: true,
-    website: "https://chenzk.top",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "The chenzk.top domain expired (it now points to the registrar's expired-domain page) after the operator announced its retirement for 2026-10-31 (checked 2026-12-07).",
-    apiHint:
-      "Create an API key at https://chenzk.top/token, then paste it here as a Bearer token. " +
-      "OpenAI-compatible endpoint at https://chenzk.top/v1, with a live /v1/models catalog.",
   },
   kenari: {
     id: "kenari",

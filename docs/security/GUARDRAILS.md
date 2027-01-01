@@ -1410,7 +1410,7 @@ deliberately when the behavior changes.
 | Hook / control                      | Runs on                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                   | Requests handled by `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (and `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, and the Telegram chat proxy. Also the dashboard test endpoint `/api/guardrails/test`. A pre-call block returns HTTP 400. |
-| `runPostCallHooks`                  | **Non-streaming** chat responses only (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), and semantic cache entries when the PII filter is in `block` mode (`postCallGuardrailContext.ts`). Streamed responses never reach it.                                                                                                                                                                                           |
+| `runPostCallHooks`                  | **Non-streaming** chat responses (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), stored responses read through `GET /v1/responses/{id}`, `/cancel` and `/steer` (`src/lib/responses/storedResponseFilters.ts`), and semantic cache entries when the PII filter is in `block` mode (`postCallGuardrailContext.ts`). Streamed responses never reach it.                                                                 |
 | Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), piped in `streamingPipeline.ts` when `PII_RESPONSE_SANITIZATION` is on. It is not a guardrail, so the disable channels don't affect it.                                                                                                                                                                                                                         |
 | Reversible PII vault                | Requests handled by `handleChat` only, when `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on. Tokens are minted by the `pii-masker` pre-call and restored at the `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Disabling `pii-masker` for a request means nothing is minted.                                                                                                                  |
 | Injection-guard middleware (legacy) | Every prompt-bearing `/v1` route, chat-family included (see [route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection only.                                                                                                                                                                                                                                                             |
@@ -1428,10 +1428,21 @@ With `PII_RESPONSE_SANITIZATION`, the call log leaves them out too.
   `/v1/rerank`, `/v1/search`, `/v1/moderations`) never reach the registry. No
   PII masking, credential masking or modality bridge runs there. Their only
   check is the legacy injection-guard middleware.
+- **Requests served by the Bifrost sidecar** never reach the registry: the sidecar
+  answers in place of `handleChat`. While a redaction switch is on
+  (`PII_REDACTION_ENABLED`, `PII_RESPONSE_SANITIZATION` or
+  `CREDENTIAL_REDACTION_ENABLED`, or credential redaction in the settings), the
+  chat, messages and relay routes serve every request themselves, and
+  `POST /v1/relay/chat/completions/bifrost` answers with a 503 and the
+  `X-Bifrost-Fallback` header.
 - **Streamed responses** get no post-call guardrails: no `pii-masker` or
   `credential-masker` post-call, and no post-call block. Only the streaming PII
   transform applies (when `PII_RESPONSE_SANITIZATION` is on). A credential
   echoed back in a streamed response is not redacted.
+- **Stored responses** (`GET /v1/responses/{id}`, `/cancel`, `/steer`) that are
+  still being written come without their text while the PII filter (in `redact`
+  or `block` mode) or the credential filter is on. The text appears, filtered, when
+  the response ends.
 - **Disable channels vs. the middleware (by design):** the middleware evaluates
   prompt injection with its own call to `evaluatePromptInjection()`, without
   passing any caller-controlled disable list. `block` mode is a mandatory

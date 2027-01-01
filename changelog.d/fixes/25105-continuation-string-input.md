@@ -1,0 +1,1 @@
+- A `previous_response_id` turn with an empty string `input` no longer adds an empty user message to the history that goes upstream. ([#25105](https://github.com/cheaper-inference/OmniRoute/pull/25105))

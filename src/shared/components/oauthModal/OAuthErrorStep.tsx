@@ -1,8 +1,8 @@
 "use client";
 
-import Icon from "@/shared/components/Icon";
 import Button from "@/shared/components/Button";
 import LinkifiedText from "@/shared/components/LinkifiedText";
+import OAuthErrorPanel from "./OAuthErrorPanel";
 
 type OAuthErrorStepProps = {
   error: string | null;
@@ -28,34 +28,25 @@ export default function OAuthErrorStep({
   onClose,
 }: OAuthErrorStepProps) {
   return (
-    <div className="text-center py-6">
-      <div className="size-16 mx-auto mb-4 rounded-full bg-error/10 flex items-center justify-center">
-        <Icon name="error" size={30} className="text-error" />
-      </div>
-      <h3 className="text-lg mb-2">{errorTitle}</h3>
-      <p className="text-sm text-error mb-4">
-        <LinkifiedText text={error} />
-      </p>
-      <div className="flex gap-2">
-        <Button
-          onClick={() => {
-            // #8688: return to the setup recipe when still unconfigured,
-            // instead of immediately re-hitting authorize → same red error.
-            if (returnToGitlabDuoSetup) {
-              onReturnToGitlabDuoSetup();
-              return;
-            }
-            onTryAgain();
-          }}
-          variant="secondary"
-          fullWidth
-        >
-          {tryAgainLabel}
-        </Button>
-        <Button onClick={onClose} variant="ghost" fullWidth>
-          {cancelLabel}
-        </Button>
-      </div>
-    </div>
+    <OAuthErrorPanel title={errorTitle} message={<LinkifiedText text={error} />}>
+      <Button
+        onClick={() => {
+          // #8688: return to the setup recipe when still unconfigured,
+          // instead of immediately re-hitting authorize → same red error.
+          if (returnToGitlabDuoSetup) {
+            onReturnToGitlabDuoSetup();
+            return;
+          }
+          onTryAgain();
+        }}
+        variant="secondary"
+        fullWidth
+      >
+        {tryAgainLabel}
+      </Button>
+      <Button onClick={onClose} variant="ghost" fullWidth>
+        {cancelLabel}
+      </Button>
+    </OAuthErrorPanel>
   );
 }

@@ -314,13 +314,34 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
   - Pushes tag and branch
   - Opens GitHub Release with changelog body
   - Attaches Electron installers (if built)
+
+The release statistics come from the tag's `CHANGELOG.md`, so check its totals before tagging. A
+body drafted before the last reconciliation can have other counts. Render both files together
+**after tagging**, and stop if rendering fails. The full ledger can exceed GitHub's 125,000-character body limit,
+so it goes in the attachment and the body keeps the curated draft with the tagged statistics.
+
 - [ ] Or manually:
 
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+The third argument is the curated Markdown draft: upgrade notes, highlights and credits. Without
+it, the body has only the tagged statistics and a pointer to the attachment.
+
+Use a fresh output directory. The draft must include one `Release by the numbers` section with
+both contributor rows. If its adjacent `Entries by type` label is present, it must be followed
+by its table. The renderer replaces the generated tables with the tagged version and keeps the
+surrounding highlights; it never reads the working-tree changelog or
+recomputes contributor totals. Inspect the rendered body and asset before publishing or updating
+a GitHub Release. Do not publish the earlier draft.
 
 ### Deploy
 

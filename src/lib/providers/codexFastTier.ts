@@ -7,8 +7,16 @@ import {
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 export type CodexFastTierValue = CodexServiceTier;
@@ -46,7 +54,7 @@ function resolveSupportedModels(value: unknown, tier: CodexFastTierValue): reado
     tier === "ultrafast"
       ? CODEX_ULTRAFAST_SUPPORTED_MODELS
       : CODEX_FAST_TIER_DEFAULT_SUPPORTED_MODELS;
-  if (!Array.isArray(value)) return defaults;
+  if (!isUnknownArray(value)) return defaults;
   const models = value
     .filter((model): model is string => typeof model === "string")
     .map((model) => model.trim())
@@ -78,12 +86,11 @@ export function resolveCodexGlobalFastServiceTier(
 
   if (typeof raw === "boolean") {
     enabled = raw;
-  } else if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    const obj = raw as JsonRecord;
-    if (obj.enabled === true) enabled = true;
+  } else if (isRecord(raw)) {
+    if (raw.enabled === true) enabled = true;
 
-    tier = resolveConfiguredTier(obj.tier);
-    supportedModels = resolveSupportedModels(obj.supportedModels, tier);
+    tier = resolveConfiguredTier(raw.tier);
+    supportedModels = resolveSupportedModels(raw.supportedModels, tier);
   } else if (record.codexFastServiceTier === true) {
     enabled = true;
   }
@@ -226,7 +233,7 @@ export function applyCodexGlobalFastServiceTier<T extends JsonRecord | null | un
     // Write the wire value directly to the outbound body when possible, so combo
     // request previews and logs show the same effective tier that the executor sends.
     // The executor also accepts requestDefaults.serviceTier for downstream accounting.
-    (body as JsonRecord).service_tier = resolved.tier;
+    body.service_tier = resolved.tier;
   }
 
   // Intentional precedence: body service_tier > global mode > connection defaults.

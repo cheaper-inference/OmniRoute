@@ -10,7 +10,7 @@
  *   --code=<locale>  generate only that locale (scripts/i18n/add-locale.mjs uses it
  *                    to scaffold the catalog of the locale it is adding)
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -887,10 +887,6 @@ const TRANSLATIONS = {
     },
   },
 };
-
-// Languages with no translation in this script — will be created as empty objects
-// All keys fall back to `en` via i18n.mjs's fallback mechanism.
-const SCAFFOLD_ONLY = ["bn", "gu", "he", "mr", "ms", "phi", "sw", "ta", "te", "ur"];
 
 let created = 0;
 let skipped = 0;

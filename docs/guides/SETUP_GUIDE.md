@@ -16,6 +16,7 @@ lastUpdated: 2026-08-18
 - [Timeout Configuration](#timeout-configuration)
 - [Split-Port Mode](#split-port-mode)
 - [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Updating](#updating)
 - [Uninstalling](#uninstalling)
 
 ---
@@ -447,6 +448,56 @@ EOF
 post_install() {
   vlicense LICENSE
 }
+```
+
+---
+
+## Updating
+
+These steps update a global npm install (`npm install -g omniroute`). The `omniroute update` command runs `npm install -g`.
+
+1. **Back up your data.** The update makes a copy of the CLI program files only. It does not copy your database.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Check for a new version.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   The exit code is `0` when you are up to date. It is `1` when a newer version exists, or when the latest version cannot be read.
+
+3. **Apply the update.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` does not ask for confirmation. Add `--dry-run` instead to see the install command without running it. To update by hand, run the same command that the updater runs:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Restart the server.** A running server keeps the old version until it restarts.
+
+   ```bash
+   omniroute restart
+   ```
+
+   If you started the server with `--port`, give the same `--port` here. If systemd or pm2 runs the server, restart it with that tool.
+
+To get automatic recovery, add the flag to the update itself: `omniroute update --apply --rollback-on-failure`. If the new version does not start, the updater puts the previous version and its data back. The flag does not repair an update that already failed without it. It works for a global npm install on Linux with a daemon service. See [Recovering from a failed update](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+To restore a data backup, stop the server first. `omniroute restore` refuses to run while the server is up.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

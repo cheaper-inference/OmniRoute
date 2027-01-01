@@ -21,13 +21,20 @@ function isOptional(field: ZodLike): boolean {
   return t === "optional";
 }
 
+function formatFields(shape: Record<string, ZodLike>, depth: number): string {
+  return Object.entries(shape)
+    .map(([name, field]) => {
+      const optional = isOptional(field) ? "?" : "";
+      return `${name}${optional}: ${zodTypeToTs(field, depth)}`;
+    })
+    .join("; ");
+}
+
 function zodTypeToTs(field: ZodLike, depth = 0): string {
   const core = unwrap(field);
   const t = core.type ?? (core._def as Record<string, unknown> | undefined)?.type;
 
-  if (t === "string") return "string";
-  if (t === "number") return "number";
-  if (t === "boolean") return "boolean";
+  if (t === "string" || t === "number" || t === "boolean") return t;
   if (t === "enum") {
     const entries = (core._def as Record<string, unknown> | undefined)?.entries;
     if (entries && typeof entries === "object") {
@@ -45,15 +52,11 @@ function zodTypeToTs(field: ZodLike, depth = 0): string {
   }
   if (t === "object" && depth < 2) {
     const shape =
-      core.shape ?? ((core._def as Record<string, unknown> | undefined)?.shape as Record<string, ZodLike> | undefined);
+      core.shape ??
+      ((core._def as Record<string, unknown> | undefined)?.shape as
+        Record<string, ZodLike> | undefined);
     if (shape && typeof shape === "object") {
-      const fields = Object.entries(shape)
-        .map(([k, v]) => {
-          const opt = isOptional(v as ZodLike) ? "?" : "";
-          return `${k}${opt}: ${zodTypeToTs(v as ZodLike, depth + 1)}`;
-        })
-        .join("; ");
-      return `{ ${fields} }`;
+      return `{ ${formatFields(shape, depth + 1)} }`;
     }
   }
   return "unknown";
@@ -73,19 +76,13 @@ export function zodToTsSignature(name: string, inputSchema?: unknown): string {
 
     const shape =
       schema.shape ??
-      ((schema._def as Record<string, unknown> | undefined)?.shape as Record<string, ZodLike> | undefined);
+      ((schema._def as Record<string, unknown> | undefined)?.shape as
+        Record<string, ZodLike> | undefined);
     if (!shape || typeof shape !== "object" || Object.keys(shape).length === 0) {
       return `${name}()`;
     }
 
-    const fields = Object.entries(shape)
-      .map(([k, v]) => {
-        const opt = isOptional(v as ZodLike) ? "?" : "";
-        return `${k}${opt}: ${zodTypeToTs(v as ZodLike)}`;
-      })
-      .join("; ");
-
-    return `${name}(args: { ${fields} })`;
+    return `${name}(args: { ${formatFields(shape, 0)} })`;
   } catch {
     return `${name}(args: object)`;
   }

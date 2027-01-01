@@ -22,6 +22,13 @@ function obs(overrides: Record<string, unknown>) {
   })!;
 }
 
+test("toRouterObservation keeps route objects and defaults missing or invalid input to an empty record", () => {
+  const routeInput = { model: "example" };
+  assert.deepEqual(obs({ routeInput }).routeInput, routeInput);
+  assert.deepEqual(obs({}).routeInput, {});
+  assert.deepEqual(obs({ routeInput: ["example"] }).routeInput, {});
+});
+
 test("toRouterObservation normalizes token cost and booleans", () => {
   const observation = toRouterObservation({
     sampleId: "s-1",

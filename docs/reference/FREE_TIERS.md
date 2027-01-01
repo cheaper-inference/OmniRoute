@@ -109,6 +109,7 @@ Providers whose free offer ended or could not be confirmed. They stay in the reg
 
 | Provider         | Since      | Why                                                                  | Source                                       |
 | ---------------- | ---------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| `monsterapi`     | 2026-06-30 | Service shut down; provider removed                                  | monsterapi.ai (does not resolve)             |
 | `logfare`        | 2026-12-17 | Company shut down (site and API dark); provider fully removed        | logfare.ai                                   |
 | `mistral`        | 2026-11-23 | The free mode no longer includes API access                          | docs.mistral.ai (usage limits)               |
 | `nara`           | 2026-11-23 | The free plan lists no models                                        | `router.bynara.id/api/plans`                 |
@@ -268,7 +269,6 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `bluesminds`     | ambiguous | No explicit ToS clauses found regarding self-hosted proxying or resale; the pricing page focuses on feature/rate limits… |
 | `bytez`          | ambiguous | No explicit ToS page was accessible (404); no public evaluation-only or no-proxy clauses found in docs, but the platfor… |
 | `doubao`         | ambiguous | No explicit proxy/resale prohibition found in publicly indexed documentation; Volcengine is a developer-oriented cloud … |
-| `monsterapi`     | ambiguous | MonsterAPI's ToS page (monsterapi.ai/terms-of-service) was unreachable during research; no specific proxy/resale/person… |
 | `nous-research`  | ambiguous | Nous Portal itself is an aggregator/proxy service; using it as a backend for another self-hosted proxy creates a proxy-… |
 | `stepfun`        | ambiguous | No explicit prohibition on self-hosted personal proxy found, but the Step Plan ToS targets developers using specific co… |
 | `api-airforce`   | caution   | ToS explicitly prohibits "building competing services without permission" and "credential sharing" — a self-hosted pers… |
@@ -478,7 +478,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 - **`logfare`** — Logfare shut down on December 17, 2026: its homepage states "Logfare has shut down" and that "on 17 December 2026 the site and the API went dark", and `GET /v1/models` now returns a single `logfare/shut-down` tombstone model. The provider has been **fully removed** from the catalog (registry, API-key entry, discovery set and free-model catalog); its prefix stays in `RUNTIME_RETIRED_PROVIDER_IDS` as a tombstone so stale pins fail closed instead of falling back to a combo by suffix or to a replacement custom node — matching the dead-service-removal precedent (`phind`). This is not an operator takedown, so there is no `REMOVED_PROVIDERS.md` entry.
 - **`longcat`** — The public preview/beta ended and the Flash models were retired; only the GA `LongCat-2.0` remains. The free tier is a **one-time 10M-token grant** unlocked after account signup + **KYC verification** — it does **not** reset daily or monthly. Beyond the grant it is pay-as-you-go.
 - **`mistral`** — The shipped freeNote ("Free Experiment tier: rate-limited access to all models") is directionally correct but understated. Current reality adds specific documented limits: 2 RPM, 500K TPM, 1B tokens/…
-- **`monsterapi`** — The shipped freeNote says "Free credits for decentralized GPU inference" which is partially accurate — there are one-time trial credits on signup. However, the recurring free tier has 0 credits/month…
+- **`monsterapi`** — Monster API shut down on 2026-06-30 and its domain does not resolve. The provider was removed in v3.8.58.
 - **`morph`** — The shipped freeNote mentions "250K credits/month" which matches the current credit allocation; however, the more significant constraint is 200 requests/month which was not captured in the original c…
 - **`muse-spark-web`** — The shipped freeNote ("Free with login — Meta AI platform with Llama models") is broadly accurate regarding login requirement and Llama model access. No tightening of the free tier was detected; it r…
 - **`nlpcloud`** — The shipped freeNote says "Trial credits for new accounts," which implies a one-time trial. In reality, NLP Cloud's free tier is a recurring monthly free plan (10,000 requests/month), not trial credi…

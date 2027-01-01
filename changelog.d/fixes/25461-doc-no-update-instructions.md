@@ -1,0 +1,1 @@
+- **docs:** the setup guide now has an Updating section: back up, `omniroute update --check`, `omniroute update --apply`, restart, and how to roll back

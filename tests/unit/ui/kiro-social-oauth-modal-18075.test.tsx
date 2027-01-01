@@ -98,15 +98,31 @@ describe("KiroSocialOAuthModal", () => {
   });
 
   it("shows the server message when the authorization cannot start", async () => {
+    const onClose = vi.fn();
     stubFetch(
       () => ({ pending: true }),
-      () => Response.json({ error: { message: "Kiro is not configured" } }, { status: 400 })
+      () =>
+        Response.json(
+          { error: { message: "Kiro setup: https://example.com/help" } },
+          { status: 400 }
+        )
     );
     await act(async () => {
-      root.render(<KiroSocialOAuthModal isOpen provider="google" onClose={() => {}} />);
+      root.render(<KiroSocialOAuthModal isOpen provider="google" onClose={onClose} />);
     });
     await vi.waitFor(() => expect(body()).toContain("Connection Failed"));
-    expect(body()).toContain("Kiro is not configured");
+    expect(body()).toContain("Kiro setup: https://example.com/help");
+    const heading = document.querySelector("h3");
+    expect(heading?.textContent).toBe("Connection Failed");
+    const panel = heading?.parentElement;
+    expect(panel?.querySelector("a")).toBeNull();
+    const actions = panel?.querySelectorAll("button");
+    expect(actions).toHaveLength(1);
+    expect(actions?.[0].textContent).toBe("Close");
+    await act(async () => {
+      actions?.[0].click();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(exchangeCalls()).toHaveLength(0);
   });
 

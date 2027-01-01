@@ -1,4 +1,5 @@
 import { getPendingById, updatePendingRequestStreamChunksById } from "@/lib/usage/usageHistory";
+import { isCredentialName } from "@/mitm/maskSecrets";
 import { isOpenWebUiIdentityHeader } from "./openWebUiIdentityHeaders.ts";
 import {
   getChatLogMaxDepth,
@@ -125,6 +126,7 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
     "storagestate",
     "capability",
     "x-omniroute-lease-owner",
+    "x-omniroute-self-hop",
     // OpenCode free relay: the egress proxy URL (may carry user:password) and the relay secret.
     "x-opencode-relay-proxy",
     "x-opencode-relay-auth",
@@ -136,25 +138,19 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
     if (lowerKey.startsWith("x-ratelimit-")) {
       continue;
     }
-    if (
-      lowerKey === "x-omniroute-lease-owner" ||
-      lowerKey === "x-omniroute-self-hop" ||
-      lowerKey === "x-opencode-relay-proxy" ||
-      lowerKey === "x-opencode-relay-auth"
-    ) {
-      masked[key] = "[REDACTED]";
-      continue;
-    }
     const compactedKey = lowerKey.replace(/-/g, "");
+    const isSessionId = SESSION_ID_HEADERS.has(lowerKey);
     if (
-      !SESSION_ID_HEADERS.has(lowerKey) &&
+      !isSessionId &&
+      !isCredentialName(key) &&
       !sensitiveKeys.some((candidate) => compactedKey.includes(candidate.replace(/-/g, "")))
     ) {
       continue;
     }
 
     const value = masked[key];
-    if (typeof value === "string" && value.length > 20) {
+    if (isSessionId && typeof value === "string" && value.length > 20) {
+      // Enough to tell two sessions apart. A credential keeps no part of its value.
       masked[key] = `${value.slice(0, 10)}...${value.slice(-5)}`;
     } else if (value) {
       masked[key] = "[REDACTED]";

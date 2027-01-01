@@ -33,6 +33,16 @@ function parseEffort(token: string): string | undefined {
   return BUDGET_LEVELS.find(([max]) => budget <= max)?.[1] ?? "max";
 }
 
+function findModelTier(
+  tokens: readonly string[]
+): { index: number; tier: ModelServiceTier } | undefined {
+  for (const [index, token] of tokens.entries()) {
+    const tier = MODEL_TIERS.get(token);
+    if (tier !== undefined) return { index, tier };
+  }
+  return undefined;
+}
+
 /** Parse only suffixes containing a tier token. Invalid combinations carry no override. */
 export function parseModelServiceTier(
   modelId: string
@@ -51,11 +61,11 @@ export function parseModelServiceTier(
     .toLowerCase()
     .split(",")
     .map((token) => token.trim());
-  const index = tokens.findIndex((token) => MODEL_TIERS.has(token));
-  if (index === -1) return undefined;
+  const tierMatch = findModelTier(tokens);
+  if (!tierMatch) return undefined;
 
   const model = match[1].trimEnd() + (match[3] ?? "");
-  const tier = MODEL_TIERS.get(tokens[index])!;
+  const { index, tier } = tierMatch;
   if (tokens.length === 1) return { model, selection: { tier } };
   if (tokens.length === 2) {
     const effort = parseEffort(tokens[1 - index]);

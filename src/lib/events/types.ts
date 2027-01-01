@@ -14,6 +14,7 @@ export type DashboardEventName =
   | "request.failed"
   | "combo.target.attempt"
   | "combo.target.failed"
+  | "combo.target.cancelled"
   | "combo.target.succeeded"
   | "credential.health.changed"
   | "proxy.set_aside"
@@ -190,6 +191,7 @@ export interface DashboardEventMap {
   "request.failed": RequestFailedPayload;
   "combo.target.attempt": ComboTargetAttemptPayload;
   "combo.target.failed": ComboTargetFailedPayload;
+  "combo.target.cancelled": ComboTargetFailedPayload;
   "combo.target.succeeded": ComboTargetSucceededPayload;
   "credential.health.changed": CredentialHealthChangedPayload;
   "proxy.set_aside": ProxySetAsidePayload;
@@ -214,7 +216,12 @@ export type DashboardChannel =
 /** Map channels to their events */
 export const CHANNEL_EVENTS: Record<DashboardChannel, DashboardEventName[]> = {
   requests: ["request.started", "request.streaming", "request.completed", "request.failed"],
-  combo: ["combo.target.attempt", "combo.target.failed", "combo.target.succeeded"],
+  combo: [
+    "combo.target.attempt",
+    "combo.target.failed",
+    "combo.target.cancelled",
+    "combo.target.succeeded",
+  ],
   credentials: ["credential.health.changed"],
   proxy: ["proxy.set_aside", "proxy.pool.exhausted"],
   compression: ["compression.completed", "compression.step"],

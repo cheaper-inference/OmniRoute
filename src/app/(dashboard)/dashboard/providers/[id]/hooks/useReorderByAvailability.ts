@@ -63,10 +63,10 @@ export function useReorderByAvailability({
    * of persisted state on a partial failure (#2558 upstream: fzrilsh).
    */
   const handleReorderByAvailability = async () => {
-    if (reorderingByAvailability || (connections as any[]).length < 2) return;
+    if (reorderingByAvailability || connections.length < 2) return;
     setReorderingByAvailability(true);
-    const sorted = sortConnectionsByAvailability(connections as any[]);
-    setConnections(sorted as ConnectionRowConnection[]);
+    const sorted = sortConnectionsByAvailability(connections);
+    setConnections(sorted);
     try {
       // 1-based: a 0-based `priority: 0` on the first row was rejected (400).
       await persistPriorityUpdates(buildPriorityUpdates(sorted));

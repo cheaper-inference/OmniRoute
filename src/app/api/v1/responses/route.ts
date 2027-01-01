@@ -7,6 +7,11 @@ import { CORS_HEADERS } from "@/shared/utils/cors";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { resolveResponsesApiModel } from "@/app/api/internal/codex-responses-ws/modelResolution";
 import { getModelInfo, getComboForModel } from "@/sse/services/model";
+import { isProviderInKeyConnections } from "@omniroute/open-sse/services/model.ts";
+import { resolveKeyAccounts } from "@/sse/handlers/autoRouting";
+import { getApiKeyMetadata } from "@/lib/db/apiKeys";
+import { resolvePolicyApiKey } from "@/shared/utils/apiKeyPolicy";
+import { resolveRequiredApiKey } from "@/shared/utils/requiredApiKeyContext";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
@@ -63,6 +68,20 @@ export async function OPTIONS() {
 }
 
 /**
+ * False when the request's API key is limited to connections and none of them is a Codex
+ * one. The `codex/` prefix would then name a provider the key cannot use, and the request
+ * would be refused although a provider among the key's connections may serve the bare id.
+ */
+async function keyReachesCodex(request: Request): Promise<boolean> {
+  const boundKey = resolveRequiredApiKey();
+  const apiKeyInfo = boundKey
+    ? (await boundKey)?.apiKeyInfo
+    : await getApiKeyMetadata(await resolvePolicyApiKey(request));
+  if (!apiKeyInfo) return true;
+  return isProviderInKeyConnections("codex", await resolveKeyAccounts(apiKeyInfo));
+}
+
+/**
  * Rewrite a bare ChatGPT-style model id to the codex/ prefix when the model
  * resolves to a codex provider. This fixes the Codex CLI WS→HTTP fallback path:
  * the CLI sends bare "gpt-5.5" over HTTP after WS closes (1008 Policy), and
@@ -94,6 +113,8 @@ export async function withCodexPreferredModel(
       async (name) => !!(await getComboForModel(name))
     );
     if (!changed) return { request, body };
+    // The handler chooses the provider of the bare id among the key's connections.
+    if (!(await keyReachesCodex(request))) return { request, body };
 
     const rewrittenBody = { ...body, model };
     return {
@@ -129,7 +150,7 @@ type ChatAdmissionLease = Parameters<typeof releaseChatAdmissionAfterHandler>[1]
 /**
  * The request did not ask for the route's own SSE transport. When the handler will answer
  * with JSON, no byte reaches the client until the answer is complete, so a proxy with an
- * idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep that
+ * idle-read timeout (Cloudflare 524 after 125 s) cuts slow reasoning answers. Keep that
  * connection open with leading whitespace; the admission lease is held until the handler
  * settles, not just until the keepalive response opens.
  */

@@ -25,8 +25,11 @@ const SHELL_KEYS = ["OPENAI_BASE_URL", "OPENAI_API_KEY"] as const;
 
 type TomlDoc = Record<string, unknown>;
 
-const asRecord = (value: unknown): TomlDoc =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as TomlDoc) : {};
+function isTomlTable(value: unknown): value is TomlDoc {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+const asRecord = (value: unknown): TomlDoc => (isTomlTable(value) ? value : {});
 
 export function renderAgentsWithNativeImages(existing: string | null): string {
   const section = `${CODEX_NATIVE_IMAGES_START}\n${CODEX_NATIVE_IMAGE_INSTRUCTIONS}\n${CODEX_NATIVE_IMAGES_END}\n`;
@@ -76,24 +79,26 @@ export function clearCodexImageShellEnv(doc: TomlDoc): void {
   else doc.shell_environment_policy = policy;
 }
 
+function isMissingFile(error: unknown): boolean {
+  return error !== null && typeof error === "object" && "code" in error && error.code === "ENOENT";
+}
+
 async function writeAgentsFile(codexDir: string, next: string | null): Promise<void> {
   const agentsPath = path.join(codexDir, "AGENTS.md");
   if (next === null) {
     try {
       const current = await fs.readFile(agentsPath, "utf8");
       await fs.writeFile(agentsPath, renderAgentsWithoutNativeImages(current));
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code !== "ENOENT") throw error;
+    } catch (error: unknown) {
+      if (!isMissingFile(error)) throw error;
     }
     return;
   }
   let current: string | null = null;
   try {
     current = await fs.readFile(agentsPath, "utf8");
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== "ENOENT") throw error;
+  } catch (error: unknown) {
+    if (!isMissingFile(error)) throw error;
   }
   await fs.mkdir(codexDir, { recursive: true });
   await fs.writeFile(agentsPath, renderAgentsWithNativeImages(current));

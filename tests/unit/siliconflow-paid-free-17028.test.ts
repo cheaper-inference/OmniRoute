@@ -81,14 +81,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // #23197 removes the four Logfare identities: 739 → 735.
     // #19940 adds three documented Gemini model IDs: 735 → 738.
     // Moondream adds one identity and no steady token pool: 738 → 739.
+    // MonsterAPI is retired and its one identity leaves: 739 → 738.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 739);
+    assert.equal(new Set(identities).size, 738);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "06e54f4860453f0e94b946c75ebf121948bf90e92ac66331ec32d83ad4351d53"
+      "ee0789902a9b2ccbf8a2aee389e89186b6e26270bff65e7e8e7b695c35d4e7d2"
     );
-    assert.equal(totals.modelCount, 739);
+    assert.equal(totals.modelCount, 738);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
     // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.

@@ -162,6 +162,27 @@ export const GEMINI_4_NEON_PRICING = {
   cache_creation: 3.0,
 };
 
+// Gemini 3.1 Pro, the same list price with a Gemini API key and on Vertex AI (Global region).
+// Google bills the whole request at the higher band when the prompt is above 200K tokens. The
+// output price includes thinking tokens. Google lists no cache-write price, so a write costs input.
+// https://ai.google.dev/gemini-api/docs/pricing
+// https://cloud.google.com/vertex-ai/generative-ai/pricing
+export const GEMINI_3_1_PRO_PRICING = {
+  input: 2.0,
+  output: 12.0,
+  cached: 0.2,
+  reasoning: 12.0,
+  cache_creation: 2.0,
+  long_context: {
+    threshold: 200_000,
+    input: 4.0,
+    output: 18.0,
+    cached: 0.4,
+    reasoning: 18.0,
+    cache_creation: 4.0,
+  },
+};
+
 // Gemini 3.8 Flash standard paid-tier pricing since 2027-01-01, $1.50/$7.50/$0.15
 // (input/output/cached input). The introductory price has ended; the constant keeps its old name.
 // Keep separate from 3.7 so their rates can diverge.

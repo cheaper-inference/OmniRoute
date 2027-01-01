@@ -3,8 +3,8 @@
  * scope: the pieces the media combo executors (`imageCombo`, `speechCombo`,
  * `videoCombo`) need to keep their fan-out inside the key's scope.
  *
- * Everything here is pure: the app-side work (resolving the key's scope from
- * the DB, evaluating its model policy) happens in the route, which hands the
+ * Nothing here reads the database: the app-side work (resolving the key's scope
+ * from the DB, evaluating its model policy) happens in the route, which hands the
  * result in as a {@link ComboKeyScope} — `allowedConnections` plus the
  * per-target `isTargetAllowed` gate. `src/sse/services/keyConnectionScope.ts`
  * builds those values and re-exports this module for the app callers.
@@ -13,6 +13,9 @@ import { errorResponse, unavailableResponse } from "@omniroute/open-sse/utils/er
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { allowlistPermitsSyntheticNoAuth } from "@omniroute/open-sse/services/autoCombo/resilienceCandidateFilter.ts";
 import { markLocalModelPolicyResponse } from "@omniroute/open-sse/services/resolvedModelAccess.ts";
+import { logger } from "../utils/logger.ts";
+
+const log = logger("AUTH");
 
 type KeyScopeBlockedCredentials = { blockedByKeyPolicy: true; blockedCount?: number };
 
@@ -30,17 +33,31 @@ export function isKeyScopeBlockedCredentials(value: unknown): value is KeyScopeB
   );
 }
 
+/**
+ * What the caller reads when a scope hides every connection that could serve the request:
+ * which list left them out, and what to do about it. It names neither the provider nor how
+ * many connections exist. A key can be handed to someone else, who must not learn what is
+ * connected outside it; the callers write those details to the server log.
+ */
+export function keyScopeRefusalMessage(restriction: string, advice: string): string {
+  return `The connections that serve this request are excluded by ${restriction} — ${advice}`;
+}
+
 /** Same 403 chat answers for a key-scope-emptied pool (#13832). */
 export function keyScopeBlockedResponse(provider: string, credentials: unknown): Response {
   const count =
     (isKeyScopeBlockedCredentials(credentials) && Number(credentials.blockedCount)) || 1;
+  const restriction = "this API key's connection allowlist / quota scope";
+  log.warn(`[${provider}] ${count} connection(s) exist but are excluded by ${restriction}`);
   // Same tagging as chat's handleNoCredentials: the code is for the caller, and the
   // local marker is what keeps combo executors from feeding the global model lockout.
   return markLocalModelPolicyResponse(
     errorResponse(
       HTTP_STATUS.FORBIDDEN,
-      `[${provider}] ${count} connection(s) exist but are excluded by this API key's ` +
-        `connection allowlist / quota scope — add them to the key in the dashboard, or use a key without that scope`,
+      keyScopeRefusalMessage(
+        restriction,
+        "add them to the key in the dashboard, or use a key without that scope"
+      ),
       { code: "blocked_by_key_policy" }
     )
   );

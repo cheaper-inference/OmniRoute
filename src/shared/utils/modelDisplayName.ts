@@ -112,6 +112,16 @@ function isVersionish(token: string): boolean {
 
 function renderToken(token: string, brand: string | undefined): string {
   if (brand) return brand;
+  // A joined brand and version (e.g. "qwen3.8") renders as one token.
+  const match = token.match(BRANDED_VERSION);
+  if (match) {
+    const key = match[1].toLowerCase();
+    const name = BRAND_TOKENS[key];
+    if (name) {
+      const separator = DASH_VERSION_BRANDS.has(key) ? "-" : " ";
+      return `${name}${separator}${match[2]}`;
+    }
+  }
   if (/^\d/.test(token)) return token.toUpperCase();
   return capitalize(token);
 }
@@ -138,18 +148,6 @@ export function modelDisplayName(idOrSlug: unknown): string {
   for (const token of tokens) {
     const lower = token.toLowerCase();
     const brand = BRAND_TOKENS[lower];
-
-    if (!brand) {
-      // "qwen3.8" — brand and version written as a single token.
-      const branded = token.match(BRANDED_VERSION);
-      const brandedName = branded ? BRAND_TOKENS[branded[1].toLowerCase()] : undefined;
-      if (branded && brandedName) {
-        const separator = DASH_VERSION_BRANDS.has(branded[1].toLowerCase()) ? "-" : " ";
-        out = `${out ? `${out} ` : ""}${brandedName}${separator}${branded[2]}`;
-        dashVersion = false;
-        continue;
-      }
-    }
 
     const rendered = renderToken(token, brand);
     if (!out) {

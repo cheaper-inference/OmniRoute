@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { DegradationStatus } from "../../src/domain/degradation.ts";
 
 const degradation = await import("../../src/domain/degradation.ts");
 
@@ -35,6 +36,51 @@ test("withDegradation returns full capability when the primary path succeeds", a
     minimal: 0,
     default: 0,
   });
+});
+
+test("sync recovery records the start time and async success preserves it without notifying", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const feature = "recovery";
+  const seen: string[] = [];
+  const onDegrade = (status: DegradationStatus) => {
+    assert.equal(degradation.getFeatureStatus(feature), status);
+    seen.push(status.capability);
+  };
+  const failed = () => {
+    throw new Error("offline");
+  };
+  const reduced = await degradation.withDegradation(feature, failed, () => "local", "safe", {
+    onDegrade,
+  });
+  assert.equal(reduced.status.capability, "Reduced capability (fallback active)");
+
+  t.mock.timers.tick(1000);
+  const recovered = degradation.withDegradationSync(
+    feature,
+    () => {
+      t.mock.timers.tick(1000);
+      return "ready";
+    },
+    failed,
+    "safe",
+    { onDegrade }
+  );
+  assert.equal(recovered.result, "ready");
+  assert.equal(recovered.status.since, new Date(2000).toISOString());
+  assert.equal(recovered.status.capability, "Full capability");
+  assert.equal(degradation.getFeatureStatus(feature), recovered.status);
+
+  const repeated = await degradation.withDegradation(
+    feature,
+    async () => "still ready",
+    failed,
+    "safe",
+    { fullCapability: "", onDegrade }
+  );
+  assert.equal(repeated.status.since, recovered.status.since);
+  assert.equal(repeated.status.capability, "");
+  assert.equal(degradation.getFeatureStatus(feature), repeated.status);
+  assert.deepEqual(seen, ["Reduced capability (fallback active)"]);
 });
 
 test("withDegradation reports reduced capability, calls onDegrade, and preserves since across repeated degradation", async () => {
@@ -147,7 +193,8 @@ test("withDegradationSync supports reduced and default modes and reset clears th
   assert.equal(reduced.status.capability, "Fallback mode");
   assert.equal(fallback.result, "safe-default");
   assert.equal(fallback.status.level, "default");
-  assert.match(fallback.status.reason, /primary failed/);
+  assert.equal(fallback.status.capability, "Safe default");
+  assert.equal(fallback.status.reason, "Error: primary failed → Error: fallback failed");
 
   degradation.resetDegradationRegistry();
   assert.equal(degradation.getFeatureStatus("sync-feature"), null);

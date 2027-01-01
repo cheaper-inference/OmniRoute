@@ -11,7 +11,10 @@ describe("validatePluginConfig", () => {
   };
 
   it("valid config passes", () => {
-    const result = validatePluginConfig({ name: "hello", count: 5, enabled: true, mode: "fast" }, schema);
+    const result = validatePluginConfig(
+      { name: "hello", count: 5, enabled: true, mode: "fast" },
+      schema
+    );
     assert.deepStrictEqual(result, { valid: true });
   });
 
@@ -78,4 +81,25 @@ describe("validatePluginConfig", () => {
       assert.ok(result.errors[0].includes("must be a boolean"));
     }
   });
+});
+
+it("reports plugin configuration errors in input order and checks both bounds independently", () => {
+  const schema: Record<string, ConfigField> = {
+    count: { type: "number", min: 10, max: 1 },
+    mode: { type: "select", enum: ["fast", "slow"] },
+    limit: { type: "number", min: 5 },
+  };
+  assert.deepStrictEqual(
+    validatePluginConfig({ mode: "other", count: 4, extra: true, limit: "0" }, schema),
+    {
+      valid: false,
+      errors: [
+        "mode must be one of: fast, slow",
+        "count must be >= 10",
+        "count must be <= 1",
+        "Unknown config key: extra",
+        "limit must be a number",
+      ],
+    }
+  );
 });
