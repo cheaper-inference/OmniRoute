@@ -1,1 +1,0 @@
-- **fix(quota):** the burn rate and the "Exhausts in" estimate of a quota pool no longer jump when the quota window rolls over. Until a pool has been in use for one full window, the rate is lower than the real one.

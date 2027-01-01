@@ -1,1 +1,0 @@
-- **feat(search):** add Olostep as an API-key web search and web fetch provider with dashboard key validation ([#23791](https://github.com/cheaper-inference/OmniRoute/pull/23791)) — thanks @Olostep-devs

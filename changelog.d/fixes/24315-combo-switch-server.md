@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute combo switch` keeps the choice when the server is running. The settings route dropped the `activeCombo` that the command sends, so it reported success and `combo list` never marked the combo as active.

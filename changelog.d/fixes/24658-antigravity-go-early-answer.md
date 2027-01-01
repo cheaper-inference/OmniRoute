@@ -1,1 +1,0 @@
-- **fix(sse):** with `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` on (off by default), the Antigravity Go helper no longer cuts a streamed answer that starts before the helper has read the whole request. Such an answer failed with `ECONNRESET`. ([#24658](https://github.com/cheaper-inference/OmniRoute/pull/24658))

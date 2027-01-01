@@ -1,1 +1,0 @@
-- **feat(providers):** the prices FreeTheAi publishes in its model list are stored with each model sync and used for costs. They rank below your own prices and above models.dev, LiteLLM and the defaults ([#24270](https://github.com/cheaper-inference/OmniRoute/pull/24270))

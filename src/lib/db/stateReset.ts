@@ -4,10 +4,12 @@
  */
 
 import { getProcessStore } from "@/shared/utils/processSingleton";
+import { trackDbFileUser } from "./dbFileUsers";
 
 type DbStateResetter = () => void;
 
 const resetters = getProcessStore("db.stateResetters", () => new Set<DbStateResetter>());
+const connectionClosers = getProcessStore("db.connectionClosers", () => new Set<DbStateResetter>());
 
 /**
  * Register a module-level state resetter.
@@ -15,6 +17,19 @@ const resetters = getProcessStore("db.stateResetters", () => new Set<DbStateRese
  */
 export function registerDbStateResetter(resetter: DbStateResetter) {
   resetters.add(resetter);
+}
+
+/**
+ * These long-lived local handles must close before testing for an external DB user.
+ * Returns the tracker for calls on that handle: a restore waits for them instead of closing it.
+ */
+export function registerDbConnectionCloser(close: DbStateResetter): typeof trackDbFileUser {
+  connectionClosers.add(close);
+  return trackDbFileUser;
+}
+
+export function closeAuxiliaryDbConnections() {
+  for (const close of connectionClosers) close();
 }
 
 /**

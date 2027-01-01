@@ -115,7 +115,8 @@ supplemented:
   (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, exact-path
   match); `GET` stays `read`, and the other `/api/settings/*` sub-routes (proxies,
   combo defaults, model aliases, compression, purges…) keep the method-inferred
-  `write` scope.
+  `write` scope, except for a proxy that gets a new address and keeps its saved
+  credential (`src/lib/api/savedCredentialAddress.ts`), which needs `admin`.
 - `POST /api/settings/import-json` skips that re-auth, so it drops every key in
   `IMPORT_STRIPPED_SETTINGS_KEYS` (same file) before writing: the password and
   `currentPassword`, every `SECURITY_IMPACTING_SETTINGS_KEYS` entry, and the

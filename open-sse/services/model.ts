@@ -8,6 +8,7 @@ import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffor
 import { hasProviderModelAlias, resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import { resolveActivePrefixedProviderModel } from "./prefixedProviderModel.ts";
 import { logger } from "../utils/logger.ts";
+import { TERMINAL_TEST_STATUSES } from "../utils/parkedStatus.ts";
 import { boundedMap } from "../../src/lib/quota/boundedMap.ts";
 
 export { resolveProviderAlias };
@@ -172,6 +173,19 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-6-astra-high",
   "gpt-6-astra-medium",
   "gpt-6-astra-low",
+  "gpt-6-sol",
+  "gpt-6-sol-ultra",
+  "gpt-6-sol-max",
+  "gpt-6-sol-xhigh",
+  "gpt-6-sol-high",
+  "gpt-6-sol-medium",
+  "gpt-6-sol-low",
+  "gpt-6-luna",
+  "gpt-6-luna-max",
+  "gpt-6-luna-xhigh",
+  "gpt-6-luna-high",
+  "gpt-6-luna-medium",
+  "gpt-6-luna-low",
   "gpt-6.1-sol",
   "gpt-6.1-sol-ultra",
   "gpt-6.1-sol-max",
@@ -221,11 +235,28 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
  */
 export type AllowedConnections = readonly string[] | null;
 
+// OpenAI served these bare ids before the Codex plan was preferred for them, so it stays the
+// next provider: a plan without quota or with an ended login must not fail a request that the
+// OpenAI key can still serve.
+const CODEX_NATIVE_MODELS_BACKED_BY_OPENAI = new Set(["gpt-6-sol", "gpt-6-luna"]);
+
+function openAiFailoverTargets(
+  modelId: string,
+  alternatives: string[],
+  activeProviders: Set<string> | null
+): string[] {
+  const openAiServesIt = alternatives.includes("openai") && activeProviders?.has("openai");
+  return openAiServesIt && CODEX_NATIVE_MODELS_BACKED_BY_OPENAI.has(modelId)
+    ? [`openai/${modelId}`]
+    : [];
+}
+
 interface ProviderConnectionLike {
   id?: unknown;
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
+  testStatus?: unknown;
   createdAt?: unknown;
 }
 
@@ -485,6 +516,21 @@ export async function isProviderInKeyConnections(
   if (!allowedConnections) return true;
   const providers = await getActiveProviderSet(allowedConnections);
   return !providers || providers.has(provider);
+}
+
+/** False when every active Codex connection is expired, banned or out of credits. */
+async function hasUsableCodexConnection(): Promise<boolean> {
+  try {
+    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+    const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
+    return connections.some(
+      (connection) =>
+        getProviderIdFromConnection(connection) === "codex" &&
+        !TERMINAL_TEST_STATUSES.has(String(connection.testStatus).toLowerCase())
+    );
+  } catch {
+    return true;
+  }
 }
 
 // The lookup scans every connection's model catalog with json_each, so a repeat of the same
@@ -870,11 +916,31 @@ async function resolveModelByProviderInference(
   const candidateProviders = getInferredProvidersForModel(inferenceModelId, activeSyncedProviders);
   if (CODEX_NATIVE_UNPREFIXED_MODELS.has(inferenceModelId)) {
     const codexNativeAlternatives = candidateProviders.filter((p) => p !== "codex");
-    if (codexNativeAlternatives.length === 0 || activeProviders?.has("codex")) {
+    // A live Codex catalog that omits the model must not preempt a provider that serves it.
+    const codexServesModel = async () =>
+      (
+        await reconcileInferredProvidersWithActiveCatalog(
+          ["codex"],
+          inferenceModelId,
+          reads?.catalogCache
+        )
+      ).providers.includes("codex");
+    const failoverTargets = openAiFailoverTargets(
+      modelId,
+      codexNativeAlternatives,
+      activeProviders
+    );
+    if (
+      codexNativeAlternatives.length === 0 ||
+      (activeProviders?.has("codex") &&
+        (failoverTargets.length === 0 || (await hasUsableCodexConnection())) &&
+        (await codexServesModel()))
+    ) {
       return {
         provider: "codex",
         model: modelId,
         extendedContext,
+        ...(failoverTargets.length > 0 ? { failoverTargets } : {}),
       };
     }
   }

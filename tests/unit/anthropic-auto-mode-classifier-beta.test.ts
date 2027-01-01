@@ -65,6 +65,28 @@ describe("mergeClientAnthropicBeta / auto mode classifier beta", () => {
     });
   }
 
+  for (const beta of [
+    "dangerous-tool-use-2026-10-15",
+    "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+    "auto-mode-classifier-2026-07-16",
+  ]) {
+    test(`mergeClientAnthropicBeta_ClientNegotiated_${beta}_IsForwarded`, () => {
+      const merged = mergeClientAnthropicBeta(
+        "claude-code-20250219",
+        `${CLAUDE_CODE_BETA_HEADER},${beta}`
+      );
+
+      assert.ok(merged.split(",").includes(beta), `${beta} must reach the upstream`);
+      assert.ok(FORWARDABLE_CLIENT_BETAS.includes(beta));
+    });
+
+    test(`mergeClientAnthropicBeta_${beta}_IsNotAddedWhenTheClientDidNotSendIt`, () => {
+      const merged = mergeClientAnthropicBeta("claude-code-20250219", CLAUDE_CODE_BETA_HEADER);
+
+      assert.ok(!merged.split(",").includes(beta));
+    });
+  }
+
   test("mergeClientAnthropicBeta_AutoModeBetaAlreadyInBase_IsNotDuplicated", () => {
     const merged = mergeClientAnthropicBeta(
       `claude-code-20250219,${AUTO_MODE_BETA}`,

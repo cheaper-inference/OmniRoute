@@ -39,7 +39,7 @@ OmniRoute isporučuje sofisticirani `docker-compose.yml` s profilima (`base`, `w
 
 - Docker Engine 24 + (ili Docker Desktop 4.30 +) s dodatkom Compose v2.
 - ~ 2 GB RAM besplatno (vidi [Određivanje veličine](#sizing-the-container) ).
-- Ključ API pružatelja od bilo kojeg podržanog pružatelja (OpenAI, Anthropic, Google ili jedan od [78 pružatelja s besplatnim pristupom](./FREE-TIERS-GUIDE.md) ).
+- Ključ API pružatelja od bilo kojeg podržanog pružatelja (OpenAI, Anthropic, Google ili jedan od [79 pružatelja s besplatnim pristupom](./FREE-TIERS-GUIDE.md) ).
 
 Nije potreban lanac alata za izradu, čvor, git klon: preuzimate dvije datoteke (datoteku za sastavljanje i env predložak, korak 1) i slika se povlači.
 
@@ -128,7 +128,7 @@ Sva tri se vežu za** samo povratna petlja** prema zadanim postavkama. Redis je*
 http://127.0.0.1:20128/v1
 ```
 
-Za odabir pružatelja pogledajte [Vodič za besplatne razine](./FREE-TIERS-GUIDE.md) — OmniRoute stavlja 78 pružatelja s besplatnim pristupom iza jedne krajnje točke, tako da možete pokrenuti `model: "auto"` da odaberete najbolju besplatnu opciju po zahtjevu.
+Za odabir pružatelja pogledajte [Vodič za besplatne razine](./FREE-TIERS-GUIDE.md) — OmniRoute stavlja 79 pružatelja s besplatnim pristupom iza jedne krajnje točke, tako da možete pokrenuti `model: "auto"` da odaberete najbolju besplatnu opciju po zahtjevu.
 
 ---
 
@@ -313,6 +313,6 @@ Za cjelokupnu dimenziju revizije lanca opskrbe/slike/ovisnosti pogledajte [SECUR
 
 - [Docker Vodič](../guides/DOCKER_GUIDE.md) — profili, Caddy HTTPS, tuneli, oznake slika
 - [Quick Start](./QUICK-START.md) — 3-minutna staza za nove korisnike
-- [Vodič za besplatne razine](./FREE-TIERS-GUIDE.md) — 78 pružatelja usluga s besplatnim pristupom
+- [Vodič za besplatne razine](./FREE-TIERS-GUIDE.md) — 79 pružatelja usluga s besplatnim pristupom
 - [Vodič za pružatelje](./PROVIDERS-GUIDE.md) — povezivanje i konfiguriranje pružatelja usluga
 - [Rješavanje problema](../guides/TROUBLESHOOTING.md) — dublje rješavanje problema

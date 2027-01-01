@@ -1,1 +1,0 @@
-- A `/v1/messages` request with a compaction block that goes to an OpenAI or Gemini target now sends the history summary as a user message. Before, the summary was lost. ([#25078](https://github.com/cheaper-inference/OmniRoute/pull/25078))

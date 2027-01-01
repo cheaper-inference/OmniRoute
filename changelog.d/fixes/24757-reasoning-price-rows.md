@@ -1,1 +1,0 @@
-- **fix(pricing):** default rows of OpenAI, Codex and Gemini price reasoning tokens at the output rate, instead of 1.5x. ([#24757](https://github.com/cheaper-inference/OmniRoute/pull/24757))

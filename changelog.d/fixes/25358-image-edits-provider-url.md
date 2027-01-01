@@ -1,0 +1,1 @@
+- **Images:** an image edit for a model of a provider that has no images base URL (for example `deepseek/x`) now fails with 501 `Image edits are not configured for provider: <provider>` and sends no request. Before, the edit went to Google's Gemini images URL with that provider's key. Custom nodes with a base URL and `openai` edit as before.

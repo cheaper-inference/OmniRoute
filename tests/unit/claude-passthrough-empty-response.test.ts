@@ -33,6 +33,13 @@ describe("Claude passthrough keeps safeguards only next to its paired beta", () 
       [],
     ],
     ["paired beta with odd spacing and casing", " Dangerous-Tool-Use-2026-09-03 ", []],
+    ["newer classifier beta negotiated", "claude-code-20250219,dangerous-tool-use-2026-10-15", []],
+    [
+      "newer classifier beta with the tool-calls beta",
+      "claude-code-20250219,dangerous-tool-use-2026-10-15,dangerous-tool-use-classifier-tool-calls-2026-11-23",
+      [],
+    ],
+    ["auto mode classifier beta negotiated", "auto-mode-classifier-2026-07-16", []],
   ];
 
   for (const [scenario, clientBeta, expected] of cases) {
@@ -69,6 +76,16 @@ describe("stripClaudeRejectedTopLevelFields on the native claude passthrough", (
       assert.deepEqual(body.safeguards, claudeCodeBody().safeguards);
     });
   }
+
+  it("keeps safeguards when the newer classifier beta is the paired beta", () => {
+    const body = claudeCodeBody();
+
+    stripClaudeRejectedTopLevelFields(body, {
+      "anthropic-beta": "claude-code-20250219,dangerous-tool-use-2026-10-15",
+    });
+
+    assert.deepEqual(body.safeguards, claudeCodeBody().safeguards);
+  });
 
   it("strips safeguards and top_p but keeps the real payload without the paired beta", () => {
     const body = claudeCodeBody();

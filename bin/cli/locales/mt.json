@@ -5,6 +5,8 @@
     "authRequired": "Jintalab awtentikazzjoni. Agħżel OMNIROUTE_API_KEY jew skurri: omniroute setup",
     "rateLimited": "Limitt tar-rata taqbiel. Retry wara {seconds}s.",
     "timeout": "It-talba ħarqet wara {ms}ms.",
+    "timeoutWrite": "It-talba skaduta wara {ms} ms. L-azzjoni setgħet diġà saret. Iċċekkja qabel ma terġa' tħaddem il-kmand.",
+    "timeoutInvalid": "Injora {name} {value}: għandu jkun numru sħiħ ta' millisekondi.",
     "success": "Intemm.",
     "yes": "iva",
     "no": "le",
@@ -13,12 +15,31 @@
     "cancelled": "Kkanċellat.",
     "jsonOpt": "Output bħala JSON",
     "yesOpt": "Qabżu l-prompt ta' konferma",
-    "positiveIntegerRequired": "Il-limitu għandu jkun numru sħiħ pożittiv.",
+    "positiveIntegerRequired": "Għandu jkun numru sħiħ pożittiv.",
     "starHint": "★ OmniRoute huwa b'xejn. Jekk għenet, stilla tgħin lil ħaddieħor isibha: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` jaħdem biss fuq din il-magna, iżda l-mira hija {server}. Xejn ma nbidel.",
+    "useThere": "  Għal dak is-server, mexxi: `omniroute {alternative}`",
+    "runOnThatMachine": "  Għal dak is-server, ħaddem fuq dik il-magna.",
+    "runHere": "  Għal din il-magna, uża: --base-url {url}",
+    "actsHere": "`omniroute {command}` taġixxi fuq din il-magna, mhux fuq {server}.",
+    "needsValue": "--base-url u --context jeħtieġu valur. Xejn ma nbidel."
   },
   "setup": {
     "title": "Twaqqif ta' OmniRoute",
+    "database": "Database: {path}",
+    "askPassword": "Issettja password tal-amministratur issa?",
     "passwordPrompt": "Password tal-amministrazzjoni",
+    "confirmPassword": "Ikkonferma l-password",
+    "passwordMismatch": "Il-passwords ma jaqblux.",
+    "passwordTooShort": "Il-password għandu jkun ta' mill-inqas 8 karattri.",
+    "passwordSkipped": "Is-setup tal-password inqabeż. Il-login tad-dashboard jibqa' diżattivat.",
+    "askProvider": "Żid l-ewwel fornitur tiegħek issa?",
+    "chooseProvider": "Agħżel fornitur:",
+    "provider": "Fornitur",
+    "providerApiKey": "API access key għal {name}",
+    "providerApiKeyRequired": "Iċ-ċavetta API tal-fornitur hija meħtieġa. Uża --api-key jew issettja OMNIROUTE_API_KEY.",
     "providerPrompt": "Fornitur standard (ħalli vojt biex tbatti)",
     "done": "Twaqqif komplet",
     "passwordSet": "Password tal-amministrazzjoni kkonfigurata",
@@ -27,8 +48,10 @@
     "testPassed": "It-tarka tal-fornitur għaddiet",
     "testFailed": "It-tarka tal-fornitur falliet: {error}",
     "loginEnabled": "Login: attivat (password aġġornata)",
+    "loginUnchanged": "Login: attivat",
     "loginDisabled": "Login: disattivat",
     "providerInfo": "Fornitur: {info}",
+    "providerSkipped": "Fornitur: maqbuż",
     "opencode": "Installa u kkonfigura l-plugin inkluż @omniroute/opencode-plugin għal OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Ħarsu baġits ta' spejjez",
+      "unknownKey": "L-ebda ċavetta API ma għandha l-isem jew ID \"{scope}\". Kull baġit jappartjeni għal ċavetta API waħda.",
+      "ambiguousKey": "Diversi ċwievet API jissejħu \"{scope}\". Uża waħda minn dawn IDs: {ids}",
       "set": {
-        "scope": "Skop tal-baġit (default: globali)",
-        "period": "Perjodu tal-baġit: ta' kuljum|ta' ġimgħa|ta' xahar (default: ta' xahar)"
+        "key": "Isem jew ID taċ-ċavetta API biex tillimita",
+        "period": "Perjodu tal-baġit: ta' kuljum|ta' ġimgħa|ta' xahar (default: ta' xahar)",
+        "invalidAmount": "Ammont mhux validu: {amount}. Uża numru 'l fuq minn 0, jew mexxi `omniroute usage budget reset <key>` biex tneħħi l-limiti.",
+        "limitEnded": "Twissija: il-limitu {period} ta' ${limit} fuq \"{name}\" m'għadux japplika. Ġie mil-limitu ta’ kuljum. Biex terġa 'tissettjaha, mexxi: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Neħħi kull limitu tal-baġit ta' \"{name}\"? Il-limitu ta 'twissija tiegħu u l-ħin ta' reset jintilfu wkoll."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtru logs permezz tal-API key"
     },
     "utilization": {
-      "description": "Uri metrici ta' utilizzazzjoni tal-API key",
-      "api_key": "Filtru permezz tal-API key"
+      "description": "Uri metrici ta' utilizzazzjoni tal-API key"
     },
     "history": {
       "description": "Uri storiku tal-talbiet",
@@ -225,7 +254,7 @@
     "description": "Uri rapport ta' spejjez b'tkissirhom skont il-provveditur, mudell, kombo, jew API key",
     "period": "Fuqħin ta' ħin: 1d|7d|30d|90d|ytd|kollu (default: 30d)",
     "since": "Data tal-bidu (format ISO, eż. 2026-01-01) — jissostitwixxi --period",
-    "until": "Data tat-tmiem (format ISO)",
+    "until": "Data tat-tmiem (format ISO); data waħedha, eż. 2026-01-31, tinkludi dik il-ġurnata kollha UTC",
     "group_by": "Ggruppa r-riżultati skont: provider|model|api-key|combo|day (default: provider)",
     "api_key_filter": "Iffiltra b'ċavetta API speċifika",
     "limit": "Numru massimu ta' ringieli li jintwerew (default: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Tibdil id-data attwali b'reżerv minn {ts}?",
     "createDescription": "Oħloq reżerv tal-data ta' OmniRoute",
     "nameOpt": "Isem reżerv personalizzat",
-    "cloudOpt": "Itella' reżerv għal storage tal-cloud",
     "encryptOpt": "Enkripta reżerv b'AES-256-GCM",
     "keyFileOpt": "Triq għal fajl li fih il-passphrase tal-enkripta",
     "excludeOpt": "Eskludi fajl li jiltaqa' mal-mudell (ripetibbli)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Passphrase tal-enkripta:",
     "noPassphrase": "Passphrase meħtieġ għal reżerv enkriptat.",
     "restoreDecryptFailed": "Backup {name} ma setax jiġi decrypted (passphrase ħażina jew fajl bil-ħsara); ma nbidel xejn.",
-    "cloudFailed": "Twissija: ittella' tal-cloud falla. Reżerv lokali ġie salvagardjat.",
-    "cloudUploaded": "Reżerv cloud ittella': {url}",
+    "cloudRefused": "--cloud ma tahdimx u issa hija rrifjutata. Ma sar xejn. Mingħajrha, il-backup jinżamm fuq din il-magna.",
     "auto": {
       "title": "Skeda ta' Reżerv",
       "enableDescription": "Attiva reżervi awtomatiċi skedati",
@@ -354,9 +381,18 @@
     "saved": "Rizultati ħliefa fi {path}",
     "compareTitle": "Vvalutazzjoni tal-Mudelli",
     "compareMinTwo": "Mhux anqas żewġ mudelli meħtieġa għal --compare (separati b'virgola)",
-    "noProviders": "L-ebda fornituri mqabbdin. Żid wieħed b'permezz ta': omniroute keys add"
+    "noProviders": "Ebda fornituri konfigurati. Żid wieħed bi: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Iċċekkja għal jew applika aġġornamenti OmniRoute",
+    "title": "OmniRoute Update",
+    "current": "Verżjoni kurrenti: {version}",
+    "latest": "L-aħħar verżjoni: {version}",
+    "currentUnknown": "Ma setgħetx tiddetermina l-verżjoni attwali",
+    "latestUnknown": "Ma setgħetx tiċċekkja l-aħħar verżjoni. Huwa npm disponibbli?",
+    "applyHint": "Mexxi `omniroute update --apply` biex tinstalla awtomatikament.",
+    "confirm": "Proceed with update to {latest}?",
+    "backupFailed": "Ma setgħetx toħloq il-backup. L-aġġornament ġie kkanċellat.",
     "checking": "Qed jitfittex għat-tġdid...",
     "upToDate": "Diġà aġġornat ({version}).",
     "available": "Tġdid disponibbli: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Immaniġġja l-politiki ta' awtorizzazzjoni OmniRoute",
+    "description": "Ara l-identifikaturi msakkra wara tentattivi falluti",
     "list": {
-      "description": "Lista l-politiki",
-      "kind": "Iffiltra bit-tip (allow|deny|rate-limit|cost-cap)",
-      "scope": "Iffiltra bl-iskop (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Kiseb id-dettalji tal-politika bl-ID"
-    },
-    "create": {
-      "description": "Oħloq politika minn fajl JSON",
-      "file": "Triq għal fajl JSON tal-politika"
-    },
-    "update": {
-      "description": "Aġġorna politika minn fajl JSON",
-      "file": "Triq għal fajl JSON tal-politika"
-    },
-    "delete": {
-      "description": "Ħassar politika bl-ID",
-      "yes": "Aqbeż il-promozzjoni ta' konferma"
-    },
-    "evaluate": {
-      "description": "Evalwazzjoni ta' prova (exit 0=permess, 4=miċħud)",
-      "api_key": "Ċavetta API biex tiġi evalwata",
-      "action": "Azzjoni biex tiġi ċċekkjata (eż. chat, embed, admin)",
-      "resource": "Triq tar-riżorsa jew identifikatur",
-      "context": "Kuntest addizzjonali bħala oġġett JSON"
+      "description": "Elenka l-identifikaturi msakkra"
     },
     "export": {
-      "description": "Esporta l-politiki kollha għal fajl JSON"
-    },
-    "import": {
-      "description": "Importa politiki minn fajl JSON",
-      "overwrite": "Ikteb fuq politiki eżistenti bl-istess ID"
+      "description": "Esportazzjoni l-identifikaturi msakkra għal fajl JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Numru ta' linji tal-log li għandhom juru",
     "typeRequired": "It-tip tan-nisaq huwa mehtieg.",
     "noLogs": "L-logs mhumiex disponibbli.",
-    "notAvailable": "L-informazzjoni tan-nisaq mhix disponibbli.",
-    "noTunnels": "Ebda nisaq attiv.",
+    "approveFirst": "Tailscale jeħtieġ l-approvazzjoni tiegħek l-ewwel. Iftah {url} u erga pprova.",
+    "notOpened": "Il-mina ma fetħitx.",
+    "stillOpen": "Il-mina għadha miftuħa.",
+    "tailscaleStopWarning": "Dan jagħlaq OmniRoute Funnel. Jekk OmniRoute beda Tailscale fuq din il-magna, Tailscale jieqaf ukoll, u tista' titlef l-aċċess mill-bogħod minnha. Tailscale li kien diġà għaddej jibqa' għaddej.",
+    "openElsewhere": "Programm ieħor iżomm il-port 443 ta’ din il-magna miftuħ għall-internet.",
+    "closedPort": "Funnel issa huwa mitfi għall-port 443 kollu, inklużi l-entrati ta' programmi oħra.",
+    "daemonNeedsPassword": "Tailscale li beda OmniRoute għadu għaddej. Biex twaqqfu, ibda u waqqaf Funnel fid-dashboard bil-password sudo mimlija.",
+    "daemonUnverified": "Tailscale jista 'jkun għadu għaddej. OmniRoute twaqqafha biss meta tista tikkonferma li bdietha.",
+    "daemonKeptInUse": "Tailscale għadu għaddej għax xi ħaġa oħra hija moqdija permezz tiegħu.",
     "infoTitle": "Informazzjoni tan-nisaq: {type}",
     "rotated": "URL tan-nisaq rota: {url}",
     "confirmRotate": "Roqba nisaq {type}? (URL ġdid se jiġi ġenerat)"
@@ -553,7 +568,7 @@
     "description": "Aċċessa logs tal-awditjar tal-konformità u MCP",
     "source": "Sors tal-log: all|compliance|mcp (default: all)",
     "since": "Irġa' d-dati minn dan il-ħin (ISO 8601)",
-    "until": "Irġa' d-dati sa dan il-ħin (ISO 8601)",
+    "until": "Il-log tal-konformità biss: rritorna l-entrati sa dan it-timestamp (ISO 8601); data waħedha tinkludi dik il-ġurnata kollha fiż UTC",
     "tail": {
       "description": "Uri d-dati reċenti tal-log tal-awditjar",
       "follow": "Segwi b'mod kontinwu d-dati ġodda (poll ta' 2 sekondi)",
@@ -583,8 +598,7 @@
       "description": "Irrenda ħiliet installati",
       "type": "Filtrar skont tip (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Uri biss ħiliet attivati",
-      "disabled": "Uri biss ħiliet diżattivati",
-      "api_key": "Filtrar skont API key"
+      "disabled": "Uri biss ħiliet diżattivati"
     },
     "get": {
       "description": "Ikseb d-dettalji għal ħila bl-ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Ibda run ta' evalwazzjoni għal suite",
-      "model": "ID tal-mudell biex tiġi evalwata (default: awtomatiku)",
+      "model": "Mudell ID biex tevalwa (default: il-mudelli tas-suite)",
       "combo": "Ġiegħel combo speċifiku bl-isem",
-      "concurrency": "Numru ta' kampjuni konkorrenti (default: 4)",
-      "tag": "Immarka dan ir-run għal filtrazzjoni aktar tard",
-      "watch": "Ara l-progress tar-run sakemm jitlesta"
+      "concurrency": "Injorat. Aċċettati sabiex skripts qodma jibqgħu jaħdmu",
+      "tag": "Injorat. Aċċettati sabiex skripts qodma jibqgħu jaħdmu",
+      "watch": "Injorat. Aċċettati sabiex skripts qodma jibqgħu jaħdmu",
+      "waiting": "Tmexxi s-suite. Dan jista' jieħu diversi minuti. Ctrl + C twaqqaf l-istennija, iżda s-server jispiċċa l-ġirja."
     },
     "list": {
       "description": "Lista ta' runs ta' evalwazzjoni",
@@ -846,7 +861,7 @@
     "output": "Format tal-output (table, json, jsonl, csv)",
     "quiet": "Trażżan output mhux essenzjali",
     "no_color": "Iddiżattiva l-output ikkulurit",
-    "timeout": "Timeout ta' talba HTTP f'millisekondi",
+    "timeout": "Timeout tat-talba HTTP f'millisekondi. Sakemm dan jew OMNIROUTE_HTTP_TIMEOUT_MS ma jkunx issettjat, chat u repl jistennew 21 minuta, chat --stream 30 sekonda għall-headers tar-rispons, u eval run m'għandu l-ebda limitu",
     "api_key": "Ċavetta API għas-server OmniRoute",
     "base_url": "URL bażi tas-server OmniRoute",
     "context": "Kuntest/profil tas-server biex jintuża għal din il-kmand",
@@ -928,12 +943,81 @@
       "limit": "Riżultati massi"
     }
   },
+  "review": {
+    "description": "Irrevedi garża magħżula lokalment jew iftaħ talba tal-ġibda permezz tal-kont GitHub CLI tiegħek",
+    "local": "Iftaħ garża Git fuq dan il-kompjuter mingħajr ma tikkuntattja GitHub",
+    "list": "Uri reviżjonijiet riċenti, ippinjat, tal-awtur jew mitluba",
+    "filter": "Agħżel `recent`, `pinned`, `authored` jew `requested`",
+    "show": "Iftaħ talba tal-ġibda u ssalva d-diff ivverifikat f'ħażna lokali privata",
+    "pin": "Pin din it-talba tal-ġibda għall-utent GitHub attiv",
+    "remove": "Unpin din it-talba tal-ġibda fuq dan il-kompjuter",
+    "expand": "Uri l-irqajja tal-fajls tat-test u d-dejta tat-test",
+    "draft": "Issejvja abbozz privat kontra l-kommit tar-ras murija",
+    "drafts": "Irrestawra l-abbozzi ffrankati f'din ir-ras jew reviżjoni eqdem magħżula",
+    "discard": "Ħassar abbozz wieħed lokali biż- ID tiegħu",
+    "revision": "Commit shih ta' 40 karattru minn `omniroute review show`",
+    "input": "UTF-8 fajl li fih il-kumment jew it-test ta' sostituzzjoni",
+    "path": "Mogħdija tal-fajl kurrenti fit-talba tal-ġibda",
+    "line": "Linja finali fil-biċċa magħżula",
+    "start": "L-ewwel linja għal kumment multiline",
+    "side": "RIGHT għall-fajl kurrenti jew LEFT għall-fajl preċedenti",
+    "asSuggestion": "Ittratta l-fajl tal-input bħala sostituzzjoni. Fajl vojt jipproponi t-tħassir.",
+    "copy": "Stampa s-sostitut għal suġġeriment kurrenti ID minn `omniroute review show`",
+    "submit": "Preview reviżjoni minn abbozz salvat u ssottomettiha biss wara l-konferma",
+    "event": "Agħżel `comment`, `approve` jew `request-changes`",
+    "labels": "Fittex it-tikketti tar-repożitorju eżistenti",
+    "search": "Iffiltra l-ismijiet tat-tikketti skont it-test",
+    "label": "Preview li żżid jew tneħħi tikketta eżistenti",
+    "confirm": "Irrepeti l-kmand bil-kodiċi eżatt mill-previżjoni",
+    "pending": "Spezzjona operazzjoni GitHub pendenti qabel terġa tipprova",
+    "resolve": "Irreġistra riżultat iċċekkjat bħala `applied` jew `not-applied`. Dan ibiddel biss l-istat lokali.",
+    "localHeading": "Garża lokali · azzjonijiet remoti diżattivati",
+    "collapsed": "Garża tat-test moħbija. Uza --expand-tests biex turiha.",
+    "noPatch": "Fajl binarju jew garża test mhux disponibbli",
+    "stale": "Stale diff · azzjonijiet remoti diżattivati",
+    "current": "L-aħħar commit",
+    "base": "Commit bażi",
+    "checks": "Kontrolli awtomatizzati",
+    "activeLabels": "Tikketti",
+    "depends": "Jiddependi fuq",
+    "partial": "Il-panel juri sett limitat ta' kontrolli, tikketti jew diskussjonijiet. Iftaħ GitHub għal-lista sħiħa.",
+    "readOnly": "Aqra biss",
+    "outstanding": "Diskussjonijiet mhux solvuti",
+    "outdated": "Ankra skaduta jew mhux verifikata",
+    "suggestion": "Suġġeriment",
+    "original": "Linji kurrenti",
+    "replacement": "Sostituzzjoni",
+    "deleteLines": "Neħħi dawn il-linji",
+    "command": "Iċċekkja t-talba għal reviżjoni.",
+    "loading": "Verifika tal-kont GitHub attiv u r-repożitorju.",
+    "localOnly": "Qari tal-garża magħżula lokalment.",
+    "confirmNotice": "Iċċekkja l-kont, ir-reviżjoni u l-kontenut. Irrepeti dan il-kmand bi --confirm u l-kodiċi murija biex tibgħatha.",
+    "submitted": "GitHub irrikonoxxa l-bidla.",
+    "failedRefresh": "Ma setax jġedded id-diff. Li juri l-aħħar impenn ivverifikat.",
+    "error": {
+      "file": "Iċċekkja l-garża UTF-8 magħżula jew il-fajl tal-abbozz u d-daqs tiegħu.",
+      "target": "Uża owner/repository u numru pożittiv tal-ġibda.",
+      "github": "GitHub ma rritornax rizultat użabbli. Iċċekkja l-kont eżistenti tiegħek u l-aċċess għar-repożitorju.",
+      "owner": "L-utent jew repożitorju GitHub attiv inbidel. Iftaħ ir-reviżjoni mill-ġdid.",
+      "anchor": "Agħżel suġġeriment kurrenti ID jew linji kontigwi f'biċċa waħda. Is-suġġerimenti jeħtieġu linji kurrenti fuq il-lemin.",
+      "changed": "Il-kommit, is-suġġeriment jew il-linji magħżula nbidlu. Iftaħ l-aħħar reviżjoni qabel tkompli.",
+      "staleView": "Ir-reviżjoni salvata hija skaduta. Stenna għal aġġornament b'suċċess qabel tikteb.",
+      "limit": "Din ir-reviżjoni taqbeż il-limiti tal-panel lokali. Iftah GitHub.",
+      "permission": "Dan il-kont ma jistax iwettaq dik l-azzjoni hawn. Iċċekkja l-kont u iġbed l-istat tat-talba.",
+      "event": "Agħżel azzjoni appoġġjata. Approvazzjonijiet u talbiet għal tibdil jeħtieġu abbozz ġenerali.",
+      "label": "Agħżel tikketta eżistenti li l-istat attwali tagħha jippermetti din il-bidla.",
+      "confirmation": "Il-konferma ma taqbilx mar-reviżjoni attwali. Itlob preview ġdid.",
+      "busy": "Azzjoni oħra ta' reviżjoni żżomm is-serratura tal-irċevuta. Stenna li tispiċċa. Jekk ġiet interrotta, segwi l-passi ta 'rkupru fil-gwida ta' reviżjoni CLI.",
+      "unconfirmed": "Ir-riżultat huwa inċert. Uża `omniroute review pending`, iċċekkja GitHub u rreġistra r-riżultat `omniroute review resolve` qabel terġa' tipprova.",
+      "failed": "Ma setgħetx tlesti l-azzjoni ta' reviżjoni. Iċċekkja l-inputs, il-permessi lokali u l-aċċess GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Immaniġġa d-data tal-prezzijiet għall-mudelli",
     "sync": {
-      "description": "Sınkraniżizza l-prezzijiet minn sorsi ta' 'il fuq",
+      "description": "Issinkronizza l-prezzijiet minn sorsi upstream",
       "provider": "Filtrar skont il-fornitur",
-      "force": "Ifforza re-sınkraniżizzazzjoni"
+      "force": "Ġiegħel sinkronizzazzjoni mill-ġdid"
     },
     "list": {
       "provider": "Filtrar skont il-fornitur",
@@ -955,7 +1039,7 @@
   "radar": {
     "description": "Ispezzjona u sunkronizza l-alimentazzjonijiet tal-katalgu Radar lokali",
     "status": "Uri l-istatus tal-settings lokali u l-cache tal-alimentazzjonijiet",
-    "sync": "Sınkraniżizza katalgu, referenzi, offerti, u Intel permezz tal-server lokali",
+    "sync": "Issinkronizza l-katalgu, ir-referenzi, l-offerti u l-Intel permezz tas-server lokali",
     "star": {
       "description": "Unlock bi GitHub",
       "statusOption": "Uri l-istatus lokali tal-istilla tar-Radar",
@@ -965,7 +1049,7 @@
       "prompt": "Unlock ma GitHub. Daħħal {userCode} fi {verificationUri}.",
       "unlocked": "Jinfetaħ bħala @{login}. Grazzi tal-istilla.",
       "unlockedStatus": "Ir-radar jinfetaħ.",
-      "locked": "Ir-radar huwa msakkar. Mexxi l-istilla tar-radar omniroute biex tiftaħha.",
+      "locked": "Ir-Radar huwa msakkar. Biex tiftħu, ħaddem: omniroute radar star",
       "announced": "Ir-radar se jeħtieġ stilla GitHub minn {enforceAfter}.",
       "notRequired": "Radar bħalissa ma jeħtieġx stilla GitHub.",
       "forgotten": "L-awtorizzazzjoni tal-istilla tar-radar ġiet approvata.",
@@ -1024,19 +1108,16 @@
       "enabled": "Uri biss nodi attivati"
     },
     "add": {
-      "provider": "Isem tal-fornitur",
+      "provider": "Prefiss tal-mudelli tan-node, bħal <prefix>/<model>",
       "baseUrl": "URL bażiku għan-node",
-      "name": "Isem tan-node",
-      "weight": "Piż tal-bilanċ tat-tagħbija",
-      "region": "Tag tar-reġjun",
+      "name": "Isem tan-node (default: il-valur --provider)",
+      "type": "Li API titkellem in-node",
+      "apiType": "OpenAI API li n-node jservi (chat, responses, embeddings, ...)",
       "authHeader": "Header ta' awtentikazzjoni personalizzat (key=value)"
     },
     "update": {
       "baseUrl": "URL bażiku ġdid",
-      "name": "Isem ġdid",
-      "weight": "Piż ġdid",
-      "region": "Reġjun ġdid",
-      "enabled": "Attiva jew iddiżattiva (true|false)"
+      "name": "Isem ġdid"
     },
     "remove": {
       "yes": "Aqbeż il-konferma"
@@ -1156,11 +1237,8 @@
     "noCombos": "Ebda kombos ma ġew ikkonfigurati.",
     "confirmDelete": "Tixtieq tneħħi l-kombo {name}?",
     "suggest": {
-      "description": "Suġġerixxi l-aħjar kombo għal għan permezz ta' skoring AI",
-      "task": "Deskrizzjoni tal-kompitu",
-      "maxCost": "Spiża massima għal kull talba f'USD",
-      "maxLatencyMs": "Latenza massima f'millisekondi",
-      "weights": "Piżijiet ta' punteġġ JSON eż. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Issuġġerixxi l-aħjar combo għal tip ta 'kompitu",
+      "task": "Tip ta 'kompitu: coding, review, planning, analysis, debugging, documentation",
       "top": "Numru ta' kandidati ewlenin biex jintwerew (default: 5)",
       "explain": "Stampa r-raġunament għal stderr",
       "switch": "Attiva l-combo bl-ogħla klassifikazzjoni"
@@ -1292,9 +1370,7 @@
     "filter": "Iffiltra skont il-livell (error,warn,info) — separati b'virgola",
     "lines": "Numru ta' linji li jinkisbu",
     "timeout": "Timeout tal-konnessjoni f'ms",
-    "baseUrl": "URL bażi tal-API OmniRoute",
     "requestId": "Iffiltra skont l-ID tat-talba",
-    "apiKey": "Iffiltra skont iċ-ċavetta tal-API",
     "combo": "Iffiltra bl-isem tal-combo",
     "status": "Iffiltra bil-kodiċi tal-istatus HTTP",
     "durationMin": "Durata minima tat-talba f'ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Fork chat jew ipprepara siġra tax-xogħol Git separata fuq dan il-kompjuter",
+    "worktree": "Furketta ġo siġra tax-xogħol ġdida. B'default, preview worktree nadif taż HEAD attwali .",
+    "directory": "Oħloq is-siġra tax-xogħol f'din it-triq ġdida barra kwalunkwe repożitorju",
+    "compare": "Qabbel il-commit bażi mar-referenza tat-traċċar lokali għal HEAD tar-repożitorju remot",
+    "include": "Ikkopja dan il-fajl mibdul relattiv għall-għerq tar-repożitorju. Irrepeti għal aktar fajls.",
+    "confirm": "Ikkonferma l-previżjoni eżatta billi tirrepeti l-kmand bil-kodiċi tagħha",
+    "status": "Ivverifika s-siġra tax-xogħol, il-fergħa, il-fajls u l-aħħar stampa ssejvjata",
+    "restore": "Lesti siġra tax-xogħol ikkonfermata qabel mingħajr ma tissostitwixxi l-editjar lokali",
+    "chat": "Fork sessjoni lokali Claude Code jew ibda chat ġdid b'silta approvata.",
+    "resume": "Fork din is-sessjoni lokali Claude Code mill-profil magħżul u l-ispazju tax-xogħol",
+    "resumeAt": "Fork permezz ta 'dan il-messaġġ assistent Claude mimlija. Defaults għall-aħħar dawran.",
+    "launch": "Ibda sessjoni ġdida ta' Claude Code f'siġra tax-xogħol verifikata",
+    "profile": "Profil Claude Code taht ~/.claude/profiles",
+    "model": "ID tal-mudell OmniRoute",
+    "handoff": "fajl JSON li fih biss il-konverżazzjoni viżibbli approvata jirriżulta għall-messaġġ magħżul",
+    "review": "Irrevedi l-previżjoni. Biex tipproċedi, irrepeti dan il-kmand --confirm u l-kodiċi murija.",
+    "clean": "Is-siġra tax-xogħol il-ġdida ma tinkludi l-ebda tibdil pendenti.",
+    "transferNotice": "Il-bidliet elenkati biss se jiġu kkupjati. It-tħassir japplika għas-siġra tax-xogħol il-ġdida biss.",
+    "starting": "Iċċekkja l-previżjoni qabel ma tibda sessjoni ġdida ta’ Claude Code.",
+    "inspect": "Iċċekkja `omniroute fork status` qabel terġa' tipprova. Worktree mhux komplut jista' jkollu bżonn `omniroute fork restore`.",
+    "progress": {
+      "setup": "Iċċekkja s-sors u tirriserva l-worktree il-ġdid.",
+      "reserve": "Iċċekkja d-direttorju tad-destinazzjoni.",
+      "register": "Ir-reġistrazzjoni tas-siġra tax-xogħol approvata ma 'Git.",
+      "registered": "Verifika tas-sjieda tal-worktree Git.",
+      "publish": "Iffrankar tal-fajl magħżul wara li jivverifika l-kontenut tiegħu.",
+      "checkout": "Ir-restawr tal-fajls tracked nieqsa.",
+      "transfer": "Tiċċekkja u tikkopja l-bidliet magħżula.",
+      "verify": "Verifika tal-fergħa, HEAD, indiċi u files.",
+      "restore": "Iċċekkja tas-siġra tax-xogħol salvata u s-sid tagħha."
+    },
+    "error": {
+      "name": "Uża isem sempliċi b'ittri, numri, perjodi, underscores jew sings.",
+      "path": "Uża mogħdija lokali fis-sistema operattiva attwali.",
+      "git": "Git ma setax jivverifika dan ir-repożitorju jew worktree. Iċċekkja Git, aċċess għar-repożitorju u kwalunkwe operazzjoni attiva.",
+      "repository": "Installa Git u mexxi dan il-kmand ġewwa repożitorju tax-xogħol.",
+      "base": "Ir-repożitorju jeħtieġ HEAD commit validu.",
+      "submodules": "Il-kommit magħżul fih sottomoduli. Agħżel impenn mingħajr submoduli jew immaniġġja din is-siġra tax-xogħol f'Git.",
+      "restoreSource": "Mexxi `omniroute fork status` biex tara l-commit salvati u l-fergħa tas-sors. Irrestawra dik il-fergħa u reviżjoni qabel ma terġa' tipprova `omniroute fork restore`.",
+      "remote": "Ir-repożitorju remot magħżul m'għandux ref ta' traċċar default lokali użabbli. Iċċekkja HEAD tagħha .",
+      "destination": "Agħżel isem ta' fergħa ġdid u mogħdija ġdida barra r-repożitorji kollha.",
+      "storage": "Issettja DATA_DIR għal direttorju privat barra mis-sors u d-destinazzjoni.",
+      "receipt": "L-ebda rekord li jista' jerġa jaqbel ma' dan is-siġra tax-xogħol u s-sors. Iċċekkja `omniroute fork status` u `git worktree list`.",
+      "exists": "Diġà jeżisti rekord għal dak l-isem. Iċċekkja `omniroute fork status` jew agħżel isem ieħor.",
+      "stale": "Il-preview inbidlet. Mexxi l-kmand mill-ġdid mingħajr --confirm u tirrevedi r-riżultat il-ġdid.",
+      "file": "Agħżel fajls regolari mibdula. Il-mogħdijiet privati, iġġenerati, injorati, konnessi jew ta' daqs kbir huma esklużi.",
+      "changed": "Is-siġra tax-xogħol hija differenti mill-istampa ssejvjata tagħha. Spezzjonaha f'Git qabel tkompli.",
+      "incomplete": "Is-siġra tax-xogħol mhix kompluta. Iċċekkja `omniroute fork status`. Jekk il-ħolqien tiegħu ġie interrott, uża `omniroute fork restore`.",
+      "locked": "Git huwa okkupat. Stenna li l-operazzjoni li żżomm is-serratura tal-indiċi tispiċċa.",
+      "busy": "Operazzjoni oħra tal-furketta qed taħdem. Stenna tispiċċa, imbagħad iċċekkja `omniroute fork status`.",
+      "restart": "Qed isir bidu mill-ġdid tad-desktop. Ipprova mill-ġdid wara OmniRoute jerġa' jiftaħ.",
+      "review": "Iċċekkja s-sid tal-furketta, il-permessi tal-fajls u `git worktree list`. Żomm kwalunkwe editjar. Ipprova mill-ġdid biss wara li tikkonferma li l-operazzjoni preċedenti waqfet.",
+      "handoff": "Iċċekkja s-silta viżibbli, il-messaġġ finali tagħha ID u d-daqs tagħha.",
+      "offerHandoff": "Ma setgħetx tivverifika s-sessjoni Claude, id-dawra magħżula jew l-appoġġ tal-klijent. Għal sessjoni ġdida, ħalli barra --resume u --resume-session-at u uża --handoff b'silta approvata.",
+      "model": "Agħżel mudell OmniRoute validu ID.",
+      "gateway": "Iċċekkja l-kuntest magħżul. Uża gateway HTTPS jew server loopback lokali.",
+      "native": "Installa l-eżekutibbli nattiv Claude Code fuq Windows.",
+      "child": "Claude Code ħareġ bi żball. Iċċekkja l-installazzjoni nattiva u l-profil magħżul.",
+      "failed": "Ma setgħetx tispiċċa l-operazzjoni. Iċċekkja l-permessi tal-fajl, il-format tal-input u s-serraturi attivi."
+    },
+    "debug": "Iċċekkja t-talba tal-furketta lokali.",
+    "debugHook": "Iċċekkja l-avveniment tal-istartjar u l-identità tas-silta.",
+    "hookLoaded": "OmniRoute tella’ s-silta approvata f’din is-sessjoni l-ġdida.",
+    "hookRejected": "OmniRoute ma setghetx tivverifika dan il-handoff. Preview mill-ġdid."
+  },
   "repl": {
     "description": "REPL interattiv multi-turn mal-LLM",
     "model": "Mudell biex tuża (default: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token li l-klijent Claude għandu jibgħat (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute mhux aċċessibbli fuq {port}. Ibda b''omniroute serve'.",
     "notFound": "Il-CLI 'claude' ma nstabx fil-PATH.",
-    "toolsHelp": "Tnedija ta 'għodda ta' kodifikazzjoni (jibda awtomatikament il-portal, lista tal-mudelli mill-fornituri konnessi tiegħek): omniroute launch <tool> [għażliet] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) Mingħajr bidu ta 'hawn fuq isem ta' għodda Claude .",
-    "gatewayDescription": "Spezzjona jew tikkontrolla l-portal li bdiet it-tnedija ta’ omniroute"
+    "toolsHelp": "Tniedi għodda ta' kodifikazzjoni (jibda awtomatikament il-portal, lista tal-mudelli mill-fornituri konnessi tiegħek):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Elenka l-għodod li jistgħu jiġu mnedija\n  omniroute launch <tool> --help    Għażliet għat-tnedija ta' għodda (--model, --all-models, ...)\n\nMingħajr isem ta 'għodda, `launch` jibda Claude Code bl-għażliet ta' hawn fuq (deprecated).",
+    "gatewayDescription": "Spezzjona jew tikkontrolla l-gateway li omniroute launch bdiet"
   },
   "run": {
     "description": "Nniedi target tal-CLI appoġġat permezz ta' OmniRoute"

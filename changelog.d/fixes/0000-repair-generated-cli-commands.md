@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute api v1-images` can send files for an image edit: `--image` takes one, and `--image-list`, which can be repeated, takes several. Commands generated from API descriptions with more than one line are valid JavaScript.

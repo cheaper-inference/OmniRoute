@@ -75,7 +75,7 @@ Sebuah baris diperhitungkan dalam angka bebas jika semua ini berlaku:
 
 Arti dari setiap penghitungan publik:
 
-- **Penyedia dengan akses gratis** (78 hari ini: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akun alat): penyedia dengan setidaknya satu baris katalog yang memberikan akses gratis, berdasarkan cara Anda menjangkaunya.
+- **Penyedia dengan akses gratis** (79 hari ini: 76 dengan kunci API, 1 tanpa kunci, 2 melalui akun alat): penyedia dengan setidaknya satu baris katalog yang memberikan akses gratis, berdasarkan cara Anda menjangkaunya.
 - **Baris katalog dengan akses gratis** (214 hari ini): satu baris per penyedia dan model.
 - **Kumpulan dengan kuota yang dipublikasikan** (12 hari ini): kuota bersama di belakang angka sebenarnya, masing-masing dihitung satu kali.
 - **Model gratis yang berbeda** (185 hari ini): baris dikelompokkan berdasarkan model ID.

@@ -5,6 +5,8 @@
     "authRequired": "需要認證。請設定 OMNIROUTE_API_KEY 或執行：omniroute setup",
     "rateLimited": "請求超出限制。請在 {seconds}s 後重試。",
     "timeout": "請求在 {ms}ms 後超時。",
+    "timeoutWrite": "{ms}毫秒後請求超時。該操作可能已經完成。再次運行該命令之前進行檢查。",
+    "timeoutInvalid": "忽略{name} {value}：它必須是整數毫秒。",
     "success": "完成。",
     "yes": "是",
     "no": "否",
@@ -13,12 +15,31 @@
     "cancelled": "已取消。",
     "jsonOpt": "以 JSON 格式輸出",
     "yesOpt": "跳過確認",
-    "positiveIntegerRequired": "限制必須是正整數。",
+    "positiveIntegerRequired": "它必須是一個正整數。",
     "starHint": "★ OmniRoute是免費的。如果有幫助，明星會幫助其他人找到它： {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}`僅適用於本機，但目標是{server}。一切都沒有改變。",
+    "useThere": "  對於該伺服器，運行： `omniroute {alternative}`",
+    "runOnThatMachine": "  對於該伺服器，在該機器上運行它。",
+    "runHere": "  對於本機，請使用： --base-url {url}",
+    "actsHere": "`omniroute {command}`作用於本機，而非{server}。",
+    "needsValue": "--base-url和--context需要一個值。一切都沒有改變。"
   },
   "setup": {
     "title": "OmniRoute 設定",
+    "database": "資料庫： {path}",
+    "askPassword": "現在設定管理員密碼嗎？",
     "passwordPrompt": "管理員密碼",
+    "confirmPassword": "確認密碼",
+    "passwordMismatch": "密碼不符。",
+    "passwordTooShort": "密碼必須至少為 8 個字元。",
+    "passwordSkipped": "已跳過密碼設定。儀表板登入保持停用狀態。",
+    "askProvider": "現在新增您的第一個提供者嗎？",
+    "chooseProvider": "選擇提供者：",
+    "provider": "提供者",
+    "providerApiKey": "{name}的API存取金鑰",
+    "providerApiKeyRequired": "需要提供者API金鑰。使用--api-key或設定OMNIROUTE_API_KEY。",
     "providerPrompt": "預設提供者（留空跳過）",
     "done": "設定完成",
     "passwordSet": "管理員密碼已配置",
@@ -27,8 +48,10 @@
     "testPassed": "提供者測試通過",
     "testFailed": "提供者測試失敗：{error}",
     "loginEnabled": "登入：已啟用（密碼已更新）",
+    "loginUnchanged": "登入：已啟用",
     "loginDisabled": "登入：已停用",
     "providerInfo": "提供者：{info}",
+    "providerSkipped": "提供者：已跳過",
     "opencode": "安裝並配置隨附的 @omniroute/opencode-plugin 以用於 OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "管理成本預算",
+      "unknownKey": "沒有名稱或 ID 為「{scope}」的 API 金鑰。每個預算都屬於一個 API 金鑰。",
+      "ambiguousKey": "幾個API密鑰被命名為「{scope}」。使用以下IDs之一： {ids}",
       "set": {
-        "scope": "預算範圍（預設：全域性）",
-        "period": "預算週期：daily|weekly|monthly（預設：monthly）"
+        "key": "要限制的API密鑰的名稱或ID",
+        "period": "預算週期：daily|weekly|monthly（預設：monthly）",
+        "invalidAmount": "無效金額： {amount}。使用大於 0 的數字，或執行`omniroute usage budget reset <key>`來刪除限制。",
+        "limitEnded": "警告：「{name}」上 ${limit} 的 {period} 限制不再適用。它來自每日限制。若要重新設定，請執行：`omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "取消“{name}”的所有預算限制？其警告閾值和復位時間也遺失。"
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "按 API 金鑰篩選日誌"
     },
     "utilization": {
-      "description": "顯示 API 金鑰利用率指標",
-      "api_key": "按 API 金鑰篩選"
+      "description": "顯示 API 金鑰利用率指標"
     },
     "history": {
       "description": "顯示請求歷史",
@@ -225,7 +254,7 @@
     "description": "按提供者、模型、組合或 API 金鑰顯示成本報告",
     "period": "時間範圍：1d|7d|30d|90d|ytd|all（預設：30d）",
     "since": "開始日期（ISO 格式，例如 2026-01-01）— 覆蓋 --period",
-    "until": "結束日期（ISO 格式）",
+    "until": "結束日期（ISO格式）；單獨的日期，例如 2026-01-31，包括UTC中的這一整天",
     "group_by": "按以下方式分組：provider|model|api-key|combo|day（預設：provider）",
     "api_key_filter": "按特定 API 金鑰篩選",
     "limit": "顯示的最大行數（預設：100）"
@@ -295,7 +324,6 @@
     "confirmRestore": "用 {ts} 的備份覆蓋當前資料？",
     "createDescription": "建立 OmniRoute 資料備份",
     "nameOpt": "自定義備份名稱",
-    "cloudOpt": "將備份上傳到雲端儲存",
     "encryptOpt": "使用 AES-256-GCM 加密備份",
     "keyFileOpt": "包含加密密碼的檔案路徑",
     "excludeOpt": "排除匹配模式的檔案（可重複）",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "加密密碼：",
     "noPassphrase": "加密備份需要密碼。",
     "restoreDecryptFailed": "備份{name}無法解密（密碼錯誤或檔案損壞）；一切都沒有改變。",
-    "cloudFailed": "警告：雲上傳失敗。本地備份已儲存。",
-    "cloudUploaded": "雲備份已上傳：{url}",
+    "cloudRefused": "--cloud不起作用，現在被拒絕。什麼也沒做。如果沒有它，備份將保留在本機上。",
     "auto": {
       "title": "備份計劃",
       "enableDescription": "啟用定時自動備份",
@@ -354,9 +381,18 @@
     "saved": "結果已儲存至 {path}",
     "compareTitle": "模型比較",
     "compareMinTwo": "--compare 需要至少兩個模型（逗號分隔）",
-    "noProviders": "未配置提供者。新增：omniroute keys add"
+    "noProviders": "沒有設定提供者。使用以下命令新增：omniroute providers add <provider>"
   },
   "update": {
+    "description": "檢查或套用OmniRoute更新",
+    "title": "OmniRoute更新",
+    "current": "目前版本： {version}",
+    "latest": "最新版本： {version}",
+    "currentUnknown": "無法確定目前版本",
+    "latestUnknown": "無法檢查最新版本。 npm 可用嗎？",
+    "applyHint": "運行`omniroute update --apply`自動安裝。",
+    "confirm": "繼續更新{latest}嗎？",
+    "backupFailed": "無法建立備份。更新被取消。",
     "checking": "正在檢查更新...",
     "upToDate": "已是最新版本（{version}）。",
     "available": "有可用更新：{current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "管理 OmniRoute 授權策略",
+    "description": "查看嘗試失敗後鎖定的標識符",
     "list": {
-      "description": "列出策略",
-      "kind": "按型別篩選（allow|deny|rate-limit|cost-cap）",
-      "scope": "按作用域篩選（global|api-key|provider）"
-    },
-    "get": {
-      "description": "按 ID 獲取策略詳情"
-    },
-    "create": {
-      "description": "從 JSON 檔案建立策略",
-      "file": "策略 JSON 檔案路徑"
-    },
-    "update": {
-      "description": "從 JSON 檔案更新策略",
-      "file": "策略 JSON 檔案路徑"
-    },
-    "delete": {
-      "description": "按 ID 刪除策略",
-      "yes": "跳過確認提示"
-    },
-    "evaluate": {
-      "description": "空執行策略評估（退出碼 0=允許，4=拒絕）",
-      "api_key": "要評估的 API 金鑰",
-      "action": "要檢查的操作（例如 chat, embed, admin）",
-      "resource": "資源路徑或識別符號",
-      "context": "作為 JSON 物件的額外上下文"
+      "description": "列出鎖定的識別符"
     },
     "export": {
-      "description": "將所有策略匯出到 JSON 檔案"
-    },
-    "import": {
-      "description": "從 JSON 檔案匯入策略",
-      "overwrite": "覆蓋具有相同 ID 的現有策略"
+      "description": "將鎖定的識別碼匯出到JSON文件"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "顯示的日誌行數",
     "typeRequired": "需要隧道型別。",
     "noLogs": "沒有可用日誌。",
-    "notAvailable": "隧道資訊不可用。",
-    "noTunnels": "沒有活動隧道。",
+    "approveFirst": "Tailscale 首先需要您的批准。打開{url}並重試。",
+    "notOpened": "隧道沒有打開。",
+    "stillOpen": "隧道仍然開放。",
+    "tailscaleStopWarning": "這將關閉 OmniRoute Funnel。如果本機上的 Tailscale 是由 OmniRoute 啟動的，Tailscale 也會停止，您可能會因此失去透過它進行的遠端存取。如果 Tailscale 在此之前就已在執行，則會繼續執行。",
+    "openElsewhere": "另一個程式保持該機器的連接埠 443 對網路開放。",
+    "closedPort": "Funnel現在對整個連接埠 443 關閉，包括其他程式的條目。",
+    "daemonNeedsPassword": "OmniRoute啟動的Tailscale仍在運作。要停止它，請在儀表板中啟動和停止Funnel ，並填寫 sudo 密碼。",
+    "daemonUnverified": "Tailscale 可能仍在運行。 OmniRoute僅當它可以確認它啟動它時才停止它。",
+    "daemonKeptInUse": "Tailscale 仍在運行，因為它還提供其他服務。",
     "infoTitle": "隧道資訊：{type}",
     "rotated": "隧道 URL 已輪換：{url}",
     "confirmRotate": "輪換隧道 {type}？（將生成新 URL）"
@@ -553,7 +568,7 @@
     "description": "訪問合規和 MCP 審計日誌",
     "source": "日誌來源：all|compliance|mcp（預設：all）",
     "since": "返回自此時間戳以來的條目（ISO 8601）",
-    "until": "返回直至此時間戳的條目（ISO 8601）",
+    "until": "僅合規性日誌：傳回此時間戳記之前的條目 (ISO 8601)；單獨的日期包括UTC中的一整天",
     "tail": {
       "description": "顯示最近的審計日誌條目",
       "follow": "持續跟蹤新條目（2 秒輪詢）",
@@ -583,8 +598,7 @@
       "description": "列出已安裝的技能",
       "type": "按型別篩選（sandbox|custom|builtin|hybrid|skillssh）",
       "enabled": "僅顯示已啟用的技能",
-      "disabled": "僅顯示已停用的技能",
-      "api_key": "按 API 金鑰篩選"
+      "disabled": "僅顯示已停用的技能"
     },
     "get": {
       "description": "按 ID 獲取技能詳情"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "為套件啟動評估執行",
-      "model": "要評估的模型 ID（預設：auto）",
+      "model": "要評估的模型ID （預設：套件的模型）",
       "combo": "強制指定組合名稱",
-      "concurrency": "併發樣本數（預設：4）",
-      "tag": "標記此次執行以便後續篩選",
-      "watch": "觀察執行進度直至完成"
+      "concurrency": "被忽略了。已接受，以便舊腳本繼續工作",
+      "tag": "被忽略了。已接受，以便舊腳本繼續工作",
+      "watch": "被忽略了。已接受，以便舊腳本繼續工作",
+      "waiting": "運行套件。這可能需要幾分鐘的時間。 Ctrl + C 停止等待，但伺服器完成運行。"
     },
     "list": {
       "description": "列出評估執行",
@@ -846,7 +861,7 @@
     "output": "輸出格式（table, json, jsonl, csv）",
     "quiet": "禁止非必要輸出",
     "no_color": "停用彩色輸出",
-    "timeout": "HTTP 請求超時（毫秒）",
+    "timeout": "HTTP 請求逾時（以毫秒為單位）。除非設定了此選項或 OMNIROUTE_HTTP_TIMEOUT_MS，否則 chat 和 repl 等待 21 分鐘，chat --stream 等待回應標頭 30 秒，eval run 沒有限制",
     "api_key": "OmniRoute 伺服器的 API 金鑰",
     "base_url": "OmniRoute 伺服器的基礎 URL",
     "context": "此命令使用的伺服器上下文/配置檔案",
@@ -928,6 +943,75 @@
       "limit": "最大結果數"
     }
   },
+  "review": {
+    "description": "在本機上查看選定的補丁或透過您的GitHub CLI帳戶開啟拉取請求",
+    "local": "在這台電腦上開啟 Git 補丁而不聯絡GitHub",
+    "list": "顯示最近的、釘選的、由您撰寫的或請求您參與的審查",
+    "filter": "選擇`recent`、 `pinned`、 `authored`或`requested`",
+    "show": "打開拉取請求並將經過驗證的差異保存在私人本地儲存中",
+    "pin": "為活躍的GitHub用戶固定此拉取請求",
+    "remove": "在此電腦上取消固定此拉取請求",
+    "expand": "顯示測試檔案和測試資料的補丁",
+    "draft": "根據顯示的頭提交保存私有草稿",
+    "drafts": "還原在此頭提交或所選較舊修訂版上儲存的草稿",
+    "discard": "透過ID刪除一份本地草稿",
+    "revision": "來自`omniroute review show`的完整 40 個字元的頭部提交",
+    "input": "包含註釋或替換文字的UTF-8文件",
+    "path": "拉取請求中的目前檔案路徑",
+    "line": "所選差異區塊中的最後一行",
+    "start": "多行註解的第一行",
+    "side": "RIGHT 表示檔案的目前版本，LEFT 表示檔案的舊版本",
+    "asSuggestion": "將輸入檔案視為替換內容。空檔案表示建議刪除所選行。",
+    "copy": "列印 `omniroute review show` 中某個目前建議 ID 的替換內容",
+    "submit": "從已儲存的草稿中預覽審閱並僅在確認後提交",
+    "event": "選擇`comment`、 `approve`或`request-changes`",
+    "labels": "搜尋現有儲存庫標籤",
+    "search": "按文字過濾標籤名稱",
+    "label": "預覽新增或刪除現有標籤",
+    "confirm": "使用預覽中的確切代碼重複該命令",
+    "pending": "重試前檢查未完成的GitHub操作",
+    "resolve": "將檢查結果記錄為`applied`或`not-applied`。這只會改變本地狀態。",
+    "localHeading": "本地補丁·遠端操作已停用",
+    "collapsed": "測試補丁隱藏。使用--expand-tests來顯示它。",
+    "noPatch": "二進位檔案或不可用的文字補丁",
+    "stale": "過時的差異 · 遠端操作已停用",
+    "current": "最新提交",
+    "base": "基礎提交",
+    "checks": "自動檢查",
+    "activeLabels": "標籤",
+    "depends": "取決於",
+    "partial": "此面板顯示一組有限的檢查、標籤或討論。打開GitHub查看完整清單。",
+    "readOnly": "只讀",
+    "outstanding": "未解決的討論",
+    "outdated": "過時或未經驗證的錨點",
+    "suggestion": "建議",
+    "original": "目前的行",
+    "replacement": "替換內容",
+    "deleteLines": "刪除這些行",
+    "command": "檢查審核請求。",
+    "loading": "驗證活動的GitHub帳戶和儲存庫。",
+    "localOnly": "在本地讀取選定的補丁。",
+    "confirmNotice": "檢查帳戶、修訂版和內容。若要傳送，請使用 --confirm 和顯示的代碼重複此命令。",
+    "submitted": "GitHub 已確認收到此變更。",
+    "failedRefresh": "無法刷新差異。顯示最後一次驗證的提交。",
+    "error": {
+      "file": "檢查所選的UTF-8補丁或草稿檔案及其大小。",
+      "target": "請使用 owner/repository 和正整數的拉取請求編號。",
+      "github": "GitHub沒有傳回可用的結果。檢查您現有的 gh 帳戶和儲存庫存取權限。",
+      "owner": "目前的 GitHub 使用者或儲存庫已變更。請重新開啟審查。",
+      "anchor": "請選擇目前建議的 ID，或同一個差異區塊中的連續行。建議需要選擇右側的目前行。",
+      "changed": "提交、建議或選定的行已變更。請先開啟最新的審查，然後再繼續。",
+      "staleView": "儲存的審查已過時。請等待重新整理成功後再寫入。",
+      "limit": "此審查超出了本機面板的限制。請在 GitHub 中開啟它。",
+      "permission": "此帳戶無法在此執行該操作。檢查帳戶和拉取請求狀態。",
+      "event": "選擇支援的操作。核准和要求變更需要一份整體草稿。",
+      "label": "選擇目前狀態允許此變更的現有標籤。",
+      "confirmation": "確認資訊與目前審核不符。請求全新預覽。",
+      "busy": "另一個審查操作持有記錄鎖。請等待它完成。如果它被中斷，請依照 CLI 審查指南中的復原步驟操作。",
+      "unconfirmed": "結果是不確定的。使用`omniroute review pending`，檢查GitHub並在重試之前使用`omniroute review resolve`記錄結果。",
+      "failed": "無法完成審核操作。檢查輸入、本機權限和GitHub CLI存取權限。"
+    }
+  },
   "pricing": {
     "description": "管理模型定價資料",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "使用GitHub解鎖。在{verificationUri}處輸入{userCode} 。",
       "unlocked": "解鎖為{login}。謝謝你的星星。",
       "unlockedStatus": "雷達已解鎖。",
-      "locked": "雷達已鎖定。運行全路雷達星來解鎖它。",
+      "locked": "Radar 已鎖定。要解鎖，請執行：omniroute radar star",
       "announced": "雷達需要{enforceAfter}的GitHub星。",
       "notRequired": "雷達目前不需要GitHub星。",
       "forgotten": "雷達星授權已清除。",
       "not_starred": "我們尚未找到您的星星。為儲存庫加註星標，然後再次檢查。",
-      "recheckHint": "訪問https://github.com/cheaper-inference/OmniRoute,然後運行全向雷達 star --recheck。",
+      "recheckHint": "造訪 https://github.com/cheaper-inference/OmniRoute ，然後執行：omniroute radar star --recheck",
       "expired": "GitHub授權已過期。再次運行命令。",
       "denied": "GitHub授權被拒絕。",
       "tryLater": "雷達星驗證暫時無法使用。稍後再試。",
-      "tokenInvalid": "再次用全路雷達星授權GitHub 。",
+      "tokenInvalid": "重新授權 GitHub，請執行：omniroute radar star",
       "notConfigured": "本機伺服器上未配置GitHub登入。",
-      "loginRequired": "運行全向雷達之星來授權GitHub。",
+      "loginRequired": "要授權 GitHub，請執行：omniroute radar star",
       "conflictingOptions": "僅選擇--status、 --forget或--recheck之一。",
       "error": "無法完成雷達星解鎖。"
     }
@@ -1024,19 +1108,16 @@
       "enabled": "僅顯示已啟用的節點"
     },
     "add": {
-      "provider": "提供者名稱",
+      "provider": "節點的模型前綴，如 <prefix>/<model>",
       "baseUrl": "節點的基礎 URL",
-      "name": "節點名稱",
-      "weight": "負載均衡權重",
-      "region": "區域標籤",
+      "name": "節點名稱（預設： --provider值）",
+      "type": "節點使用哪個API",
+      "apiType": "節點提供的 OpenAI API（chat、responses、embeddings 等）",
       "authHeader": "自定義認證標頭（key=value）"
     },
     "update": {
       "baseUrl": "新的基礎 URL",
-      "name": "新名稱",
-      "weight": "新權重",
-      "region": "新區域",
-      "enabled": "啟用或停用（true|false）"
+      "name": "新名稱"
     },
     "remove": {
       "yes": "跳過確認"
@@ -1156,11 +1237,8 @@
     "noCombos": "未配置組合。",
     "confirmDelete": "刪除組合 {name}？",
     "suggest": {
-      "description": "使用 AI 評分為任務推薦最佳組合",
-      "task": "任務描述",
-      "maxCost": "每次請求的最大成本（美元）",
-      "maxLatencyMs": "最大延遲（毫秒）",
-      "weights": "JSON 評分權重，例如 {\"latency\":0.7,\"cost\":0.3}",
+      "description": "針對某類任務提出最佳組合建議",
+      "task": "任務類型：coding、review、planning、analysis、debugging 或 documentation",
       "top": "要顯示的候選數（預設：5）",
       "explain": "將理由列印到 stderr",
       "switch": "啟用排名最高的組合"
@@ -1292,9 +1370,7 @@
     "filter": "按級別篩選（error,warn,info）— 逗號分隔",
     "lines": "要獲取的行數",
     "timeout": "連線超時（毫秒）",
-    "baseUrl": "OmniRoute API 基礎 URL",
     "requestId": "按請求 ID 篩選",
-    "apiKey": "按 API 金鑰篩選",
     "combo": "按組合名稱篩選",
     "status": "按 HTTP 狀態碼篩選",
     "durationMin": "最小請求持續時間（毫秒）",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "在此電腦上分叉聊天或準備單獨的 Git 工作樹",
+    "worktree": "分岔到一個新的工作樹。預設情況下，預覽目前HEAD的乾淨工作樹。",
+    "directory": "在任何儲存庫外部的這個新路徑中建立工作樹",
+    "compare": "將基本提交與遠端儲存庫的HEAD的本地追蹤引用進行比較",
+    "include": "相對於儲存庫根目錄複製此變更的檔案。對更多文件重複此操作。",
+    "confirm": "透過重複該命令並附上其代碼來確認該預覽",
+    "status": "驗證工作樹、分支、檔案和上次儲存的快照",
+    "restore": "完成先前確認的工作樹而不取代本地編輯",
+    "chat": "分叉本地Claude Code會話或使用批准的摘錄開始新的聊天。",
+    "resume": "從選定的設定檔和工作區派生此本機Claude Code會話",
+    "resumeAt": "分叉會話，保留到這則已完成的 Claude 助手訊息為止（含該訊息）。預設為最新輪次。",
+    "launch": "在已驗證的工作樹中啟動新的Claude Code會話",
+    "profile": "~/.claude/profiles 下的 Claude Code 設定檔",
+    "model": "OmniRoute 模型 ID",
+    "handoff": "JSON 檔案，僅包含截至所選訊息為止已核准的可見對話輪次",
+    "review": "查看預覽。若要繼續，請使用 --confirm 和顯示的代碼重複此命令。",
+    "clean": "新工作樹將不包含任何待處理的變更。",
+    "transferNotice": "僅複製列出的變更。刪除僅適用於新工作樹。",
+    "starting": "在開始新的Claude Code會話之前檢查預覽。",
+    "inspect": "重試前檢查`omniroute fork status` 。不完整的工作樹可能需要`omniroute fork restore`。",
+    "progress": {
+      "setup": "檢查來源並保留新的工作樹。",
+      "reserve": "檢查目標目錄。",
+      "register": "使用 Git 註冊已核准的工作樹。",
+      "registered": "驗證 Git 工作樹的所有權。",
+      "publish": "驗證其內容後儲存所選文件。",
+      "checkout": "恢復遺失的追蹤檔案。",
+      "transfer": "檢查並複製選定的變更。",
+      "verify": "驗證分支、 HEAD、索引和檔案。",
+      "restore": "檢查已儲存的工作樹及其擁有者。"
+    },
+    "error": {
+      "name": "使用包含字母、數字、句點、底線或連字符的簡單名稱。",
+      "path": "使用目前作業系統中的本機路徑。",
+      "git": "Git 無法驗證此儲存庫或工作樹。檢查 Git、儲存庫存取和任何活動操作。",
+      "repository": "安裝 Git 並在工作儲存庫中執行此命令。",
+      "base": "儲存庫需要有效的HEAD提交。",
+      "submodules": "所選提交包含子模組。選擇不帶子模組的提交或在 Git 中管理此工作樹。",
+      "restoreSource": "運行`omniroute fork status`以查看已儲存的提交和來源分支。在重試`omniroute fork restore`之前恢復該分支和修訂版。",
+      "remote": "所選遠端儲存庫沒有可用的本機預設追蹤引用。檢查它的HEAD。",
+      "destination": "在所有儲存庫之外選擇一個新的分支名稱和新路徑。",
+      "storage": "將DATA_DIR設定為來源和目標之外的私有目錄。",
+      "receipt": "沒有可恢復記錄與此工作樹和來源相符。檢查`omniroute fork status`和`git worktree list`。",
+      "exists": "該名稱已存在一筆記錄。檢查`omniroute fork status`或選擇其他名稱。",
+      "stale": "預覽變了。在沒有--confirm情況下再次執行該命令並查看新結果。",
+      "file": "選擇更改的常規文件。私有、產生、忽略、連結或過大的路徑被排除在外。",
+      "changed": "工作樹與其儲存的快照不同。在繼續之前先在 Git 中檢查它。",
+      "incomplete": "工作樹不完整。檢查`omniroute fork status`。如果其建立被中斷，請使用`omniroute fork restore`。",
+      "locked": "Git 正忙碌中。請等待持有索引鎖的操作完成。",
+      "busy": "另一個分叉操作正在運行。等待它完成，然後檢查`omniroute fork status`。",
+      "restart": "桌面重新啟動正在進行中。 OmniRoute重新開啟後重試。",
+      "review": "檢查分叉所有者、檔案權限和`git worktree list`。保留任何編輯。僅在確認之前的操作停止後才重試。",
+      "handoff": "檢查可見摘錄、其最終訊息ID及其大小。",
+      "offerHandoff": "無法驗證Claude會話、選定的輪次或客戶端支援。對於新會話，省略--resume和--resume-session-at並使用--handoff和批准的摘錄。",
+      "model": "選擇有效的OmniRoute模型ID。",
+      "gateway": "檢查所選上下文。使用HTTPS網關或本地環回伺服器。",
+      "native": "在 Windows 上安裝原生 Claude Code 執行檔。",
+      "child": "Claude Code因錯誤退出。檢查本機安裝和選定的設定檔。",
+      "failed": "無法完成操作。檢查檔案權限、輸入格式和活動鎖定。"
+    },
+    "debug": "檢查本地分叉請求。",
+    "debugHook": "檢查啟動事件和摘錄身分。",
+    "hookLoaded": "OmniRoute 已在這個新會話中載入核准的摘錄。",
+    "hookRejected": "OmniRoute 無法驗證此交接內容。請重新預覽。"
+  },
   "repl": {
     "description": "與 LLM 互動式多輪 REPL",
     "model": "要使用的模型（預設：auto）",
@@ -1355,8 +1497,8 @@
     "token": "Claude 用戶端應傳送的令牌（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "無法在 {port} 存取 OmniRoute。請使用「omniroute serve」啟動它。",
     "notFound": "在 PATH 中找不到「claude」CLI。",
-    "toolsHelp": "啟動編碼工具（自動啟動網關，連接的提供者的型號清單）：omniroute launch <tool> [選項] [-- toolArgs...]omniroute launch --list list 可啟動工具omniroute launch <tool> --help工具啟動選項（--model、 --all-models，...） 如果沒有工具名稱，啟動將使用上述選項）。",
-    "gatewayDescription": "檢查或控制全路由啟動啟動的網關"
+    "toolsHelp": "啟動編碼工具（自動啟動網關；模型清單來自您已連線的提供者）：\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           列出可以啟動的工具\n  omniroute launch <tool> --help    啟動工具的選項（--model、--all-models、...）\n\n如果沒有工具名稱，`launch` 將使用上述選項啟動 Claude Code（已棄用）。",
+    "gatewayDescription": "檢查或控制omniroute launch啟動的網關"
   },
   "run": {
     "description": "透過 OmniRoute 啟動受支援的 CLI 目標"

@@ -9,6 +9,7 @@ import {
   getDbBackupRetentionDays,
   setDbBackupRetentionDays,
 } from "@/lib/db/backup";
+import { DbFileInUseError } from "@/lib/db/restoreFileGuard";
 import { dbBackupCleanupSchema, dbBackupRestoreSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
@@ -130,6 +131,9 @@ export async function POST(request: NextRequest) {
     const result = await restoreDbBackup(backupId);
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof DbFileInUseError) {
+      return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 409 });
+    }
     console.error("[API] Error restoring DB backup:", error);
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }

@@ -136,6 +136,8 @@ export interface LogExportDestinationType<TConfig = Record<string, unknown>> {
   docsUrl?: string;
   /** Config keys holding secrets: encrypted at rest, never returned by the API. */
   secretFields: readonly string[];
+  /** The config key with the address and the secrets sent there. Omit it for a fixed address. */
+  delivery?: { addressField: string; secretFields: readonly string[] };
   fields: readonly LogExportConfigField[];
   configSchema: ZodType<TConfig>;
   /** Create-time secret/default generation, before encryption and persistence. */

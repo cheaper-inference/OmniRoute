@@ -178,19 +178,29 @@ test("#8353 parseEffortLevel: unsupported tiers stay null", () => {
   assert.equal(parseEffortLevel("muse-spark-1.2-contributor-max"), null);
 });
 
-test("#8353 parseEffortLevel: existing DeepSeek V4 Pro / GLM / MiMo aliases still work", () => {
+test("#8353 parseEffortLevel: existing DeepSeek V4 Pro / GLM aliases still work", () => {
   assert.deepEqual(parseEffortLevel("deepseek-v4-pro-max"), {
     baseModel: "deepseek-v4-pro",
     effort: "max",
   });
   assert.deepEqual(parseEffortLevel("glm-5.2-high"), { baseModel: "glm-5.2", effort: "high" });
-  assert.deepEqual(parseEffortLevel("mimo-v2.5-max"), { baseModel: "mimo-v2.5", effort: "max" });
 });
 
 test("#8353 parseEffortLevel: MiniMax M3 has no effort-tier aliases", () => {
   assert.equal(parseEffortLevel("minimax-m3-thinking"), null);
   assert.equal(parseEffortLevel("minimax-m3-none"), null);
   assert.equal(parseEffortLevel("minimax-m3-high"), null);
+});
+
+test("parseEffortLevel: MiMo has no effort tiers on OpenCode Go", () => {
+  // https://opencode.ai/zen/go/v1/models (2026-12-31) lists no effort values for MiMo.
+  for (const id of ["mimo-v2.6-pro", "mimo-v2.6-flash"]) {
+    const row = REGISTRY["opencode-go"].models.find((model) => model.id === id);
+    assert.ok(row, `opencode-go must list ${id}`);
+    assert.equal(row.supportedThinkingEfforts, undefined);
+    assert.equal(parseEffortLevel(`${id}-high`), null);
+    assert.equal(parseEffortLevel(`${id}-max`), null);
+  }
 });
 
 // ─── transformRequest rewrite ──────────────────────────────────────────────
@@ -271,7 +281,6 @@ test("#8353 transformRequest: does not clobber an already-set reasoning_effort",
 test("#10788 registry base rows declare the same tiers EFFORT_TIERS parses", () => {
   const expectedTiers: Record<string, string[]> = {
     "glm-5.2": ["high", "max"],
-    "mimo-v2.5": ["high", "max"],
     "grok-4.5": ["low", "medium", "high"],
     hy3: ["none", "low", "high"],
     "kimi-k3": ["max"],

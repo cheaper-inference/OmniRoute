@@ -4,7 +4,7 @@
 
 ---
 
-> Server Model Context Protocol dengan 129 alat untuk operasi perutean, cache, kompresi, memori, keterampilan, proxy, pool, Radar, dan sumber konteks.
+> Server Model Context Protocol dengan 133 alat untuk operasi perutean, cache, kompresi, memori, keterampilan, proxy, pool, Radar, dan sumber konteks.
 >
 > Sumber kebenaran: `open-sse/mcp-server/server.ts` menghitung nama alat yang berbeda dengan `countUniqueMcpTools()`. Ini menggabungkan definisi kanonik di `schemas/tools.ts` dengan modul memori, keterampilan, keterampilan agen, keterampilan GitHub, kumpulan, gamifikasi, plugin, Notion, Obsidian, korpus lokal, kompresi, dan Rosebud. Alat yang ditentukan di lebih dari satu modul dihitung satu kali. Untuk nomor saat ini, jalankan `npm run facts -- --key=code.mcpTools` dari checkout sumber.
 
@@ -438,7 +438,7 @@ Registri alat, prompt, dan sumber daya MCP dapat mengompresi deskripsi pada saat
 
 Kompresi deskripsi memperkecil metadata setiap tool; **pengurangan kardinalitas tool** melangkah lebih jauh dengan mengurangi _jumlah_ tool yang diumumkan. Mengiklankan lebih sedikit tool dalam manifes `tools/list` mengurangi biaya token per permintaan yang dibayar oleh model klien untuk katalog tool (kompresi "lapisan 5"). Implementasinya berupa filter murni tanpa status di `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), yang dihubungkan ke loop pendaftaran dalam `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Bersifat pilihan, dinonaktifkan secara default.** Filter hanya berjalan ketika setidaknya satu dari dua variabel lingkungan ditetapkan; jika keduanya tidak ditetapkan, seluruh 129 tool diumumkan tanpa perubahan.
+**Bersifat pilihan, dinonaktifkan secara default.** Filter hanya berjalan ketika setidaknya satu dari dua variabel lingkungan ditetapkan; jika keduanya tidak ditetapkan, seluruh 133 tool diumumkan tanpa perubahan.
 
 | Variabel         | Mode                                                                                                         |
 | :--------------- | :----------------------------------------------------------------------------------------------------------- |

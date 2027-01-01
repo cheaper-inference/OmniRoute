@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol uwar garken tare da kayan aikin 129 a duk faɗin hanyar tuƙi, cache, matsawa, ƙwaƙwalwa, ƙwarewa, wakili, tafkin, Radar, da ayyukan tushen mahallin.
+> Model Context Protocol uwar garken tare da kayan aikin 133 a duk faɗin hanyar tuƙi, cache, matsawa, ƙwaƙwalwa, ƙwarewa, wakili, tafkin, Radar, da ayyukan tushen mahallin.
 >
 > Tushen gaskiya: `open-sse/mcp-server/server.ts` yana ƙirga sunayen kayan aiki daban-daban tare da `countUniqueMcpTools()`. Yana haɗuwa da ma'anar canonical a cikin `schemas/tools.ts` tare da ƙwaƙwalwar ajiya, ƙwarewa, ƙwarewar wakili, ƙwarewar GitHub, tafkin, gamification, plugin, Notion, Obsidian, corpus na gida, matsawa da kayayyaki na Rosebud. Kayan aiki da aka ayyana a cikin juzu'i fiye da ɗaya yana ƙirga sau ɗaya. Don lambar yanzu, gudanar da `npm run facts -- --key=code.mcpTools` daga wurin biya na tushe.
 
@@ -426,7 +426,7 @@ MCP kayan aiki, gaggawa, da albarkatun albarkatun suna iya damfara kwatance a lo
 
 Matsa bayanin yana raguwa kowane metadata na kayan aiki;** kayan aiki-kardinality rage** ya wuce mataki daya ta hanyar rage _nawa_ kayan aikin da aka sanar kwata-kwata. Tallan kayan aikin ƙanƙanta a cikin bayanin `tools/list` yana rage ƙimar buƙatun kowane ƙima na abokin ciniki yana biyan kundin kayan aiki (matsi "Layer 5"). Aiwatar da tsaftataccen tacewa mara jiha a cikin `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), wanda aka haɗa cikin madaukin rajista a cikin `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Ficewa, kashe ta tsohuwa.** Tace tana gudana ne kawai lokacin da aka saita aƙalla ɗaya daga cikin masu canjin yanayi biyu; ba tare da saiti ba, duk kayan aikin 129 an sanar da su ba canzawa.
+**Ficewa, kashe ta tsohuwa.** Tace tana gudana ne kawai lokacin da aka saita aƙalla ɗaya daga cikin masu canjin yanayi biyu; ba tare da saiti ba, duk kayan aikin 133 an sanar da su ba canzawa.
 
 | Mai canzawa      | Yanayin                                                                                     |
 | :--------------- | :------------------------------------------------------------------------------------------ |

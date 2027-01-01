@@ -1,1 +1,0 @@
-- **fix(sse):** when a Claude provider closes the connection in the middle of an answer, Chat Completions clients now get an error. They used to get a cut answer that looked finished. When only the closing event is missing, they get the normal `finish_reason` again, and Gemini SDK clients (`/v1beta`) no longer lose a finished tool call. (#24656)

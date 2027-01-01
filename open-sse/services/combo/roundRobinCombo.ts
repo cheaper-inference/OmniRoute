@@ -66,6 +66,7 @@ import {
   redactConnectionLabel,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
+  withComboTerminalLocalPolicy,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -1413,7 +1414,8 @@ export async function handleRoundRobinCombo({
           const isAllAccountsRateLimited = isAllAccountsRateLimitedResponse(
             result.status,
             result.headers?.get("content-type") ?? null,
-            errorText
+            errorText,
+            result
           );
 
           const targetFailure = applyComboTargetExhaustion(target, {
@@ -1557,7 +1559,7 @@ export async function handleRoundRobinCombo({
             model: modelStr,
             status: result.status,
             error: errorText || String(result.status),
-            kind: classifyComboOutcome(result.status, errorText),
+            kind: classifyComboOutcome(result.status, errorText, result),
             code: structuredError?.code,
           });
           fallbackCount++;
@@ -1701,12 +1703,16 @@ export async function handleRoundRobinCombo({
     const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(earliestRetryAfter));
     log.warn("COMBO-RR", `All models failed | ${msg} (${retryHuman})`);
     finalizeTrace();
-    return unavailableResponse(status, msg, earliestRetryAfter, retryHuman);
+    return withComboTerminalLocalPolicy(
+      unavailableResponse(status, msg, earliestRetryAfter, retryHuman),
+      rrOutcomes
+    );
   }
 
   log.warn("COMBO-RR", `All models failed | ${msg}`);
   finalizeTrace();
-  return errorResponse(status, msg, {
-    code: resolveComboTerminalCode(rrOutcomes, status),
-  });
+  return withComboTerminalLocalPolicy(
+    errorResponse(status, msg, { code: resolveComboTerminalCode(rrOutcomes, status) }),
+    rrOutcomes
+  );
 }

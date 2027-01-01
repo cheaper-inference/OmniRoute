@@ -11,7 +11,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 | Karatteristika                                          |                    OmniRoute 3.8                    |       LiteLLM 1.x        | OpenRouter (SaaS) |   Portkey    |
 | ------------------------------------------------------- | :-------------------------------------------------: | :----------------------: | :---------------: | :----------: |
 | **Fornituri**                                           |                       **329**                       |           ~100           |        ~50        |     ~30      |
-| **Fornituri b'aċċess b'xejn**                           |               **78 b'aċċess ħieles**                |           n/a            |    passthrough    |     n/a      |
+| **Fornituri b'aċċess b'xejn**                           |               **79 b'aċċess ħieles**                |           n/a            |    passthrough    |     n/a      |
 | **Awto-hostable**                                       |                         ✅                          |            ✅            |        ❌         |  ⚠ mhallsa   |
 | **OAuth entrati fil-katalgu**                           |                       **23**                        |         parzjali         |        ❌         |      ❌      |
 | **Combos auto-fallback**                                |                  **22 strateġija**                  | ibbażat fuq il-prijorità | ibbażat fuq saff  |    peżati    |
@@ -38,7 +38,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 
 ## Meta tagħżel OmniRoute
 
-- Inti tospita lilek innifsek u trid** kopertura massima tal-fornitur** (541 fornitur, 78 b'aċċess b'xejn)
+- Inti tospita lilek innifsek u trid** kopertura massima tal-fornitur** (590 fornitur, 79 b'aċċess b'xejn)
 - Għandek bżonn a** server MCP mibni** (għodod LLM, memorja, ħiliet esposti bħala għodda)
 - Għandek bżonn**A2A protokoll** għal flussi tax-xogħol minn aġent għal aġent
 - Trid** stealth tal-marki tas-swaba'** (JA3/JA4) biex tevita skoperta minn upstream CAPTCHAs

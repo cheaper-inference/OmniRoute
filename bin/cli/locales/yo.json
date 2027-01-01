@@ -5,6 +5,8 @@
     "authRequired": "Ìfàṣẹsí jẹ́ dandan. Ṣètò OMNIROUTE_API_KEY tàbí ṣiṣẹ́: omniroute setup",
     "rateLimited": "A ti kọjá òpin iye ìbéèrè. Gbìyànjú lẹ́ẹ̀kan sí i lẹ́yìn {seconds}s.",
     "timeout": "Àkókò ìbéèrè parí lẹ́yìn {ms}ms.",
+    "timeoutWrite": "Ibere ti pari lẹhin {ms} ms. Iṣe naa le ti ṣe tẹlẹ. Ṣayẹwo ṣaaju ṣiṣe aṣẹ naa lẹẹkansi.",
+    "timeoutInvalid": "Aibikita {name} {value}: o gbọdọ jẹ gbogbo nọmba ti milliseconds.",
     "success": "Ó ti ṣe tán.",
     "yes": "bẹ́ẹ̀ni",
     "no": "bẹ́ẹ̀kọ́",
@@ -13,12 +15,31 @@
     "cancelled": "A ti fagilé.",
     "jsonOpt": "Ṣe àbájáde gẹ́gẹ́ bí JSON",
     "yesOpt": "Fo ìbéèrè ìmúdájú",
-    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere.",
+    "positiveIntegerRequired": "O gbodo je kan rere odidi.",
     "starHint": "★ OmniRoute jẹ ọfẹ. Ti o ba ṣe iranlọwọ, irawọ kan ṣe iranlọwọ fun awọn miiran lati wa: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` ṣiṣẹ nikan lori ẹrọ yii, ṣugbọn ibi-afẹde jẹ {server}. Ko si ohun ti a yipada.",
+    "useThere": "  Fun olupin yẹn, ṣiṣe: `omniroute {alternative}`",
+    "runOnThatMachine": "  Fun olupin yẹn, ṣiṣẹ lori ẹrọ yẹn.",
+    "runHere": "  Fun ẹrọ yii, lo: --base-url {url}",
+    "actsHere": "`omniroute {command}` ṣiṣẹ lori ẹrọ yii, kii ṣe lori {server}.",
+    "needsValue": "--base-url ati --context nilo iye kan. Ko si ohun ti a yipada."
   },
   "setup": {
     "title": "Ìṣètò OmniRoute",
+    "database": "Aaye data: {path}",
+    "askPassword": "Ṣeto ọrọ igbaniwọle abojuto ni bayi?",
     "passwordPrompt": "Ọ̀rọ̀ aṣínà alákóso",
+    "confirmPassword": "So ni pato orukoabawole re",
+    "passwordMismatch": "Awọn ọrọ igbaniwọle ko baramu.",
+    "passwordTooShort": "Ọrọigbaniwọle gbọdọ jẹ o kere ju awọn ohun kikọ 8.",
+    "passwordSkipped": "Iṣeto ọrọ igbaniwọle fo. Wiwọle Dasibodu wa ni alaabo.",
+    "askProvider": "Ṣafikun olupese akọkọ rẹ ni bayi?",
+    "chooseProvider": "Yan olupese kan:",
+    "provider": "Olupese",
+    "providerApiKey": "API wiwọle bọtini fun {name}",
+    "providerApiKeyRequired": "O nilo bọtini API olupese. Lo --api-key tabi ṣeto OMNIROUTE_API_KEY.",
     "providerPrompt": "Olùpèsè àiyípò (fi sílẹ̀ láìkọ nǹkan láti fò ó)",
     "done": "Ìṣètò ti pé",
     "passwordSet": "A ti ṣètò ọ̀rọ̀ aṣínà alákóso",
@@ -27,8 +48,10 @@
     "testPassed": "Ìdánwò olùpèsè yege",
     "testFailed": "Ìdánwò olùpèsè kùnà: {error}",
     "loginEnabled": "Ìwọlé: ti ṣiṣẹ́ (a ti ṣe àfikún ọ̀rọ̀ aṣínà)",
+    "loginUnchanged": "Wọle: ṣiṣẹ",
     "loginDisabled": "Ìwọlé: kò ṣiṣẹ́",
     "providerInfo": "Olùpèsè: {info}",
+    "providerSkipped": "Olupese: skipped",
     "opencode": "Fi @omniroute/opencode-plugin tí a kó mọ́ ọn sílẹ̀ kí o sì ṣètò rẹ̀ fún OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Ṣàkóso àwọn ètò ìnáwó",
+      "unknownKey": "Ko si bọtini API ti o ni orukọ tabi ID \"{scope}\". Isuna kọọkan jẹ ti bọtini API kan.",
+      "ambiguousKey": "Orisirisi awọn bọtini API jẹ orukọ \"{scope}\". Lo ọkan ninu IDs wọnyi: {ids}",
       "set": {
-        "scope": "Ààlà ètò ìnáwó (àìyípadà: global)",
-        "period": "Àkókò ètò ìnáwó: daily|weekly|monthly (àìyípadà: monthly)"
+        "key": "Orukọ tabi ID ti bọtini API lati fi opin si",
+        "period": "Àkókò ètò ìnáwó: daily|weekly|monthly (àìyípadà: monthly)",
+        "invalidAmount": "Iye aitọ: {amount}. Lo nọmba kan loke 0, tabi ṣiṣe `omniroute usage budget reset <key>` lati yọ awọn opin kuro.",
+        "limitEnded": "Ikilọ: opin {period} ti ${limit} lori \"{name}\" ko wulo mọ. O wa lati opin ojoojumọ. Lati ṣeto lẹẹkansi, ṣiṣe: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Yọ gbogbo opin isuna ti \"{name}\" kuro? Ipese ikilọ ati akoko atunto ti sọnu paapaa."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Ṣe àlẹ̀mọ́ àwọn àkọsílẹ̀ nípasẹ̀ kọ́kọ́rọ́ API"
     },
     "utilization": {
-      "description": "Ṣàfihàn àwọn òṣùwọ̀n lílò kọ́kọ́rọ́ API",
-      "api_key": "Ṣe àlẹ̀mọ́ nípasẹ̀ kọ́kọ́rọ́ API"
+      "description": "Ṣàfihàn àwọn òṣùwọ̀n lílò kọ́kọ́rọ́ API"
     },
     "history": {
       "description": "Ṣàfihàn ìtàn àwọn ìbéèrè",
@@ -225,7 +254,7 @@
     "description": "Ṣàfihàn ìròyìn iye owó pẹ̀lú ìpínsísọ̀rí nípasẹ̀ olùpèsè, àwòṣe, àkójọpọ̀, tàbí kọ́kọ́rọ́ API",
     "period": "Àkókò: 1d|7d|30d|90d|ytd|all (àìyípadà: 30d)",
     "since": "Ọjọ́ ìbẹ̀rẹ̀ (ọ̀nà ISO, àpẹẹrẹ 2026-01-01) — ó borí --period",
-    "until": "Ọjọ́ ìparí (ọ̀nà ISO)",
+    "until": "Ọjọ ipari (kika ISO); ọjọ kan nikan, fun apẹẹrẹ 2026-01-31, pẹlu gbogbo ọjọ yẹn ni UTC",
     "group_by": "Ṣe àkójọpọ̀ àwọn àbájáde nípasẹ̀: provider|model|api-key|combo|day (àìyípadà: provider)",
     "api_key_filter": "Ṣe àlẹ̀mọ́ pẹ̀lú kọ́kọ́rọ́ API kan pàtó",
     "limit": "Iye àwọn ìlà tó pọ̀ jù láti ṣàfihàn (àìyípadà: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Ṣé kí a fi afẹ́yìntì láti {ts} kọ bo dátà tó wà lọ́wọ́lọ́wọ́?",
     "createDescription": "Ṣẹ̀dá afẹ́yìntì dátà OmniRoute",
     "nameOpt": "Orúkọ àdáni fún afẹ́yìntì",
-    "cloudOpt": "Gbé afẹ́yìntì sókè sí ibi ìpamọ́ àwọsánmà",
     "encryptOpt": "Fi AES-256-GCM parọ́ afẹ́yìntì",
     "keyFileOpt": "Ọ̀nà sí fáìlì tó ní gbólóhùn ìkọjá ìparọ́",
     "excludeOpt": "Yọ fáìlì tó bá àpẹẹrẹ mu kúrò (ó ṣeé tún ṣe)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Gbólóhùn ìkọjá ìparọ́:",
     "noPassphrase": "Gbólóhùn ìkọjá jẹ́ dandan fún afẹ́yìntì tí a parọ́.",
     "restoreDecryptFailed": "Afẹyinti {name} ko le ṣe idinku (gbolohun ọrọ igbaniwọle ti ko tọ tabi faili ti bajẹ); ko si ohun ti a yipada.",
-    "cloudFailed": "Ìkìlọ̀: gbígbé sókè sí àwọsánmà kùnà. A ti fi afẹ́yìntì agbègbè pamọ́.",
-    "cloudUploaded": "A ti gbé afẹ́yìntì àwọsánmà sókè: {url}",
+    "cloudRefused": "--cloud ko ṣiṣẹ ati pe o kọ bayi. Ko si ohun ti a ṣe. Laisi rẹ, afẹyinti ti wa ni ipamọ lori ẹrọ yii.",
     "auto": {
       "title": "Àkókò Afẹ́yìntì",
       "enableDescription": "Mú àwọn afẹ́yìntì aládàáṣiṣẹ́ tí a ṣètò àkókò fún ṣiṣẹ́",
@@ -354,9 +381,18 @@
     "saved": "A ti fi àwọn èsì pamọ́ sí {path}",
     "compareTitle": "Ìfiwéra Model",
     "compareMinTwo": "Ó kéré tán, model méjì ni a nílò fún --compare (tí a fi àmì kọ́má yà)",
-    "noProviders": "Kò sí olùpèsè tí a ti ṣètò. Ṣàfikún ọ̀kan pẹ̀lú: omniroute keys add"
+    "noProviders": "Ko si olupese ti a tunto. Fi ọkan kun pẹlu: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Ṣayẹwo fun tabi lo awọn imudojuiwọn OmniRoute",
+    "title": "OmniRoute imudojuiwọn",
+    "current": "Ẹya lọwọlọwọ: {version}",
+    "latest": "Titun ti ikede: {version}",
+    "currentUnknown": "Ko le pinnu ẹya lọwọlọwọ",
+    "latestUnknown": "Ko le ṣayẹwo titun ti ikede. Njẹ npm wa bi?",
+    "applyHint": "Ṣiṣe `omniroute update --apply` lati fi sori ẹrọ laifọwọyi.",
+    "confirm": "Tẹsiwaju pẹlu imudojuiwọn si {latest}?",
+    "backupFailed": "Ko le ṣẹda afẹyinti. Ti fagilee imudojuiwọn naa.",
     "checking": "Ń ṣàyẹ̀wò àwọn àfikún tuntun...",
     "upToDate": "Ó ti jẹ́ ẹ̀yà tuntun jù lọ ({version}).",
     "available": "Àfikún tuntun wà: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Ṣàkóso àwọn ìlànà ìfúnni-láṣẹ OmniRoute",
+    "description": "Wo awọn idamọ ti o wa ni titiipa lẹhin awọn igbiyanju kuna",
     "list": {
-      "description": "Ṣe àkójọ àwọn ìlànà",
-      "kind": "Ṣe àsẹ̀ nípasẹ̀ irú (allow|deny|rate-limit|cost-cap)",
-      "scope": "Ṣe àsẹ̀ nípasẹ̀ scope (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Gba àwọn àlàyé ìlànà nípasẹ̀ ID"
-    },
-    "create": {
-      "description": "Ṣẹ̀dá ìlànà láti inú fáìlì JSON kan",
-      "file": "Ọ̀nà sí fáìlì JSON ìlànà"
-    },
-    "update": {
-      "description": "Ṣàfikún ìmúdójúìwọ̀n sí ìlànà láti inú fáìlì JSON kan",
-      "file": "Ọ̀nà sí fáìlì JSON ìlànà"
-    },
-    "delete": {
-      "description": "Pa ìlànà rẹ́ nípasẹ̀ ID",
-      "yes": "Fò ìbéèrè ìmúdájú kọjá"
-    },
-    "evaluate": {
-      "description": "Ṣe àyẹ̀wò ìlànà láìlò ó gangan (exit 0=allowed, 4=denied)",
-      "api_key": "Kọ́kọ́rọ́ API láti ṣàyẹ̀wò",
-      "action": "Ìṣe láti ṣàyẹ̀wò (fún àpẹẹrẹ, chat, embed, admin)",
-      "resource": "Ọ̀nà resource tàbí àmì ìdánimọ̀",
-      "context": "Àyíká àfikún gẹ́gẹ́ bí ohun JSON"
+      "description": "Ṣe atokọ awọn idamọ titiipa"
     },
     "export": {
-      "description": "Gbé gbogbo àwọn ìlànà jáde sí fáìlì JSON kan"
-    },
-    "import": {
-      "description": "Gbé àwọn ìlànà wọlé láti inú fáìlì JSON kan",
-      "overwrite": "Kọ lé àwọn ìlànà tó ti wà pẹ̀lú ID kan náà"
+      "description": "Ṣe okeere awọn idamọ titiipa si faili JSON kan"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Iye àwọn ìlà àkọsílẹ̀ láti ṣàfihàn",
     "typeRequired": "A nílò irú túúnẹ́lì.",
     "noLogs": "Kò sí àkọsílẹ̀ kankan.",
-    "notAvailable": "Àlàyé túúnẹ́lì kò sí.",
-    "noTunnels": "Kò sí túúnẹ́lì tó ń ṣiṣẹ́.",
+    "approveFirst": "Tailscale nilo ifọwọsi rẹ ni akọkọ. Ṣii {url} ki o gbiyanju lẹẹkansi.",
+    "notOpened": "Oju eefin naa ko ṣii.",
+    "stillOpen": "Oju eefin naa ṣi silẹ.",
+    "tailscaleStopWarning": "Eyi tilekun OmniRoute Funnel. Ti OmniRoute ba bẹrẹ Tailscale lori ẹrọ yii, Tailscale tun duro, ati pe o le padanu wiwọle latọna jijin nipasẹ rẹ. Iwọn Tailscale kan ti o ti nṣiṣẹ tẹlẹ n tẹsiwaju.",
+    "openElsewhere": "Eto miiran ntọju ibudo 443 ti ẹrọ yii ṣii si intanẹẹti.",
+    "closedPort": "Funnel wa ni pipa fun gbogbo ibudo 443, pẹlu awọn titẹ sii ti awọn eto miiran.",
+    "daemonNeedsPassword": "Iwọn Tailscale ti OmniRoute bẹrẹ si n ṣiṣẹ. Lati da duro, bẹrẹ ati da Funnel duro ninu dasibodu pẹlu ọrọ igbaniwọle sudo ti o kun ninu.",
+    "daemonUnverified": "Tailscale le tun nṣiṣẹ. OmniRoute da duro nikan nigbati o le jẹrisi pe o bẹrẹ.",
+    "daemonKeptInUse": "Tailscale tun nṣiṣẹ nitori nkan miiran ti wa ni iṣẹ nipasẹ rẹ.",
     "infoTitle": "Àlàyé túúnẹ́lì: {type}",
     "rotated": "A ti yí URL túúnẹ́lì padà: {url}",
     "confirmRotate": "Yí túúnẹ́lì {type} padà? (a ó ṣẹ̀dá URL tuntun)"
@@ -553,7 +568,7 @@
     "description": "Wọlé sí àwọn àkọsílẹ̀ àyẹ̀wò ìbámu àti MCP",
     "source": "Orísun àkọsílẹ̀: all|compliance|mcp (àìyípadà: all)",
     "since": "Dá àwọn àkọsílẹ̀ padà láti àkókò yìí (ISO 8601)",
-    "until": "Dá àwọn àkọsílẹ̀ padà títí dé àkókò yìí (ISO 8601)",
+    "until": "Akọsilẹ ibamu nikan: awọn titẹ sii pada titi di timestamp yii (ISO 8601); ọjọ kan nikan pẹlu gbogbo ọjọ yẹn ni UTC",
     "tail": {
       "description": "Ṣàfihàn àwọn àkọsílẹ̀ àyẹ̀wò àìpẹ́",
       "follow": "Máa ṣàfihàn àwọn àkọsílẹ̀ tuntun láìdáwọ́ dúró (ìbéèrè ní gbogbo 2s)",
@@ -583,8 +598,7 @@
       "description": "Ṣe àkójọ àwọn ọgbọ́n tí a ti fi sílẹ̀",
       "type": "Ṣe àlẹ̀mọ́ nípasẹ̀ irú (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Ṣàfihàn àwọn ọgbọ́n tí a ti mú ṣiṣẹ́ nìkan",
-      "disabled": "Ṣàfihàn àwọn ọgbọ́n tí a ti pa nìkan",
-      "api_key": "Ṣe àlẹ̀mọ́ nípasẹ̀ kọ́kọ́rọ́ API"
+      "disabled": "Ṣàfihàn àwọn ọgbọ́n tí a ti pa nìkan"
     },
     "get": {
       "description": "Gba àwọn àlàyé ọgbọ́n kan nípasẹ̀ ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Bẹ̀rẹ̀ ìṣiṣẹ́ eval fún àkójọpọ̀ kan",
-      "model": "ID àwòṣe láti ṣe àyẹ̀wò (àiyipada: auto)",
+      "model": "Awoṣe ID lati ṣe iṣiro (aiyipada: awọn awoṣe ti suite)",
       "combo": "Fi tipátipá lo àkópọ̀ pàtó kan nípasẹ̀ orúkọ",
-      "concurrency": "Iye àwọn àpẹẹrẹ tí yóò ṣiṣẹ́ lẹ́ẹ̀kan náà (àiyipada: 4)",
-      "tag": "Fi àmì sí ìṣiṣẹ́ yìí fún àsẹ̀jáde lẹ́yìn náà",
-      "watch": "Ṣàkíyèsí ìlọsíwájú ìṣiṣẹ́ títí yóò fi parí"
+      "concurrency": "Ti ko bikita. Ti gba ki awọn iwe afọwọkọ atijọ ma ṣiṣẹ",
+      "tag": "Ti ko bikita. Ti gba ki awọn iwe afọwọkọ atijọ ma ṣiṣẹ",
+      "watch": "Ti ko bikita. Ti gba ki awọn iwe afọwọkọ atijọ ma ṣiṣẹ",
+      "waiting": "Ṣiṣe awọn suite. Eyi le gba to iṣẹju diẹ. Ctrl + C da idaduro duro, ṣugbọn olupin naa pari ṣiṣe."
     },
     "list": {
       "description": "Ṣàtòjọ àwọn ìṣiṣẹ́ eval",
@@ -846,7 +861,7 @@
     "output": "Ọ̀nà àgbékalẹ̀ àbájáde (table, json, jsonl, csv)",
     "quiet": "Má ṣe ṣàfihàn àbájáde tí kò ṣe pàtàkì",
     "no_color": "Pa àbájáde aláwọ̀ rẹ́",
-    "timeout": "Àkókò ìparí ìbéèrè HTTP ní ìṣẹ́jú-àáyá kékeré",
+    "timeout": "HTTP request timeout in milliseconds. Unless this or OMNIROUTE_HTTP_TIMEOUT_MS is set, chat and repl wait 21 minutes, chat --stream 30 seconds for the response headers, and eval run has no limit",
     "api_key": "Kọ́kọ́rọ́ API fún olupin OmniRoute",
     "base_url": "URL ìpìlẹ̀ olupin OmniRoute",
     "context": "Àyíká/prófáìlì olupin láti lò fún àṣẹ yìí",
@@ -928,6 +943,75 @@
       "limit": "Iye àbájáde tó pọ̀ jù"
     }
   },
+  "review": {
+    "description": "Ṣe ayẹwo alemo ti o yan ni agbegbe tabi ṣii ibeere fifa nipasẹ akọọlẹ GitHub CLI rẹ",
+    "local": "Ṣii patch Git kan lori kọnputa yii laisi kan si GitHub",
+    "list": "Ṣe afihan aipẹ, pinni, ti a kọ tabi awọn atunwo ti o beere",
+    "filter": "Yan `recent`, `pinned`, `authored` tabi `requested`",
+    "show": "Ṣii ibeere fifa kan ki o ṣafipamọ iyatọ ti a rii daju ni ibi ipamọ agbegbe ikọkọ",
+    "pin": "Pin ibeere fifa yii fun olumulo GitHub ti nṣiṣe lọwọ",
+    "remove": "Yọ ibeere fifa yii kuro lori kọnputa yii",
+    "expand": "Ṣe afihan awọn abulẹ ti awọn faili idanwo ati data idanwo",
+    "draft": "Ṣafipamọ iwe-ikọkọ ikọkọ kan lodi si ifaramọ ori ti o han",
+    "drafts": "Mu pada awọn iyaworan ti o fipamọ pada ni ori yii tabi atunyẹwo agbalagba ti o yan",
+    "discard": "Pa apẹrẹ agbegbe kan rẹ nipasẹ ID rẹ",
+    "revision": "Full 40-ohun kikọ ori ṣẹ lati `omniroute review show`",
+    "input": "UTF-8 ti o ni asọye tabi ọrọ rirọpo",
+    "path": "Ọna faili lọwọlọwọ ni ibeere fifa",
+    "line": "Ik ila ninu awọn ti o yan hunk",
+    "start": "Laini akọkọ fun asọye multiline",
+    "side": "RIGHT fun faili lọwọlọwọ tabi LEFT fun faili ti tẹlẹ",
+    "asSuggestion": "Toju faili igbewọle bi aropo. Faili ti o ṣofo ni imọran piparẹ.",
+    "copy": "Tẹjade aropo fun aba lọwọlọwọ ID lati `omniroute review show`",
+    "submit": "Ṣe awotẹlẹ atunyẹwo lati iwe ipamọ ti o fipamọ ki o fi silẹ lẹhin ìmúdájú nikan",
+    "event": "Yan `comment`, `approve` tabi `request-changes`",
+    "labels": "Wa awọn akole ibi ipamọ to wa tẹlẹ",
+    "search": "Ṣe àlẹmọ awọn orukọ nipasẹ ọrọ",
+    "label": "Awotẹlẹ fifi tabi yiyọ aami to wa tẹlẹ",
+    "confirm": "Tun aṣẹ naa ṣe pẹlu koodu gangan lati awotẹlẹ",
+    "pending": "Ṣayẹwo iṣẹ ṣiṣe GitHub ti o tayọ ṣaaju igbiyanju",
+    "resolve": "Ṣe igbasilẹ abajade ti a ṣayẹwo bi `applied` tabi `not-applied`. Eyi yipada nikan ni ipinlẹ agbegbe.",
+    "localHeading": "Patch agbegbe · awọn iṣe latọna jijin alaabo",
+    "collapsed": "Idanwo alemo pamọ. Lo --expand-tests lati fihan.",
+    "noPatch": "Faili alakomeji tabi abulẹ ọrọ ti ko si",
+    "stale": "Iyatọ ti o duro · alaabo awọn iṣe latọna jijin",
+    "current": "Titun ṣẹ",
+    "base": "Ipilẹ ipilẹ",
+    "checks": "Awọn sọwedowo adaṣe",
+    "activeLabels": "Awọn akole",
+    "depends": "Da lori",
+    "partial": "Awọn nronu fihan kan lopin ṣeto ti sọwedowo, akole tabi awọn ijiroro. Ṣii GitHub fun atokọ ni kikun.",
+    "readOnly": "Ka nikan",
+    "outstanding": "Awọn ijiroro ti ko yanju",
+    "outdated": "Ti igba atijọ tabi oran ti ko ni idaniloju",
+    "suggestion": "Imọran",
+    "original": "Awọn ila lọwọlọwọ",
+    "replacement": "Rirọpo",
+    "deleteLines": "Yọ awọn ila wọnyi kuro",
+    "command": "Ṣiṣayẹwo ibeere atunyẹwo.",
+    "loading": "Ṣiṣayẹwo akọọlẹ GitHub ti nṣiṣe lọwọ ati ibi ipamọ.",
+    "localOnly": "Kika alemo ti o yan ni agbegbe.",
+    "confirmNotice": "Ṣayẹwo akọọlẹ naa, atunyẹwo ati akoonu. Tun aṣẹ yii ṣe pẹlu --confirm ati koodu ti o han lati firanṣẹ.",
+    "submitted": "GitHub jẹwọ iyipada naa.",
+    "failedRefresh": "Ko le sọ iyatọ naa sọ. Ti n ṣe afihan ifarabalẹ ti o kẹhin.",
+    "error": {
+      "file": "Ṣayẹwo alemo UTF-8 ti o yan tabi faili apẹrẹ ati iwọn rẹ.",
+      "target": "Lo owner/repository ati nọmba ibeere fa rere kan.",
+      "github": "GitHub ko da esi nkan elo pada. Ṣayẹwo akọọlẹ gh ti o wa tẹlẹ ati iraye si ibi ipamọ.",
+      "owner": "Olumulo GitHub ti nṣiṣe lọwọ tabi ibi ipamọ yipada. Ṣii awotẹlẹ lẹẹkansi.",
+      "anchor": "Yan aba ID lọwọlọwọ tabi awọn laini ti o tẹle ni hunk kan. Awọn imọran nilo awọn laini lọwọlọwọ ni apa ọtun.",
+      "changed": "Awọn ifaramo, aba tabi awọn ila ti a yan ti yipada. Ṣii atunyẹwo tuntun ṣaaju ki o to tẹsiwaju.",
+      "staleView": "Atunwo ti o fipamọ jẹ ti ko duro. Duro fun isọdọtun aṣeyọri ṣaaju kikọ.",
+      "limit": "Atunwo yii kọja awọn opin nronu agbegbe. Ṣi i ni GitHub.",
+      "permission": "Akọọlẹ yii ko le ṣe iṣe yẹn nibi. Ṣayẹwo akọọlẹ naa ki o fa ipo ibeere.",
+      "event": "Yan igbese to ni atilẹyin. Awọn ifọwọsi ati awọn ibeere iyipada nilo iwe-ipamọ gbogbogbo.",
+      "label": "Yan aami ti o wa ti ipo lọwọlọwọ gba iyipada yii laaye.",
+      "confirmation": "Ìmúdájú ko baramu awotẹlẹ ti isiyi. Beere awotẹlẹ tuntun.",
+      "busy": "Iṣe atunwo miiran ni titiipa gbigba silẹ. Duro fun o lati pari. Ti o ba ni idilọwọ, tẹle awọn igbesẹ imularada ninu itọsọna atunyẹwo CLI.",
+      "unconfirmed": "Abajade ko daju. Lo `omniroute review pending`, ṣayẹwo GitHub ki o ṣe igbasilẹ abajade pẹlu `omniroute review resolve` ṣaaju ki o to tun gbiyanju.",
+      "failed": "Ko le pari igbese atunwo naa. Ṣayẹwo awọn igbewọle, awọn igbanilaaye agbegbe ati wiwọle GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Ṣàkóso dátà iye owó fún àwọn model",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "Ṣii silẹ pẹlu GitHub. Tẹ {userCode} ni {verificationUri}.",
       "unlocked": "Ṣii silẹ bi @{login}. O ṣeun fun irawọ naa.",
       "unlockedStatus": "Rada ti wa ni ṣiṣi silẹ.",
-      "locked": "Reda ti wa ni titiipa. Ṣiṣe irawọ radar omniroute lati ṣii.",
+      "locked": "Radar ti wa ni titiipa. Lati ṣii, ṣiṣẹ́: omniroute radar star",
       "announced": "Rada yoo nilo irawọ GitHub kan lati {enforceAfter}.",
       "notRequired": "Rada lọwọlọwọ ko nilo irawọ GitHub kan.",
       "forgotten": "Aṣẹ irawo Rada ti nso.",
       "not_starred": "A ko le ri irawọ rẹ sibẹsibẹ. Star ibi ipamọ, lẹhinna ṣayẹwo lẹẹkansi.",
-      "recheckHint": "Ṣabẹwo https://github.com/cheaper-inference/OmniRoute, lẹhinna ṣiṣe irawọ radar omniroute --recheck.",
+      "recheckHint": "Ṣabẹwo si https://github.com/cheaper-inference/OmniRoute, lẹhinna ṣiṣẹ́: omniroute radar star --recheck",
       "expired": "GitHub ašẹ ti pari. Ṣiṣe aṣẹ naa lẹẹkansi.",
       "denied": "GitHub ti kọ aṣẹ.",
       "tryLater": "Ijẹrisi irawọ Rada ko si fun igba diẹ. Gbiyanju lẹẹkansi nigbamii.",
-      "tokenInvalid": "Fun aṣẹ GitHub lẹẹkansi pẹlu irawọ radar omniroute.",
+      "tokenInvalid": "Lati fun GitHub láṣẹ lẹ́ẹ̀kan sí i, ṣiṣẹ́: omniroute radar star",
       "notConfigured": "iwọle GitHub ni tunto lori olupin agbegbe.",
-      "loginRequired": "Ṣiṣe irawọ radar omniroute lati fun laṣẹ GitHub.",
+      "loginRequired": "Lati fun GitHub láṣẹ, ṣiṣẹ́: omniroute radar star",
       "conflictingOptions": "Yan ọkan ninu --status, --forget, tabi --recheck.",
       "error": "Ko le pari ṣiṣi irawo Radar."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Àwọn node tí a mú ṣiṣẹ́ nìkan ni kí ó hàn"
     },
     "add": {
-      "provider": "Orúkọ olùpèsè",
+      "provider": "Apejuwe ti awọn awoṣe ipade, bi ninu <prefix>/<model>",
       "baseUrl": "URL ìpìlẹ̀ fún node náà",
-      "name": "Orúkọ node",
-      "weight": "Ìwọ̀n ìpín ẹrù",
-      "region": "Ààmì ẹkùn",
+      "name": "Orukọ node (aiyipada: iye --provider)",
+      "type": "Eyi API ipade sọrọ",
+      "apiType": "OpenAI API ti ipade naa nṣe (chat, responses, embeddings, ...)",
       "authHeader": "Àkọlé ìfàṣẹsí àkànṣe (key=value)"
     },
     "update": {
       "baseUrl": "URL ìpìlẹ̀ tuntun",
-      "name": "Orúkọ tuntun",
-      "weight": "Ìwọ̀n tuntun",
-      "region": "Ẹkùn tuntun",
-      "enabled": "Mú ṣiṣẹ́ tàbí mú kúrò ní ṣíṣe (true|false)"
+      "name": "Orúkọ tuntun"
     },
     "remove": {
       "yes": "Fo ìmúdájú kọjá"
@@ -1156,11 +1237,8 @@
     "noCombos": "Kò sí combo tí a ti ṣètò.",
     "confirmDelete": "Pa combo {name} rẹ́?",
     "suggest": {
-      "description": "Dábàá combo tó dára jù fún iṣẹ́ kan nípa lílo ìṣírò AI",
-      "task": "Àpèjúwe iṣẹ́",
-      "maxCost": "Iye owó tó pọ̀ jù fún ìbéèrè kọ̀ọ̀kan ní USD",
-      "maxLatencyMs": "Àkókò ìdádúró tó pọ̀ jù ní ìṣẹ́jú-àáyá ẹgbẹ̀rún",
-      "weights": "Àwọn ìwọ̀n ìṣírò JSON, fún àpẹẹrẹ {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Daba konbo ti o dara julọ fun iru iṣẹ-ṣiṣe kan",
+      "task": "Iru iṣẹ-ṣiṣe: coding, review, planning, analysis, debugging, documentation",
       "top": "Iye àwọn olùdíje tó ga jù láti ṣàfihàn (àìyípadà: 5)",
       "explain": "Tẹ ìdí jáde sí stderr",
       "switch": "Mú combo tó wà ní ipò àkọ́kọ́ ṣiṣẹ́"
@@ -1272,7 +1350,7 @@
     "reconnect": {
       "description": "Tọka alabara kan pada si OmniRoute pẹlu awọn eto ti o fipamọ lakoko ti o ti sopọ (ṣiṣẹ pẹlu OmniRoute duro)",
       "alreadyConnected": "{tool} ti sopọ mọ OmniRoute tẹlẹ. Ko si nkankan lati yipada.",
-      "noSnapshot": "Ko si afẹyinti {tool} ti o sopọ mọ OmniRoute ti a rii. Sopọ mọ lẹẹkansi lati dasibodu (koodu CLI ) tabi pẹlu: omniroute config ṣeto {toolId}",
+      "noSnapshot": "Ko si afẹyinti {tool} ti o sopọ mọ OmniRoute ti a rii. Sopọ mọ lẹẹkansi lati dasibodu (koodu CLI) tabi pẹlu: omniroute config set {toolId}",
       "done": "Tun {tool} somọ OmniRoute pẹlu awọn eto ti a fipamọ sori {createdAt}. Imudojuiwọn: {files}",
       "missingKey": "Ko si bọtini OmniRoute ti a fipamọ kankan ti a rii fun {tool}. Ṣeto OPENAI_API_KEY si bọtini API OmniRoute rẹ ṣaaju lilo rẹ.",
       "startHint": "Bẹrẹ OmniRoute ṣaaju lilo alabara: awọn ibeere rẹ kuna titi ti ẹnu-ọna yoo de ọdọ."
@@ -1292,9 +1370,7 @@
     "filter": "Ṣàsẹ̀ nípa ìpele (error,warn,info) — fi kọ́mà yà wọ́n",
     "lines": "Iye àwọn ìlà láti gba",
     "timeout": "Àkókò ìparí àsopọ̀ ní ms",
-    "baseUrl": "URL ìpìlẹ̀ API OmniRoute",
     "requestId": "Ṣàsẹ̀ nípa ID ìbéèrè",
-    "apiKey": "Ṣàsẹ̀ nípa kọ́kọ́rọ́ API",
     "combo": "Ṣe àlẹ̀mọ́ pẹ̀lú orúkọ combo",
     "status": "Ṣe àlẹ̀mọ́ pẹ̀lú kóòdù ipò HTTP",
     "durationMin": "Àkókò ìbéèrè tó kéré jù ní ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Ṣe orita iwiregbe kan tabi mura iṣẹ iṣẹ Git lọtọ lori kọnputa yii",
+    "worktree": "Orita sinu igi iṣẹ tuntun kan. Nipa aiyipada, ṣe awotẹlẹ igi iṣẹ mimọ ti HEAD lọwọlọwọ.",
+    "directory": "Ṣẹda igi iṣẹ ni ọna tuntun yii ni ita eyikeyi ibi ipamọ",
+    "compare": "Ṣe afiwe ipilẹ ipilẹ pẹlu atunṣe ipasẹ agbegbe fun HEAD ti ibi ipamọ latọna jijin",
+    "include": "Daakọ faili ti o yipada ni ibatan si gbongbo ibi ipamọ. Tun fun awọn faili diẹ sii.",
+    "confirm": "Jẹrisi awotẹlẹ gangan nipa atunwi aṣẹ pẹlu koodu rẹ",
+    "status": "Ṣe idaniloju igi iṣẹ, ẹka, awọn faili ati aworan ti o fipamọ kẹhin",
+    "restore": "Pari igi iṣẹ ti a fọwọsi tẹlẹ laisi rirọpo awọn atunṣe agbegbe",
+    "chat": "Ṣe orita igba Claude Code agbegbe tabi bẹrẹ iwiregbe tuntun pẹlu yiyan ti a fọwọsi.",
+    "resume": "Orita igba Claude Code agbegbe yii lati profaili ti o yan ati aaye iṣẹ",
+    "resumeAt": "Orita nipasẹ yi pari Claude Iranlọwọ ifiranṣẹ. Awọn aiyipada si titan tuntun.",
+    "launch": "Bẹrẹ igba titun Claude Code ni iṣẹ-ṣiṣe ti o ni idaniloju",
+    "profile": "Claude Code profaili labẹ ~/.claude/profiles",
+    "model": "OmniRoute awoṣe ID",
+    "handoff": "faili JSON ti o ni ibaraẹnisọrọ ti o han ti a fọwọsi nikan yipada si ifiranṣẹ ti o yan",
+    "review": "Ṣe ayẹwo awotẹlẹ. Lati tẹsiwaju, tun aṣẹ yii tun pẹlu --confirm ati koodu ti o han.",
+    "clean": "Igi iṣẹ tuntun kii yoo pẹlu eyikeyi awọn ayipada isunmọtosi.",
+    "transferNotice": "Awọn ayipada ti a ṣe akojọ nikan ni yoo daakọ. Awọn piparẹ wa si igi iṣẹ tuntun nikan.",
+    "starting": "Ṣiṣayẹwo awotẹlẹ ṣaaju ki o to bẹrẹ igba Claude Code tuntun kan.",
+    "inspect": "Ṣayẹwo `omniroute fork status` ṣaaju ki o to tun gbiyanju. Igi iṣẹ ti ko pe le nilo `omniroute fork restore`.",
+    "progress": {
+      "setup": "Yiyewo awọn orisun ati ifiṣura awọn titun worktree.",
+      "reserve": "Ṣiṣayẹwo itọsọna ibi-ajo.",
+      "register": "Fiforukọṣilẹ iṣẹ iṣẹ ti a fọwọsi pẹlu Git.",
+      "registered": "Ijeri nini ti Git worktree.",
+      "publish": "Fifipamọ faili ti o yan lẹhin ijẹrisi awọn akoonu rẹ.",
+      "checkout": "mimu-pada sipo awọn faili tọpinpin ti o padanu.",
+      "transfer": "Ṣiṣayẹwo ati didakọ awọn ayipada ti o yan.",
+      "verify": "Ṣiṣayẹwo ẹka, HEAD, atọka ati awọn faili.",
+      "restore": "Ṣiṣayẹwo igi iṣẹ ti o fipamọ ati oniwun rẹ."
+    },
+    "error": {
+      "name": "Lo orukọ ti o rọrun pẹlu awọn lẹta, awọn nọmba, awọn akoko, awọn ami-afihan tabi awọn hyphens.",
+      "path": "Lo ọna agbegbe kan ninu ẹrọ ṣiṣe lọwọlọwọ.",
+      "git": "Git ko le jẹrisi ibi ipamọ yii tabi igi iṣẹ. Ṣayẹwo Git, iraye si ibi ipamọ ati awọn iṣẹ ṣiṣe eyikeyi.",
+      "repository": "Fi Git sori ẹrọ ati ṣiṣe aṣẹ yii ninu ibi ipamọ iṣẹ kan.",
+      "base": "Ibi ipamọ naa nilo iṣẹ HEAD to tọ.",
+      "submodules": "Iṣe ti o yan ni awọn modulu kekere ninu. Yan adehun kan laisi awọn modulu tabi ṣakoso igi iṣẹ ni Git.",
+      "restoreSource": "Ṣiṣe `omniroute fork status` lati wo ifipamọ ti o fipamọ ati ẹka orisun. Pada ẹka yẹn pada ati atunyẹwo ṣaaju tun gbiyanju `omniroute fork restore`.",
+      "remote": "Ibi ipamọ isakoṣo latọna jijin ti a yan ko ni atunṣe ipasẹ aiyipada agbegbe to ṣee lo. Ṣayẹwo HEAD rẹ.",
+      "destination": "Yan orukọ ẹka tuntun ati ọna tuntun ni ita gbogbo awọn ibi ipamọ.",
+      "storage": "Ṣeto DATA_DIR si itọsọna ikọkọ ni ita orisun ati opin irin ajo.",
+      "receipt": "Ko si igbasilẹ atunṣe ti o baamu igi iṣẹ ati orisun yii. Ṣayẹwo `omniroute fork status` ati `git worktree list`.",
+      "exists": "Igbasilẹ ti wa tẹlẹ fun orukọ yẹn. Ṣayẹwo `omniroute fork status` tabi yan orukọ miiran.",
+      "stale": "Awotẹlẹ naa yipada. Ṣiṣe aṣẹ naa lẹẹkansi laisi --confirm ki o ṣayẹwo abajade tuntun.",
+      "file": "Yan awọn faili deede ti o yipada. Ikọkọ, ti ipilẹṣẹ, aibikita, ti sopọ tabi awọn ọna ti o tobi ju ni a yọkuro.",
+      "changed": "Igi iṣẹ naa yatọ si aworan ti o fipamọ. Ṣayẹwo rẹ ni Git ṣaaju ki o to tẹsiwaju.",
+      "incomplete": "Igi iṣẹ naa ko pe. Ṣayẹwo `omniroute fork status`. Ti ẹda rẹ ba ni idilọwọ, lo `omniroute fork restore`.",
+      "locked": "Git n ṣiṣẹ lọwọ. Duro fun iṣẹ ṣiṣe ti o di titiipa atọka mu lati pari.",
+      "busy": "Iṣẹ orita miiran nṣiṣẹ. Duro fun o lati pari, lẹhinna ṣayẹwo `omniroute fork status`.",
+      "restart": "Atunbere tabili tabili wa ni ilọsiwaju. Tun gbiyanju lẹhin ti OmniRoute tun ṣii.",
+      "review": "Ṣayẹwo oniwun orita, awọn igbanilaaye faili ati `git worktree list`. Tọju eyikeyi awọn atunṣe. Tun gbiyanju nikan lẹhin ifẹsẹmulẹ pe iṣẹ iṣaaju ti duro.",
+      "handoff": "Ṣayẹwo ipin ti o han, ifiranṣẹ ikẹhin rẹ ID ati iwọn rẹ.",
+      "offerHandoff": "Ko le ṣe idaniloju igba Claude, titan ti a yan tabi atilẹyin alabara. Fun igba titun kan, fi --resume ati --resume-session-at silẹ ki o lo --handoff pẹlu abajade ti a fọwọsi.",
+      "model": "Yan awoṣe OmniRoute to wulo ID.",
+      "gateway": "Ṣayẹwo ọrọ-ọrọ ti o yan. Lo ẹnu-ọna HTTPS tabi olupin loopback agbegbe kan.",
+      "native": "Fi Claude Code abinibi ṣiṣẹ lori Windows.",
+      "child": "Claude Code jade pẹlu aṣiṣe kan. Ṣayẹwo fifi sori abinibi ati profaili ti o yan.",
+      "failed": "Ko le pari isẹ naa. Ṣayẹwo awọn igbanilaaye faili, ọna kika titẹ sii ati awọn titiipa ti nṣiṣe lọwọ."
+    },
+    "debug": "Ṣiṣayẹwo ibeere orita agbegbe.",
+    "debugHook": "Ṣiṣayẹwo iṣẹlẹ ibẹrẹ ati idanimọ yiyan.",
+    "hookLoaded": "OmniRoute kojọpọ abajade ti a fọwọsi ni igba tuntun yii.",
+    "hookRejected": "OmniRoute ko le rii daju imudani ọwọ yii. Ṣe awotẹlẹ lẹẹkansi."
+  },
   "repl": {
     "description": "REPL ìbánisọ̀rọ̀ olóríṣiríṣi ìyípo pẹ̀lú LLM",
     "model": "Àwòṣe láti lò (àìyípadà: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token tí Claude client gbọ́dọ̀ fi ránṣẹ́ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "A kò lè dé OmniRoute ní {port}. Bẹ̀rẹ̀ rẹ̀ pẹ̀lú 'omniroute serve'.",
     "notFound": "A kò rí CLI 'claude' nínú PATH.",
-    "toolsHelp": "Lọlẹ ohun elo ifaminsi (laifọwọyi bẹrẹ ẹnu-ọna, atokọ awoṣe lati ọdọ awọn olupese ti o sopọ): omniroute ifilọlẹ <tool> [awọn aṣayan] [- toolArgs...] omniroute ifilọlẹ --list atokọ awọn irinṣẹ ifilọlẹ omniroute ifilọlẹ <tool> --help awọn aṣayan fun ifilọlẹ irinṣẹ (--model, --all-models, ...) Laisi orukọ irinṣẹ kan, ifilọlẹ awọn aṣayan ti o wa loke ti Claude.",
-    "gatewayDescription": "Ṣayẹwo tabi ṣakoso ẹnu-ọna ẹnu-ọna ti omniroute ifilọlẹ bẹrẹ"
+    "toolsHelp": "Lọlẹ irinṣẹ ifaminsi kan (laifọwọyi bẹrẹ ẹnu-ọna, atokọ awoṣe lati ọdọ awọn olupese ti o sopọ):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Ṣe atokọ awọn irinṣẹ ti o le ṣe ifilọlẹ\n  omniroute launch <tool> --help    Awọn aṣayan fun ifilọlẹ irinṣẹ kan (--model, --all-models,...)\n\nLaisi orukọ ọpa kan, `launch` bẹrẹ Claude Code pẹlu awọn aṣayan loke (ti a ti fi silẹ).",
+    "gatewayDescription": "Ṣayẹwo tabi ṣakoso ẹnu-ọna ti omniroute launch bẹrẹ"
   },
   "run": {
     "description": "Ṣe ìfilọ́lẹ̀ ibi-àfojúsùn CLI tí a ṣe àtìlẹ́yìn fún nípasẹ̀ OmniRoute"

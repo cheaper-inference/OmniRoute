@@ -42,7 +42,7 @@ export interface BudgetPlan {
 
 export interface BudgetVerdict {
   allowed: boolean;
-  reason: "allowance_exceeded" | "pool_exceeded" | "unpriced_usage" | null;
+  reason: "allowance_exceeded" | "pool_exceeded" | "unpriced_usage" | "budget_unavailable" | null;
   limit: AllowanceLimit | PoolLimit | null;
   spentUsd: number;
   resetAtMs: number | null;

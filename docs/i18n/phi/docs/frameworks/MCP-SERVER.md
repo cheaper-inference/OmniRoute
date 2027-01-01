@@ -4,7 +4,7 @@
 
 ---
 
-> Server ng Model Context Protocol na may 129 tool para sa mga operasyon ng routing, cache, compression, memory, skills, proxy, pool, Radar, at context source.
+> Server ng Model Context Protocol na may 133 tool para sa mga operasyon ng routing, cache, compression, memory, skills, proxy, pool, Radar, at context source.
 >
 > Pinagmulan ng katotohanan: binibilang ng `open-sse/mcp-server/server.ts` ang mga natatanging pangalan ng tool na may `countUniqueMcpTools()`. Pinagsasama nito ang mga canonical na kahulugan sa `schemas/tools.ts` sa memorya, mga kasanayan, mga kasanayan sa ahente, mga kasanayan GitHub, pool, gamification, plugin, Notion, Obsidian, lokal na corpus, compression at Rosebud na mga module. Ang isang tool na tinukoy sa higit sa isang module ay binibilang nang isang beses. Para sa kasalukuyang numero, patakbuhin ang `npm run facts -- --key=code.mcpTools` mula sa isang source checkout.
 
@@ -434,7 +434,7 @@ Maaaring i-compress ng mga registry ng tool, prompt, at resource ng MCP ang mga 
 
 Pinapaliit ng compression ng paglalarawan ang metadata ng bawat tool; lumalampas pa rito ang **pagbabawas ng bilang ng tool** sa pamamagitan ng pagbawas sa _dami_ ng mga tool na ipinapahayag. Ang pagpapakita ng mas kaunting tool sa manifest na `tools/list` ay nagpapababa sa token cost kada request na binabayaran ng modelo ng client para sa catalog ng tool ("layer 5" compression). Ang implementasyon ay isang purong stateless na filter sa `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), na nakakabit sa registration loop sa `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, naka-off bilang default.** Tumatakbo lamang ang filter kapag nakatakda ang kahit isa sa dalawang environment variable; kapag walang nakatakda sa dalawa, ipinapahayag ang lahat ng 129 tool nang walang pagbabago.
+**Opt-in, naka-off bilang default.** Tumatakbo lamang ang filter kapag nakatakda ang kahit isa sa dalawang environment variable; kapag walang nakatakda sa dalawa, ipinapahayag ang lahat ng 133 tool nang walang pagbabago.
 
 | Variable         | Mode                                                                                                                            |
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------ |

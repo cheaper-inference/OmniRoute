@@ -4,7 +4,7 @@
 
 ---
 
-> Poslužitelj Model Context Protocola sa 129 alata za operacije usmjeravanja, predmemorije, kompresije, memorije, vještina, proxyja, skupa, Radara i izvora konteksta.
+> Poslužitelj Model Context Protocola sa 133 alata za operacije usmjeravanja, predmemorije, kompresije, memorije, vještina, proxyja, skupa, Radara i izvora konteksta.
 >
 > Izvor istine: `open-sse/mcp-server/server.ts` broji različite nazive alata pomoću `countUniqueMcpTools()`. Pridružuje se kanonskim definicijama u `schemas/tools.ts` s memorijom, vještinama, vještinama agenta, GitHub vještinama, bazenom, gamifikacijom, dodatkom, Notion, Obsidian, lokalnim korpusom, kompresijom i modulima Rosebud. Alat definiran u više od jednog modula računa se jednom. Za trenutni broj pokrenite `npm run facts -- --key=code.mcpTools` iz provjere izvora.
 
@@ -434,7 +434,7 @@ Registri alata, upita i resursa MCP-a mogu komprimirati opise pri registraciji/l
 
 Kompresija opisa smanjuje metapodatke svakog alata; **smanjenje kardinalnosti alata** ide korak dalje smanjujući _broj_ alata koji se uopće objavljuju. Oglašavanje manjeg broja alata u manifestu `tools/list` smanjuje trošak tokena po zahtjevu koji klijentov model plaća za katalog alata (kompresija „sloja 5"). Implementacija je čisti, bespovratni filtar u `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), uključen u petlju registracije u `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Uključuje se po potrebi, isključeno je prema zadanim postavkama.** Filtar se pokreće samo kada je postavljena barem jedna od dvije varijable okoline; ako nije postavljena ni jedna, svih 129 alata objavljuje se bez promjena.
+**Uključuje se po potrebi, isključeno je prema zadanim postavkama.** Filtar se pokreće samo kada je postavljena barem jedna od dvije varijable okoline; ako nije postavljena ni jedna, svih 133 alata objavljuje se bez promjena.
 
 | Varijabla        | Način rada                                                                                  |
 | :--------------- | :------------------------------------------------------------------------------------------ |

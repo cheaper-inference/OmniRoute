@@ -39,7 +39,7 @@ OmniRoute tarnib keerulist `docker-compose.yml` koos profiilidega (`base`, `web`
 
 - Docker Engine 24 + (või Docker Desktop 4.30 +) koos Compose v2 pistikprogrammiga.
 - ~ 2 GB RAM tasuta (vt [Suuruse määramine](#sizing-the-container) ).
-- Pakkuja API -võti mis tahes toetatud pakkujalt (OpenAI, Anthropic, Google või ühelt [78-st tasuta juurdepääsuga pakkujast](./FREE-TIERS-GUIDE.md) ).
+- Pakkuja API -võti mis tahes toetatud pakkujalt (OpenAI, Anthropic, Google või ühelt [79-st tasuta juurdepääsuga pakkujast](./FREE-TIERS-GUIDE.md) ).
 
 Pole vaja koostada tööriistaahelat, sõlme ega git-klooni: laadite alla kaks faili (koostamisfail ja env-mall, samm 1) ning pilt tõmmatakse.
 
@@ -128,7 +128,7 @@ Kõik kolm on seotud** ainult loopback** vaikimisi. Redis on** mitte** avaldatak
 http://127.0.0.1:20128/v1
 ```
 
-Pakkuja valiku kohta vaadake [tasuta tasandite juhendit.](./FREE-TIERS-GUIDE.md) — OmniRoute seab ühe lõpp-punkti taha 78 tasuta juurdepääsuga pakkujat, nii et saate käivitada `model: "auto"` et valida päringu kohta parim tasuta valik.
+Pakkuja valiku kohta vaadake [tasuta tasandite juhendit.](./FREE-TIERS-GUIDE.md) — OmniRoute seab ühe lõpp-punkti taha 79 tasuta juurdepääsuga pakkujat, nii et saate käivitada `model: "auto"` et valida päringu kohta parim tasuta valik.
 
 ---
 
@@ -313,6 +313,6 @@ Täieliku tarneahela / pildi / sõltuvuse auditi dimensiooni leiate jaotistest [
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiilid, Caddy HTTPS, tunnelid, pildisildid
 - [Quick Start](./QUICK-START.md) — 3-minutiline tee esmakasutajatele
-- [Tasuta tasandite juhend](./FREE-TIERS-GUIDE.md) — 78 pakkujatele tasuta juurdepääsuga
+- [Tasuta tasandite juhend](./FREE-TIERS-GUIDE.md) — 79 pakkujatele tasuta juurdepääsuga
 - [Pakkujate juhend](./PROVIDERS-GUIDE.md) — pakkujate ühendamiseks ja konfigureerimiseks
 - — sügavama probleemilahenduse [tõrkeotsing](../guides/TROUBLESHOOTING.md)

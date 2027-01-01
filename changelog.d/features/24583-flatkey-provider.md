@@ -1,1 +1,0 @@
-- **feat(providers):** add Flatkey as an OpenAI-compatible API-key gateway, with five prefix-only seed models (context, image input, reasoning efforts, prices) and live discovery of the chat models a key can use ([#24583](https://github.com/cheaper-inference/OmniRoute/pull/24583)) — thanks @AM-young-fun

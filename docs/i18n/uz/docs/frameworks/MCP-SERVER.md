@@ -4,7 +4,7 @@
 
 ---
 
-> Marshrutlash, kesh, siqish, xotira, ko‘nikmalar, proksi, pul, Radar va kontekst manbasi operatsiyalarini qamrab oluvchi 129 ta vositaga ega Model Context Protocol serveri.
+> Marshrutlash, kesh, siqish, xotira, ko‘nikmalar, proksi, pul, Radar va kontekst manbasi operatsiyalarini qamrab oluvchi 133 ta vositaga ega Model Context Protocol serveri.
 >
 > Haqiqat manbai: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` bilan alohida asbob nomlarini hisoblaydi. `schemas/tools.ts` -dagi kanonik ta'riflarga xotira, ko'nikmalar, agent qobiliyatlari, GitHub ko'nikmalari, hovuz, o'yinlashtirish, plagin, Notion, Obsidian, mahalliy korpus, siqish va Rosebud modullari bilan qo'shiladi. Bir nechta modulda aniqlangan vosita bir marta hisoblanadi. Joriy raqam uchun manba tekshiruvidan `npm run facts -- --key=code.mcpTools` ishga tushiring.
 
@@ -433,7 +433,7 @@ MCP vositalari, ko‘rsatmalari va resurslari reyestrlari mijozlarga taqdim etil
 
 Tavsifni siqish har bir vositaning metamaʼlumotlarini qisqartiradi; **vositalar sonini kamaytirish** esa bundan ham oldinga borib, umuman eʼlon qilinadigan vositalar _sonini_ kamaytiradi. `tools/list` manifestida kamroq vositani ko‘rsatish mijoz modeli vositalar katalogi uchun har bir so‘rovda sarflaydigan tokenlar sonini kamaytiradi (“5-qatlam” siqilishi). Amalga oshirish `open-sse/mcp-server/toolCardinality.ts` faylidagi (`reduceToolManifest`) sof, holatsiz filtr bo‘lib, `createMcpServer()` ichidagi (`open-sse/mcp-server/server.ts`) ro‘yxatdan o‘tkazish sikliga ulangan.
 
-**Ixtiyoriy, standart holatda o‘chiq.** Filtr faqat ikkita muhit o‘zgaruvchisidan kamida bittasi o‘rnatilganda ishlaydi; ikkalasi ham o‘rnatilmagan bo‘lsa, barcha 129 ta vosita o‘zgarishsiz eʼlon qilinadi.
+**Ixtiyoriy, standart holatda o‘chiq.** Filtr faqat ikkita muhit o‘zgaruvchisidan kamida bittasi o‘rnatilganda ishlaydi; ikkalasi ham o‘rnatilmagan bo‘lsa, barcha 133 ta vosita o‘zgarishsiz eʼlon qilinadi.
 
 | O‘zgaruvchi      | Rejim                                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------- |

@@ -1,1 +1,0 @@
-- **fix(i18n):** the translation gate no longer counts a blank text as a translation. The nightly refresh can now fill a blank with a word that stays the same in that language, and a pull request that empties a translation fails the gate. ([#25056](https://github.com/cheaper-inference/OmniRoute/pull/25056))

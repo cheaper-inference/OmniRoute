@@ -4,7 +4,7 @@
 
 ---
 
-> Servidor Model Context Protocol con 129 herramientas para operaciones de enrutamiento, caché, compresión, memoria, habilidades, proxy, pool, Radar y fuentes de contexto.
+> Servidor Model Context Protocol con 133 herramientas para operaciones de enrutamiento, caché, compresión, memoria, habilidades, proxy, pool, Radar y fuentes de contexto.
 >
 > Fuente de la verdad: `open-sse/mcp-server/server.ts` cuenta distintos nombres de herramientas con `countUniqueMcpTools()`. Une las definiciones canónicas en `schemas/tools.ts` con los módulos de memoria, habilidades, habilidades de agente, habilidades GitHub, pool, gamificación, complemento, Notion, Obsidian, corpus local, compresión y Rosebud. Una herramienta definida en más de un módulo cuenta una vez. Para el número actual, ejecute `npm run facts -- --key=code.mcpTools` desde una fuente de pago.
 
@@ -434,7 +434,7 @@ Los registros de herramientas, indicaciones y recursos de MCP pueden comprimir l
 
 La compresión de descripciones reduce los metadatos de cada herramienta; la **reducción de la cardinalidad de herramientas** va un paso más allá al reducir _cuántas_ herramientas se anuncian. Anunciar menos herramientas en el manifiesto `tools/list` reduce el coste de tokens por solicitud que el modelo del cliente paga por el catálogo de herramientas (compresión de «capa 5»). La implementación es un filtro puro y sin estado en `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrado en el bucle de registro de `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Activación voluntaria; desactivado de forma predeterminada.** El filtro solo se ejecuta cuando se establece al menos una de las dos variables de entorno; si no se establece ninguna, las 129 herramientas se anuncian sin cambios.
+**Activación voluntaria; desactivado de forma predeterminada.** El filtro solo se ejecuta cuando se establece al menos una de las dos variables de entorno; si no se establece ninguna, las 133 herramientas se anuncian sin cambios.
 
 | Variable         | Modo                                                                                                                  |
 | :--------------- | :-------------------------------------------------------------------------------------------------------------------- |

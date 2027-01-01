@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 डोमेन मोड्युलहरू (प्रत्येकको स्वामित्वमा एक वा बढी तालिकाहरू छन्): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `evals.ts` `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `quotaSnapshots.ts`, `registeredKeys.ts` `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts` `reasoningCache.ts` `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`
 
-`migrations/` ले 281 संस्करण भएका `.sql` फाइलहरू (आइडम्पोटेन्ट, लेनदेन) राख्छ र बुटमा `migrationRunner.ts` द्वारा कार्यान्वयन गरिन्छ।
+`migrations/` ले 291 संस्करण भएका `.sql` फाइलहरू (आइडम्पोटेन्ट, लेनदेन) राख्छ र बुटमा `migrationRunner.ts` द्वारा कार्यान्वयन गरिन्छ।
 
 माइग्रेसन (कुल 123) मा तालिकाहरू सिर्जना गरियो:
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, plus `claudeIdentity.ts` (साझा पहिचान सहायक) र `index.ts` (रजिस्ट्री) `devin-desktop`
 
-> नोट: यहाँ सूचीबद्ध नगरिएका प्रदायकहरूलाई जेनेरिक OpenAI-compatible executor को प्रयोग गरेर `default.ts` द्वारा सेवा दिइन्छ। पूर्ण प्रदायक सूची (541 प्रदायकहरू) `src/shared/constants/providers.ts` मा बस्छन्।
+> नोट: यहाँ सूचीबद्ध नगरिएका प्रदायकहरूलाई जेनेरिक OpenAI-compatible executor को प्रयोग गरेर `default.ts` द्वारा सेवा दिइन्छ। पूर्ण प्रदायक सूची (590 प्रदायकहरू) `src/shared/constants/providers.ts` मा बस्छन्।
 
 ### 4.3 `open-sse/translator/`
 

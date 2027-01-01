@@ -1,1 +1,0 @@
-- **fix(ci):** a unit test shard no longer fails before its tests when removing the Android SDK from the runner takes over two minutes. The SDK is removed only when less than 40 GB is free, and a runner with less than 20 GB fails at once with a clear message.

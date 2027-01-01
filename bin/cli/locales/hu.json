@@ -5,6 +5,8 @@
     "authRequired": "Hitelesítés szükséges. Állítsa be az OMNIROUTE_API_KEY-t vagy futtassa: omniroute setup",
     "rateLimited": "Kérési korlát túllépve. Próbálja újra {seconds}s múlva.",
     "timeout": "A kérés {ms}ms után lejárt.",
+    "timeoutWrite": "A kérés időtúllépése {ms} ms után. Lehet, hogy a művelet már megtörtént. Ellenőrizze, mielőtt újra futtatná a parancsot.",
+    "timeoutInvalid": "{name} {value} figyelmen kívül hagyása: egész számú ezredmásodpercnek kell lennie.",
     "success": "Kész.",
     "yes": "igen",
     "no": "nem",
@@ -13,12 +15,31 @@
     "cancelled": "Törölve.",
     "jsonOpt": "JSON formátumú kimenet",
     "yesOpt": "Megerősítés kihagyása",
-    "positiveIntegerRequired": "A limitnek pozitív egész számnak kell lennie.",
+    "positiveIntegerRequired": "Pozitív egész számnak kell lennie.",
     "starHint": "★ OmniRoute ingyenes. Ha segített, egy csillag segít másoknak megtalálni: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` csak ezen a gépen működik, de a cél a {server}. Semmi sem változott.",
+    "useThere": "  Ehhez a szerverhez futtassa `omniroute {alternative}`",
+    "runOnThatMachine": "  Azon a szerveren futtasd azon a gépen.",
+    "runHere": "  Ehhez a géphez használja: --base-url {url}",
+    "actsHere": "`omniroute {command}` ezen a gépen működik, nem a {server}.",
+    "needsValue": "--base-url és --context érték kell. Semmi sem változott."
   },
   "setup": {
     "title": "OmniRoute beállítása",
+    "database": "Adatbázis: {path}",
+    "askPassword": "Adminisztrátori jelszót állít be most?",
     "passwordPrompt": "Rendszergazdai jelszó",
+    "confirmPassword": "Erősítse meg a jelszót",
+    "passwordMismatch": "A jelszavak nem egyeznek.",
+    "passwordTooShort": "A jelszónak legalább 8 karakterből kell állnia.",
+    "passwordSkipped": "A jelszó beállítása kimaradt. Az irányítópult bejelentkezés továbbra is le van tiltva.",
+    "askProvider": "Hozzáadja most első szolgáltatóját?",
+    "chooseProvider": "Válasszon szolgáltatót:",
+    "provider": "Szolgáltató",
+    "providerApiKey": "API hozzáférési kulcs a {name} hez",
+    "providerApiKeyRequired": "A szolgáltató API kulcsa szükséges. Használja --api-key vagy állítsa be OMNIROUTE_API_KEY.",
     "providerPrompt": "Alapértelmezett szolgáltató (a kihagyáshoz hagyja üresen)",
     "done": "A beállítás befejeződött",
     "passwordSet": "A rendszergazdai jelszó beállítva",
@@ -27,8 +48,10 @@
     "testPassed": "A szolgáltató tesztje sikeres",
     "testFailed": "A szolgáltató tesztje sikertelen: {error}",
     "loginEnabled": "Bejelentkezés: engedélyezve (a jelszó frissítve)",
+    "loginUnchanged": "Bejelentkezés: engedélyezve",
     "loginDisabled": "Bejelentkezés: letiltva",
     "providerInfo": "Szolgáltató: {info}",
+    "providerSkipped": "Szolgáltató: kihagyva",
     "opencode": "Az OpenCode csomagban található @omniroute/opencode-plugin telepítése és konfigurálása"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Költségkeretek kezelése",
+      "unknownKey": "Egyetlen API billentyűnek sem a neve vagy ID \"{scope}\". Minden költségvetés egy API kulcshoz tartozik.",
+      "ambiguousKey": "Számos API billentyű neve \"{scope}\". Használja a következő IDs egyikét: {ids}",
       "set": {
-        "scope": "Költségkeret hatóköre (alapértelmezett: global)",
-        "period": "Költségkeret időszaka: daily|weekly|monthly (alapértelmezett: monthly)"
+        "key": "A korlátozni kívánt API kulcs neve vagy ID",
+        "period": "Költségkeret időszaka: daily|weekly|monthly (alapértelmezett: monthly)",
+        "invalidAmount": "Érvénytelen összeg: {amount}. Használjon 0 feletti számot, vagy futtassa `omniroute usage budget reset <key>` a korlátok eltávolításához.",
+        "limitEnded": "Figyelmeztetés: a {period} ${limit} korlátja a „{name}”-en már nem érvényes. A napi limitből jött. Az újbóli beállításhoz futtassa: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Eltávolít minden „{name}” költségkeret-korlátot? A figyelmeztetési küszöb és a visszaállítási idő is elveszik."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Naplók szűrése API-kulcs alapján"
     },
     "utilization": {
-      "description": "API-kulcs-kihasználtsági mérőszámok megjelenítése",
-      "api_key": "Szűrés API-kulcs alapján"
+      "description": "API-kulcs-kihasználtsági mérőszámok megjelenítése"
     },
     "history": {
       "description": "Kéréselőzmények megjelenítése",
@@ -225,7 +254,7 @@
     "description": "Költségjelentés megjelenítése szolgáltató, modell, kombináció vagy API-kulcs szerinti bontásban",
     "period": "Időtartomány: 1d|7d|30d|90d|ytd|all (alapértelmezett: 30d)",
     "since": "Kezdő dátum (ISO-formátum, pl. 2026-01-01) — felülírja a --period beállítást",
-    "until": "Záró dátum (ISO-formátum)",
+    "until": "Befejezés dátuma (ISO formátum); egy dátum önmagában, pl. 2026-01-31, azt az egész napot tartalmazza UTC ben",
     "group_by": "Eredmények csoportosítása a következő szerint: provider|model|api-key|combo|day (alapértelmezett: provider)",
     "api_key_filter": "Szűrés egy adott API-kulcs alapján",
     "limit": "Megjelenítendő sorok maximális száma (alapértelmezett: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Felülírja a jelenlegi adatokat a(z) {ts} időpontból származó biztonsági mentéssel?",
     "createDescription": "Biztonsági mentés készítése az OmniRoute adatairól",
     "nameOpt": "Egyéni név a biztonsági mentéshez",
-    "cloudOpt": "Biztonsági mentés feltöltése felhőtárhelyre",
     "encryptOpt": "Biztonsági mentés titkosítása AES-256-GCM használatával",
     "keyFileOpt": "A titkosítási jelmondatot tartalmazó fájl elérési útja",
     "excludeOpt": "A mintának megfelelő fájlok kizárása (többször megadható)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Titkosítási jelmondat:",
     "noPassphrase": "Titkosított biztonsági mentéshez jelmondat szükséges.",
     "restoreDecryptFailed": "{name} biztonsági másolatot nem sikerült visszafejteni (rossz jelszó vagy sérült fájl); semmi sem változott.",
-    "cloudFailed": "Figyelmeztetés: a felhőbe való feltöltés sikertelen. A helyi biztonsági mentés mentve lett.",
-    "cloudUploaded": "A felhőalapú biztonsági mentés feltöltve: {url}",
+    "cloudRefused": "--cloud nem működik, és most elutasítják. Nem történt semmi. Enélkül a biztonsági mentés ezen a gépen marad.",
     "auto": {
       "title": "Biztonsági mentések ütemezése",
       "enableDescription": "Ütemezett automatikus biztonsági mentések engedélyezése",
@@ -354,9 +381,18 @@
     "saved": "Az eredmények mentve ide: {path}",
     "compareTitle": "Modellek összehasonlítása",
     "compareMinTwo": "A --compare használatához legalább két modell szükséges (vesszővel elválasztva)",
-    "noProviders": "Nincsenek konfigurált szolgáltatók. Adjon hozzá egyet ezzel: omniroute keys add"
+    "noProviders": "Nincs beállítva szolgáltató. Adjon hozzá egyet a következővel: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Ellenőrizze vagy alkalmazza OmniRoute frissítéseket",
+    "title": "OmniRoute frissítés",
+    "current": "Jelenlegi verzió: {version}",
+    "latest": "Legújabb verzió: {version}",
+    "currentUnknown": "Nem sikerült meghatározni az aktuális verziót",
+    "latestUnknown": "Nem sikerült ellenőrizni a legújabb verziót. Elérhető az npm?",
+    "applyHint": "Az automatikus telepítéshez futtassa `omniroute update --apply`.",
+    "confirm": "Folytatja a {latest} frissítését?",
+    "backupFailed": "Nem sikerült létrehozni a biztonsági másolatot. A frissítést törölték.",
     "checking": "Frissítések keresése...",
     "upToDate": "Már naprakész ({version}).",
     "available": "Frissítés érhető el: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Az OmniRoute engedélyezési szabályzatainak kezelése",
+    "description": "Tekintse meg a sikertelen kísérletek után zárolt azonosítókat",
     "list": {
-      "description": "Szabályzatok listázása",
-      "kind": "Szűrés típus szerint (allow|deny|rate-limit|cost-cap)",
-      "scope": "Szűrés hatókör szerint (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Szabályzat részleteinek lekérése azonosító alapján"
-    },
-    "create": {
-      "description": "Szabályzat létrehozása JSON-fájlból",
-      "file": "A szabályzat JSON-fájljának elérési útja"
-    },
-    "update": {
-      "description": "Szabályzat frissítése JSON-fájlból",
-      "file": "A szabályzat JSON-fájljának elérési útja"
-    },
-    "delete": {
-      "description": "Szabályzat törlése azonosító alapján",
-      "yes": "Megerősítési kérdés kihagyása"
-    },
-    "evaluate": {
-      "description": "Szabályzatértékelés próbafuttatása (kilépési kód: 0=engedélyezve, 4=megtagadva)",
-      "api_key": "Az értékelendő API-kulcs",
-      "action": "Ellenőrizendő művelet (pl. chat, embed, admin)",
-      "resource": "Erőforrás elérési útja vagy azonosítója",
-      "context": "További kontextus JSON-objektumként"
+      "description": "Sorolja fel a zárolt azonosítókat"
     },
     "export": {
-      "description": "Az összes szabályzat exportálása JSON-fájlba"
-    },
-    "import": {
-      "description": "Szabályzatok importálása JSON-fájlból",
-      "overwrite": "Az azonos azonosítójú meglévő szabályzatok felülírása"
+      "description": "Exportálja a zárolt azonosítókat egy JSON fájlba"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Megjelenítendő naplósorok száma",
     "typeRequired": "Az alagút típusa kötelező.",
     "noLogs": "Nem érhetők el naplók.",
-    "notAvailable": "Az alagút információi nem érhetők el.",
-    "noTunnels": "Nincsenek aktív alagutak.",
+    "approveFirst": "A Tailscale először az Ön jóváhagyására van szüksége. Nyissa meg {url}, és próbálja újra.",
+    "notOpened": "Az alagút nem nyílt ki.",
+    "stillOpen": "Az alagút még nyitva van.",
+    "tailscaleStopWarning": "Ezzel bezárja az OmniRoute Funnel-kapcsolatát. Ha ezen a gépen az OmniRoute indította el a Tailscale szolgáltatást, akkor a Tailscale is leáll, és elveszítheti az azon keresztüli távoli hozzáférést. A már korábban is futó Tailscale tovább fut.",
+    "openElsewhere": "Egy másik program nyitva tartja a gép 443-as portját az internet felé.",
+    "closedPort": "Funnel ki van kapcsolva a teljes 443-as porton, beleértve a többi program bejegyzését is.",
+    "daemonNeedsPassword": "Az OmniRoute által elindított Tailscale még mindig fut. A leállításához az irányítópulton indítsa el, majd állítsa le a Funnel funkciót a sudo jelszó megadásával.",
+    "daemonUnverified": "Lehet, hogy Tailscale még fut. OmniRoute csak akkor állítja le, ha meg tudja erősíteni, hogy ő indította el.",
+    "daemonKeptInUse": "A Tailscale továbbra is fut, mert valami mást szolgálnak ki rajta keresztül.",
     "infoTitle": "Alagút-információk: {type}",
     "rotated": "Az alagút URL-je lecserélve: {url}",
     "confirmRotate": "Lecseréli a(z) {type} alagút URL-jét? (Új URL jön létre.)"
@@ -553,7 +568,7 @@
     "description": "Hozzáférés a megfelelőségi és MCP-naplókhoz",
     "source": "Naplóforrás: all|compliance|mcp (alapértelmezett: all)",
     "since": "Bejegyzések visszaadása ettől az időbélyegtől (ISO 8601)",
-    "until": "Bejegyzések visszaadása eddig az időbélyegig (ISO 8601)",
+    "until": "Csak megfelelőségi napló: eddig az időbélyegzőig (ISO 8601) érkezett bejegyzések visszaküldése; egy dátum önmagában magában foglalja azt az egész napot UTC ben",
     "tail": {
       "description": "Legutóbbi naplóbejegyzések megjelenítése",
       "follow": "Új bejegyzések folyamatos követése (lekérdezés 2 másodpercenként)",
@@ -583,8 +598,7 @@
       "description": "Telepített készségek listázása",
       "type": "Szűrés típus szerint (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Csak az engedélyezett készségek megjelenítése",
-      "disabled": "Csak a letiltott készségek megjelenítése",
-      "api_key": "Szűrés API-kulcs alapján"
+      "disabled": "Csak a letiltott készségek megjelenítése"
     },
     "get": {
       "description": "Készség részleteinek lekérése azonosító alapján"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Kiértékelési futtatás indítása egy csomaghoz",
-      "model": "A kiértékelendő modell azonosítója (alapértelmezett: auto)",
+      "model": "Kiértékelendő ID modell (alapértelmezett: a csomag modelljei)",
       "combo": "Adott kombináció kényszerítése név alapján",
-      "concurrency": "Egyidejű minták száma (alapértelmezett: 4)",
-      "tag": "A futtatás megcímkézése későbbi szűréshez",
-      "watch": "A futtatás előrehaladásának követése a befejezésig"
+      "concurrency": "Figyelmen kívül hagyva. Elfogadva, hogy a régi szkriptek továbbra is működjenek",
+      "tag": "Figyelmen kívül hagyva. Elfogadva, hogy a régi szkriptek továbbra is működjenek",
+      "watch": "Figyelmen kívül hagyva. Elfogadva, hogy a régi szkriptek továbbra is működjenek",
+      "waiting": "A lakosztály működtetése. Ez több percig is eltarthat. A Ctrl + C leállítja a várakozást, de a szerver befejezi a futtatást."
     },
     "list": {
       "description": "Kiértékelési futtatások listázása",
@@ -846,7 +861,7 @@
     "output": "Kimeneti formátum (table, json, jsonl, csv)",
     "quiet": "Nem lényeges kimenet elnyomása",
     "no_color": "Színes kimenet letiltása",
-    "timeout": "HTTP kérés időtúllépése ezredmásodpercben",
+    "timeout": "HTTP kérés időtúllépése ezredmásodpercben. Ha ez vagy OMNIROUTE_HTTP_TIMEOUT_MS nincs beállítva, chatelj és válaszolj, várj 21 percet, chat --stream 30 másodpercet a válaszfejlécekért, és az eval run nincs korlátozva",
     "api_key": "API kulcs az OmniRoute szerverhez",
     "base_url": "Az OmniRoute szerver alap URL-je",
     "context": "Szerverkontextus/profil ehhez a parancshoz",
@@ -928,6 +943,75 @@
       "limit": "Találatok maximális száma"
     }
   },
+  "review": {
+    "description": "Tekintse át a kiválasztott javítást helyben, vagy nyissa meg a lehívási kérelmet GitHub CLI fiókján keresztül",
+    "local": "Nyisson meg egy Git javítást ezen a számítógépen anélkül, hogy kapcsolatba lépne GitHub",
+    "list": "Friss, rögzített, szerzői vagy kért vélemények megjelenítése",
+    "filter": "Válassza `recent`, `pinned`, `authored` vagy `requested` lehetőséget",
+    "show": "Nyisson meg egy lehívási kérelmet, és mentse az ellenőrzött különbséget a helyi privát tárhelyen",
+    "pin": "Rögzítse ezt a lehívási kérelmet az aktív GitHub felhasználóhoz",
+    "remove": "Oldja fel a lehívási kérelmet ezen a számítógépen",
+    "expand": "Mutassa meg a tesztfájlok és tesztadatok javításait",
+    "draft": "Mentsen el egy privát piszkozatot a megjelenített fő véglegesítéshez",
+    "drafts": "Állítsa vissza a mentett piszkozatokat ezen a címen vagy egy kiválasztott régebbi verzióban",
+    "discard": "Töröljön egy helyi piszkozatot ID jával",
+    "revision": "Teljes 40 karakteres commit a `omniroute review show` tól",
+    "input": "UTF-8 fájl, amely a megjegyzést vagy a helyettesítő szöveget tartalmazza",
+    "path": "Az aktuális fájl elérési útja a lekérési kérelemben",
+    "line": "Utolsó sor a kiválasztott darabban",
+    "start": "Első sor többsoros megjegyzéshez",
+    "side": "RIGHT az aktuális fájlhoz vagy LEFT az előző fájlhoz",
+    "asSuggestion": "Kezelje a bemeneti fájlt csereként. Egy üres fájl törlést javasol.",
+    "copy": "Nyomtassa ki a ID jelenlegi javaslat cseréjét `omniroute review show` ből",
+    "submit": "Tekintse meg a vélemény előnézetét egy mentett piszkozatból, és csak megerősítés után küldje el",
+    "event": "Válassza `comment`, `approve` vagy `request-changes` lehetőséget",
+    "labels": "Keresés a meglévő lerakatcímkék között",
+    "search": "Címkenevek szűrése szöveg alapján",
+    "label": "Meglévő címke hozzáadásának vagy eltávolításának előnézete",
+    "confirm": "Ismételje meg a parancsot az előnézetből származó pontos kóddal",
+    "pending": "Az újrapróbálkozás előtt ellenőrizze a kiváló GitHub műveletet",
+    "resolve": "Rögzítse az ellenőrzött eredményt `applied` vagy `not-applied` formátumban. Ez csak a helyi állapotot változtatja meg.",
+    "localHeading": "Helyi javítás · távoli műveletek letiltva",
+    "collapsed": "A tesztfolt elrejtve. Használja --expand-tests a megjelenítéséhez.",
+    "noPatch": "Bináris fájl vagy nem elérhető szöveges javítás",
+    "stale": "Stale diff · távoli műveletek letiltva",
+    "current": "Legutóbbi commit",
+    "base": "Alap commit",
+    "checks": "Automatizált ellenőrzések",
+    "activeLabels": "Címkék",
+    "depends": "Ettől függ",
+    "partial": "A panel korlátozott számú ellenőrzést, címkét vagy beszélgetést jelenít meg. A teljes lista megtekintéséhez nyissa meg GitHub.",
+    "readOnly": "Csak olvasható",
+    "outstanding": "Lezáratlan megbeszélések",
+    "outdated": "Elavult vagy ellenőrizetlen horgony",
+    "suggestion": "Javaslat",
+    "original": "Jelenlegi sorok",
+    "replacement": "Csere",
+    "deleteLines": "Távolítsa el ezeket a sorokat",
+    "command": "A felülvizsgálati kérelem ellenőrzése.",
+    "loading": "Az aktív GitHub -fiók és tárhely ellenőrzése.",
+    "localOnly": "A kiválasztott javítás helyben történő olvasása.",
+    "confirmNotice": "Ellenőrizze a fiókot, a változatot és a tartalmat. Ismételje meg ezt a parancsot --confirm és a megjelenített kóddal a küldéshez.",
+    "submitted": "GitHub elismerte a változást.",
+    "failedRefresh": "Nem sikerült frissíteni a különbséget. Az utolsó ellenőrzött véglegesítés megjelenítése.",
+    "error": {
+      "file": "Ellenőrizze a kiválasztott UTF-8 javítást vagy vázlatfájlt és annak méretét.",
+      "target": "Használjon owner/repository és pozitív lekérési számot.",
+      "github": "GitHub nem adott használható eredményt. Ellenőrizze meglévő gh-fiókját és tárhoz való hozzáférését.",
+      "owner": "Az aktív GitHub felhasználó vagy adattár megváltozott. Nyissa meg újra az ismertetőt.",
+      "anchor": "Válasszon egy aktuális ID javaslatot vagy egybefüggő vonalakat egy darabban. A javaslatokhoz aktuális sorok szükségesek a jobb oldalon.",
+      "changed": "A véglegesítés, a javaslat vagy a kiválasztott sorok megváltoztak. A folytatás előtt nyissa meg a legújabb ismertetőt.",
+      "staleView": "A mentett vélemény elavult. Írás előtt várja meg a sikeres frissítést.",
+      "limit": "Ez a felülvizsgálat meghaladja a helyi panel korlátait. Nyissa meg a GitHub.",
+      "permission": "Ez a fiók itt nem tudja végrehajtani ezt a műveletet. Ellenőrizze a fiók és a lekérési kérés állapotát.",
+      "event": "Válasszon egy támogatott műveletet. A jóváhagyásokhoz és a módosítási kérelmekhez általános tervezetre van szükség.",
+      "label": "Válasszon egy meglévő címkét, amelynek jelenlegi állapota lehetővé teszi ezt a módosítást.",
+      "confirmation": "A megerősítés nem egyezik az aktuális értékeléssel. Kérjen friss előnézetet.",
+      "busy": "Egy másik felülvizsgálati művelet tartja a nyugtazárat. Várja meg, amíg befejeződik. Ha megszakadt, kövesse a CLI áttekintési útmutatójában található helyreállítási lépéseket.",
+      "unconfirmed": "Az eredmény bizonytalan. Használja `omniroute review pending`, ellenőrizze GitHub, és rögzítse az eredményt `omniroute review resolve` vel, mielőtt újra próbálkozna.",
+      "failed": "Nem sikerült végrehajtani a felülvizsgálati műveletet. Ellenőrizze a bemeneteket, a helyi engedélyeket és GitHub CLI hozzáférést."
+    }
+  },
   "pricing": {
     "description": "Modellek árképzési adatainak kezelése",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Oldja fel a GitHub. Írja be {userCode} a {verificationUri}.",
       "unlocked": "Feloldva @{login} néven. Köszönöm a csillagot.",
       "unlockedStatus": "A radar feloldva.",
-      "locked": "A radar le van zárva. Futtassa az Omniroute radar csillagot a zár feloldásához.",
+      "locked": "A Radar zárolva van. A feloldásához futtassa: omniroute radar star",
       "announced": "A radarhoz egy GitHub csillagra lesz szükség {enforceAfter} ből.",
       "notRequired": "A radarhoz jelenleg nincs szükség GitHub csillagra.",
       "forgotten": "A radarcsillag engedélyezése törölve.",
@@ -974,9 +1058,9 @@
       "expired": "GitHub engedély lejárt. Futtassa újra a parancsot.",
       "denied": "GitHub engedélyt megtagadták.",
       "tryLater": "A radarcsillag-ellenőrzés átmenetileg nem érhető el. Próbálja újra később.",
-      "tokenInvalid": "Engedélyezze újra GitHub az omniroute radarcsillaggal.",
+      "tokenInvalid": "A GitHub újbóli engedélyezéséhez futtassa: omniroute radar star",
       "notConfigured": "GitHub bejelentkezés nincs konfigurálva a helyi szerveren.",
-      "loginRequired": "Futtassa az Omniroute radar star alkalmazást GitHub engedélyezéséhez.",
+      "loginRequired": "A GitHub engedélyezéséhez futtassa: omniroute radar star",
       "conflictingOptions": "Válasszon csak egyet --status, --forget vagy --recheck közül.",
       "error": "Nem sikerült befejezni a Radar csillag feloldását."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Csak az engedélyezett csomópontok megjelenítése"
     },
     "add": {
-      "provider": "Szolgáltató neve",
+      "provider": "A csomópont modelljeinek előtagja, mint <prefix>/<model>",
       "baseUrl": "A csomópont alap-URL-je",
-      "name": "Csomópont neve",
-      "weight": "Terheléselosztási súly",
-      "region": "Régiócímke",
+      "name": "Csomópont neve (alapértelmezett: a --provider érték)",
+      "type": "Melyik API a csomópont beszél",
+      "apiType": "OpenAI API amelyet a csomópont kiszolgál (chat, responses, embeddings, ...)",
       "authHeader": "Egyéni hitelesítési fejléc (key=value)"
     },
     "update": {
       "baseUrl": "Új alap-URL",
-      "name": "Új név",
-      "weight": "Új súly",
-      "region": "Új régió",
-      "enabled": "Engedélyezés vagy letiltás (true|false)"
+      "name": "Új név"
     },
     "remove": {
       "yes": "Megerősítés kihagyása"
@@ -1156,11 +1237,8 @@
     "noCombos": "Nincsenek beállított kombinációk.",
     "confirmDelete": "Törli ezt a kombinációt: {name}?",
     "suggest": {
-      "description": "A legjobb kombináció javaslata egy feladathoz MI-alapú pontozással",
-      "task": "Feladat leírása",
-      "maxCost": "Kérésenkénti maximális költség USD-ben",
-      "maxLatencyMs": "Maximális késleltetés ezredmásodpercben",
-      "weights": "JSON-formátumú pontozási súlyok, pl. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Javasolja a legjobb kombinációt egy adott típusú feladathoz",
+      "task": "A feladat típusa: coding, review, planning, analysis, debugging, documentation",
       "top": "A megjelenítendő legjobb jelöltek száma (alapértelmezett: 5)",
       "explain": "Indoklás kiírása stderr-re",
       "switch": "A legmagasabbra rangsorolt kombináció aktiválása"
@@ -1292,9 +1370,7 @@
     "filter": "Szűrés szint szerint (error,warn,info) — vesszővel elválasztva",
     "lines": "Lekérendő sorok száma",
     "timeout": "Kapcsolati időtúllépés ezredmásodpercben",
-    "baseUrl": "Az OmniRoute API alap-URL-je",
     "requestId": "Szűrés kérésazonosító szerint",
-    "apiKey": "Szűrés API-kulcs szerint",
     "combo": "Szűrés kombinációnév szerint",
     "status": "Szűrés HTTP-állapotkód szerint",
     "durationMin": "Kérés minimális időtartama ezredmásodpercben",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Kezdjen el egy csevegést, vagy készítsen külön Git-munkafát ezen a számítógépen",
+    "worktree": "Forg egy új munkafába. Alapértelmezés szerint az aktuális HEAD tiszta munkafájának előnézete.",
+    "directory": "Hozza létre a munkafát ezen az új útvonalon, bármely tárolón kívül",
+    "compare": "Hasonlítsa össze az alap véglegesítést a távoli lerakat HEAD helyi követési hivatkozásával",
+    "include": "Másolja ezt a megváltozott fájlt a lerakat gyökeréhez képest. További fájlokhoz ismételje meg.",
+    "confirm": "Erősítse meg a pontos előnézetet a parancs megismétlésével a kódjával",
+    "status": "Ellenőrizze a munkafát, az ágat, a fájlokat és az utoljára mentett pillanatképet",
+    "restore": "Fejezze be a korábban megerősített munkafát a helyi szerkesztések cseréje nélkül",
+    "chat": "Indítson el egy helyi Claude Code munkamenetet, vagy kezdjen új csevegést egy jóváhagyott kivonattal.",
+    "resume": "Forgassa el ezt a helyi Claude Code munkamenetet a kiválasztott profilból és munkaterületről",
+    "resumeAt": "Forgassa át ezt a befejezett Claude asszisztens üzenetet. Alapértelmezés szerint a legutóbbi kör.",
+    "launch": "Indítson el egy új Claude Code munkamenetet egy ellenőrzött munkafán",
+    "profile": "Claude Code profil a ~/.claude/profiles alatt",
+    "model": "OmniRoute modell ID",
+    "handoff": "JSON fájl, amely csak a jóváhagyott látható beszélgetést tartalmazza, megjelenik a kiválasztott üzenetben",
+    "review": "Tekintse át az előnézetet. A folytatáshoz ismételje meg ezt a parancsot --confirm gombbal és a megjelenített kóddal.",
+    "clean": "Az új munkafa nem tartalmaz függőben lévő változtatásokat.",
+    "transferNotice": "Csak a felsorolt módosítások kerülnek másolásra. A törlések csak az új munkafára vonatkoznak.",
+    "starting": "Az előnézet ellenőrzése egy új Claude Code munkamenet megkezdése előtt.",
+    "inspect": "Az újrapróbálkozás előtt ellenőrizze `omniroute fork status`. Egy hiányos munkafához szükség lehet `omniroute fork restore`.",
+    "progress": {
+      "setup": "A forrás ellenőrzése és az új munkafa lefoglalása.",
+      "reserve": "A célkönyvtár ellenőrzése.",
+      "register": "A jóváhagyott munkafa regisztrálása a Gitnél.",
+      "registered": "A Git-munkafa tulajdonjogának ellenőrzése.",
+      "publish": "A kiválasztott fájl mentése a tartalmának ellenőrzése után.",
+      "checkout": "Hiányzó nyomon követett fájlok visszaállítása.",
+      "transfer": "A kiválasztott változtatások ellenőrzése és másolása.",
+      "verify": "Az ág, HEAD, az index és a fájlok ellenőrzése.",
+      "restore": "A mentett munkafa és tulajdonosának ellenőrzése."
+    },
+    "error": {
+      "name": "Használjon egyszerű nevet betűkkel, számokkal, pontokkal, aláhúzásjelekkel vagy kötőjelekkel.",
+      "path": "Használjon helyi elérési utat az aktuális operációs rendszerben.",
+      "git": "A Git nem tudta ellenőrizni ezt a tárat vagy munkafát. Ellenőrizze a Git-et, az adattár-hozzáférést és az összes aktív műveletet.",
+      "repository": "Telepítse a Git-et, és futtassa ezt a parancsot egy működő tárolóban.",
+      "base": "A tárolónak érvényes HEAD véglegesítésre van szüksége.",
+      "submodules": "A kiválasztott véglegesítés almodulokat tartalmaz. Válasszon almodulok nélküli véglegesítést, vagy kezelje ezt a munkafát a Gitben.",
+      "restoreSource": "Futtassa `omniroute fork status` a mentett véglegesítési és forrás ág megtekintéséhez. `omniroute fork restore` újrapróbálkozása előtt állítsa vissza az ágat és a revíziót.",
+      "remote": "A kiválasztott távoli adattárnak nincs használható helyi alapértelmezett követési ref. Ellenőrizze HEAD ját.",
+      "destination": "Válasszon egy új ágnevet és egy új elérési utat az összes adattáron kívül.",
+      "storage": "Állítsa be DATA_DIR a forráson és a célhelyen kívüli privát könyvtárba.",
+      "receipt": "Ennek a munkafának és a forrásnak egyetlen folytatható rekord sem egyezik. Ellenőrizze `omniroute fork status` és `git worktree list`.",
+      "exists": "Már létezik rekord ehhez a névhez. Jelölje be `omniroute fork status`, vagy válasszon másik nevet.",
+      "stale": "Az előnézet megváltozott. Futtassa újra a parancsot --confirm nélkül, és tekintse át az új eredményt.",
+      "file": "Válassza ki a módosított normál fájlokat. A privát, generált, figyelmen kívül hagyott, összekapcsolt vagy túlméretezett elérési utak ki vannak zárva.",
+      "changed": "A munkafa eltér a mentett pillanatképétől. Mielőtt folytatná, ellenőrizze a Gitben.",
+      "incomplete": "A munkafa hiányos. Ellenőrizze `omniroute fork status`. Ha a létrehozása megszakadt, használja `omniroute fork restore`.",
+      "locked": "Git elfoglalt. Várja meg, amíg az indexzárat tartó művelet befejeződik.",
+      "busy": "Egy másik villaművelet fut. Várja meg, amíg befejeződik, majd ellenőrizze `omniroute fork status`.",
+      "restart": "Az asztal újraindítása folyamatban van. Próbálja újra, miután OmniRoute újra megnyílik.",
+      "review": "Ellenőrizze a villa tulajdonosát, a fájlengedélyeket és `git worktree list`. Tartsa meg a módosításokat. Csak azután próbálkozzon újra, hogy megerősítette, hogy az előző művelet leállt.",
+      "handoff": "Ellenőrizze a látható kivonatot, a végső üzenetet ID és a méretét.",
+      "offerHandoff": "Nem sikerült ellenőrizni a Claude munkamenetet, a kiválasztott kört vagy az ügyfélszolgálatot. Új munkamenethez hagyja ki --resume és --resume-session-at, és használja --handoff egy jóváhagyott kivonattal.",
+      "model": "Válasszon egy érvényes OmniRoute ID modellt.",
+      "gateway": "Ellenőrizze a kiválasztott kontextust. Használjon HTTPS átjárót vagy helyi hurokkiszolgálót.",
+      "native": "Telepítse a natív Claude Code végrehajtható fájlt Windows.",
+      "child": "Claude Code hibával kilépett. Ellenőrizze a natív telepítést és a kiválasztott profilt.",
+      "failed": "Nem sikerült befejezni a műveletet. Ellenőrizze a fájlengedélyeket, a beviteli formátumot és az aktív zárakat."
+    },
+    "debug": "A helyi villa kérés ellenőrzése.",
+    "debugHook": "Az indítási esemény és a kivonat azonosságának ellenőrzése.",
+    "hookLoaded": "OmniRoute betöltötte a jóváhagyott kivonatot ebben az új munkamenetben.",
+    "hookRejected": "OmniRoute nem tudta ellenőrizni ezt az átadást. Nézze meg újra."
+  },
   "repl": {
     "description": "Interaktív, többfordulós REPL LLM-mel",
     "model": "Használandó modell (alapértelmezett: automatikus)",
@@ -1356,7 +1498,7 @@
     "notRunning": "Az OmniRoute nem érhető el ezen a porton: {port}. Indítsa el az 'omniroute serve' paranccsal.",
     "notFound": "A 'claude' CLI nem található a PATH-ban.",
     "toolsHelp": "Indítson el egy kódoló eszközt (automatikusan elindítja az átjárót, a csatlakoztatott szolgáltatók modelllistáját):\n  omniroute launch <tool> [opciók] [-- toolArgs...]\n  omniroute launch --list list indítható eszközök\n  omniroute launch <tool> --help opciók egy eszköz indításához (--model, --all-models, ...)\n\nEszköznév nélkül az indítás elindítja a Claude Code-ot a fenti opciókkal (elavult).",
-    "gatewayDescription": "Vizsgálja meg vagy irányítsa az átjárót, amelyen az Omniroute elindítása elindult"
+    "gatewayDescription": "Az omniroute launch által elindított átjáró vizsgálata vagy vezérlése"
   },
   "run": {
     "description": "Támogatott CLI-cél indítása az OmniRoute-on keresztül"

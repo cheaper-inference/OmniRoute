@@ -265,11 +265,11 @@ API રૂટ `Route → CORS → Zod validation → optional auth → policy �
 | પાથ                   | હેતુ                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` સિંગલટન (WAL જર્નલિંગ)                                                            |
-| `db/migrations/`      | ક્રમાંકિત, અવિચારી `.sql` સ્થળાંતર (લેખતી વખતે 281 ફાઇલો; `check-migration-numbering.mjs` ગાર્ડ્સ નંબરિંગ) |
+| `db/migrations/`      | ક્રમાંકિત, અવિચારી `.sql` સ્થળાંતર (લેખતી વખતે 291 ફાઇલો; `check-migration-numbering.mjs` ગાર્ડ્સ નંબરિંગ) |
 | `db/migrationRunner/` | સ્થળાંતર દોડવીર                                                                                    |
 | `db/adapters/`        | SQLite ડ્રાઇવર એડેપ્ટર્સ (better-sqlite3, નોડ: sqlite, બન: sqlite, sql.js)                           |
 | `db/repositories/`    | SQLite રીપોઝીટરી અમલીકરણો (કોમ્બોઝ, પ્લેગ્રાઉન્ડ પ્રીસેટ્સ, રૂટીંગ રૂપરેખા)                                  |
-| `db/<domain>.ts`      | લગભગ 213 ડોમેન મોડ્યુલો (પ્રદાતાઓ, કોમ્બોઝ, apiKeys, સેટિંગ્સ, ઉપયોગ, …) — હંમેશા આને સીધા આયાત કરે છે        |
+| `db/<domain>.ts`      | લગભગ 231 ડોમેન મોડ્યુલો (પ્રદાતાઓ, કોમ્બોઝ, apiKeys, સેટિંગ્સ, ઉપયોગ, …) — હંમેશા આને સીધા આયાત કરે છે        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
