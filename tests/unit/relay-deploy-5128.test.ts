@@ -43,7 +43,8 @@ test("#5128A: a 'deno' relay proxy is routed through the relay branch, not rejec
   const stored = await proxiesDb.createProxy({
     name: "Deno Relay",
     type: "deno",
-    host: "127.0.0.1",
+    // A relay is a public edge host: a private one is refused before the request.
+    host: "relay.example.test",
     port: 443,
     notes: JSON.stringify({ relayAuth: "deno-secret" }),
   });
@@ -52,7 +53,10 @@ test("#5128A: a 'deno' relay proxy is routed through the relay branch, not rejec
     new Request("http://localhost/api/settings/proxy/test", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ proxyId: stored.id, proxy: { host: "127.0.0.1", port: 443 } }),
+      body: JSON.stringify({
+        proxyId: stored.id,
+        proxy: { host: "relay.example.test", port: 443 },
+      }),
     })
   );
   const body = (await res.json()) as { error?: { message?: string } };

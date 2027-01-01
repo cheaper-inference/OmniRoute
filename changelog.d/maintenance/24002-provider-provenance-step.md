@@ -1,1 +1,0 @@
-- **docs(providers):** the recipe for adding a provider now includes the record in `config/quality/provider-provenance.json`, which the tests require ([#24002](https://github.com/cheaper-inference/OmniRoute/pull/24002)).

@@ -15,6 +15,7 @@
  */
 import WebSocket from "ws";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { webSocketProxyOptions } from "../../utils/webSocketProxy.ts";
 
 import { UC_ORIGIN, UC_WS_HOST, UC_WS_TIMEOUT_MS } from "./constants.ts";
 import { buildPersonaFrame, type UcHistoryEntry } from "./protocol.ts";
@@ -75,6 +76,7 @@ export function runUcTurn(input: UcTurnInput): Promise<UcTurnResult> {
     try {
       ws = new WebSocketCtor(url, {
         headers: { Origin: UC_ORIGIN },
+        ...webSocketProxyOptions(url),
         // The persona frame + long answers can exceed the default 100MB cap only
         // in pathological cases; leave the library default. permessage-deflate is
         // negotiated by the server and handled by `ws` transparently.
@@ -127,7 +129,9 @@ export function runUcTurn(input: UcTurnInput): Promise<UcTurnResult> {
         });
         ws.send(JSON.stringify(frame));
       } catch (err) {
-        fail(`ws send failed: ${sanitizeErrorMessage(err instanceof Error ? err.message : String(err))}`);
+        fail(
+          `ws send failed: ${sanitizeErrorMessage(err instanceof Error ? err.message : String(err))}`
+        );
       }
     };
 

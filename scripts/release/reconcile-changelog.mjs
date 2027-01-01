@@ -417,9 +417,12 @@ export function renderSection({
   const handles = new Set();
   for (const b of bullets) {
     for (const n of refsIn(normalizeLinks(b))) if (prNumbers.has(n)) prRefs.add(n);
-    // Package names sit in code (`@opencode/cli`) and are not people.
+    // A package name is not a person: in code (`@latest`) or as a scope, @opencode-ai/plugin.
+    // In "thanks @a/@b" both are people.
     const prose = normalizeLinks(b).replace(/`[^`]*`/g, "");
-    for (const m of prose.matchAll(/@([A-Za-z0-9_-]+)/g)) handles.add(m[1]);
+    for (const m of prose.matchAll(/@([A-Za-z0-9_-]+)(?![A-Za-z0-9_-]|\/[A-Za-z0-9])/g)) {
+      handles.add(m[1]);
+    }
   }
   const people = new Set([...Object.keys(ranking.counts), ...handles].map((x) => x.toLowerCase()));
   const units = landingUnits(rows);

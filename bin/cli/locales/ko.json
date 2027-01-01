@@ -5,6 +5,8 @@
     "authRequired": "인증이 필요합니다. OMNIROUTE_API_KEY를 설정하거나 실행하세요: omniroute setup",
     "rateLimited": "요청 제한 초과. {seconds}초 후 다시 시도하세요.",
     "timeout": "{ms}ms 후 요청 시간 초과.",
+    "timeoutWrite": "{ms} ms 후에 요청 시간이 초과되었습니다. 해당 작업이 이미 완료되었을 수 있습니다. 명령을 다시 실행하기 전에 확인하세요.",
+    "timeoutInvalid": "{name} {value} 무시: 정수 밀리초여야 합니다.",
     "success": "완료.",
     "yes": "예",
     "no": "아니오",
@@ -13,12 +15,31 @@
     "cancelled": "취소되었습니다.",
     "jsonOpt": "JSON으로 출력",
     "yesOpt": "확인 건너뛰기",
-    "positiveIntegerRequired": "한도는 양의 정수여야 합니다.",
+    "positiveIntegerRequired": "양의 정수여야 합니다.",
     "starHint": "★ OmniRoute 는 무료입니다. 도움이 되었다면 별표를 통해 다른 사람들이 별표를 찾을 수 있도록 돕습니다: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` 이 시스템에서만 작동하지만 대상은 {server} 입니다. 아무것도 변경되지 않았습니다.",
+    "useThere": "  해당 서버에 대해 다음을 실행합니다: `omniroute {alternative}`",
+    "runOnThatMachine": "  해당 서버의 경우 해당 시스템에서 실행하십시오.",
+    "runHere": "  이 머신의 경우 다음을 사용하세요: --base-url {url}",
+    "actsHere": "`omniroute {command}` {server} 아닌 이 시스템에서 작동합니다.",
+    "needsValue": "--base-url 및 --context 값이 필요합니다. 아무것도 변경되지 않았습니다."
   },
   "setup": {
     "title": "OmniRoute 설정",
+    "database": "데이터베이스: {path}",
+    "askPassword": "지금 관리자 비밀번호를 설정하시겠습니까?",
     "passwordPrompt": "관리자 비밀번호",
+    "confirmPassword": "비밀번호 확인",
+    "passwordMismatch": "비밀번호가 일치하지 않습니다.",
+    "passwordTooShort": "비밀번호는 8자 이상이어야 합니다.",
+    "passwordSkipped": "비밀번호 설정을 건너뛰었습니다. 대시보드 로그인은 비활성화된 상태로 유지됩니다.",
+    "askProvider": "지금 첫 번째 공급자를 추가하시겠습니까?",
+    "chooseProvider": "제공업체를 선택하세요:",
+    "provider": "공급자",
+    "providerApiKey": "{name} 용 API 액세스 키",
+    "providerApiKeyRequired": "공급자 API 키가 필요합니다. --api-key 사용하거나 OMNIROUTE_API_KEY 설정하세요.",
     "providerPrompt": "기본 공급자(건너뛰려면 비워 두세요)",
     "done": "설정 완료",
     "passwordSet": "관리자 비밀번호가 구성되었습니다",
@@ -27,8 +48,10 @@
     "testPassed": "공급자 테스트 통과",
     "testFailed": "공급자 테스트 실패: {error}",
     "loginEnabled": "로그인: 활성화됨(비밀번호 업데이트됨)",
+    "loginUnchanged": "로그인: 활성화됨",
     "loginDisabled": "로그인: 비활성화됨",
     "providerInfo": "공급자: {info}",
+    "providerSkipped": "제공자: 건너뛰었습니다.",
     "opencode": "OpenCode용 번들 @omniroute/opencode-plugin 설치 및 구성"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "비용 예산 관리",
+      "unknownKey": "이름 또는 ID가 \"{scope}\"인 API 키가 없습니다. 각 예산은 하나의 API 키에 속합니다.",
+      "ambiguousKey": "여러 API 키의 이름은 \"{scope}\"입니다. 다음 중 하나를 사용하십시오 IDs: {ids}",
       "set": {
-        "scope": "예산 범위(기본값: global)",
-        "period": "예산 기간: daily|weekly|monthly (기본값: monthly)"
+        "key": "제한할 API 키의 이름 또는 ID",
+        "period": "예산 기간: daily|weekly|monthly (기본값: monthly)",
+        "invalidAmount": "잘못된 금액: {amount}. 0보다 큰 숫자를 사용하거나 `omniroute usage budget reset <key>` 실행하여 제한을 제거하십시오.",
+        "limitEnded": "경고: \"{name}\"에 대한 ${limit} 의 {period} 제한은 더 이상 적용되지 않습니다. 일일 한도에서 나왔습니다. 다시 설정하려면 다음을 실행하세요: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "\"{name}\"의 모든 예산 한도를 제거하시겠습니까? 경고 임계값과 재설정 시간도 손실됩니다."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "API 키로 로그 필터링"
     },
     "utilization": {
-      "description": "API 키 사용률 지표 표시",
-      "api_key": "API 키로 필터링"
+      "description": "API 키 사용률 지표 표시"
     },
     "history": {
       "description": "요청 기록 표시",
@@ -225,7 +254,7 @@
     "description": "제공자, 모델, 콤보 또는 API 키별 세부 내역이 포함된 비용 보고서 표시",
     "period": "기간: 1d|7d|30d|90d|ytd|all (기본값: 30d)",
     "since": "시작 날짜(ISO 형식, 예: 2026-01-01) — --period보다 우선 적용",
-    "until": "종료 날짜(ISO 형식)",
+    "until": "종료일(ISO 형식); 날짜만(예: 2026-01-31) UTC 에 해당 하루 전체를 포함합니다.",
     "group_by": "결과 그룹화 기준: provider|model|api-key|combo|day (기본값: provider)",
     "api_key_filter": "특정 API 키로 필터링",
     "limit": "표시할 최대 행 수(기본값: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "현재 데이터를 {ts}의 백업으로 덮어쓰시겠습니까?",
     "createDescription": "OmniRoute 데이터 백업 생성",
     "nameOpt": "사용자 지정 백업 이름",
-    "cloudOpt": "클라우드 스토리지에 백업 업로드",
     "encryptOpt": "AES-256-GCM으로 백업 암호화",
     "keyFileOpt": "암호화 암호가 포함된 파일의 경로",
     "excludeOpt": "패턴과 일치하는 파일 제외(반복 가능)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "암호화 암호:",
     "noPassphrase": "암호화된 백업에는 암호가 필요합니다.",
     "restoreDecryptFailed": "백업 {name} 해독할 수 없습니다(암호가 잘못되었거나 파일이 손상됨). 아무것도 변경되지 않았습니다.",
-    "cloudFailed": "경고: 클라우드 업로드에 실패했습니다. 로컬 백업은 저장되었습니다.",
-    "cloudUploaded": "클라우드 백업 업로드됨: {url}",
+    "cloudRefused": "--cloud는 작동하지 않으며 이제 거부됩니다. 아무 작업도 수행되지 않았습니다. --cloud 없이 실행하면 백업이 이 컴퓨터에 보관됩니다.",
     "auto": {
       "title": "백업 일정",
       "enableDescription": "예약된 자동 백업 활성화",
@@ -354,9 +381,18 @@
     "saved": "결과가 {path}에 저장되었습니다",
     "compareTitle": "모델 비교",
     "compareMinTwo": "--compare에는 최소 두 개의 모델이 필요합니다(쉼표로 구분)",
-    "noProviders": "구성된 제공자가 없습니다. 다음 명령으로 추가하세요: omniroute keys add"
+    "noProviders": "구성된 공급자가 없습니다. 다음 명령으로 추가하세요: omniroute providers add <provider>"
   },
   "update": {
+    "description": "OmniRoute 업데이트 확인 또는 적용",
+    "title": "OmniRoute 업데이트",
+    "current": "현재 버전: {version}",
+    "latest": "최신 버전: {version}",
+    "currentUnknown": "현재 버전을 확인할 수 없습니다.",
+    "latestUnknown": "최신 버전을 확인할 수 없습니다. npm을 사용할 수 있나요?",
+    "applyHint": "자동으로 설치하려면 `omniroute update --apply` 실행하세요.",
+    "confirm": "{latest} 업데이트를 진행하시겠습니까?",
+    "backupFailed": "백업을 생성할 수 없습니다. 업데이트가 취소되었습니다.",
     "checking": "업데이트 확인 중...",
     "upToDate": "이미 최신 버전입니다({version}).",
     "available": "사용 가능한 업데이트: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "OmniRoute 권한 부여 정책 관리",
+    "description": "시도 실패 후 잠긴 식별자를 확인하세요.",
     "list": {
-      "description": "정책 목록 표시",
-      "kind": "종류별 필터링(allow|deny|rate-limit|cost-cap)",
-      "scope": "범위별 필터링(global|api-key|provider)"
-    },
-    "get": {
-      "description": "ID로 정책 세부 정보 가져오기"
-    },
-    "create": {
-      "description": "JSON 파일에서 정책 생성",
-      "file": "정책 JSON 파일 경로"
-    },
-    "update": {
-      "description": "JSON 파일에서 정책 업데이트",
-      "file": "정책 JSON 파일 경로"
-    },
-    "delete": {
-      "description": "ID로 정책 삭제",
-      "yes": "확인 프롬프트 건너뛰기"
-    },
-    "evaluate": {
-      "description": "정책 평가 시험 실행(종료 코드 0=허용, 4=거부)",
-      "api_key": "평가할 API 키",
-      "action": "확인할 작업(예: chat, embed, admin)",
-      "resource": "리소스 경로 또는 식별자",
-      "context": "JSON 객체 형식의 추가 컨텍스트"
+      "description": "잠긴 식별자 나열"
     },
     "export": {
-      "description": "모든 정책을 JSON 파일로 내보내기"
-    },
-    "import": {
-      "description": "JSON 파일에서 정책 가져오기",
-      "overwrite": "동일한 ID의 기존 정책 덮어쓰기"
+      "description": "잠긴 식별자를 JSON 파일로 내보내기"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "표시할 로그 줄 수",
     "typeRequired": "터널 유형이 필요합니다.",
     "noLogs": "사용 가능한 로그가 없습니다.",
-    "notAvailable": "터널 정보를 사용할 수 없습니다.",
-    "noTunnels": "활성 터널이 없습니다.",
+    "approveFirst": "Tailscale은 먼저 귀하의 승인이 필요합니다. {url} 열고 다시 시도하세요.",
+    "notOpened": "터널은 열리지 않았습니다.",
+    "stillOpen": "터널은 아직 열려있습니다.",
+    "tailscaleStopWarning": "이 작업은 OmniRoute Funnel을 닫습니다. OmniRoute가 이 시스템에서 Tailscale을 시작한 경우 Tailscale도 중지되며, 이를 통한 원격 액세스가 끊길 수 있습니다. 이미 실행 중이던 Tailscale은 계속 실행됩니다.",
+    "openElsewhere": "또 다른 프로그램은 이 시스템의 포트 443을 인터넷에 개방된 상태로 유지합니다.",
+    "closedPort": "이제 다른 프로그램의 항목을 포함하여 포트 443 전체에서 Funnel이 꺼져 있습니다.",
+    "daemonNeedsPassword": "OmniRoute 시작한 Tailscale이 아직 실행 중입니다. 이를 중지하려면 sudo 비밀번호를 입력하여 대시보드에서 Funnel을 시작하고 중지하세요.",
+    "daemonUnverified": "Tailscale이 아직 실행 중일 수 있습니다. OmniRoute는 자신이 시작했다고 확인할 수 있을 때만 Tailscale을 중지합니다.",
+    "daemonKeptInUse": "Tailscale을 통해 다른 것이 제공되기 때문에 여전히 실행 중입니다.",
     "infoTitle": "터널 정보: {type}",
     "rotated": "터널 URL이 갱신되었습니다: {url}",
     "confirmRotate": "터널 {type}을(를) 갱신하시겠습니까? (새 URL이 생성됩니다)"
@@ -553,7 +568,7 @@
     "description": "규정 준수 및 MCP 감사 로그에 액세스",
     "source": "로그 소스: all|compliance|mcp (기본값: all)",
     "since": "이 타임스탬프 이후의 항목 반환(ISO 8601)",
-    "until": "이 타임스탬프까지의 항목 반환(ISO 8601)",
+    "until": "규정 준수 로그 전용: 이 타임스탬프(ISO 8601)까지의 항목을 반환합니다. 날짜만 입력하면 UTC 기준으로 그날 전체가 포함됩니다.",
     "tail": {
       "description": "최근 감사 로그 항목 표시",
       "follow": "새 항목을 지속적으로 추적(2초 간격 폴링)",
@@ -583,8 +598,7 @@
       "description": "설치된 스킬 목록 표시",
       "type": "유형별 필터링(sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "활성화된 스킬만 표시",
-      "disabled": "비활성화된 스킬만 표시",
-      "api_key": "API 키로 필터링"
+      "disabled": "비활성화된 스킬만 표시"
     },
     "get": {
       "description": "ID로 스킬 세부 정보 가져오기"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "스위트에 대한 평가 실행 시작",
-      "model": "평가할 모델 ID(기본값: auto)",
+      "model": "평가할 모델 ID(기본값: 스위트의 모델)",
       "combo": "이름으로 특정 조합 강제 지정",
-      "concurrency": "동시 실행 샘플 수(기본값: 4)",
-      "tag": "나중에 필터링할 수 있도록 이 실행에 태그 지정",
-      "watch": "완료될 때까지 실행 진행 상황 확인"
+      "concurrency": "무시되었습니다. 이전 스크립트가 계속 작동하도록 허용됨",
+      "tag": "무시되었습니다. 이전 스크립트가 계속 작동하도록 허용됨",
+      "watch": "무시되었습니다. 이전 스크립트가 계속 작동하도록 허용됨",
+      "waiting": "스위트를 실행하는 중입니다. 몇 분 정도 걸릴 수 있습니다. Ctrl+C를 누르면 대기만 중단되고 서버는 실행을 끝까지 마칩니다."
     },
     "list": {
       "description": "평가 실행 목록 보기",
@@ -846,7 +861,7 @@
     "output": "출력 형식 (table, json, jsonl, csv)",
     "quiet": "불필요한 출력 억제",
     "no_color": "색상 출력 비활성화",
-    "timeout": "HTTP 요청 타임아웃(밀리초)",
+    "timeout": "HTTP 요청 시간 제한(밀리초). 이 옵션이나 OMNIROUTE_HTTP_TIMEOUT_MS를 설정하지 않으면 chat과 repl은 21분, chat --stream은 응답 헤더를 30초 동안 기다리며, eval run에는 제한이 없습니다",
     "api_key": "OmniRoute 서버의 API 키",
     "base_url": "OmniRoute 서버 기본 URL",
     "context": "이 명령에 사용할 서버 컨텍스트/프로필",
@@ -928,6 +943,75 @@
       "limit": "최대 결과 수"
     }
   },
+  "review": {
+    "description": "선택한 패치를 로컬에서 검토하거나 GitHub CLI 계정을 통해 풀 요청을 엽니다.",
+    "local": "GitHub 에 접속하지 않고 이 컴퓨터에서 Git 패치를 엽니다.",
+    "list": "최근 리뷰, 고정된 리뷰, 작성했거나 요청한 리뷰 표시",
+    "filter": "`recent`, `pinned`, `authored` 또는 `requested` 선택",
+    "show": "풀 리퀘스트를 열고 검증된 diff를 프라이빗 로컬 저장소에 저장하세요.",
+    "pin": "활성 GitHub 사용자에 대한 이 풀 요청 고정",
+    "remove": "이 컴퓨터에서 이 풀 요청 고정 해제",
+    "expand": "테스트 파일 및 테스트 데이터의 패치 표시",
+    "draft": "표시된 헤드 커밋에 대해 비공개 초안 저장",
+    "drafts": "이 헤드 또는 선택한 이전 개정판에 저장된 초안을 복원합니다.",
+    "discard": "ID 로 하나의 로컬 초안 삭제",
+    "revision": "`omniroute review show` 에서 전체 40자 헤드 커밋",
+    "input": "주석 또는 대체 텍스트가 포함된 UTF-8 파일",
+    "path": "풀 요청의 현재 파일 경로",
+    "line": "선택한 덩어리의 마지막 줄",
+    "start": "여러 줄 주석의 첫 번째 줄",
+    "side": "현재 파일의 경우 RIGHT, 이전 파일의 경우 LEFT",
+    "asSuggestion": "입력 파일을 대체 파일로 취급하십시오. 빈 파일이 삭제를 제안합니다.",
+    "copy": "`omniroute review show`에 나온 현재 제안 ID의 대체 텍스트를 출력합니다",
+    "submit": "저장된 초안에서 리뷰를 미리 보고 확인 후 제출하세요.",
+    "event": "`comment`, `approve` 또는 `request-changes` 선택",
+    "labels": "기존 저장소 라벨 검색",
+    "search": "텍스트로 라벨 이름 필터링",
+    "label": "기존 라벨 추가 또는 제거 미리보기",
+    "confirm": "미리보기의 정확한 코드로 명령을 반복하세요.",
+    "pending": "재시도하기 전에 미해결 GitHub 작업을 검사하세요.",
+    "resolve": "확인된 결과를 `applied` 또는 `not-applied` 로 기록합니다. 이는 로컬 상태만 변경합니다.",
+    "localHeading": "로컬 패치 · 원격 작업 비활성화",
+    "collapsed": "테스트 패치가 숨겨져 있습니다. 표시하려면 --expand-tests 사용하세요.",
+    "noPatch": "바이너리 파일 또는 사용할 수 없는 텍스트 패치",
+    "stale": "오래된 차이점 · 원격 작업이 비활성화되었습니다.",
+    "current": "최신 커밋",
+    "base": "기본 커밋",
+    "checks": "자동화된 점검",
+    "activeLabels": "라벨",
+    "depends": "의존 대상",
+    "partial": "패널에는 검사, 라벨 또는 토론의 일부만 표시됩니다. 전체 목록은 GitHub에서 확인하세요.",
+    "readOnly": "읽기 전용",
+    "outstanding": "해결되지 않은 토론",
+    "outdated": "오래되었거나 확인되지 않은 앵커",
+    "suggestion": "제안",
+    "original": "현재 라인",
+    "replacement": "대체 내용",
+    "deleteLines": "이 줄을 제거하세요",
+    "command": "검토 요청을 확인하는 중입니다.",
+    "loading": "활성 GitHub 계정 및 저장소를 확인하는 중입니다.",
+    "localOnly": "선택한 패치를 로컬에서 읽습니다.",
+    "confirmNotice": "계정, 개정, 내용을 확인하세요. --confirm 및 표시된 코드를 사용하여 이 명령을 반복하여 보냅니다.",
+    "submitted": "GitHub 변경 사항을 인정했습니다.",
+    "failedRefresh": "차이점을 새로고침할 수 없습니다. 마지막으로 확인된 커밋을 표시합니다.",
+    "error": {
+      "file": "선택한 UTF-8 패치 또는 초안 파일과 크기를 확인하세요.",
+      "target": "owner/repository와 양의 정수인 풀 리퀘스트 번호를 사용하세요.",
+      "github": "GitHub 사용 가능한 결과를 반환하지 않았습니다. 기존 gh 계정과 저장소 액세스를 확인하세요.",
+      "owner": "활성 GitHub 사용자 또는 저장소가 변경되었습니다. 리뷰를 다시 엽니다.",
+      "anchor": "하나의 덩어리에서 현재 제안 ID 또는 연속 라인을 선택하십시오. 제안에는 오른쪽에 현재 줄이 필요합니다.",
+      "changed": "커밋, 제안 또는 선택한 줄이 변경되었습니다. 계속하기 전에 최신 리뷰를 열어보세요.",
+      "staleView": "저장된 리뷰가 오래되었습니다. 쓰기 전에 새로 고침이 성공할 때까지 기다리십시오.",
+      "limit": "이 리뷰는 로컬 패널 제한을 초과합니다. GitHub 에서 엽니다.",
+      "permission": "이 계정은 여기서 해당 작업을 수행할 수 없습니다. 계정 및 풀 요청 상태를 확인하세요.",
+      "event": "지원되는 작업을 선택하세요. 승인 및 변경 요청에는 일반 초안이 필요합니다.",
+      "label": "현재 상태에서 이 변경이 허용되는 기존 라벨을 선택하세요.",
+      "confirmation": "확인 내용이 현재 리뷰와 일치하지 않습니다. 새로운 미리보기를 요청하세요.",
+      "busy": "다른 검토 작업이 기록 잠금을 잡고 있습니다. 끝날 때까지 기다리세요. 중단된 경우 CLI 검토 가이드의 복구 단계를 따르세요.",
+      "unconfirmed": "결과는 불확실합니다. `omniroute review pending` 사용하고, GitHub 확인하고, 재시도하기 전에 `omniroute review resolve` 로 결과를 기록하세요.",
+      "failed": "검토 작업을 완료할 수 없습니다. 입력, 로컬 권한 및 GitHub CLI 액세스를 확인하세요."
+    }
+  },
   "pricing": {
     "description": "모델 가격 데이터 관리",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "GitHub 로 잠금을 해제하세요. {verificationUri} 에 {userCode} 입력하세요.",
       "unlocked": "{login} 로 잠금 해제되었습니다. 별을 주셔서 감사합니다.",
       "unlockedStatus": "레이더가 잠금 해제되었습니다.",
-      "locked": "레이더가 잠겨 있습니다. 잠금을 해제하려면 전방향 레이더 스타를 실행하세요.",
+      "locked": "Radar가 잠겨 있습니다. 잠금을 해제하려면 다음을 실행하세요: omniroute radar star",
       "announced": "레이더에는 {enforceAfter} 의 GitHub 별이 필요합니다.",
       "notRequired": "레이더에는 현재 GitHub star가 필요하지 않습니다.",
       "forgotten": "레이더 스타 승인이 취소되었습니다.",
       "not_starred": "아직 귀하의 별을 찾을 수 없습니다. 저장소에 별표를 표시한 다음 다시 확인하세요.",
-      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, 방문한 다음 omniroute Radar Star --recheck 실행하세요.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute 페이지를 방문한 다음 실행하세요: omniroute radar star --recheck",
       "expired": "GitHub 인증이 만료되었습니다. 명령을 다시 실행하십시오.",
       "denied": "GitHub 인증이 거부되었습니다.",
       "tryLater": "레이더 스타 인증을 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
-      "tokenInvalid": "OmniRoute 레이더 스타를 사용하여 GitHub 다시 인증합니다.",
+      "tokenInvalid": "GitHub를 다시 인증하려면 다음을 실행하세요: omniroute radar star",
       "notConfigured": "GitHub 로그인이 로컬 서버에 구성되어 있지 않습니다.",
-      "loginRequired": "GitHub 승인하려면 omniroute Radar Star를 실행하세요.",
+      "loginRequired": "GitHub를 인증하려면 다음을 실행하세요: omniroute radar star",
       "conflictingOptions": "--status, --forget 또는 --recheck 중 하나만 선택하십시오.",
       "error": "레이더 스타 잠금 해제를 완료할 수 없습니다."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "활성화된 노드만 표시"
     },
     "add": {
-      "provider": "제공업체 이름",
+      "provider": "<prefix>/<model> 와 같은 노드 모델의 접두사",
       "baseUrl": "노드의 기본 URL",
-      "name": "노드 이름",
-      "weight": "부하 분산 가중치",
-      "region": "지역 태그",
+      "name": "노드 이름(기본값: --provider 값)",
+      "type": "노드가 말하는 API",
+      "apiType": "노드가 제공하는 OpenAI API(chat, responses, embeddings, ...)",
       "authHeader": "사용자 지정 인증 헤더(key=value)"
     },
     "update": {
       "baseUrl": "새 기본 URL",
-      "name": "새 이름",
-      "weight": "새 가중치",
-      "region": "새 리전",
-      "enabled": "활성화 또는 비활성화(true|false)"
+      "name": "새 이름"
     },
     "remove": {
       "yes": "확인 건너뛰기"
@@ -1156,11 +1237,8 @@
     "noCombos": "설정된 콤보가 없습니다.",
     "confirmDelete": "콤보 {name}을(를) 삭제하시겠습니까?",
     "suggest": {
-      "description": "AI 점수를 사용하여 작업에 가장 적합한 콤보 추천",
-      "task": "작업 설명",
-      "maxCost": "요청당 최대 비용(USD)",
-      "maxLatencyMs": "최대 지연 시간(밀리초)",
-      "weights": "JSON 점수 가중치(예: {\"latency\":0.7,\"cost\":0.3})",
+      "description": "작업 유형에 가장 적합한 콤보 제안",
+      "task": "작업 유형: coding, review, planning, analysis, debugging 또는 documentation",
       "top": "표시할 상위 후보 수(기본값: 5)",
       "explain": "근거를 stderr에 출력",
       "switch": "가장 높은 순위의 콤보 활성화"
@@ -1292,9 +1370,7 @@
     "filter": "레벨별 필터링(error,warn,info) — 쉼표로 구분",
     "lines": "가져올 줄 수",
     "timeout": "연결 제한 시간(ms)",
-    "baseUrl": "OmniRoute API 기본 URL",
     "requestId": "요청 ID로 필터링",
-    "apiKey": "API 키로 필터링",
     "combo": "콤보 이름으로 필터링",
     "status": "HTTP 상태 코드로 필터링",
     "durationMin": "최소 요청 소요 시간(ms)",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "이 컴퓨터에서 채팅을 포크하거나 별도의 Git 작업 트리를 준비하세요.",
+    "worktree": "새 작업 트리로 포크합니다. 기본적으로 현재 HEAD 의 깨끗한 작업 트리를 미리 봅니다.",
+    "directory": "저장소 외부의 이 새 경로에 작업 트리를 만듭니다.",
+    "compare": "기본 커밋을 원격 저장소의 HEAD 에 대한 로컬 추적 참조와 비교합니다.",
+    "include": "저장소 루트를 기준으로 이 변경된 파일을 복사합니다. 더 많은 파일에 대해 반복합니다.",
+    "confirm": "해당 코드로 명령을 반복하여 정확한 미리보기를 확인하세요.",
+    "status": "작업트리, 브랜치, 파일, 마지막 저장된 스냅샷 확인",
+    "restore": "로컬 편집 내용을 바꾸지 않고 이전에 확인한 작업 트리 완료",
+    "chat": "로컬 Claude Code 세션을 포크하거나 승인된 발췌문으로 새 채팅을 시작하세요.",
+    "resume": "선택한 프로필 및 작업 공간에서 이 로컬 Claude Code 세션을 포크합니다.",
+    "resumeAt": "이 완료된 Claude 어시스턴트 메시지까지 포함하여 포크합니다. 기본값은 최신 턴입니다.",
+    "launch": "확인된 작업 트리에서 새 Claude Code 세션을 시작합니다.",
+    "profile": "~/.claude/profiles 의 Claude Code 프로필",
+    "model": "OmniRoute 모델 ID",
+    "handoff": "선택한 메시지까지의 승인된 표시 대화 턴만 포함하는 JSON 파일",
+    "review": "미리보기를 검토하세요. 계속 진행하려면 --confirm 및 표시된 코드를 사용하여 이 명령을 반복하세요.",
+    "clean": "새 작업 트리에는 보류 중인 변경 사항이 포함되지 않습니다.",
+    "transferNotice": "나열된 변경사항만 복사됩니다. 삭제는 새 작업 트리에만 적용됩니다.",
+    "starting": "새 Claude Code 세션을 시작하기 전에 미리보기를 확인하는 중입니다.",
+    "inspect": "다시 시도하기 전에 `omniroute fork status` 확인하세요. 불완전한 작업 트리에는 `omniroute fork restore` 필요할 수 있습니다.",
+    "progress": {
+      "setup": "소스를 확인하고 새 작업 트리를 예약합니다.",
+      "reserve": "대상 디렉터리를 확인하는 중입니다.",
+      "register": "승인된 작업 트리를 Git에 등록합니다.",
+      "registered": "Git 작업 트리의 소유권을 확인하는 중입니다.",
+      "publish": "내용을 확인한 후 선택한 파일을 저장합니다.",
+      "checkout": "누락된 추적 파일을 복원하는 중입니다.",
+      "transfer": "선택한 변경 사항을 확인하고 복사합니다.",
+      "verify": "브랜치, HEAD, 인덱스 및 파일을 확인합니다.",
+      "restore": "저장된 작업트리와 소유자를 확인합니다."
+    },
+    "error": {
+      "name": "문자, 숫자, 마침표, 밑줄 또는 하이픈을 포함하는 간단한 이름을 사용하십시오.",
+      "path": "현재 운영 체제의 로컬 경로를 사용하십시오.",
+      "git": "Git에서 이 저장소 또는 작업 트리를 확인할 수 없습니다. Git, 저장소 액세스 및 활성 작업을 확인하세요.",
+      "repository": "Git을 설치하고 작업 저장소 내에서 이 명령을 실행하세요.",
+      "base": "저장소에는 유효한 HEAD 커밋이 필요합니다.",
+      "submodules": "선택한 커밋에는 하위 모듈이 포함되어 있습니다. 하위 모듈 없이 커밋을 선택하거나 Git에서 이 작업 트리를 관리하세요.",
+      "restoreSource": "저장된 커밋과 소스 브랜치를 보려면 `omniroute fork status` 실행하세요. `omniroute fork restore` 다시 시도하기 전에 해당 분기와 개정판을 복원하세요.",
+      "remote": "선택한 원격 저장소에는 사용 가능한 로컬 기본 추적 참조가 없습니다. HEAD 를 확인하세요.",
+      "destination": "모든 저장소 외부의 새 분기 이름과 새 경로를 선택하십시오.",
+      "storage": "DATA_DIR을 원본과 대상 밖의 비공개 디렉터리로 설정하세요.",
+      "receipt": "이 작업 트리 및 소스와 일치하는 재개 가능한 레코드가 없습니다. `omniroute fork status` 및 `git worktree list` 확인하세요.",
+      "exists": "해당 이름에 대한 기록이 이미 존재합니다. `omniroute fork status` 확인하거나 다른 이름을 선택하세요.",
+      "stale": "미리보기가 변경되었습니다. --confirm 없이 명령을 다시 실행하고 새 결과를 검토합니다.",
+      "file": "변경된 일반 파일을 선택합니다. 비공개, 생성, 무시, 연결 또는 크기 초과 경로는 제외됩니다.",
+      "changed": "작업 트리가 저장된 스냅샷과 다릅니다. 계속하기 전에 Git에서 검사하세요.",
+      "incomplete": "작업 트리가 불완전합니다. `omniroute fork status` 확인하세요. 생성이 중단된 경우 `omniroute fork restore` 사용하세요.",
+      "locked": "Git은 바빠요. 인덱스 잠금을 유지하는 작업이 완료될 때까지 기다립니다.",
+      "busy": "또 다른 포크 작업이 실행 중입니다. 완료될 때까지 기다린 다음 `omniroute fork status` 확인하세요.",
+      "restart": "데스크톱을 다시 시작하는 중입니다. OmniRoute 다시 열린 후 다시 시도하세요.",
+      "review": "포크 소유자, 파일 권한 및 `git worktree list` 확인하세요. 수정사항을 유지하세요. 이전 작업이 중지되었는지 확인한 후에만 다시 시도하세요.",
+      "handoff": "보이는 발췌문, 최종 메시지 ID 및 크기를 확인하세요.",
+      "offerHandoff": "Claude 세션, 선택한 차례 또는 클라이언트 지원을 확인할 수 없습니다. 새 세션의 경우 --resume 및 --resume-session-at 생략하고 승인된 발췌문과 함께 --handoff 사용하세요.",
+      "model": "유효한 OmniRoute 모델 ID 선택하세요.",
+      "gateway": "선택한 컨텍스트를 확인하세요. HTTPS 게이트웨이 또는 로컬 루프백 서버를 사용하십시오.",
+      "native": "Windows에 네이티브 Claude Code 실행 파일을 설치하세요.",
+      "child": "Claude Code가 오류와 함께 종료되었습니다. 네이티브 설치와 선택한 프로필을 확인하세요.",
+      "failed": "작업을 완료할 수 없습니다. 파일 권한, 입력 형식 및 활성 잠금을 확인하십시오."
+    },
+    "debug": "로컬 포크 요청을 확인 중입니다.",
+    "debugHook": "시작 이벤트 및 발췌 ID를 확인합니다.",
+    "hookLoaded": "OmniRoute 이 새 세션에서 승인된 발췌문을 로드했습니다.",
+    "hookRejected": "OmniRoute 이 핸드오프를 확인할 수 없습니다. 다시 미리 보세요."
+  },
   "repl": {
     "description": "LLM을 사용하는 대화형 멀티턴 REPL",
     "model": "사용할 모델(기본값: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Claude 클라이언트가 전송해야 하는 토큰(ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port}에서 OmniRoute에 연결할 수 없습니다. 'omniroute serve'로 시작하세요.",
     "notFound": "PATH에서 'claude' CLI를 찾을 수 없습니다.",
-    "toolsHelp": "코딩 도구 실행(연결된 공급자의 게이트웨이, 모델 목록 자동 시작): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list 실행 가능한 도구 omniroute launch <tool> --help 도구 실행 옵션(--model, --all-models, ...) 도구 이름이 없으면 launch는 위의 옵션(더 이상 사용되지 않음)으로 Claude Code를 시작합니다.",
-    "gatewayDescription": "OmniRoute 출시가 시작된 게이트웨이를 검사하거나 제어합니다."
+    "toolsHelp": "코딩 도구를 실행합니다(게이트웨이는 자동으로 시작되고, 모델 목록은 연결된 공급자에서 가져옵니다):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           실행할 수 있는 도구 나열\n  omniroute launch <tool> --help    도구 실행 옵션(--model, --all-models, ...)\n\n도구 이름을 지정하지 않으면 `launch`는 위의 옵션으로 Claude Code를 시작합니다(더 이상 사용되지 않음).",
+    "gatewayDescription": "omniroute launch가 시작한 게이트웨이를 검사하거나 제어합니다."
   },
   "run": {
     "description": "OmniRoute를 통해 지원되는 CLI 대상 실행"

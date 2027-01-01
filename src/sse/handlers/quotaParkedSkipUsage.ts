@@ -41,6 +41,7 @@ export interface ChatRejectionScope {
     correlationId?: string | null;
     conversationId?: string | null;
     emergencyFallbackTried?: boolean;
+    comboNoLog?: boolean;
   } | null;
   telemetry?: { startTime?: number } | null;
   comboName?: string | null;
@@ -72,7 +73,9 @@ export function chatRejectionAttribution(scope: ChatRejectionScope) {
     correlationId: opts?.correlationId ?? null,
     sessionTag: opts?.conversationId ?? null,
     startTime: scope.telemetry?.startTime,
-    noLog: resolveNoLogEnabled(scope.apiKeyInfo, scope.clientRawRequest?.headers ?? null),
+    noLog:
+      opts?.comboNoLog === true ||
+      resolveNoLogEnabled(scope.apiKeyInfo, scope.clientRawRequest?.headers ?? null),
   };
 }
 

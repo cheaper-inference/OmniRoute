@@ -965,15 +965,26 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsVision: true,
   },
 
-  // ── Xiaomi MiMo V2.5 (1M context, consensus across 7+ sync sources) ──
+  // ── Xiaomi MiMo V2.5 / V2.6 (1M context, consensus across 7+ sync sources) ──
   // Vision: in the v2.5 generation only `mimo-v2.5` and `mimo-v2-omni` accept
   // images per Xiaomi's docs (mimo.mi.com .../image-understanding). The v2.5
   // `*-pro` chat models are TEXT-ONLY; models.dev mislabels them
   // (hermes-agent#18884) — a hard override in src/lib/modelCapabilities.ts
   // also beats that wrong synced attachment. The v2.6 generation flips the
-  // `*-pro` rule (#14587): `mimo-v2.6-pro` accepts image input, covered by the
-  // `mimo-v2.6-pro` / `mimo-v2.6-flash` fragments in the shared vision
-  // heuristic rather than a spec.
+  // `*-pro` rule (#14587): both `mimo-v2.6-pro` and `mimo-v2.6-flash` accept
+  // image input.
+  "mimo-v2.6-pro": {
+    maxOutputTokens: 131072,
+    contextWindow: 1048576,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  "mimo-v2.6-flash": {
+    maxOutputTokens: 131072,
+    contextWindow: 1048576,
+    supportsTools: true,
+    supportsVision: true,
+  },
   "mimo-v2.5-pro": {
     maxOutputTokens: 131072,
     contextWindow: 1048576,

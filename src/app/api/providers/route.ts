@@ -88,6 +88,7 @@ import {
 } from "@/shared/constants/systemOneProvider";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
+import { clampPageValue } from "@/lib/api/queryIntegerParam";
 
 function projectCodexAccountPoolWithRoutingQuota(
   connection: Parameters<typeof projectCodexAccountPool>[0],
@@ -146,8 +147,8 @@ export async function GET(request: Request) {
     const provider = url.searchParams.get("provider")?.trim();
     const limitValue = url.searchParams.get("limit");
     const offsetValue = url.searchParams.get("offset");
-    const parsedLimit = limitValue ? Number.parseInt(limitValue, 10) : undefined;
-    const parsedOffset = offsetValue ? Number.parseInt(offsetValue, 10) : undefined;
+    const parsedLimit = limitValue ? clampPageValue(Number.parseInt(limitValue, 10)) : undefined;
+    const parsedOffset = offsetValue ? clampPageValue(Number.parseInt(offsetValue, 10)) : undefined;
     const limit =
       Number.isInteger(parsedLimit) && parsedLimit && parsedLimit > 0 ? parsedLimit : undefined;
     const offset =

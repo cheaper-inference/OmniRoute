@@ -68,3 +68,17 @@ test("a none-transport route drops the id stub an opaque detail leaves behind", 
   assert.equal("reasoning_details" in assistant, false);
   assert.equal(assistant.content, "4");
 });
+
+test("Copilot, cheaperinference and Perplexity Agent use none for Responses targets only", () => {
+  const responses = "openai-responses";
+  for (const provider of ["github", "ghe-copilot", "cheaperinference", "perplexity-agent"]) {
+    assert.equal(resolveReasoningTransport(provider, false, responses), "none", provider);
+    assert.equal(resolveReasoningTransport(provider, true, responses), "opaque", provider);
+    assert.equal(resolveReasoningTransport(provider, false, "openai"), "plaintext", provider);
+    assert.equal(resolveReasoningTransport(provider), "plaintext", provider);
+  }
+  // The gateways of these two ask for the reasoning_text item.
+  for (const provider of ["opencode-zen", "opencode-go"]) {
+    assert.equal(resolveReasoningTransport(provider, false, responses), "plaintext", provider);
+  }
+});

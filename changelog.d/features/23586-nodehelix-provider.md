@@ -1,1 +1,0 @@
-- **feat(providers):** add NodeHelix as an OpenAI-compatible API-key gateway provider at `https://nodehelix.io/api/v1` with 12 seeded chat models, per-token pricing, authenticated chat key validation, and filtered live model discovery. ([#23586](https://github.com/cheaper-inference/OmniRoute/pull/23586)) — thanks @SulthanZahran1

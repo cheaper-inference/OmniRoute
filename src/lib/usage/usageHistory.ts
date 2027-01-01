@@ -8,10 +8,12 @@ import type { PendingUsageTokens } from "./storedUsageEvidence";
  * @module lib/usage/usageHistory
  */
 
+import { isCallLogContentOff, type CallLogContentScope } from "../db/callLogContentSwitch";
 import { getDbInstance } from "../db/core";
 import type { UsageEntry } from "./usageEntry";
 export type { UsageEntry } from "./usageEntry";
 import { normalizePayloadForLog, protectPayloadForLog } from "../logPayloads";
+import { getVerifiedEndUserId } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import {
   redactUrlQuerySecrets,
   sanitizeErrorMessage,
@@ -1000,16 +1002,26 @@ function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext[
   }
 }
 
+/** A request whose Logging switches are off keeps its usage row, without the verified subject. */
+function getLoggableEndUserId(apiKeyId: string | null, scope: CallLogContentScope) {
+  const endUserId = getVerifiedEndUserId(apiKeyId);
+  return endUserId && !isCallLogContentOff(scope) ? endUserId : null;
+}
+
 function resolveUsageAttribution(entry: UsageEntry) {
   const apiKeyContext = getCallLogApiKeyContext();
   const mediaWrites = apiKeyContext?.mediaWrites;
+  const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
+  const connectionId =
+    entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined);
   observeMediaUsage(entry, mediaWrites);
   return {
     ...entry,
     timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyId,
     apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
-    connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
+    endUserId: getLoggableEndUserId(apiKeyId, { ...entry, connectionId }),
+    connectionId,
   };
 }
 

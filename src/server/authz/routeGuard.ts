@@ -269,6 +269,9 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // or the local CLI when login is on; in open mode it fell back to "anyone".
   // The bundle itself stays a public route: it authenticates with the token.
   "/api/sync/tokens",
+  // CLI access token management: create, list and revoke ask for a credential in every login
+  // mode, like the relay and sync tokens above. The prefix covers the /{id} child.
+  "/api/cli/tokens",
   // Host CLI config writers. /apply overwrites the operator's CLI config (for Claude the
   // whole ~/.claude/settings.json) with a caller-supplied base URL and token, repointing
   // the operator's CLI at that endpoint; guide-settings and hermes-agent-settings write

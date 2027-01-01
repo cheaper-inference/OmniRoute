@@ -5,6 +5,8 @@
     "authRequired": "Ana buƙatar tantancewa. Saita OMNIROUTE_API_KEY ko gudanar da: omniroute setup",
     "rateLimited": "An wuce iyakar buƙatu. Sake gwadawa bayan {seconds}s.",
     "timeout": "Lokacin buƙata ya ƙare bayan {ms}ms.",
+    "timeoutWrite": "Neman lokaci ya ƙare bayan {ms} ms. Wataƙila an riga an yi aikin. Bincika kafin sake kunna umarnin.",
+    "timeoutInvalid": "Yin watsi da {name} {value}: dole ne ya zama cikakken adadin millise seconds.",
     "success": "An gama.",
     "yes": "eh",
     "no": "a'a",
@@ -13,12 +15,31 @@
     "cancelled": "An soke.",
     "jsonOpt": "Fitar da sakamako a matsayin JSON",
     "yesOpt": "Tsallake tambayar tabbatarwa",
-    "positiveIntegerRequired": "Dole ne iyakar ta zama cikakkiyar lamba wadda ta fi sifili.",
+    "positiveIntegerRequired": "Dole ne ya zama tabbataccen lamba.",
     "starHint": "★ OmniRoute kyauta ne. Idan ya taimaka, tauraro yana taimaka wa wasu su same shi: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` yana aiki ne kawai akan wannan injin, amma makasudin shine {server}. Ba a canza komai ba.",
+    "useThere": "  Don waccan uwar garken, gudu: `omniroute {alternative}`",
+    "runOnThatMachine": "  Don waccan uwar garken, kunna shi akan waccan na'ura.",
+    "runHere": "  Don wannan injin, yi amfani da: --base-url {url}",
+    "actsHere": "`omniroute {command}` yana aiki akan wannan injin, ba akan {server} ba.",
+    "needsValue": "--base-url da --context suna buƙatar ƙima. Ba a canza komai ba."
   },
   "setup": {
     "title": "Saitin OmniRoute",
+    "database": "Database: {path}",
+    "askPassword": "Saita kalmar sirri ta admin yanzu?",
     "passwordPrompt": "Kalmar sirrin mai gudanarwa",
+    "confirmPassword": "Tabbata kalmar shiga",
+    "passwordMismatch": "Kalmomin sirri ba su dace ba.",
+    "passwordTooShort": "Dole ne kalmar wucewa ta zama aƙalla haruffa 8.",
+    "passwordSkipped": "Saitin kalmar sirri ya tsallake. Shigar dashboard ya kasance a kashe.",
+    "askProvider": "Ƙara mai baka na farko yanzu?",
+    "chooseProvider": "Zaɓi mai bayarwa:",
+    "provider": "Mai bayarwa",
+    "providerApiKey": "maɓallin shiga API don {name}",
+    "providerApiKeyRequired": "Ana buƙatar maɓallin API bayarwa. Yi amfani da --api-key ko saita OMNIROUTE_API_KEY.",
     "providerPrompt": "Mai bayarwa na asali (bar shi babu komai don tsallakewa)",
     "done": "An kammala saiti",
     "passwordSet": "An saita kalmar sirrin mai gudanarwa",
@@ -27,8 +48,10 @@
     "testPassed": "Gwajin mai bayarwa ya yi nasara",
     "testFailed": "Gwajin mai bayarwa ya gaza: {error}",
     "loginEnabled": "Shiga: an kunna (an sabunta kalmar sirri)",
+    "loginUnchanged": "Shiga: an kunna",
     "loginDisabled": "Shiga: an kashe",
     "providerInfo": "Mai bayarwa: {info}",
+    "providerSkipped": "Mai bayarwa: tsallakewa",
     "opencode": "Shigar da kuma saita @omniroute/opencode-plugin da aka haɗa don OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Sarrafa kasafin kuɗin farashi",
+      "unknownKey": "Babu maɓallin API da ke da suna ko ID \"{scope}\". Kowane kasafin kuɗi yana cikin maɓallin API ɗaya.",
+      "ambiguousKey": "Maɓallan API da yawa suna suna \"{scope}\". Yi amfani da ɗaya daga cikin waɗannan IDs: {ids}",
       "set": {
-        "scope": "Iyakokin kasafin kuɗi (tsoho: global)",
-        "period": "Lokacin kasafin kuɗi: daily|weekly|monthly (tsoho: monthly)"
+        "key": "Suna ko ID na maɓallin API don iyakance",
+        "period": "Lokacin kasafin kuɗi: daily|weekly|monthly (tsoho: monthly)",
+        "invalidAmount": "Adadin da ba daidai ba: {amount}. Yi amfani da lamba sama da 0, ko gudanar da `omniroute usage budget reset <key>` don cire iyaka.",
+        "limitEnded": "Gargadi: iyakar {period} na ${limit} akan \"{name}\" baya aiki. Ya zo daga iyakar yau da kullun. Don sake saita shi, gudu: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Cire kowane iyakar kasafin kudin \"{name}\"? Matsakaicin faɗakarwarsa da lokacin sake saiti kuma sun ɓace."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Tace rajistoci ta API key"
     },
     "utilization": {
-      "description": "Nuna ma'aunin amfani da API key",
-      "api_key": "Tace ta API key"
+      "description": "Nuna ma'aunin amfani da API key"
     },
     "history": {
       "description": "Nuna tarihin buƙata",
@@ -225,7 +254,7 @@
     "description": "Nuna rahoton farashi tare da rarrabewa bisa mai samarwa, samfuri, combo, ko API key",
     "period": "Tsawon lokaci: 1d|7d|30d|90d|ytd|all (tsoho: 30d)",
     "since": "Ranar farawa (tsarin ISO, misali 2026-01-01) — tana maye gurbin --period",
-    "until": "Ranar ƙarewa (tsarin ISO)",
+    "until": "Ƙarshen kwanan wata (tsarin ISO); kwanan wata ita kaɗai, misali 2026-01-31, ya haɗa da dukan wannan ranar a cikin UTC",
     "group_by": "Rarraba sakamako ta: provider|model|api-key|combo|day (tsoho: provider)",
     "api_key_filter": "Tace ta takamaiman mabuɗin API",
     "limit": "Matsakaicin adadin layukan da za a nuna (tsoho: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "A rubuta a kan bayanan yanzu da ajiyar madadin daga {ts}?",
     "createDescription": "Ƙirƙiri ajiyar madadin bayanan OmniRoute",
     "nameOpt": "Sunan ajiyar madadin na musamman",
-    "cloudOpt": "Loda ajiyar madadin zuwa ma'ajiyar girgije",
     "encryptOpt": "Rufaffen ajiyar madadin da AES-256-GCM",
     "keyFileOpt": "Hanyar zuwa fayil mai ɗauke da kalmar sirrin ɓoyewa",
     "excludeOpt": "Ware fayil da ya dace da tsari (ana iya maimaitawa)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Kalmar sirrin ɓoyewa:",
     "noPassphrase": "Ana buƙatar kalmar sirri don ajiyar madadin mai rufaffiyar ɓoyewa.",
     "restoreDecryptFailed": "Ba za a iya ɓarɓare maajiyar {name} ba (ɓataccen kalmar wucewa ko fayil ɗin da ya lalace); babu abin da ya canza.",
-    "cloudFailed": "Gargaɗi: lodawa zuwa girgije ya gaza. An adana ajiyar madadin a na'urar.",
-    "cloudUploaded": "An loda ajiyar madadin zuwa girgije: {url}",
+    "cloudRefused": "--cloud baya aiki kuma yanzu an ƙi. Ba a yi komai ba. Idan ba tare da shi ba, ana adana wariyar ajiya akan wannan injin.",
     "auto": {
       "title": "Jadawalin Ajiyar Madadin",
       "enableDescription": "Kunna ajiyoyin madadin na atomatik bisa jadawali",
@@ -354,9 +381,18 @@
     "saved": "An adana sakamakon zuwa {path}",
     "compareTitle": "Kwatanta Samfura",
     "compareMinTwo": "Ana buƙatar aƙalla samfura biyu don --compare (waƙafi ya raba su)",
-    "noProviders": "Ba a saita wani mai samarwa ba. Ƙara ɗaya da: omniroute keys add"
+    "noProviders": "Babu masu samar da da aka saita. Ƙara ɗaya tare da: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Bincika ko amfani da sabuntawar OmniRoute",
+    "title": "OmniRoute Update",
+    "current": "Sigar yanzu: {version}",
+    "latest": "Sabon sigar: {version}",
+    "currentUnknown": "An kasa tantance sigar yanzu",
+    "latestUnknown": "An kasa duba sabon sigar. Akwai npm?",
+    "applyHint": "Run `omniroute update --apply` don shigarwa ta atomatik.",
+    "confirm": "Ci gaba da sabuntawa zuwa {latest}?",
+    "backupFailed": "An kasa ƙirƙirar madadin. An soke sabuntawar.",
     "checking": "Ana bincika sabuntawa...",
     "upToDate": "An riga an sabunta zuwa na baya-bayan nan ({version}).",
     "available": "Akwai sabuntawa: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Sarrafa manufofin ba da izini na OmniRoute",
+    "description": "Dubi masu gano a kulle bayan yunƙurin da ba su yi nasara ba",
     "list": {
-      "description": "Jera manufofi",
-      "kind": "Tace bisa nau'i (allow|deny|rate-limit|cost-cap)",
-      "scope": "Tace bisa iyaka (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Samo cikakkun bayanan manufa ta ID"
-    },
-    "create": {
-      "description": "Ƙirƙiri manufa daga fayil ɗin JSON",
-      "file": "Hanyar zuwa fayil ɗin JSON na manufa"
-    },
-    "update": {
-      "description": "Sabunta manufa daga fayil ɗin JSON",
-      "file": "Hanyar zuwa fayil ɗin JSON na manufa"
-    },
-    "delete": {
-      "description": "Share manufa ta ID",
-      "yes": "Tsallake tambayar tabbatarwa"
-    },
-    "evaluate": {
-      "description": "Gwada kimanta manufa ba tare da aiwatarwa ba (exit 0=allowed, 4=denied)",
-      "api_key": "Maɓallin API da za a kimanta",
-      "action": "Aikin da za a bincika (misali chat, embed, admin)",
-      "resource": "Hanyar albarkatu ko mai ganowa",
-      "context": "Ƙarin mahalli a matsayin abun JSON"
+      "description": "Jera abubuwan ganowa a kulle"
     },
     "export": {
-      "description": "Fitar da duk manufofi zuwa fayil ɗin JSON"
-    },
-    "import": {
-      "description": "Shigo da manufofi daga fayil ɗin JSON",
-      "overwrite": "Maye gurbin manufofin da suke akwai masu ID iri ɗaya"
+      "description": "Fitar da masu gano masu kullewa zuwa fayil JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Adadin layukan rajista da za a nuna",
     "typeRequired": "Ana buƙatar nau'in tunnel.",
     "noLogs": "Babu rajistan ayyuka.",
-    "notAvailable": "Ba a samun bayanan tunnel.",
-    "noTunnels": "Babu tunnels masu aiki.",
+    "approveFirst": "Tailscale yana buƙatar amincewar ku da farko. Bude {url} kuma a sake gwadawa.",
+    "notOpened": "Ramin bai bude ba.",
+    "stillOpen": "Ramin har yanzu a bude yake.",
+    "tailscaleStopWarning": "Wannan yana rufe OmniRoute Funnel. Idan OmniRoute ya fara Tailscale akan wannan na'ura, Tailscale shima yana tsayawa, kuma zaku iya rasa hanyar shiga ta nesa. Matsakaicin wutsiya wanda ya riga ya gudana yana ci gaba da gudana.",
+    "openElsewhere": "Wani shirin yana buɗe tashar jiragen ruwa 443 na wannan na'ura zuwa intanet.",
+    "closedPort": "Funnel yanzu yana kashe duka tashar jiragen ruwa 443, gami da shigarwar wasu shirye-shirye.",
+    "daemonNeedsPassword": "Tailscale da OmniRoute ta fara yana ci gaba da gudana. Don dakatar da shi, fara kuma dakatar da Funnel a cikin dashboard tare da cika kalmar sirri ta sudo.",
+    "daemonUnverified": "Tailscale na iya har yanzu yana gudana. OmniRoute yana tsayawa ne kawai lokacin da zai iya tabbatar da cewa ya fara shi.",
+    "daemonKeptInUse": "Tailscale har yanzu yana gudana saboda ana ba da wani abu ta hanyarsa.",
     "infoTitle": "Bayanan tunnel: {type}",
     "rotated": "An sauya URL na tunnel: {url}",
     "confirmRotate": "A sauya tunnel {type}? (za a samar da sabon URL)"
@@ -553,7 +568,7 @@
     "description": "Samun damar rajistan bin ƙa’ida da na binciken MCP",
     "source": "Tushen rajista: all|compliance|mcp (tsoho: all)",
     "since": "Mayar da shigarwar daga wannan hatimin lokaci (ISO 8601)",
-    "until": "Mayar da shigarwar har zuwa wannan hatimin lokaci (ISO 8601)",
+    "until": "Bayanan yarda kawai: dawo da shigarwar har zuwa wannan lokaci tambarin (ISO 8601); kwanan wata kaɗai ya haɗa da wannan yini gaba ɗaya a cikin UTC",
     "tail": {
       "description": "Nuna shigarwar rajistan bincike na kwanan nan",
       "follow": "Ci gaba da bin sabbin shigarwa (bincike kowane 2s)",
@@ -583,8 +598,7 @@
       "description": "Jera ƙwarewar da aka girka",
       "type": "Tace ta nau’i (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Nuna ƙwarewar da aka kunna kawai",
-      "disabled": "Nuna ƙwarewar da aka kashe kawai",
-      "api_key": "Tace ta mabuɗin API"
+      "disabled": "Nuna ƙwarewar da aka kashe kawai"
     },
     "get": {
       "description": "Samo bayanan ƙwarewa ta ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Fara gudanar da tantancewa ga wani rukuni",
-      "model": "ID na samfurin da za a tantance (tsoho: auto)",
+      "model": "Samfuran ID don kimantawa (tsoho: ƙirar ɗakin suite)",
       "combo": "Tilasta amfani da takamaiman haɗi ta suna",
-      "concurrency": "Adadin samfurori da za a gudanar a lokaci guda (tsoho: 4)",
-      "tag": "Yi wa wannan gudanarwar alama don tacewa daga baya",
-      "watch": "Sa ido kan ci gaban gudanarwar har sai ta kammala"
+      "concurrency": "An yi watsi da shi. An karɓa don tsofaffin rubutun su ci gaba da aiki",
+      "tag": "An yi watsi da shi. An karɓa don tsofaffin rubutun su ci gaba da aiki",
+      "watch": "An yi watsi da shi. An karɓa don tsofaffin rubutun su ci gaba da aiki",
+      "waiting": "Gudanar da suite. Wannan na iya ɗaukar mintuna kaɗan. Ctrl + C yana dakatar da jira, amma uwar garken yana gama gudu."
     },
     "list": {
       "description": "Jera gudanarwar tantancewa",
@@ -846,7 +861,7 @@
     "output": "Tsarin fitarwa (table, json, jsonl, csv)",
     "quiet": "Ɗakile fitarwar da ba ta da muhimmanci",
     "no_color": "Kashe fitarwa mai launuka",
-    "timeout": "Wa'adin buƙatar HTTP a cikin milisakan",
+    "timeout": "HTTP request timeout in milliseconds. Unless this or OMNIROUTE_HTTP_TIMEOUT_MS is set, chat and repl wait 21 minutes, chat --stream 30 seconds for the response headers, and eval run has no limit",
     "api_key": "Maɓallin API na sabar OmniRoute",
     "base_url": "URL na asalin sabar OmniRoute",
     "context": "Mahallin/fayil ɗin saitin sabar da za a yi amfani da shi don wannan umarni",
@@ -928,6 +943,75 @@
       "limit": "Matsakaicin adadin sakamako"
     }
   },
+  "review": {
+    "description": "Bincika wani faci da aka zaɓa a cikin gida ko buɗe buƙatar ja ta asusun GitHub CLI ɗin ku",
+    "local": "Bude facin Git akan wannan kwamfutar ba tare da tuntuɓar GitHub",
+    "list": "Nuna na baya-bayan nan, da aka liƙa, mawallafa ko da aka nema",
+    "filter": "Zaɓi `recent`, `pinned`, `authored` ko `requested`",
+    "show": "Buɗe buƙatun ja da adana ingantattun ɓangarori a ma'ajiyar gida mai zaman kansa",
+    "pin": "Sanya wannan buƙatar ja don mai amfani GitHub mai aiki",
+    "remove": "Cire wannan buƙatar ja akan wannan kwamfutar",
+    "expand": "Nuna facin fayilolin gwaji da bayanan gwaji",
+    "draft": "Ajiye daftarin sirri akan aikin kai da aka nuna",
+    "drafts": "Mayar da daftarin da aka adana a wannan kan ko tsohuwar bita da aka zaɓa",
+    "discard": "Goge daftarin gida ɗaya ta ID",
+    "revision": "Cikakken kai mai haruffa 40 aikata daga `omniroute review show`",
+    "input": "fayil UTF-8 mai dauke da sharhi ko rubutu mai musanya",
+    "path": "Hanyar fayil na yanzu a cikin buƙatun ja",
+    "line": "Layin ƙarshe a cikin zaɓin hunk",
+    "start": "Layin farko don sharhin layukan da yawa",
+    "side": "RIGHT don fayil na yanzu ko LEFT don fayil ɗin da ya gabata",
+    "asSuggestion": "Bi da fayil ɗin shigarwa azaman madadin. Fayil mara komai yana ba da shawarar sharewa.",
+    "copy": "Buga maye gurbin shawara na yanzu ID daga `omniroute review show`",
+    "submit": "Samfoti bita daga wani daftarin da aka adana kuma a ƙaddamar da shi kawai bayan tabbatarwa",
+    "event": "Zaɓi `comment`, `approve` ko `request-changes`",
+    "labels": "Bincika alamun ma'ajiyar da ke akwai",
+    "search": "Tace lakabin sunaye ta rubutu",
+    "label": "Duban ƙara ko cire alamar data kasance",
+    "confirm": "Maimaita umarni tare da ainihin lambar daga samfoti",
+    "pending": "Duba fitaccen aikin GitHub kafin a sake gwadawa",
+    "resolve": "Yi rikodin sakamakon da aka bincika azaman `applied` ko `not-applied`. Wannan kawai yana canza jihar gida.",
+    "localHeading": "Faci na gida · an kashe ayyukan nesa",
+    "collapsed": "Boye facin gwaji. Yi amfani da --expand-tests don nuna shi.",
+    "noPatch": "Fayil na binary ko facin rubutu babu samuwa",
+    "stale": "Bambance-bambance · an kashe ayyukan nesa",
+    "current": "Sabon alkawari",
+    "base": "Base alkawari",
+    "checks": "Binciken atomatik",
+    "activeLabels": "Lakabi",
+    "depends": "Ya dogara da",
+    "partial": "Ƙungiyar tana nuna ƙayyadaddun saiti na cak, lakabi ko tattaunawa. Bude GitHub don cikakken lissafin.",
+    "readOnly": "Karanta kawai",
+    "outstanding": "Tattaunawar da ba a warware ba",
+    "outdated": "Tsohuwar ko ba a tantance anka",
+    "suggestion": "Shawara",
+    "original": "Layukan yanzu",
+    "replacement": "Sauyawa",
+    "deleteLines": "Cire waɗannan layin",
+    "command": "Duba buƙatar bita.",
+    "loading": "Tabbatar da asusun GitHub mai aiki da ma'ajiya.",
+    "localOnly": "Karanta facin da aka zaɓa a gida.",
+    "confirmNotice": "Duba asusu, bita da abun ciki. Maimaita wannan umarni tare da --confirm da lambar da aka nuna don aika shi.",
+    "submitted": "GitHub ta amince da canjin.",
+    "failedRefresh": "Ba za a iya sabunta bambancin ba. Nuna tabbataccen alkawari na ƙarshe.",
+    "error": {
+      "file": "Duba facin UTF-8 da aka zaɓa ko daftarin fayil da girmansa.",
+      "target": "Yi amfani da owner/repository da lambar buƙatar ja mai inganci.",
+      "github": "GitHub bai dawo da sakamako mai amfani ba. Bincika asusun gh ɗin ku na yanzu da samun damar ma'ajiya.",
+      "owner": "Mai amfani GitHub mai aiki ko ma'ajiya ya canza. Bude bita kuma.",
+      "anchor": "Zaɓi shawarwarin ID na yanzu ko layukan da ke da alaƙa a cikin guda ɗaya. Shawarwari suna buƙatar layukan yanzu a hannun dama.",
+      "changed": "Ƙaddamarwa, shawarwari ko zaɓaɓɓun layukan sun canza. Bude sabon bita kafin ci gaba.",
+      "staleView": "Ajiyayyen bita ya ƙare. Jira nasara mai nasara kafin rubutawa.",
+      "limit": "Wannan bita ya wuce iyakar rukunin gida. Bude shi a cikin GitHub.",
+      "permission": "Wannan asusun ba zai iya yin wannan aikin a nan ba. Duba asusun kuma ja yanayin buƙatar.",
+      "event": "Zaɓi aikin da aka goyan baya. Amincewa da buƙatun canji suna buƙatar daftarin gabaɗaya.",
+      "label": "Zaɓi alamar da ke akwai wanda halin yanzu ya ba da izinin wannan canji.",
+      "confirmation": "Tabbatarwa bai dace da bita na yanzu ba. Nemi sabon samfoti.",
+      "busy": "Wani aikin bita yana riƙe makullin karɓa. Jira ya gama. Idan an katse shi, bi matakan dawowa a cikin jagoran bita na CLI.",
+      "unconfirmed": "Sakamakon rashin tabbas. Yi amfani da `omniroute review pending`, duba GitHub kuma yi rikodin sakamakon tare da `omniroute review resolve` kafin sake gwadawa.",
+      "failed": "An kasa kammala aikin bita. Duba abubuwan shigarwa, izini na gida da shiga GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Sarrafa bayanan farashi na models",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Buɗe da GitHub. Shigar da {userCode} a {verificationUri}.",
       "unlocked": "An buɗe azaman @{login}. Na gode da tauraron.",
       "unlockedStatus": "Radar yana buɗewa.",
-      "locked": "Radar yana kulle. Guda tauraro na radar omniroute don buɗe shi.",
+      "locked": "Radar yana kulle. Don buɗe shi, gudanar da: omniroute radar star",
       "announced": "Radar zai buƙaci tauraruwar GitHub daga {enforceAfter}.",
       "notRequired": "Radar a halin yanzu baya buƙatar tauraruwar GitHub.",
       "forgotten": "An share izinin tauraruwar Radar.",
@@ -974,9 +1058,9 @@
       "expired": "izinin GitHub ya ƙare. sake gudanar da umurnin.",
       "denied": "an hana izinin GitHub.",
       "tryLater": "Babu tabbacin tauraruwar Radar na ɗan lokaci. A sake gwadawa daga baya.",
-      "tokenInvalid": "Bada izinin GitHub kuma tare da tauraruwar radar ko'ina.",
+      "tokenInvalid": "Don sake ba GitHub izini, gudanar da: omniroute radar star",
       "notConfigured": "ba a saita shigar GitHub akan uwar garken gida ba.",
-      "loginRequired": "Guda tauraruwar radar ko'ina don ba da izini GitHub.",
+      "loginRequired": "Don ba GitHub izini, gudanar da: omniroute radar star",
       "conflictingOptions": "Zaɓi ɗaya kawai na --status, --forget, ko --recheck.",
       "error": "An kasa kammala buše tauraruwar Radar."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Nuna nodes da aka kunna kawai"
     },
     "add": {
-      "provider": "Sunan mai samarwa",
+      "provider": "Prefix na ƙirar kumburi, kamar a cikin <prefix>/<model>",
       "baseUrl": "Base URL na node",
-      "name": "Sunan node",
-      "weight": "Nauyin daidaita kaya",
-      "region": "Alamar yanki",
+      "name": "Sunan node (tsoho: ƙimar --provider)",
+      "type": "Wanda API kumburin yayi magana",
+      "apiType": "OpenAI API wanda kumburin ke aiki (chat, responses, embeddings, ...)",
       "authHeader": "Kan tantancewa na musamman (key=value)"
     },
     "update": {
       "baseUrl": "Sabon base URL",
-      "name": "Sabon suna",
-      "weight": "Sabon nauyi",
-      "region": "Sabon yanki",
-      "enabled": "Kunna ko kashe (true|false)"
+      "name": "Sabon suna"
     },
     "remove": {
       "yes": "Tsallake tabbatarwa"
@@ -1156,11 +1237,8 @@
     "noCombos": "Ba a saita haɗe-haɗe ba.",
     "confirmDelete": "A goge haɗin {name}?",
     "suggest": {
-      "description": "Ba da shawarar haɗi mafi dacewa da aiki ta amfani da makin AI",
-      "task": "Bayanin aiki",
-      "maxCost": "Matsakaicin kuɗin kowace buƙata a USD",
-      "maxLatencyMs": "Matsakaicin jinkiri a cikin milisekondi",
-      "weights": "Ma'aunin maki na JSON, misali {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Ba da shawarar mafi kyawun haɗin kai don nau'in ɗawainiya",
+      "task": "Nau'in ɗawainiya: coding, review, planning, analysis, debugging, documentation",
       "top": "Adadin manyan zaɓuɓɓukan da za a nuna (tsoho: 5)",
       "explain": "Buga dalili zuwa stderr",
       "switch": "Kunna combo mafi girman matsayi"
@@ -1272,7 +1350,7 @@
     "reconnect": {
       "description": "Nuna abokin ciniki baya zuwa OmniRoute tare da adana saituna yayin da aka haɗa shi (aiki tare da tsayawar OmniRoute )",
       "alreadyConnected": "An riga an haɗa {tool} zuwa OmniRoute. Babu abin da zai canza.",
-      "noSnapshot": "Ba a sami madadin {tool} da ke da alaƙa da OmniRoute ba. Haɗa shi kuma daga dashboard (Lambar CLI ) ko tare da: saitin saitin {toolId} omniroute",
+      "noSnapshot": "Ba a sami madadin {tool} da ke da alaƙa da OmniRoute ba. Haɗa shi kuma daga dashboard (Lambar CLI) ko tare da: omniroute config set {toolId}",
       "done": "Sake haɗa {tool} zuwa OmniRoute tare da saitunan da aka ajiye akan {createdAt}. An sabunta: {files}",
       "missingKey": "Ba a sami maɓalli OmniRoute aka ajiye don {tool} ba. Saita OPENAI_API_KEY zuwa maɓallin OmniRoute API ɗinku kafin amfani da shi.",
       "startHint": "Fara OmniRoute kafin amfani da abokin ciniki: buƙatun sa sun gaza har sai an isa ƙofa."
@@ -1292,9 +1370,7 @@
     "filter": "Tace ta mataki (error,warn,info) — waƙafi ya raba su",
     "lines": "Adadin layukan da za a ɗauko",
     "timeout": "Lokacin ƙarewar haɗi a ms",
-    "baseUrl": "Tushen URL na OmniRoute API",
     "requestId": "Tace ta ID na buƙata",
-    "apiKey": "Tace ta maɓallin API",
     "combo": "Tace ta sunan combo",
     "status": "Tace ta lambar matsayin HTTP",
     "durationMin": "Mafi ƙarancin tsawon lokacin buƙata a ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Haɗa hira ko shirya wani itacen Git daban akan wannan kwamfutar",
+    "worktree": "cokali mai yatsu cikin sabon itacen aiki. Ta tsohuwa, samfoti mai tsaftataccen itacen aiki na HEAD na yanzu.",
+    "directory": "Ƙirƙiri itacen aiki a wannan sabuwar hanya a waje da kowane ma'ajiya",
+    "compare": "Kwatanta ƙa'idar ƙaddamarwa tare da ref ɗin saƙo na gida don HEAD na ma'ajiyar nesa",
+    "include": "Kwafi wannan fayil ɗin da aka canza dangane da tushen ma'ajiya. Maimaita don ƙarin fayiloli.",
+    "confirm": "Tabbatar da ainihin samfoti ta maimaita umarni tare da lambar sa",
+    "status": "Tabbatar da itacen aiki, reshe, fayiloli da hoton da aka adana na ƙarshe",
+    "restore": "Kammala itacen aikin da aka tabbatar a baya ba tare da maye gurbin gyare-gyare na gida ba",
+    "chat": "Cire zaman Claude Code na gida ko fara sabon taɗi tare da ingantaccen yanki.",
+    "resume": "Cokali wannan zaman Claude Code na gida daga bayanan martaba da aka zaɓa da filin aiki",
+    "resumeAt": "cokali mai yatsa ta wannan cikakkiyar saƙon mataimakin Claude. Defaults zuwa sabon juyi.",
+    "launch": "Fara sabon zaman Claude Code a cikin ingantaccen itacen aiki",
+    "profile": "Claude Code profile karkashin ~/.claude/profiles",
+    "model": "OmniRoute model ID",
+    "handoff": "fayil ɗin JSON mai ƙunshe da ingantaccen tattaunawar ganuwa kawai ya juya zuwa saƙon da aka zaɓa",
+    "review": "Yi nazarin samfoti. Don ci gaba, maimaita wannan umarni tare da --confirm da lambar da aka nuna.",
+    "clean": "Sabuwar bishiyar aikin ba zata haɗa da kowane canje-canje masu jiran aiki ba.",
+    "transferNotice": "Canje-canje da aka jera kawai za a kwafi. Ana shafewa ga sabon itacen aiki kawai.",
+    "starting": "Duba samfoti kafin fara sabon zaman Claude Code.",
+    "inspect": "Duba `omniroute fork status` kafin a sake gwadawa. Itacen aikin da bai cika ba yana iya buƙatar `omniroute fork restore`.",
+    "progress": {
+      "setup": "Duba tushen da adana sabon itacen aiki.",
+      "reserve": "Duba jagorar manufa.",
+      "register": "Yin rijistar ingantaccen itacen aiki tare da Git.",
+      "registered": "Tabbatar da ikon mallakar Git worktree.",
+      "publish": "Ajiye fayil ɗin da aka zaɓa bayan tabbatar da abinda ke ciki.",
+      "checkout": "Ana dawo da bacewar fayilolin da aka sa ido.",
+      "transfer": "Dubawa da kwafe canje-canjen da aka zaɓa.",
+      "verify": "Tabbatar da reshe, HEAD, fihirisa da fayiloli.",
+      "restore": "Ana duba itacen aikin da aka ajiye da mai shi."
+    },
+    "error": {
+      "name": "Yi amfani da suna mai sauƙi tare da haruffa, lambobi, ƙididdiga, ƙararraki ko saƙa.",
+      "path": "Yi amfani da hanyar gida a cikin tsarin aiki na yanzu.",
+      "git": "Git ya kasa tabbatar da wannan wurin ajiyar ko itacen aiki. Bincika Git, samun damar ma'ajiya da duk wani aiki mai aiki.",
+      "repository": "Shigar Git kuma gudanar da wannan umarni a cikin ma'ajin aiki.",
+      "base": "Wurin ajiya yana buƙatar ingantaccen aikin HEAD.",
+      "submodules": "Zaɓin da aka zaɓa ya ƙunshi ƙananan abubuwa. Zaɓi alƙawarin ba tare da ƙananan kayayyaki ba ko sarrafa wannan itacen aiki a Git.",
+      "restoreSource": "Gudu `omniroute fork status` don ganin saɓanin ajiya da reshen tushe. Mayar da reshe da bita kafin sake gwada `omniroute fork restore`.",
+      "remote": "Wurin ajiya mai nisa da aka zaɓa ba shi da abin da za a iya amfani da shi na saƙo na gida. Duba HEAD.",
+      "destination": "Zaɓi sabon sunan reshe da sabuwar hanya a wajen duk wuraren ajiya.",
+      "storage": "Saita DATA_DIR zuwa kundin adireshi mai zaman kansa a wajen tushe da inda ake nufi.",
+      "receipt": "Babu wani rikodin da aka sake dawowa da ya dace da wannan bishiyar aiki da tushe. Duba `omniroute fork status` da `git worktree list`.",
+      "exists": "Rikodi ya riga ya wanzu don sunan. Duba `omniroute fork status` ko zaɓi wani suna.",
+      "stale": "An canza samfoti. sake gudanar da umarni ba tare da --confirm ba kuma duba sabon sakamakon.",
+      "file": "Zaɓi fayilolin yau da kullun da aka canza. Hanyoyi masu zaman kansu, da aka ƙirƙira, waɗanda aka yi watsi da su, masu alaƙa ko manyan hanyoyi ba a keɓance su.",
+      "changed": "Itacen aikin ya bambanta da hoton da aka ajiye. Duba shi a Git kafin ci gaba.",
+      "incomplete": "Itacen aikin bai cika ba. Check `omniroute fork status`. Idan an katse halittarsa, yi amfani da `omniroute fork restore`.",
+      "locked": "Git yana aiki. Jira aikin da ke riƙe da makullin fihirisa ya ƙare.",
+      "busy": "Wani aikin cokali mai yatsa yana gudana. Jira ya gama, sannan a duba `omniroute fork status`.",
+      "restart": "Ana ci gaba da sake kunna kwamfutar. Sake gwadawa bayan an buɗe OmniRoute.",
+      "review": "Bincika mai cokali mai yatsa, izinin fayil da `git worktree list`. Ajiye kowane gyare-gyare. Sake gwadawa kawai bayan tabbatar da cewa aikin baya ya tsaya.",
+      "handoff": "Duba abin da ake gani, saƙonsa na ƙarshe ID da girmansa.",
+      "offerHandoff": "Ba za a iya tabbatar da zaman Claude, zaɓin zaɓi ko tallafin abokin ciniki ba. Don sabon zama, cire --resume da --resume-session-at kuma yi amfani da --handoff tare da ingantaccen yanki.",
+      "model": "Zaɓi samfurin OmniRoute mai inganci ID.",
+      "gateway": "Duba mahallin da aka zaɓa. Yi amfani da ƙofar HTTPS ko uwar garken loopback na gida.",
+      "native": "Sanya Claude Code na asali wanda za'a iya aiwatarwa akan Windows.",
+      "child": "Claude Code ta fita da kuskure. Duba shigarwa na asali da bayanin martaba da aka zaɓa.",
+      "failed": "An kasa kammala aikin. Bincika izinin fayil, tsarin shigarwa da makullai masu aiki."
+    },
+    "debug": "Duba buƙatar cokali mai yatsa na gida.",
+    "debugHook": "Bincika taron farawa da kuma gano asalin.",
+    "hookLoaded": "OmniRoute ta ɗora nauyin da aka amince da shi a cikin wannan sabon zama.",
+    "hookRejected": "OmniRoute ta kasa tabbatar da wannan handoffice. sake duba shi."
+  },
   "repl": {
     "description": "REPL mai mu'amala da zagaye da yawa tare da LLM",
     "model": "Samfurin da za a yi amfani da shi (tsoho: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token da ya kamata abokin cinikin Claude ya aika (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Ba a iya isa ga OmniRoute a {port}. Fara shi da 'omniroute serve'.",
     "notFound": "Ba a sami CLI na 'claude' a PATH ba.",
-    "toolsHelp": "Kaddamar da kayan aikin coding (atomatik yana farawa ƙofar, jeri na samfuri daga masu samar da ku da aka haɗa): omniroute ƙaddamar <tool> [zaɓuɓɓuka] [- toolArgs...] omniroute ƙaddamar da jerin kayan aikin ƙaddamar da --list omniroute ƙaddamar da zaɓukan <tool> --help don ƙaddamar da kayan aiki (--model, --all-models, ...) Ba tare da sunan kayan aiki ba, ƙaddamar da zaɓuɓɓukan Clade a sama.",
-    "gatewayDescription": "Bincika ko sarrafa ƙofa wanda ƙaddamarwar ko'ina ta fara"
+    "toolsHelp": "Kaddamar da kayan aikin coding (atomatik fara ƙofa, jerin samfuri daga masu samar da ku da aka haɗa):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Jera kayan aikin da za a iya ƙaddamar\n  omniroute launch <tool> --help    Zaɓuɓɓuka don ƙaddamar da kayan aiki (--model, --all-models, ...)\n\nBa tare da sunan kayan aiki ba, `launch` yana farawa Claude Code tare da zaɓuɓɓukan da ke sama (wanda aka yanke).",
+    "gatewayDescription": "Duba ko sarrafa ƙofar da omniroute launch ta fara"
   },
   "run": {
     "description": "Ƙaddamar da manufa ta CLI mai goyan baya ta hanyar OmniRoute"

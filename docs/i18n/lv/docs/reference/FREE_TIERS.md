@@ -75,7 +75,7 @@ Rinda tiek ieskaitīta brīvajos skaitļos, ja tas viss atbilst:
 
 Ko nozīmē katrs publiskais skaits:
 
-- **Pakalpojumu sniedzēji ar bezmaksas piekļuvi** (78 šodien: 75 ar API atslēgu, 1 bez atslēgas, 2, izmantojot rīka kontu): pakalpojumu sniedzēji ar vismaz vienu kataloga rindu, kas nodrošina bezmaksas piekļuvi atkarībā no tā, kā jūs to sasniedzat.
+- **Pakalpojumu sniedzēji ar bezmaksas piekļuvi** (79 šodien: 76 ar API atslēgu, 1 bez atslēgas, 2, izmantojot rīka kontu): pakalpojumu sniedzēji ar vismaz vienu kataloga rindu, kas nodrošina bezmaksas piekļuvi atkarībā no tā, kā jūs to sasniedzat.
 - **Kataloga rindas ar brīvu piekļuvi** (šodien 214): viena rinda katram pakalpojumu sniedzējam un modelim.
 - **Baseini ar publicētu kvotu** (šodien 12): dalītās kvotas aiz reālā skaitļa, katra tiek skaitīta vienreiz.
 - **Atšķirīgi bezmaksas modeļi** (šodien 185): rindas, kas sagrupētas pēc modeļa ID.

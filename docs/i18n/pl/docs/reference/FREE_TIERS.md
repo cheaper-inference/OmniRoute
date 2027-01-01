@@ -75,7 +75,7 @@ Rząd wlicza się do wolnych figurek, jeśli wszystko to jest spełnione:
 
 Co oznacza każdy publiczny licznik:
 
-- **Dostawcy z bezpłatnym dostępem** (dzisiaj 78: 75 z kluczem API, 1 bez klucza, 2 poprzez konto narzędziowe): dostawcy z co najmniej jednym wierszem katalogu, który zapewnia bezpłatny dostęp w zależności od sposobu dotarcia do niego.
+- **Dostawcy z bezpłatnym dostępem** (dzisiaj 79: 76 z kluczem API, 1 bez klucza, 2 poprzez konto narzędziowe): dostawcy z co najmniej jednym wierszem katalogu, który zapewnia bezpłatny dostęp w zależności od sposobu dotarcia do niego.
 - **Wiersze katalogu z bezpłatnym dostępem** (dziś 214): jeden wiersz na dostawcę i model.
 - **Pule z opublikowanym limitem** (dzisiaj 12): wspólne kwoty za rzeczywistą liczbą, każdy liczony raz.
 - **Różne darmowe modele** (dziś 185): rzędy pogrupowane według modelu ID.

@@ -1,1 +1,0 @@
-- **fix(providers):** ElevenLabs' Default voices expire on December 31, 2026, so six voice names no longer use them: `nova` and `Bella` now use Dorothy, and `fable`, `Brian`, `echo` and `Adam` use Antoni. They sound different from before. The Media page no longer offers Bella and Adam for ElevenLabs ([#24559](https://github.com/cheaper-inference/OmniRoute/pull/24559))

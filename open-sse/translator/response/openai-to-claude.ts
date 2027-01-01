@@ -1,4 +1,4 @@
-import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
+import { extractPermittedToolCalls } from "../helpers/textualToolGate.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
 import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
@@ -301,6 +301,13 @@ function emitToolUseStart(state, toolInfo, results): void {
 }
 
 const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
+const EARLY_EOF = { type: "server_error", code: "stream_early_eof", message: EARLY_EOF_MESSAGE };
+// The code and type of a provider that answered: the connection is not put on cooldown.
+const ERROR_FINISH = {
+  type: "upstream_response_error",
+  code: "upstream_response_failed",
+  message: "Upstream finished with an error",
+};
 
 // EOF without any finish_reason is a truncated turn, not a success: close the
 // open blocks and end with an Anthropic `error` event instead of fabricating an
@@ -316,18 +323,17 @@ function closeClaudeBlocksForError(state, results) {
   flushDeferredThinking(state, results);
 }
 
+function failClaudeStream(state, results, failure: typeof ERROR_FINISH) {
+  state.claudeFinishEmitted = true;
+  closeClaudeBlocksForError(state, results);
+  state.upstreamError = { status: 502, ...failure };
+  results.push({ type: "error", error: { type: "api_error", message: failure.message } });
+}
+
 function flushTruncatedClaudeStream(state) {
   if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
-  state.claudeFinishEmitted = true;
   const results = [];
-  closeClaudeBlocksForError(state, results);
-  state.upstreamError = {
-    status: 502,
-    type: "server_error",
-    code: "stream_early_eof",
-    message: EARLY_EOF_MESSAGE,
-  };
-  results.push({ type: "error", error: { type: "api_error", message: EARLY_EOF_MESSAGE } });
+  failClaudeStream(state, results, EARLY_EOF);
   return results;
 }
 
@@ -709,7 +715,7 @@ export function openaiToClaudeResponse(chunk, state) {
       );
 
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(dotsContent, state);
+      const { cleaned, toolCalls: xmlToolCalls } = extractPermittedToolCalls(dotsContent, state);
 
       // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.
@@ -855,6 +861,11 @@ export function openaiToClaudeResponse(chunk, state) {
   // guard therefore misfired and silently dropped the terminal message_delta/message_stop
   // for Responses→Claude streams (#5828 regression).
   if (choice.finish_reason && !state.claudeFinishEmitted) {
+    // A Chat finish_reason "error" is a failed turn, not a clean end: no usage is awaited.
+    if (choice.finish_reason === "error") {
+      failClaudeStream(state, results, ERROR_FINISH);
+      return results;
+    }
     if (!hasChunkUsage && !flushingPendingFinish) {
       if (state.upstreamError && (state.deferredClaudeThinking || state.cutInsideToolCall)) {
         // An upstream translator already failed the stream (Responses EOF without a

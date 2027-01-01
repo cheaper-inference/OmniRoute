@@ -32,6 +32,7 @@ import {
   runImageRequestWithAccounting,
 } from "@/lib/usage/imageRequestAccounting";
 import { checkMeteredBudgetForProvider } from "@/lib/usage/meteredBudgetPolicy";
+import { budgetRulesUnavailableResponse } from "@/lib/usage/budgetRuleLimits";
 import { isMediaServiceEnabled } from "@/shared/constants/serviceKinds";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
@@ -106,12 +107,12 @@ async function checkKeyAccess({ provider, model, scope }: RouteInput) {
   ) {
     return errorResponse(403, "Image model is not allowed for this API key");
   }
-  if (
-    key?.id &&
-    (!checkMeteredBudgetForProvider(key.id, provider).allowed ||
-      checkTokenLimits(key.id, provider, model))
-  ) {
-    return errorResponse(429, "Image request quota exceeded");
+  if (key?.id) {
+    const budget = checkMeteredBudgetForProvider(key.id, provider);
+    if (budget.budgetUnavailable) return budgetRulesUnavailableResponse();
+    if (!budget.allowed || checkTokenLimits(key.id, provider, model)) {
+      return errorResponse(429, "Image request quota exceeded");
+    }
   }
 }
 

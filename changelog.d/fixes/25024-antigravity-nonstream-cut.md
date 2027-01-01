@@ -1,1 +1,0 @@
-- fix(antigravity): a non-stream call no longer returns a cut answer as complete. A broken or failed stream after some text is a 502, and a stream without a finish reason is reported as `length`. A tool call that already arrived is still returned. ([#25024](https://github.com/cheaper-inference/OmniRoute/pull/25024)) — thanks @serenity-X

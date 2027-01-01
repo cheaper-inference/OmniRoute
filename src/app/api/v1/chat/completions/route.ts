@@ -52,6 +52,7 @@ import {
 import { enforceApiKeyPolicy, resolvePolicyApiKey } from "@/shared/utils/apiKeyPolicy";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { getIdempotencyKey } from "@/lib/idempotencyLayer";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   assertRuntimeModelProviderAvailable,
@@ -163,7 +164,9 @@ export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export function POST(request) {
+export const POST = withEndUserAttribution(postHandler);
+
+function postHandler(request: Request) {
   // Combo-test loopback requests carry the self-hop token + X-Internal-Test mark.
   // trustedInternalTestMark verifies both against this process's secret.
   // Skip when an ALS tag is already set (e.g. model-test calls this handler in-process
@@ -524,7 +527,7 @@ async function handleChatCompletionPost(request) {
       );
     }
     // JSON answer: no byte reaches the client until it is complete, so a proxy with an
-    // idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep the
+    // idle-read timeout (Cloudflare 524 after 125 s) cuts slow reasoning answers. Keep the
     // connection open with leading whitespace; the admission lease is held until the
     // handler settles, not just until the keepalive response opens.
     const jsonResponse = await withEarlyJsonKeepalive(

@@ -13,7 +13,7 @@ Yana samar da endpoint guda ɗaya mai dacewa da OpenAI (`/v1/*`), kuma yana rarr
 
 Manyan abubuwan da yake iya yi:
 
-- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 541, ƙwayoyin executor 159)
+- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 590, ƙwayoyin executor 159)
 - Fassara buƙatu/amsa tsakanin tsarin masu samarwa daban-daban
 - Madadin haɗin model (jerin model da yawa)
 - Matakan haɗi tsararru (`provider + model + connection`) tare da tsara su a lokacin aiki ta `compositeTiers`
@@ -33,7 +33,7 @@ Manyan abubuwan da yake iya yi:
 - Tsabtace amsa domin dacewa sosai da OpenAI SDK
 - Daidaita role (developer→system, system→user) domin dacewa tsakanin masu samarwa
 - Juyar da fitarwa tsararru (json_schema → Gemini responseSchema)
-- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 213)
+- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 231)
 - Bibiyar amfani/kuɗi da rajistar buƙatu
 - Zaɓin daidaita cloud domin daidaita na’urori/jihar aiki da yawa
 - Jerin IP da aka yarda/katange domin sarrafa damar API

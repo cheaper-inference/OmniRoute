@@ -1,1 +1,0 @@
-- **feat(providers):** Added Sidehop as an OpenAI-compatible API-key provider (`https://api.sidehop.com/v1`; open-weight and uncensored models), with live model discovery via `passthroughModels` ([#23765](https://github.com/cheaper-inference/OmniRoute/pull/23765)) — thanks @hotairbag

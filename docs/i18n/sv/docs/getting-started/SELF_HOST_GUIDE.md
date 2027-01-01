@@ -39,7 +39,7 @@ OmniRoute skickar en sofistikerad `docker-compose.yml` med profiler (`base`, `we
 
 - Docker Engine 24 + (eller Docker Desktop 4.30 +) med Compose v2-plugin.
 - ~ 2 GB RAM gratis (se [Storlek](#sizing-the-container) ).
-- En leverantörs API nyckel från vilken leverantör som helst (OpenAI, Anthropic, Google eller en av de [78 leverantörerna med fri tillgång](./FREE-TIERS-GUIDE.md) ).
+- En leverantörs API nyckel från vilken leverantör som helst (OpenAI, Anthropic, Google eller en av de [79 leverantörerna med fri tillgång](./FREE-TIERS-GUIDE.md) ).
 
 Ingen byggverktygskedja, ingen nod, ingen git-klon krävs: du laddar ner två filer (komponeringsfilen och env-mallen, steg 1) och bilden dras.
 
@@ -128,7 +128,7 @@ Alla tre binder till** endast loopback** som standard. Redis är** inte** public
 http://127.0.0.1:20128/v1
 ```
 
-För val av leverantör, se [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute placerar 78 leverantörer med fri åtkomst bakom en slutpunkt, så att du kan köra `model: "auto"` för att välja det bästa gratisalternativet per begäran.
+För val av leverantör, se [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute placerar 79 leverantörer med fri åtkomst bakom en slutpunkt, så att du kan köra `model: "auto"` för att välja det bästa gratisalternativet per begäran.
 
 ---
 
@@ -313,6 +313,6 @@ För hela distributionskedjan/bilden/beroenderevisionsdimensionen, se [SECURITY.
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiler, Caddy HTTPS, tunnlar, bildtaggar
 - [Snabbstart](./QUICK-START.md) — 3-minutersväg för förstagångsanvändare
-- [Gratis Tiers Guide](./FREE-TIERS-GUIDE.md) — 78-leverantörer med fri tillgång
+- [Gratis Tiers Guide](./FREE-TIERS-GUIDE.md) — 79-leverantörer med fri tillgång
 - [Leverantörsguide](./PROVIDERS-GUIDE.md) — ansluta och konfigurera leverantörer
 - [Felsökning av](../guides/TROUBLESHOOTING.md) — djupare problemlösning

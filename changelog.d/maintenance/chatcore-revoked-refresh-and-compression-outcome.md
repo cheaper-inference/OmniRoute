@@ -1,1 +1,0 @@
-- **chore(sse):** Move the revoked-refresh deactivation and the compression outcome write out of `chatCore.ts` into their own modules, with no behavior change, so in-flight pull requests fit under the file-size ceiling.

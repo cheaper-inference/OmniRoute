@@ -316,7 +316,7 @@ Singleton SQLite දත්ත සමුදාය ( `core.ts` හි`getDbInstanc
 
 වසම් මොඩියුල (සෑම එකකටම වගු එකක් හෝ කිහිපයක් ඇත): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts` `files.ts` `domainState.ts` `encryption.ts` `evals.ts` `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts` `webhooks.ts` `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts`, `reasoningCache.ts` `quotaSnapshots.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `registeredKeys.ts`
 
-`migrations/` සතුව අනුවාදිත `.sql` ගොනු 281ක් (idempotent, ගනුදෙනු) ඇති අතර එය ඇරඹීමේදී `migrationRunner.ts` මගින් ක්‍රියාත්මක වේ.
+`migrations/` සතුව අනුවාදිත `.sql` ගොනු 291ක් (idempotent, ගනුදෙනු) ඇති අතර එය ඇරඹීමේදී `migrationRunner.ts` මගින් ක්‍රියාත්මක වේ.
 
 සංක්‍රමණය හරහා සාදන ලද වගු (මුළු 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `nlpcloud` `opencode` `perplexity-web` `pollinations` `qoder` `devin-desktop` `petals` `claudeIdentity.ts` රෙජිස්ට්‍රිය) `index.ts`
 
-> සටහන: මෙහි ලැයිස්තුගත කර නොමැති සපයන්නන් සඳහා සාමාන්‍ය OpenAI-අනුකූල ක්‍රියාකාරකය භාවිතයෙන් `default.ts` විසින් සේවය කරනු ලැබේ. සම්පූර්ණ සැපයුම්කරුවන්ගේ නාමාවලිය (සපයන්නන් 541) `src/shared/constants/providers.ts` හි ජීවත් වේ.
+> සටහන: මෙහි ලැයිස්තුගත කර නොමැති සපයන්නන් සඳහා සාමාන්‍ය OpenAI-අනුකූල ක්‍රියාකාරකය භාවිතයෙන් `default.ts` විසින් සේවය කරනු ලැබේ. සම්පූර්ණ සැපයුම්කරුවන්ගේ නාමාවලිය (සපයන්නන් 590) `src/shared/constants/providers.ts` හි ජීවත් වේ.
 
 ### 4.3 `open-sse/translator/`
 

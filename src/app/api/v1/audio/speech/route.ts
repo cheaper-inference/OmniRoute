@@ -13,6 +13,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { matchesProviderNodeEndpoint } from "@/shared/utils/localProviderBaseUrl";
 import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -227,4 +228,4 @@ async function postHandler(request, context) {
   return response;
 }
 
-export const POST = withInjectionGuard(postHandler);
+export const POST = withEndUserAttribution(withInjectionGuard(postHandler));

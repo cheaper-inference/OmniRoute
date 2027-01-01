@@ -27,6 +27,9 @@ const UNRECOVERABLE_REFRESH_CODES = new Set([
   "invalid_client",
 ]);
 
+/** With a longer wait than this, only a new sign-in brings an expired account back. */
+const MAX_REFRESH_WAIT_MS = 60 * 60_000;
+
 /** earliest_refresh_at arrives as Unix seconds or an ISO timestamp. */
 function earliestRefreshMs(earliest: unknown): number {
   if (typeof earliest === "number") return earliest * 1000;
@@ -41,7 +44,8 @@ function earliestRefreshMs(earliest: unknown): number {
 function refreshNotDueResult(credentials: Credentials) {
   const expiry = Date.parse(credentials.expiresAt || "");
   const now = Date.now();
-  const tooEarly = earliestRefreshMs(credentials.providerSpecificData?.earliestRefreshAt) > now;
+  const waitMs = earliestRefreshMs(credentials.providerSpecificData?.earliestRefreshAt) - now;
+  const tooEarly = waitMs > 0;
   if (!tooEarly && !(credentials.accessToken && expiry > now + 60_000)) return null;
   if (credentials.accessToken && expiry > now) {
     return {
@@ -51,7 +55,11 @@ function refreshNotDueResult(credentials: Credentials) {
       providerSpecificData: credentials.providerSpecificData,
     };
   }
-  return { error: "temporary_refresh_error", code: "refresh_not_ready", status: 503 };
+  return {
+    error: "temporary_refresh_error",
+    code: "refresh_not_ready",
+    status: waitMs > MAX_REFRESH_WAIT_MS ? 401 : 503,
+  };
 }
 
 async function refreshFailureResult(response: Response) {

@@ -13,6 +13,7 @@ process.env.PROXY_LOGS_TABLE_MAX_ROWS = "5";
 
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 
 function resetStorage() {
   core.resetDbInstance();
@@ -28,9 +29,10 @@ test.after(() => {
   resetStorage();
 });
 
-test("cleanupExpiredLogs uses separate APP and CALL retention windows", async () => {
+test("cleanupExpiredLogs uses separate usage, APP and CALL retention windows", async () => {
   compliance.initAuditLog();
   const db = core.getDbInstance();
+  updateDatabaseSettings({ retention: { usageHistory: 2 } });
 
   const oldCallTs = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
   const freshCallTs = new Date().toISOString();
@@ -146,7 +148,6 @@ test("cleanupExpiredLogs honors the dashboard usageHistory retention when env is
     compliance.initAuditLog();
     const db = core.getDbInstance();
 
-    const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
     updateDatabaseSettings({ retention: { usageHistory: 90, callLogs: 90 } } as any);
 
     const oldTs = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -179,7 +180,6 @@ test("cleanupExpiredLogs reports the call log age it enforced, not the env defau
   });
   delete process.env.CALL_LOG_RETENTION_DAYS;
   compliance.initAuditLog();
-  const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
   updateDatabaseSettings({ retention: { callLogs: 90 } } as never);
   core
     .getDbInstance()

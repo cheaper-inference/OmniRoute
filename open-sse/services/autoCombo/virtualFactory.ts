@@ -95,8 +95,8 @@ import { createCooperativeYieldBudget, type CooperativeYieldBudget } from "./coo
 export { computeAdvertisedLimits };
 
 /** #4235 Phase B: optional category/tier overlay for `auto/<category>:<tier>` combos.
- * #6453: optional `family` overlay for `auto/<family>` combos (e.g. `auto/glm`) —
- * mutually exclusive with category/tier, applied instead of them when present. */
+ * #6453: optional `family` overlay for `auto/<family>[:<tier>]` combos (e.g. `auto/glm`) —
+ * mutually exclusive with the category, applied instead of it when present. */
 export interface AutoComboSpec {
   category?: AutoCategory;
   tier?: AutoTier;
@@ -1178,9 +1178,9 @@ async function applyCandidateOverrides(
  * connected. Operators who want the old "never break routing, lose the bias"
  * behavior can opt back in via the env var below.
  *
- * #6453: `auto/<family>` narrows by model family instead of category/tier. The
- * two overlays are mutually exclusive on the spec (family takes precedence when
- * both are somehow present, which callers never do in practice).
+ * #6453: `auto/<family>[:<tier>]` narrows by model family instead of category. The
+ * two are mutually exclusive on the spec (family takes precedence when both are
+ * somehow present, which callers never do in practice).
  */
 function narrowPoolByCategoryTier(
   candidatePool: VirtualAutoComboCandidate[],
@@ -1200,9 +1200,7 @@ function narrowPoolByCategoryTier(
   );
   if (narrowed.length > 0) return narrowed;
 
-  const label = spec?.family
-    ? `auto/${spec.family}`
-    : `auto/${spec?.category ?? ""}${spec?.tier ? `:${spec.tier}` : ""}`;
+  const label = `auto/${spec?.family ?? spec?.category ?? ""}${spec?.tier ? `:${spec.tier}` : ""}`;
   if (allowsUnfilteredAutoPool(spec)) {
     // Opt-in legacy behavior (category/tier only): warn loudly, then keep the full pool.
     log.warn(

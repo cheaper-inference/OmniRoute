@@ -1,0 +1,1 @@
+- **fix(api):** `GET /api/keys`, `/api/providers` and `/api/usage/call-logs` no longer answer 500 for a `limit` or `offset` above what SQLite binds, for example `99999999999999999999`. A huge `limit` lists every row and a huge `offset` gives an empty page. ([#25207](https://github.com/cheaper-inference/OmniRoute/pull/25207))

@@ -4,7 +4,7 @@
  *
  * A non-streaming request writes nothing until the whole answer is ready. Reverse
  * proxies with an idle-read timeout cut it first: Cloudflare returns 524 after
- * ~100-120 s without a byte from the origin. Claude Code retries a failed stream as a
+ * 125 s without a byte from the origin. Claude Code retries a failed stream as a
  * non-streaming request, so slow Opus turns died there.
  *
  * - Fast path: the handler settles within `thresholdMs`; its Response is returned
@@ -37,7 +37,7 @@ export const DEFAULT_JSON_KEEPALIVE_THRESHOLD_MS = 0;
 
 /**
  * `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`: milliseconds before the keepalive starts. Unset, invalid
- * or 0 keeps it off. 60000 stays below Cloudflare's ~100-120 s origin read timeout, with margin.
+ * or 0 keeps it off. 60000 stays below Cloudflare's 125 s origin read timeout, with margin.
  */
 export function resolveJsonKeepaliveThresholdMs(
   env: Record<string, string | undefined> = process.env

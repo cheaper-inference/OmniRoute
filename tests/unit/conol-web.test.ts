@@ -326,6 +326,18 @@ describe("Conol web provider", () => {
     assert.equal(clampConolEffort("xhigh", undefined), null);
   });
 
+  it("seeds MiMo V2.6 with the image input and low/high efforts Conol advertises", () => {
+    // https://conol.ai/api/agent-servers (2026-12-31)
+    for (const id of ["xiaomi/mimo-v2.6-pro", "xiaomi/mimo-v2.6-flash"]) {
+      const model = CONOL_FALLBACK_MODELS.find((entry) => entry.id === id);
+      assert.equal(model?.supportsVision, true, `${id} reads images`);
+      assert.deepEqual(model?.efforts, ["low", "high"], `${id} efforts`);
+      // The default effort and the unsupported medium rung both land on an advertised value.
+      assert.equal(clampConolEffort("xhigh", model?.efforts), "high");
+      assert.equal(clampConolEffort("medium", model?.efforts), "low");
+    }
+  });
+
   it("orders the session model plan preset -> model -> effort", () => {
     const plan = buildConolSessionModelPlan({
       model: "claude-fable-5",
@@ -523,7 +535,8 @@ describe("Conol web provider", () => {
 
       // Configuration must complete before the turn is submitted.
       const turnIndex = calls.findIndex(
-        (call) => call.url.endsWith("/api/sessions/session_123/messages") && call.init?.method === "POST"
+        (call) =>
+          call.url.endsWith("/api/sessions/session_123/messages") && call.init?.method === "POST"
       );
       const lastModelIndex = calls.map((call) => call.url.endsWith("/model")).lastIndexOf(true);
       assert.ok(lastModelIndex < turnIndex, "model config must precede the message turn");

@@ -237,3 +237,42 @@ test("an id the local store resolved is rebuilt as before and sent without previ
   assert.ok(sent.includes("capital of France?") && sent.includes("and Spain?"), sent);
   flagsDb.removeFeatureFlagOverride("RESPONSES_CONTINUATION_STORE_ENABLED");
 });
+
+test("a combo sends an unresolved id to the opted-in connection, not to the account it checked first", async () => {
+  await seedConnection("codex", { name: "stateless", apiKey: "stateless-secret", priority: 1 });
+  await seedConnection("codex", {
+    name: "stateful",
+    apiKey: "stateful-secret",
+    priority: 2,
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+  await h.combosDb.createCombo({
+    name: "stateful-combo",
+    strategy: "priority",
+    config: { maxRetries: 0, retryDelayMs: 0 },
+    models: ["codex/gpt-5.5"],
+  });
+  const key = await seedApiKey();
+  const result = await post(
+    key.key,
+    { previous_response_id: "resp_upstream_only" },
+    "stateful-combo"
+  );
+  assert.equal(result.status, 200, result.text);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].auth, "Bearer stateful-secret");
+  assert.equal(calls[0].body.previous_response_id, "resp_upstream_only");
+});
+
+test("strip mode never sends the id, so an unresolved one still fails", async () => {
+  await h.settingsDb.updateSettings({ responsesPreviousResponseIdMode: "strip" });
+  await seedConnection("codex", {
+    name: "stateful",
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+  const key = await seedApiKey();
+  const result = await post(key.key, { previous_response_id: "resp_upstream_only" });
+  assert.equal(result.status, 400, result.text);
+  assert.match(result.text, /previous_response_not_found/);
+  assert.equal(calls.length, 0);
+});

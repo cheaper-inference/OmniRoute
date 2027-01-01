@@ -3,6 +3,7 @@ import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
+import { bindEndUserAttribution } from "../../utils/endUserAttributionContext.ts";
 import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
@@ -37,11 +38,7 @@ import { runEmptyTurnRetryLoop } from "./emptyTurnRetryLoop.ts";
 import { requestFollowsToolCalls } from "../../utils/emptyTurnRetry.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { buildErrorBody } from "../../utils/error.ts";
-import {
-  createPassthroughStreamWithLogger,
-  createSSEStream,
-  createSSETransformStreamWithLogger,
-} from "../../utils/stream.ts";
+import { createSSEStream, createSSETransformStreamWithLogger } from "../../utils/stream.ts";
 import * as streamFailure from "../../utils/streamFailureFinalization.ts";
 import { isCustomJsonProviderData } from "../../utils/customJson.ts";
 import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
@@ -535,7 +532,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
   // Callback to save call log when stream completes (include responseBody when provided by stream)
   let streamTimingOriginOffsetMs: number | null = null; // startTime → StreamTiming start
-  const onStreamComplete = ({
+  const completeStream = ({
     status: streamStatus,
     upstreamTerminalObserved,
     usage: streamUsage,
@@ -834,6 +831,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     });
   };
 
+  const onStreamComplete = bindEndUserAttribution(completeStream, () => contentNoLog);
   const streamFailureFinalizers = streamFailure.createStreamFailureFinalizers({
     isFailureCompletionRecorded: () => streamFailureCompletionRecorded,
     isStreamCompletionRecorded: () => streamCompletionRecorded,
@@ -897,6 +895,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       ?.include_usage !== true;
 
   streamTimingOriginOffsetMs = Date.now() - startTime;
+  const responseProviderUrl =
+    providerResponse.url || providerRequestCapture?.latest?.()?.url || providerUrl;
   if (needsResponsesTranslation) {
     // Provider returns openai-responses, translate to openai (Chat Completions) that clients expect
     log?.debug?.("STREAM", `Responses translation mode: openai-responses → openai`);
@@ -936,6 +936,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       targetFormat,
       sourceFormat: clientResponseFormat,
       provider,
+      providerUrl: responseProviderUrl,
       reqLogger,
       toolNameMap: responseToolNameMap,
       model,
@@ -971,22 +972,24 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     });
   } else {
     log?.debug?.("STREAM", `Standard passthrough mode`);
-    transformStream = createPassthroughStreamWithLogger(
+    transformStream = createSSEStream({
+      mode: "passthrough",
       provider,
+      providerUrl: responseProviderUrl,
       reqLogger,
-      responseToolNameMap,
+      toolNameMap: responseToolNameMap,
       model,
       connectionId,
-      streamStateBody,
-      onStreamComplete,
+      body: streamStateBody,
+      onComplete: onStreamComplete,
       apiKeyInfo,
-      handleStreamFailure,
+      onFailure: handleStreamFailure,
       clientResponseFormat,
       requestToolIdentityMap,
-      (body as Record<string, unknown> | null | undefined)?.tools ?? null,
-      pendingRequestOwner ?? pendingRequestId,
-      dropUnrequestedUsageChunk
-    );
+      clientTools: (body as Record<string, unknown> | null | undefined)?.tools ?? null,
+      pendingRequestId: pendingRequestOwner ?? pendingRequestId,
+      dropUnrequestedUsageChunk,
+    });
   }
 
   // Per-request credential gate: same flag and opt-out name as the

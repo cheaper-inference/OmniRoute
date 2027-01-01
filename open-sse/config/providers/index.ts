@@ -440,6 +440,7 @@ import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
 import { voightProvider } from "./registry/voight/index.ts";
 import { lunomiProvider } from "./registry/lunomi/index.ts";
+import { droprouterProvider } from "./registry/droprouter/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
@@ -894,6 +895,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   martllm: martllmProvider,
   voight: voightProvider,
   lunomi: lunomiProvider,
+  droprouter: droprouterProvider,
   modapi: modapiProvider,
   scaledown: scaledownProvider,
   iteracompute: iteracomputeProvider,

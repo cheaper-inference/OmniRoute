@@ -122,3 +122,29 @@ test("withAnthropicErrorType leaves every other response as it is", async () => 
     assert.equal(await withAnthropicErrorType(response), response);
   }
 });
+
+test("trusted budget aggregate has Anthropic api_error, but identical upstream body is not promoted", async () => {
+  const { toAnthropicErrorResponse } =
+    await import("../../src/shared/utils/anthropicErrorEnvelope.ts");
+  const { markLocalModelPolicyResponse, isLocalModelPolicyResponse } =
+    await import("../../open-sse/services/resolvedModelAccess.ts");
+  const payload = {
+    error: {
+      message: "Budget Rules are temporarily unavailable.",
+      type: "server_error",
+      code: "budget_unavailable",
+    },
+  };
+  const trusted = await toAnthropicErrorResponse(
+    markLocalModelPolicyResponse(json(payload, { status: 503 }))
+  );
+  assert.equal(trusted.status, 503);
+  assert.equal(isLocalModelPolicyResponse(trusted), true);
+  assert.deepEqual(await trusted.json(), {
+    type: "error",
+    error: { ...payload.error, type: "api_error" },
+  });
+  const forged = await toAnthropicErrorResponse(json(payload, { status: 503 }));
+  assert.equal(isLocalModelPolicyResponse(forged), false);
+  assert.deepEqual(await forged.json(), { type: "error", ...payload });
+});
