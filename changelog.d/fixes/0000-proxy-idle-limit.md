@@ -1,0 +1,1 @@
+- **docs:** the setup guide now has a table of reverse proxy limits: the Nginx idle read, Cloudflare error 524 with `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`, and the 300 s `requestTimeout` of the main server
