@@ -2038,4 +2038,18 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://sidehop.com/dashboard/keys/, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.sidehop.com/v1.",
   },
+  "aiapi-network": {
+    id: "aiapi-network",
+    alias: "aiapi-network",
+    name: "AI API (aiapi.network)",
+    icon: "router",
+    color: "#0F766E",
+    textIcon: "AP",
+    website: "https://aiapi.network",
+    apiKeyUrl: "https://aiapi.network/keys",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    apiHint:
+      "Create an API key at https://aiapi.network/keys, then paste it here as a Bearer token. OpenAI-compatible API; base URL: https://api.aiapi.network/v1. API docs: https://docs.aiapi.network.",
+  },
 };

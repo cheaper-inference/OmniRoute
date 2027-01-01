@@ -328,7 +328,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // CrowLLM, Scenepond, Sidehop, Ainestra Cloud, PopNow, SparkRay, OpenKodo and NodeHelix register
   // id == alias; Voight reserves its id and the alias "vgt" (623 → 633).
   // DropRouter uses the same provider ID and alias (633 → 634).
-  assert.equal(RESERVED_PREFIX_COUNT, 634);
+  // AI API (aiapi.network) registers id == alias "aiapi-network" (634 → 635).
+  assert.equal(RESERVED_PREFIX_COUNT, 635);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("droprouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("popnow"), true);
@@ -373,6 +374,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("hopscotch"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("aiapi-network"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

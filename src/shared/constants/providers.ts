@@ -288,6 +288,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "flatkey",
   "voight",
   "nodehelix",
+  "aiapi-network",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

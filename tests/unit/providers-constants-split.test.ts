@@ -121,7 +121,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // CrowLLM (#21068), Scenepond (#24089), Voight (#24272), Sidehop (#23765), Ainestra Cloud (#24254),
 // PopNow (#24273), SparkRay (#24226), OpenKodo (#23604) and NodeHelix (#23586) (412 → 421).
 // DropRouter adds one API-key gateway (421 → 422).
-const APIKEY_PROVIDER_COUNT = 422;
+// AI API (aiapi.network) adds one apikey/gateways entry (422 → 423).
+const APIKEY_PROVIDER_COUNT = 423;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
