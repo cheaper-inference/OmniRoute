@@ -60,11 +60,11 @@ export interface SqliteAdapter {
   checkpoint(mode?: string): void;
   /**
    * Persist buffered adapters synchronously. Write and rename failures must
-   * reach the caller. The sql.js adapter logs a post-rename directory fsync
-   * failure instead, because the new image is already published, and retries
-   * that fsync on the next flush() or checkpoint().
+   * reach the caller. By default sql.js logs a post-rename directory fsync
+   * failure. Set strictDirectorySync to propagate it before an irreversible
+   * action. Either way the next flush() or checkpoint() retries the sync.
    */
-  flush?(): void;
+  flush?(options?: { strictDirectorySync?: boolean }): void;
   /** Fecha o handle. Só o adaptador construído por `createNodeSqliteAdapter`
    *  faz checkpoint antes de fechar; nele, `checkpoint: false` pula esse
    *  TRUNCATE, que é o que o caminho de liberação do lock exclusivo pede. Os

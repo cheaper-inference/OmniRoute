@@ -15,10 +15,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
-import { writePrivateFileAtomic } from "../private-file.mjs";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
 import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 import { mergeVscodeSettings, resolveVscodeSettingsPath } from "../utils/vscodeSettings.mjs";
 
 function ensureV1(url) {
@@ -38,17 +38,7 @@ export function resolveRooTarget(opts = {}) {
     }
     if (!root) root = `http://localhost:${Number(opts.port ?? process.env.PORT ?? 20128) || 20128}`;
   }
-  let apiKey = opts.apiKey ?? opts["api-key"];
-  if (!apiKey) {
-    try {
-      const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = contextCredentialFor(c, root);
-    } catch {
-      /* none */
-    }
-  }
-  if (!apiKey) apiKey = process.env.OMNIROUTE_API_KEY || "";
-  return { baseUrl: ensureV1(root), apiKey };
+  return { baseUrl: ensureV1(root), apiKey: toolApiKey(opts, root) };
 }
 
 /** Build a Roo Settings-Import document (provider profile, openai-compatible). */
@@ -164,7 +154,7 @@ export async function runSetupRooCommand(opts = {}) {
       `\n── [dry-run] ${vscodePath} ── ${vscodeExists ? "(would set roo-cline.autoImportSettingsPath)" : "(skipped — file absent)"}`
     );
   } else {
-    writePrivateFileAtomic(importPath, JSON.stringify(importDoc, null, 2) + "\n");
+    writeToolKeyFile(importPath, JSON.stringify(importDoc, null, 2) + "\n");
     printSuccess(`Wrote ${importPath}`);
     if (vscodeSettings) {
       writeFileSync(vscodePath, vscodeSettings, "utf8");

@@ -19,6 +19,7 @@
  */
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { getProviderConnectionById } from "@/lib/db/providers";
 import {
   claimCodexWakeupRun,
@@ -33,6 +34,7 @@ import {
   type CodexWakeupTrigger,
 } from "@/lib/db/codexWakeups";
 import { QUOTA_AUTOPING_PROVIDERS } from "@/shared/constants/quotaAutoPing";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 import type { CodexWakeupSchedule } from "@/shared/validation/codexWakeupSchemas";
 import { nextWakeupAt } from "./codexWakeupSchedule";
 import {
@@ -159,13 +161,14 @@ function rejectConnection(connection: WakeupConnection | null): CodexWakeupPingR
 }
 
 function isCoolingDown(connection: WakeupConnection): boolean {
-  const untilMs = connection.rateLimitedUntil ? Date.parse(connection.rateLimitedUntil) : NaN;
+  const untilMs = cooldownUntilMs(connection.rateLimitedUntil);
   return Number.isFinite(untilMs) && untilMs > Date.now();
 }
 
 async function isAccountBlocked(connection: WakeupConnection, deps: CodexWakeupDeps) {
   if (!deps.canExecuteProvider("codex")) return true; // provider circuit breaker OPEN
   if (isCoolingDown(connection)) return true; // connection cooldown
+  if (isBannedTestStatus(connection.testStatus)) return true; // refused by the upstream
   return deps.isConnectionUnavailableToAuxiliaryActivity(connection.id); // exclusive lease
 }
 

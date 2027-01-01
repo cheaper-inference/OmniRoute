@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { buildClaudeDiscoverySettingsSnippet } from "../../../src/shared/services/claudeCliConfig.ts";
 import { redactGeneratedConfig } from "../../../src/lib/cli-helper/configPreview.ts";
 
 for (const [format, source] of Object.entries({
@@ -23,7 +24,8 @@ test("serialized quotes and backslashes cannot expose caller credentials", () =>
     secret,
   ]);
   assert.ok(!result.includes("sentinel"));
-  assert.equal(JSON.parse(result).env.ANTHROPIC_AUTH_TOKEN, "[redacted]");
+  const preview: unknown = JSON.parse(result);
+  assert.deepEqual(preview, { env: { ANTHROPIC_AUTH_TOKEN: "[redacted]" } });
 });
 
 test("credential fields redact structured values as well as strings", () => {
@@ -33,11 +35,27 @@ test("credential fields redact structured values as well as strings", () => {
     password: 123456,
     model: "keep-model",
   });
-  const result = JSON.parse(redactGeneratedConfig(source, []));
+  const result: unknown = JSON.parse(redactGeneratedConfig(source, []));
   assert.deepEqual(result, {
     tokens: "[redacted]",
     credentials: "[redacted]",
     password: "[redacted]",
     model: "keep-model",
   });
+});
+
+test("a discovery settings preview redacts the token but retains the connection settings", () => {
+  const snippet = buildClaudeDiscoverySettingsSnippet({
+    baseUrl: "https://gateway.example/",
+    apiKeyPlaceholder: "preview-sentinel",
+  });
+  const preview: unknown = JSON.parse(redactGeneratedConfig(snippet, []));
+  assert.deepEqual(preview, {
+    env: {
+      ANTHROPIC_BASE_URL: "https://gateway.example",
+      ANTHROPIC_AUTH_TOKEN: "[redacted]",
+      CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: "1",
+    },
+  });
+  assert.ok(snippet.includes("preview-sentinel"));
 });

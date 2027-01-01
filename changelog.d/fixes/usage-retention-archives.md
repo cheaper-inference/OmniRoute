@@ -1,0 +1,1 @@
+- **fix(usage):** Keep archived usage and costs visible after raw retention increases, without counting overlapping records twice ([#25106](https://github.com/cheaper-inference/OmniRoute/issues/25106)).

@@ -77,25 +77,7 @@ export async function emitGamificationEvent(params: {
 
     // 2. Update streak
     if (action === "request") {
-      const { advanceStreak } = await import("./streaks");
-      const { currentStreak: streak, extended } = await advanceStreak(apiKeyId);
-
-      // Pay the documented streak_bonus (XP_REWARDS: per consecutive streak day, multiplied
-      // by streak length) on the one request per UTC day that extends the streak.
-      if (extended) {
-        await awardStreakBonus(apiKeyId, streak);
-      }
-
-      // Check streak badges
-      if (streak >= 365) {
-        await checkAndUnlockBadge(apiKeyId, "unstoppable");
-      } else if (streak >= 30) {
-        await checkAndUnlockBadge(apiKeyId, "monthly-master");
-      } else if (streak >= 7) {
-        await checkAndUnlockBadge(apiKeyId, "weekly-warrior");
-      } else if (streak >= 3) {
-        await checkAndUnlockBadge(apiKeyId, "daily-user");
-      }
+      await updateRequestStreak(apiKeyId);
     }
 
     // 3. Check action count badges (the leaderboard was credited with the award in step 1)
@@ -107,6 +89,28 @@ export async function emitGamificationEvent(params: {
       action,
       error: err instanceof Error ? err.message : String(err),
     });
+  }
+}
+
+async function updateRequestStreak(apiKeyId: string): Promise<void> {
+  const { advanceStreak } = await import("./streaks");
+  const { currentStreak: streak, extended } = await advanceStreak(apiKeyId);
+
+  // Pay the documented streak_bonus (XP_REWARDS: per consecutive streak day, multiplied
+  // by streak length) on the one request per UTC day that extends the streak.
+  if (extended) {
+    await awardStreakBonus(apiKeyId, streak);
+  }
+
+  // Check streak badges
+  if (streak >= 365) {
+    await checkAndUnlockBadge(apiKeyId, "unstoppable");
+  } else if (streak >= 30) {
+    await checkAndUnlockBadge(apiKeyId, "monthly-master");
+  } else if (streak >= 7) {
+    await checkAndUnlockBadge(apiKeyId, "weekly-warrior");
+  } else if (streak >= 3) {
+    await checkAndUnlockBadge(apiKeyId, "daily-user");
   }
 }
 

@@ -46,6 +46,7 @@ const POLICY_FIELDS = [
   "usageLimitEnabled",
   "dailyUsageLimitUsd",
   "weeklyUsageLimitUsd",
+  "fiveHourUsageLimitUsd",
   "chaosModeEnabled",
   "compressionEnabled",
   "allowAutoCombos",

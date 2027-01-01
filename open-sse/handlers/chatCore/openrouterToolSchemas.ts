@@ -50,7 +50,7 @@ export function normalizeToolSchemasForProvider<T>(
   if (provider !== "openrouter" || !Array.isArray(tools)) return tools;
 
   const stats = { removed: 0 };
-  const normalized = tools.map((tool) => normalizeTool(tool, stats));
+  const normalized = tools.map((tool: unknown) => normalizeTool(tool, stats));
   if (stats.removed === 0) return tools;
 
   log?.debug?.(

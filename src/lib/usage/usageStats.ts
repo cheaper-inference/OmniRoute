@@ -293,7 +293,7 @@ async function calculateAggregateCost(row: JsonRecord): Promise<number> {
       cacheCreation: toNumber(row.cost_tokens_cache_creation ?? row.tokens_cache_creation),
       reasoning: toNumber(row.cost_tokens_reasoning ?? row.tokens_reasoning),
     },
-    { provider, serviceTier, flatRateAsZero: true }
+    { provider, serviceTier, flatRateAsZero: true, aggregatedTokens: true }
   );
   // daily_usage_summary stores API-equivalent value so the dedicated costs
   // view can preserve history. This legacy stats surface keeps billed-cost
@@ -415,6 +415,7 @@ export async function getConnectionSpendUsdSinceAdded(
       provider,
       model,
       flatRateAsZero: true,
+      aggregatedTokens: true,
     });
   }
 

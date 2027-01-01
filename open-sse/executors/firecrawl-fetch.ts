@@ -69,17 +69,9 @@ const FIRECRAWL_V2_MAX_WAIT_MS = 60_000;
  * v2 `waitFor` is an integer millisecond delay, not a selector: a plain
  * non-negative integer becomes that delay (clamped to the v2 limit), anything
  * else goes through the actions list, which waits until the element is visible.
- * A self-hosted base URL still speaks v1, which takes the string in `waitFor`.
+ * Self-hosted v2 endpoints accept the same fields as the cloud API.
  */
-function applyWaitForSelector(
-  requestBody: Record<string, unknown>,
-  waitForSelector: string,
-  isDefaultBaseUrl: boolean
-): void {
-  if (!isDefaultBaseUrl) {
-    requestBody.waitFor = waitForSelector;
-    return;
-  }
+function applyWaitForSelector(requestBody: Record<string, unknown>, waitForSelector: string): void {
   const trimmed = waitForSelector.trim();
   if (/^\d+$/.test(trimmed)) {
     requestBody.waitFor = Math.min(Number(trimmed), FIRECRAWL_V2_MAX_WAIT_MS);
@@ -127,15 +119,12 @@ export async function firecrawlFetch(opts: FirecrawlScrapeOptions): Promise<WebF
   // The `includeMetadata` flag only controls whether we surface metadata
   // in our response (see response parsing below).
 
-  // `depth` stays on our own request schema, but the Firecrawl v2 scrape
-  // endpoint cannot express it: maxDepth moved to the crawl endpoint as
-  // maxDiscoveryDepth. A self-hosted base URL still speaks v1, which accepts it.
-  if (!isDefaultBaseUrl && depth > 0) {
-    requestBody.maxDepth = depth;
-  }
+  // `depth` stays on our own request schema, but Firecrawl v2 scrape cannot
+  // express it (maxDepth moved to /v2/crawl as maxDiscoveryDepth).
+  void depth;
 
   if (waitForSelector) {
-    applyWaitForSelector(requestBody, waitForSelector, isDefaultBaseUrl);
+    applyWaitForSelector(requestBody, waitForSelector);
   }
 
   const controller = new AbortController();
@@ -152,7 +141,7 @@ export async function firecrawlFetch(opts: FirecrawlScrapeOptions): Promise<WebF
       headers.Authorization = `Bearer ${credentials.apiKey}`;
     }
 
-    const scrapePath = isDefaultBaseUrl ? "/v2/scrape" : "/v1/scrape";
+    const scrapePath = "/v2/scrape";
     const response = await fetch(`${baseUrl}${scrapePath}`, {
       method: "POST",
       headers,

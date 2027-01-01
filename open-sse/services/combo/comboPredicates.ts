@@ -7,10 +7,15 @@
  */
 
 import { isMarkedLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
+import { isMarkedLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
 import {
   EXECUTOR_CONTRACT_VIOLATION_CODE,
   LOCAL_CONFIGURATION_ERROR_CODES,
 } from "../../config/constants.ts";
+import {
+  isOpencodeGoFreeModel,
+  isOpencodeGoPlanLimitExemptForModel,
+} from "../../config/opencodeGoFreeModels.ts";
 import { finitePercentUsed, remainingPercentFromQuotaWindows } from "../antigravityQuotaFamily.ts";
 import { getActiveAntigravityVerificationCooldown } from "../antigravityVerification.ts";
 import { errorResponse } from "../../utils/error.ts";
@@ -122,11 +127,17 @@ export function isLaterDuplicateModelStep(
 }
 
 function connectionAlreadyExhausted(
-  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
-  exhaustedConnections: ReadonlySet<string>
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId" | "modelStr">,
+  exhaustedConnections: ReadonlySet<string>,
+  opencodeGoPlanLimitedConnections?: ReadonlySet<string>
 ): boolean {
   if (!target.provider || !target.connectionId) return false;
-  return exhaustedConnections.has(`${target.provider}:${target.connectionId}`);
+  const key = `${target.provider}:${target.connectionId}`;
+  if (exhaustedConnections.has(key)) return true;
+  return (
+    opencodeGoPlanLimitedConnections?.has(key) === true &&
+    !isOpencodeGoFreeModel(target.provider, target.modelStr)
+  );
 }
 
 /**
@@ -138,10 +149,21 @@ export function getRepeatAwareExhaustedSkipReason(
   index: number,
   orderedTargets: ReadonlyArray<Pick<ResolvedComboTarget, "modelStr" | "executionKey">>,
   exhaustedProviders: ReadonlySet<string>,
-  exhaustedConnections: ReadonlySet<string>
+  exhaustedConnections: ReadonlySet<string>,
+  opencodeGoPlanLimitedConnections?: ReadonlySet<string>
 ): string | null {
-  const reason = getExhaustedTargetSkipReason(target, exhaustedProviders, exhaustedConnections);
-  if (!reason || connectionAlreadyExhausted(target, exhaustedConnections)) return reason;
+  const reason = getExhaustedTargetSkipReason(
+    target,
+    exhaustedProviders,
+    exhaustedConnections,
+    opencodeGoPlanLimitedConnections
+  );
+  if (
+    !reason ||
+    connectionAlreadyExhausted(target, exhaustedConnections, opencodeGoPlanLimitedConnections)
+  ) {
+    return reason;
+  }
   if (isLaterDuplicateModelStep(target, index, orderedTargets)) return null;
   return reason;
 }
@@ -160,13 +182,18 @@ export function getRepeatAwareExhaustedSkipReason(
 export function getExhaustedTargetSkipReason(
   target: ResolvedComboTarget,
   exhaustedProviders: ReadonlySet<string>,
-  exhaustedConnections: ReadonlySet<string>
+  exhaustedConnections: ReadonlySet<string>,
+  opencodeGoPlanLimitedConnections?: ReadonlySet<string>
 ): string | null {
   const { provider, modelStr, connectionId } = target;
   // #1731v2: skip targets whose provider:connection pair had a connection-level error.
   if (provider && connectionId) {
-    if (exhaustedConnections.has(`${provider}:${connectionId}`)) {
+    const key = `${provider}:${connectionId}`;
+    if (exhaustedConnections.has(key)) {
       return `Skipping ${modelStr} — connection ${connectionId} for provider ${provider} had connection error (#1731v2)`;
+    }
+    if (opencodeGoPlanLimitedConnections?.has(key) && !isOpencodeGoFreeModel(provider, modelStr)) {
+      return `Skipping ${modelStr} — connection ${connectionId} for provider ${provider} hit OpenCode Go plan limit`;
     }
   }
   // #1731: skip targets from a provider that already signaled full quota exhaustion this request.
@@ -199,6 +226,16 @@ export const MAX_GLOBAL_ATTEMPTS_HARD_CAP = 200;
 // `comboRequestMalformed` handling.
 export const IDENTICAL_MODEL_ERROR_STREAK = 3;
 
+// How many messages a request may hold is a cap of that upstream: another target may accept them.
+const MESSAGE_COUNT_CAP_RE =
+  /\b(messages|input)\W{1,8}(?:msg\W{1,8})?(list should have at most \d{1,9} items?(?: after validation, not \d{1,9})?)/i;
+
+/** The message-count cap the upstream reported, as one sentence; null for any other error. */
+export function messageCountCapReason(errorText: string | null | undefined): string | null {
+  const match = MESSAGE_COUNT_CAP_RE.exec(String(errorText || ""));
+  return match ? `${match[1]}: ${match[2]}` : null;
+}
+
 export function hasIdenticalModelErrorStreak(
   comboErrors: ReadonlyArray<ComboErrorEntry>,
   streak: number = IDENTICAL_MODEL_ERROR_STREAK
@@ -212,6 +249,7 @@ export function hasIdenticalModelErrorStreak(
   // #23767: identical text from one gateway or model family can still be about the target, and
   // the rest of the combo may serve the request.
   if (isModelAvailability400(first.error) || isContextLimit400(first.error)) return false;
+  if (messageCountCapReason(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -461,6 +499,35 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
+
+/**
+ * Whether a THROWN value is a local host execution error (missing binary, broken pipe,
+ * child process exit) or our own executor-result contract violation — read off the thrown
+ * object, never off response text. The request path brands the 5xx it builds from such a
+ * throw with markLocalExecutionFailureResponse; that brand, not this predicate, is what
+ * the combo trusts (an upstream body can mimic the text, never the WeakSet identity).
+ */
+export function isLocalExecutionFailureError(error: unknown): boolean {
+  if (!error) return false;
+  if (
+    typeof error === "object" &&
+    (error as { code?: unknown }).code === EXECUTOR_CONTRACT_VIOLATION_CODE
+  ) {
+    return true;
+  }
+  return isLocalExecutionError(error);
+}
+
+/**
+ * Failures only OUR side can have caused: a 5xx this process built from a thrown local
+ * host execution error or from our own executor-result contract violation. The Response
+ * brand is the provenance (utils/localExecutionFailureResponse.ts); the text is never
+ * consulted, so a genuine upstream 5xx that merely reads like a local error stays with
+ * the provider breaker. Feeds the crash-storm breaker.
+ */
+export function isSelfInflictedComboFailure(response: Response): boolean {
+  return isMarkedLocalExecutionFailureResponse(response);
+}
 
 /** Request/model-specific failures must not poison provider-wide resilience state. */
 export function classifyQualityFailure(quality: ResponseQualityResult): {
@@ -1021,8 +1088,24 @@ export function getConnectionStatusQuotaCutoffReason(
  * statuses that must never be dispatched, and a bare `unavailable` status even
  * when no timestamp was written alongside it.
  */
+function isPersistedConnectionOpencodeGoFreeExempt(
+  target: { modelStr: string; provider?: string | null },
+  connection: Record<string, unknown>
+): boolean {
+  const connProvider = typeof connection.provider === "string" ? connection.provider : null;
+  return isOpencodeGoPlanLimitExemptForModel(
+    {
+      provider: connProvider,
+      lastErrorType: typeof connection.lastErrorType === "string" ? connection.lastErrorType : null,
+      lastError: typeof connection.lastError === "string" ? connection.lastError : null,
+    },
+    target.provider ?? connProvider,
+    target.modelStr
+  );
+}
+
 export function getPersistedConnectionCooldownSkipReason(
-  target: { modelStr: string; connectionId?: string | null },
+  target: { modelStr: string; connectionId?: string | null; provider?: string | null },
   connection: Record<string, unknown> | null | undefined,
   allowRateLimitedConnection = false
 ): string | null {
@@ -1031,7 +1114,8 @@ export function getPersistedConnectionCooldownSkipReason(
   if (verificationUntil) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} requires account verification until ${verificationUntil}`;
   }
-  if (hasFutureRateLimitUntil(connection.rateLimitedUntil)) {
+  const exemptOpencodeGoFree = isPersistedConnectionOpencodeGoFreeExempt(target, connection);
+  if (!exemptOpencodeGoFree && hasFutureRateLimitUntil(connection.rateLimitedUntil)) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} has persisted cooldown until ${String(connection.rateLimitedUntil)}`;
   }
   if (allowRateLimitedConnection) return null;
@@ -1060,7 +1144,11 @@ export function getPersistedConnectionCooldownSkipReason(
   // grace window). Past that, treat the label as stale and let the request through —
   // one real attempt then either succeeds (clearing the status) or re-arms the
   // cooldown with a fresh timestamp.
-  if (status === "unavailable" && isWithinUnavailableGrace(connection.lastErrorAt)) {
+  if (
+    !exemptOpencodeGoFree &&
+    status === "unavailable" &&
+    isWithinUnavailableGrace(connection.lastErrorAt)
+  ) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} status=unavailable`;
   }
   return null;

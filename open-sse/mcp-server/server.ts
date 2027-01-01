@@ -21,6 +21,10 @@ import {
   buildWebSearchInputSchema,
   xSearchInput,
   webFetchInput,
+  webMapInput,
+  generateImageInput,
+  editImageInput,
+  listImageModelsInput,
   simulateRouteInput,
   setBudgetGuardInput,
   setRoutingStrategyInput,
@@ -90,7 +94,8 @@ import {
   handleListModelsCatalog,
   handleRouteRequest,
 } from "./tools/inferenceTools.ts";
-import { handleWebFetch, handleWebSearch, handleXSearch } from "./tools/webTools.ts";
+import { handleWebFetch, handleWebMap, handleWebSearch, handleXSearch } from "./tools/webTools.ts";
+import { handleEditImage, handleGenerateImage, handleListImageModels } from "./tools/imageTools.ts";
 import { toRecord } from "./coercions.ts";
 import { memoryTools } from "./tools/memoryTools.ts";
 import { skillTools } from "./tools/skillTools.ts";
@@ -633,6 +638,55 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       inputSchema: webFetchInput,
     },
     withScopeEnforcement("omniroute_web_fetch", (args) => handleWebFetch(webFetchInput.parse(args)))
+  );
+
+  server.registerTool(
+    "omniroute_web_map",
+    {
+      description:
+        "Discovers and maps URLs on a website using OmniRoute's Firecrawl map gateway. Returns matching links from sitemaps and page discovery.",
+      inputSchema: webMapInput,
+    },
+    withScopeEnforcement("omniroute_web_map", (args) => handleWebMap(webMapInput.parse(args)))
+  );
+
+  server.registerTool(
+    "omniroute_generate_image",
+    {
+      description:
+        "Generates image(s) from a text prompt via OmniRoute's /v1/images/generations gateway. Returns MCP image content (base64) plus model/revised-prompt text. Use omniroute_list_image_models to pick a model.",
+      inputSchema: generateImageInput,
+      annotations: { readOnlyHint: false, openWorldHint: true },
+    },
+    withScopeEnforcement("omniroute_generate_image", (args) =>
+      handleGenerateImage(generateImageInput.parse(args))
+    )
+  );
+
+  server.registerTool(
+    "omniroute_edit_image",
+    {
+      description:
+        "Edits/composes image(s) from source images (data URLs or http(s) URLs) and a prompt via OmniRoute's /v1/images/edits gateway. Returns MCP image content (base64).",
+      inputSchema: editImageInput,
+      annotations: { readOnlyHint: false, openWorldHint: true },
+    },
+    withScopeEnforcement("omniroute_edit_image", (args) =>
+      handleEditImage(editImageInput.parse(args))
+    )
+  );
+
+  server.registerTool(
+    "omniroute_list_image_models",
+    {
+      description:
+        "Lists image-capable models available through OmniRoute (capability=image) for use with omniroute_generate_image / omniroute_edit_image.",
+      inputSchema: listImageModelsInput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    withScopeEnforcement("omniroute_list_image_models", (args) =>
+      handleListImageModels(listImageModelsInput.parse(args))
+    )
   );
 
   server.registerTool(

@@ -5,9 +5,10 @@
 // and the static API-key beta set includes it too. With that beta active,
 // Anthropic returns thinking blocks with an empty `thinking` string (signature
 // only), which silently overrides a client that explicitly asked for readable
-// thinking via `thinking.display: "summarized"`.
+// thinking via `thinking.display: "summarized"` (or `"updates"`, which Claude
+// Code sends).
 //
-// Rule: the redact beta is dropped when the request body asks for summarized
+// Rule: the redact beta is dropped when the request body asks for readable
 // thinking, or when the operator sets OMNIROUTE_REDACT_THINKING=false — unless
 // the client itself negotiated a redact-thinking beta in its own anthropic-beta
 // (or a CC-compatible connection explicitly opted in via requestDefaults).
@@ -63,7 +64,8 @@ export function requestsSummarizedThinking(body: unknown): boolean {
   const thinking = (body as Record<string, unknown>).thinking;
   if (!thinking || typeof thinking !== "object") return false;
   const display = (thinking as Record<string, unknown>).display;
-  return typeof display === "string" && display.trim().toLowerCase() === "summarized";
+  if (typeof display !== "string") return false;
+  return ["summarized", "updates"].includes(display.trim().toLowerCase());
 }
 
 export function clientNegotiatedRedactThinking(clientBeta: string | null | undefined): boolean {

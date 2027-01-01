@@ -605,3 +605,74 @@ test("Claude stream: message_stop includes prompt_tokens_details when usage arri
 test("Claude stream: unsupported events return null", () => {
   assert.equal(claudeToOpenAIResponse({ type: "error" }, createState()), null);
 });
+
+// Some relays send the whole tool input in content_block_start and no input_json_delta.
+test("Claude stream: a tool input that arrives whole in content_block_start reaches arguments", () => {
+  const state = { ...createState(), toolCallIndex: 0 };
+  const started = claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: {
+        type: "tool_use",
+        id: "tool0",
+        name: "read_file",
+        input: { path: "notes.txt" },
+      },
+    },
+    state
+  );
+  const startedCall = structuredClone(started[0].choices[0].delta.tool_calls[0]);
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+
+  assert.equal(startedCall.function.arguments, "");
+  assert.deepEqual(stopped[0].choices[0].delta.tool_calls, [
+    { index: 0, function: { arguments: '{"path":"notes.txt"}' } },
+  ]);
+});
+
+test("Claude stream: a list as the input of content_block_start still closes with {}", () => {
+  const state = { ...createState(), toolCallIndex: 0 };
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "tool_use", id: "tool0", name: "list_files", input: [] },
+    },
+    state
+  );
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+
+  assert.deepEqual(stopped[0].choices[0].delta.tool_calls, [
+    { index: 0, function: { arguments: "{}" } },
+  ]);
+});
+
+test("Claude stream: input_json_delta wins over the input of content_block_start", () => {
+  const state = { ...createState(), toolCallIndex: 0 };
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: {
+        type: "tool_use",
+        id: "tool0",
+        name: "read_file",
+        input: { path: "placeholder" },
+      },
+    },
+    state
+  );
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "input_json_delta", partial_json: '{"path":"notes.txt"}' },
+    },
+    state
+  );
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+
+  assert.equal(stopped, null);
+  assert.equal(state.toolCalls.get(0).function.arguments, '{"path":"notes.txt"}');
+});

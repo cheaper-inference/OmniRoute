@@ -129,7 +129,7 @@ test("translateNonStreamingResponse projects a Claude provider payload back to t
   assert.ok(parts.some((p) => p.text === "final answer"));
 });
 
-test("translateNonStreamingResponse degrades malformed tool-call arguments to {} instead of throwing", () => {
+test("translateNonStreamingResponse drops a tool call with malformed arguments instead of throwing", () => {
   // A provider emitting truncated/invalid JSON in `arguments` must not take down the
   // whole non-streaming response path with an uncaught SyntaxError.
   const openAICompletion = {
@@ -158,10 +158,9 @@ test("translateNonStreamingResponse degrades malformed tool-call arguments to {}
     FORMATS.GEMINI
   ) as GeminiFamilyResponse;
 
-  assert.deepEqual(translated.response!.candidates[0].content.parts[0].functionCall, {
-    name: "lookup",
-    args: {},
-  });
+  const [candidate] = translated.response!.candidates;
+  assert.deepEqual(candidate.content.parts, [{ text: "" }]);
+  assert.equal(candidate.finishReason, "MALFORMED_FUNCTION_CALL");
 });
 
 const geminiAnswer = (parts: Record<string, unknown>[]) => ({

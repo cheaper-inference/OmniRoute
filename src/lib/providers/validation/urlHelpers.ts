@@ -36,7 +36,7 @@ export function resolveV1ChatCompletionsUrl(baseUrl: string) {
 
 export function normalizeAzureOpenAIBaseUrl(baseUrl: string) {
   return normalizeBaseUrl(baseUrl)
-    .replace(/\/openai$/i, "")
+    .replace(/\/openai(\/v1)?$/i, "")
     .replace(/\/openai\/deployments\/[^/]+\/chat\/completions.*$/i, "");
 }
 

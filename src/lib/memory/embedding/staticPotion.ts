@@ -15,8 +15,7 @@ import type { EmbeddingResult, EmbeddingError } from "./types";
 
 const MODEL_ID = "minishlab/potion-base-8M";
 const MODEL_NAME = "potion-base-8M";
-const HF_BASE =
-  process.env.HF_HUB_ENDPOINT || "https://huggingface.co";
+const HF_BASE = process.env.HF_HUB_ENDPOINT || "https://huggingface.co";
 
 function getModelDir(): string {
   const staticCacheDir = process.env.MEMORY_STATIC_CACHE_DIR;
@@ -26,8 +25,8 @@ function getModelDir(): string {
 }
 
 export interface PotionModel {
-  vocab: Record<string, number>;       // token → index
-  matrix: Float32Array;                // flat row-major [vocab_size × dim]
+  vocab: Record<string, number>; // token → index
+  matrix: Float32Array; // flat row-major [vocab_size × dim]
   dim: number;
   vocabSize: number;
   unkIdx: number;
@@ -204,6 +203,27 @@ export function getOrLoadModel(): Promise<PotionModel> {
   return _loading;
 }
 
+function splitWordPiece(word: string, vocab: Record<string, number>): number[] | null {
+  const subTokens: number[] = [];
+  let remaining = word;
+
+  while (remaining.length > 0) {
+    let found = false;
+    for (let end = remaining.length; end > 0; end--) {
+      const candidate =
+        subTokens.length === 0 ? remaining.slice(0, end) : `##${remaining.slice(0, end)}`;
+      if (vocab[candidate] !== undefined) {
+        subTokens.push(vocab[candidate]);
+        remaining = remaining.slice(end);
+        found = true;
+        break;
+      }
+    }
+    if (!found) return null;
+  }
+  return subTokens;
+}
+
 /**
  * Minimal WordPiece tokenizer.
  * 1. Split text by whitespace.
@@ -223,29 +243,8 @@ export function tokenizeWordPiece(text: string, vocab: Record<string, number>): 
       continue;
     }
 
-    // WordPiece greedy sub-tokenization
-    const subTokens: number[] = [];
-    let remaining = word;
-    let failed = false;
-
-    while (remaining.length > 0) {
-      let found = false;
-      for (let end = remaining.length; end > 0; end--) {
-        const candidate = subTokens.length === 0 ? remaining.slice(0, end) : `##${remaining.slice(0, end)}`;
-        if (vocab[candidate] !== undefined) {
-          subTokens.push(vocab[candidate]);
-          remaining = remaining.slice(end);
-          found = true;
-          break;
-        }
-      }
-      if (!found) {
-        failed = true;
-        break;
-      }
-    }
-
-    if (failed || subTokens.length === 0) {
+    const subTokens = splitWordPiece(word, vocab);
+    if (!subTokens?.length) {
       tokenIds.push(unkId);
     } else {
       for (const id of subTokens) tokenIds.push(id);
@@ -258,7 +257,13 @@ export function tokenizeWordPiece(text: string, vocab: Record<string, number>): 
 /**
  * Mean pooling over token vectors.
  */
-export function meanPool(tokenIds: number[], matrix: Float32Array, dim: number, vocabSize: number, unkIdx: number): Float32Array {
+export function meanPool(
+  tokenIds: number[],
+  matrix: Float32Array,
+  dim: number,
+  vocabSize: number,
+  unkIdx: number
+): Float32Array {
   const result = new Float32Array(dim);
   let validCount = 0;
 

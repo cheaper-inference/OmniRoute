@@ -6,8 +6,10 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
+import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -47,6 +49,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
       );
       if (stop.length > 0) result.stop = stop;
     }
+    // The operator's budget is written to thinking_config, next to what the client sent.
+    const effort = effortFromGeminiThinkingConfig(config.thinking_config ?? config.thinkingConfig);
+    if (effort) result.reasoning_effort = effort;
   }
 
   // System instruction
@@ -166,14 +171,7 @@ function convertGeminiContent(content, toolCallIds) {
     if (media) parts.push(media);
 
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     if (part.functionResponse) {
