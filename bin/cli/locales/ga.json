@@ -5,6 +5,8 @@
     "authRequired": "Fíordheimhniú ag teastáil. Socraigh OMNIROUTE_API_KEY nó rith: omniroute setup",
     "rateLimited": "Teorainn ráta sáraithe. Athbheochan i ndiaidh {seconds}s.",
     "timeout": "Am istigh tar éis {ms}ms.",
+    "timeoutWrite": "Cuireadh teorainn ama leis an iarratas tar éis {ms} ms. Seans go bhfuil an gníomh déanta cheana féin. Seiceáil sula rith an t-ordú arís.",
+    "timeoutInvalid": "Gan neamhaird a dhéanamh de {name} {value}: caithfidh sé a bheith ina líon iomlán milleasoicindí.",
     "success": "Déanta.",
     "yes": "tá",
     "no": "níl",
@@ -12,13 +14,32 @@
     "dryRun": "[triail thuras] dhéanfadh {action}",
     "cancelled": "Cealaithe.",
     "jsonOpt": "Aschur mar JSON",
-    "yesOpt": "Scipeáil an契ordheimhniú",
-    "positiveIntegerRequired": "Ní mór teorainn a bheith ina slánuimhir dhearfach.",
+    "yesOpt": "Scipeáil an leid deimhnithe",
+    "positiveIntegerRequired": "Caithfidh sé a bheith ina slánuimhir dhearfach.",
     "starHint": "Tá ★ OmniRoute saor in aisce. Má chabhraigh sé, cuidíonn réalta le daoine eile é a fháil: {url}"
+  },
+  "localOnly": {
+    "refused": "Ní oibríonn `omniroute {command}` ach ar an meaisín seo, ach is é an sprioc ná {server}. Níor athraíodh aon rud.",
+    "useThere": "  Don fhreastalaí sin, rith: `omniroute {alternative}`",
+    "runOnThatMachine": "  Don fhreastalaí sin, rith ar an meaisín sin é.",
+    "runHere": "  Maidir leis an meaisín seo, bain úsáid as: --base-url {url}",
+    "actsHere": "Feidhmíonn `omniroute {command}` ar an meaisín seo, ní ar {server}.",
+    "needsValue": "Tá luach ag teastáil ó --base-url agus --context. Níor athraíodh aon rud."
   },
   "setup": {
     "title": "Socrú OmniRoute",
+    "database": "Bunachar Sonraí: {path}",
+    "askPassword": "Socraigh pasfhocal riaracháin anois?",
     "passwordPrompt": "Pasfhocal riaracháin",
+    "confirmPassword": "Deimhnigh pasfhocal",
+    "passwordMismatch": "Ní hionann pasfhocail.",
+    "passwordTooShort": "Ní mór go mbeadh 8 gcarachtar ar a laghad ag pasfhocal.",
+    "passwordSkipped": "Léimeadh socrú pasfhocail. Tá logáil isteach an phainéil díchumasaithe fós.",
+    "askProvider": "Cuir do chéad soláthraí leis anois?",
+    "chooseProvider": "Roghnaigh soláthraí:",
+    "provider": "Soláthraí",
+    "providerApiKey": "API eochair rochtana do {name}",
+    "providerApiKeyRequired": "Tá eochair API soláthraí ag teastáil. Úsáid --api-key nó socraigh OMNIROUTE_API_KEY.",
     "providerPrompt": "Soláthraí réamhshocraithe (fág bán le scipeáil)",
     "done": "Socrú críochnaithe",
     "passwordSet": "Tá pasfhocal riaracháin socraithe",
@@ -27,8 +48,10 @@
     "testPassed": "Tá an tástáil soláthraí rathúil",
     "testFailed": "Theip ar thástáil soláthraí: {error}",
     "loginEnabled": "Logáil istigh: cumasaithe (pasfhocal nuashonraithe)",
+    "loginUnchanged": "Logáil isteach: cumasaithe",
     "loginDisabled": "Logáil istigh: díchumasaithe",
     "providerInfo": "Soláthraí: {info}",
+    "providerSkipped": "Soláthraí: scipeáilte",
     "opencode": "Suiteáil agus coinníollach an @omniroute/opencode-plugin comhtháite le haghaidh OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Bainistigh buiséid costais",
+      "unknownKey": "Níl an t-ainm nó ID \"{scope}\" ar eochair API. Baineann gach buiséad le heochair API amháin.",
+      "ambiguousKey": "Tugtar \"{scope}\" ar roinnt eochracha API. Bain úsáid as ceann amháin díobh seo IDs: {ids}",
       "set": {
-        "scope": "Scóp an bhuiséid (réamhshocrú: domhanda)",
-        "period": "Tréimhse buiséid: laethúil|seachtúil|míosúil (réamhshocrú: míosúil)"
+        "key": "Ainm nó ID na heochrach API chun teorainn a chur leis",
+        "period": "Tréimhse buiséid: laethúil|seachtúil|míosúil (réamhshocrú: míosúil)",
+        "invalidAmount": "Méid neamhbhailí: {amount}. Úsáid uimhir os cionn 0, nó rith `omniroute usage budget reset <key>` chun na teorainneacha a bhaint.",
+        "limitEnded": "Rabhadh: níl feidhm ag an teorainn {period} de ${limit} ar \"{name}\" a thuilleadh. Tháinig sé ón teorainn laethúil. Chun é a shocrú arís, rith: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Bain gach teorainn buiséid de \"{name}\"? Cailltear a thairseach rabhaidh agus an t-am athshocraithe freisin."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Scag logaí de réir API eochair"
     },
     "utilization": {
-      "description": "Taispeáin príomhtháscairí úsáide eochracha API",
-      "api_key": "Scag de réir API key"
+      "description": "Taispeáin príomhtháscairí úsáide eochracha API"
     },
     "history": {
       "description": "Taispeáin Stair Iarratais",
@@ -225,7 +254,7 @@
     "description": "Taisbiigh tuairisc costais le miondealú de réir soláthraí, mhúnla, choimeádáin nó eochair API",
     "period": "Raith an ama: 1d|7d|30d|90d|ytd|all (réamhshocrú: 30d)",
     "since": "Dáta tosaigh (formát ISO, m.sh. 2026-01-01) — os cionn --period",
-    "until": "Dáta deiridh (formát ISO)",
+    "until": "Dáta deiridh (formáid ISO); Áirítear le dáta amháin, m.sh. 2026-01-31, an lá iomlán sin in UTC",
     "group_by": "Grúpáil torthaí de réir: soláthraí|múnla|eochair-api|combo|lá (réamhshocrú: soláthraí)",
     "api_key_filter": "Scag de réir eochair API ar leith",
     "limit": "Uaslíon na sraitheanna le taispeáint (réamhshocrú: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Forscríobh sonraí reatha le cúltaca ó {ts}?",
     "createDescription": "Cruthaigh cúltaca de shonraí OmniRoute",
     "nameOpt": "Ainm saincheaptha cúltaca",
-    "cloudOpt": "Uaslódáil cúltaca go stóráil scamall",
     "encryptOpt": "Criptigh cúltaca le AES-256-GCM",
     "keyFileOpt": "Cosán go comhaid ina bhfuil pasfhocal criptithe",
     "excludeOpt": "Cuir as comhaid a mheaitseáil le patrún (in-atráite)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Pasfhocal criptithe:",
     "noPassphrase": "Tá pasfhocal ag teastáil le haghaidh cúltaca criptithe.",
     "restoreDecryptFailed": "Níorbh fhéidir cúltaca {name} a dhíchriptiú (pasfhrása mícheart nó comhad damáiste); níor athraíodh aon rud.",
-    "cloudFailed": "Rabhadh: theip ar uaslódáil scamall. Cúltaca áitiúil shábháilte.",
-    "cloudUploaded": "Cúltaca scamall uaslódáilte: {url}",
+    "cloudRefused": "Ní oibríonn --cloud agus diúltaítear anois é. Ní dhearnadh tada. Gan é, coimeádtar an cúltaca ar an meaisín seo.",
     "auto": {
       "title": "Sceideal Cúltaca",
       "enableDescription": "Cumasaigh cúltacaí uathoibríocha sceidealaithe",
@@ -354,9 +381,18 @@
     "saved": "Torthaí sábháilte go {path}",
     "compareTitle": "Comparáid Samhlacha",
     "compareMinTwo": "Ní mór dhá samhail ar a laghad le haghaidh --compare (ina n-aonar le camóga)",
-    "noProviders": "Níl aon soláthraí cumraithe. Cuir ceann le: omniroute keys add"
+    "noProviders": "Níl aon soláthraí cumraithe. Cuir ceann amháin leis: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Seiceáil le haghaidh nuashonruithe OmniRoute nó cuir i bhfeidhm iad",
+    "title": "OmniRoute Nuashonrú",
+    "current": "Leagan reatha: {version}",
+    "latest": "Leagan is déanaí: {version}",
+    "currentUnknown": "Níorbh fhéidir an leagan reatha a chinneadh",
+    "latestUnknown": "Níorbh fhéidir an leagan is déanaí a sheiceáil. An bhfuil npm ar fáil?",
+    "applyHint": "Rith `omniroute update --apply` a shuiteáil go huathoibríoch.",
+    "confirm": "Ar aghaidh leis an nuashonrú ar {latest}?",
+    "backupFailed": "Níorbh fhéidir an cúltaca a chruthú. Cuireadh an nuashonrú ar ceal.",
     "checking": "Ag seiceáil le haghaidh nuashonruithe...",
     "upToDate": "Tá sé seo cothrom le dáta cheana féin ({version}).",
     "available": "Nuashonrú ar fáil: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Bainistigh polasaithe údarúcháin OmniRoute",
+    "description": "Féach ar na haitheantóirí faoi ghlas tar éis iarrachtaí teipthe",
     "list": {
-      "description": "Liostaigh polasaithe",
-      "kind": "Scag de réir cineáil (allow|deny|rate-limit|cost-cap)",
-      "scope": "Scag de réir scóil (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Faigh sonraí polasaí le ID"
-    },
-    "create": {
-      "description": "Cruthaigh polasaí ó chomhad JSON",
-      "file": "Cosán go comhad polasaí JSON"
-    },
-    "update": {
-      "description": "Nuashonraigh polasaí ó chomhad JSON",
-      "file": "Cosán go comhad polasaí JSON"
-    },
-    "delete": {
-      "description": "Scrios polasaí le ID",
-      "yes": "Scipeáin luaithe dearbhaithe"
-    },
-    "evaluate": {
-      "description": "Tástáil polasaí tirim (éalaigh 0=ceadaithe, 4=diúltaithe)",
-      "api_key": "Eochair API le tástáil",
-      "action": "Gníomh le seiceáil (m.sh. chat, embed, admin)",
-      "resource": "Cosán acmhainne nó aitheantóir",
-      "context": "Comhthéacs breise mar oibiacht JSON"
+      "description": "Liostaigh na haitheantóirí faoi ghlas"
     },
     "export": {
-      "description": "Easpórtáil gach polasaí go comhad JSON"
-    },
-    "import": {
-      "description": "Iompórtáil polasaithe ó chomhad JSON",
-      "overwrite": "Forscríobh polasaithe reatha le ID mar an gcéanna"
+      "description": "Easpórtáil na haitheantóirí faoi ghlas go comhad JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Líon na línte loga le taispeáint",
     "typeRequired": "Tá cineál túinéil de dhíth.",
     "noLogs": "Níl logchomhaid ar fáil.",
-    "notAvailable": "Eolas túinéil gan infheictheacht.",
-    "noTunnels": "Níl túinéil ghníomhacha ann.",
+    "approveFirst": "Teastaíonn do cheadú ó Tailscale ar dtús. Oscail {url} agus bain triail eile as.",
+    "notOpened": "Níor oscail an tollán.",
+    "stillOpen": "Tá an tollán fós oscailte.",
+    "tailscaleStopWarning": "Dúnann sé seo an OmniRoute Funnel. Má thosaigh OmniRoute Tailscale ar an meaisín seo, stopann Tailscale freisin, agus seans go gcaillfidh tú cianrochtain tríd. Coinníonn Tailscale a bhí ar siúl cheana féin ag rith.",
+    "openElsewhere": "Coinníonn clár eile port 443 den mheaisín seo ar oscailt don idirlíon.",
+    "closedPort": "Tá Funnel múchta anois don chalafort iomlán 443, lena n-áirítear iontrálacha clár eile.",
+    "daemonNeedsPassword": "Tá an Tailscale a thosaigh OmniRoute fós ar siúl. Chun é a stopadh, cuir tús leis agus stop an Funnel sa deais agus an pasfhocal sudo líonta isteach.",
+    "daemonUnverified": "Seans go bhfuil tailscale fós ar siúl. OmniRoute stopann sé ach amháin nuair is féidir leis a dhearbhú gur thosaigh sé é.",
+    "daemonKeptInUse": "Tá Tailscale fós ag rith toisc go ndéantar freastal ar rud éigin eile tríd.",
     "infoTitle": "Eolas túinéil: {type}",
     "rotated": "URL túinéil athraithe: {url}",
     "confirmRotate": "Rothlaigh túinéal {type}? (ginefar URL nua)"
@@ -553,7 +568,7 @@
     "description": "Rochtain ar logaí iniúchta comhréime agus MCP",
     "source": "Foinse loga: all|compliance|mcp (réamhshocrú: all)",
     "since": "Tabhair iontrálacha ón stampa ama seo (ISO 8601)",
-    "until": "Tabhair iontrálacha go dtí an stampa ama seo (ISO 8601)",
+    "until": "Loga comhlíonta amháin: cuir iontrálacha ar ais go dtí an stampa ama seo (ISO 8601); folaíonn dáta amháin an lá iomlán sin i UTC",
     "tail": {
       "description": "Taispeáin iontrálacha le déanaí de log iniúchta",
       "follow": "Leanúint ar aghaidh le hiontrálacha nua go leanúnach (polláil 2 soicind)",
@@ -583,8 +598,7 @@
       "description": "Liostaigh scileanna suiteáilte",
       "type": "Scag de réir cineáil (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Taispeáin scileanna cumasaithe amháin",
-      "disabled": "Taispeáin scileanna díchumasaithe amháin",
-      "api_key": "Scag de réir eochair API"
+      "disabled": "Taispeáin scileanna díchumasaithe amháin"
     },
     "get": {
       "description": "Faigh sonraí do scile de réir aitheantais"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Tosaigh rith luachánoire do shraith",
-      "model": "Aitheantas an Mhúnla le hathbhreithniú (réamhshocrú: uathoibríoch)",
+      "model": "Samhail ID le meastóireacht a dhéanamh (réamhshocraithe: múnlaí an tsraith)",
       "combo": "Fórsaigh teaglaim ar leith le hainm",
-      "concurrency": "Líon na shamhshamplaí comhuaineacha (réamhshocrú: 4)",
-      "tag": "Cuir lipéad ar an rith seo chun é a scagadh ina dhiaidh sin",
-      "watch": "Féach ar dhul chun cinn an rith go dtí go gcríochnaítear é"
+      "concurrency": "Neamhaird. Glactar leis ionas go mbeidh sean-scripteanna fós ag obair",
+      "tag": "Neamhaird. Glactar leis ionas go mbeidh sean-scripteanna fós ag obair",
+      "watch": "Neamhaird. Glactar leis ionas go mbeidh sean-scripteanna fós ag obair",
+      "waiting": "Rith an suite. Féadfaidh sé seo roinnt nóiméad a ghlacadh. Stopann Ctrl + C an fanacht, ach críochnaíonn an freastalaí an rith."
     },
     "list": {
       "description": "Liostaigh ritanna meastóireachta",
@@ -846,7 +861,7 @@
     "output": "Formáid aschuir (bord, json, jsonl, csv)",
     "quiet": "Bac aschur neamhriachtanach",
     "no_color": "Díchumasaigh aschur daite",
-    "timeout": "Am ama iarratais HTTP i soicindí milliúmana",
+    "timeout": "Teorainn ama iarratais HTTP i milleasoicindí. Mura bhfuil seo nó OMNIROUTE_HTTP_TIMEOUT_MS socraithe, fanann chat agus repl 21 nóiméad, fanann chat --stream 30 soicind leis na ceanntásca freagartha, agus níl aon teorainn ag eval run",
     "api_key": "Eochair API do fhreastalaí OmniRoute",
     "base_url": "Bun-URL freastalaí OmniRoute",
     "context": "Comhthéacs/próifíl freastalaí le húsáid don ordú seo",
@@ -928,6 +943,75 @@
       "limit": "Torthaí uasta"
     }
   },
+  "review": {
+    "description": "Athbhreithnigh paiste roghnaithe go háitiúil nó oscail iarratas tarraingthe trí do chuntas GitHub CLI",
+    "local": "Oscail paiste Git ar an ríomhaire seo gan dul i dteagmháil le GitHub",
+    "list": "Taispeáin léirmheasanna le déanaí, pinn, údair nó iarrtha",
+    "filter": "Roghnaigh `recent`, `pinned`, `authored` nó `requested`",
+    "show": "Oscail iarratas tarraingthe agus sábháil an difr fíoraithe i stóras áitiúil príobháideach",
+    "pin": "PIN an t-iarratas tarraingthe seo don úsáideoir gníomhach GitHub",
+    "remove": "Díphionnáil an t-iarratas tarraingthe seo ar an ríomhaire seo",
+    "expand": "Taispeáin na paistí de chomhaid tástála agus sonraí tástála",
+    "draft": "Sábháil dréacht príobháideach i gcoinne an chinn ar taispeáint",
+    "drafts": "Aischuir dréachtaí sábháilte ag an gceann seo nó athbhreithniú níos sine roghnaithe",
+    "discard": "Scrios dréacht áitiúil amháin trína ID",
+    "revision": "Ceann iomlán 40-charachtar tiomanta ó `omniroute review show`",
+    "input": "UTF-8 comhad ina bhfuil an nóta tráchta nó téacs athsholáthair",
+    "path": "Conair reatha an chomhaid san iarratas tarraingthe",
+    "line": "Líne deiridh sa hunk roghnaithe",
+    "start": "An chéad líne le haghaidh nóta illíne",
+    "side": "RIGHT don chomhad reatha nó LEFT don chomhad roimhe seo",
+    "asSuggestion": "Caitheamh leis an gcomhad ionchuir mar ionadach. Molann comhad folamh scriosadh.",
+    "copy": "Priontáil an t-ionadach do mholadh reatha ID ó `omniroute review show`",
+    "submit": "Réamhamharc ar athbhreithniú ó dhréacht shábháilte agus cuir isteach é tar éis daingnithe amháin",
+    "event": "Roghnaigh `comment`, `approve` nó `request-changes`",
+    "labels": "Cuardaigh lipéid stórtha atá ann cheana féin",
+    "search": "Scag ainmneacha lipéid de réir téacs",
+    "label": "Réamhamharc ag cur nó ag baint lipéad atá ann cheana féin",
+    "confirm": "Déan an t-ordú arís leis an gcód cruinn ón réamhamharc",
+    "pending": "Iniúchadh a dhéanamh ar oibríocht GitHub gan íoc sula ndéanfaidh tú iarracht eile",
+    "resolve": "Taifead toradh seiceála mar `applied` nó `not-applied`. Ní athraíonn sé seo ach staid áitiúil.",
+    "localHeading": "Paiste áitiúil · cianghníomhartha díchumasaithe",
+    "collapsed": "Paiste tástála i bhfolach. Úsáid --expand-tests chun é a thaispeáint.",
+    "noPatch": "Comhad dénártha nó paiste téacs nach bhfuil ar fáil",
+    "stale": "Stale diff · díchumasaíodh cianghníomhartha",
+    "current": "Commit is déanaí",
+    "base": "Commit bunaidh",
+    "checks": "Seiceálacha uathoibrithe",
+    "activeLabels": "Lipéid",
+    "depends": "Ag brath ar",
+    "partial": "Taispeánann an painéal sraith teoranta seiceálacha, lipéid nó plé. Oscail GitHub don liosta iomlán.",
+    "readOnly": "Léigh amháin",
+    "outstanding": "Cainteanna gan réiteach",
+    "outdated": "Ancaire as dáta nó neamhfhíoraithe",
+    "suggestion": "Moladh",
+    "original": "Línte reatha",
+    "replacement": "Athsholáthar",
+    "deleteLines": "Bain na línte seo",
+    "command": "Ag seiceáil an iarratais athbhreithnithe.",
+    "loading": "Ag fíorú an chuntais GitHub gníomhach agus an stór.",
+    "localOnly": "An paiste roghnaithe a léamh go háitiúil.",
+    "confirmNotice": "Seiceáil an cuntas, athbhreithniú agus ábhar. Déan an t-ordú seo arís le --confirm agus an cód ar taispeáint chun é a sheoladh.",
+    "submitted": "d'admhaigh GitHub an t-athrú.",
+    "failedRefresh": "Níorbh fhéidir an difr a athnuachan. An gealltanas fíoraithe deiridh á thaispeáint.",
+    "error": {
+      "file": "Seiceáil an paiste UTF-8 roghnaithe nó dréachtchomhad agus a mhéid.",
+      "target": "Úsáid owner/repository agus uimhir iarratais ar tharraingt deimhneach.",
+      "github": "níor thug GitHub toradh inúsáidte ar ais. Seiceáil do chuntas gh reatha agus rochtain stórtha.",
+      "owner": "D'athraigh an t-úsáideoir GitHub gníomhach nó an stór. Oscail an léirmheas arís.",
+      "anchor": "Roghnaigh ID moladh reatha nó línte comhtheagmhálacha i gceann amháin. Is gá línte reatha ar dheis a mholadh.",
+      "changed": "D'athraigh an gealltanas, an moladh nó na línte roghnaithe. Oscail an léirmheas is déanaí roimh leanúint ar aghaidh.",
+      "staleView": "Tá an t-athbhreithniú sábháilte sean. Fan le hathnuachan rathúil roimh scríobh.",
+      "limit": "Sáraíonn an t-athbhreithniú seo na teorainneacha painéil áitiúla. Oscail é i GitHub.",
+      "permission": "Ní féidir leis an gcuntas seo an gníomh sin a dhéanamh anseo. Seiceáil an cuntas agus tarraing staid an iarratais.",
+      "event": "Roghnaigh gníomh tacaithe. Teastaíonn dréacht ghinearálta le haghaidh ceaduithe agus iarratais ar athrú.",
+      "label": "Roghnaigh lipéad atá ann cheana a gceadaíonn a staid reatha an t-athrú seo.",
+      "confirmation": "Ní mheaitseálann an deimhniú leis an athbhreithniú reatha. Iarr réamhamharc úr.",
+      "busy": "Coinníonn gníomh athbhreithnithe eile an glas admhála. Fan go gcríochnóidh sé. Má cuireadh isteach air, lean na céimeanna athshlánaithe sa treoir athbhreithnithe CLI.",
+      "unconfirmed": "Tá an toradh neamhchinnte. Úsáid `omniroute review pending`, seiceáil GitHub agus taifead an toradh le `omniroute review resolve` sula ndéanfaidh tú iarracht eile.",
+      "failed": "Níorbh fhéidir an gníomh athbhreithnithe a chur i gcrích. Seiceáil na hionchuir, ceadanna áitiúla agus rochtain GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Bainistigh sonraí praghsála do shamhlanna",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Díghlasáil le GitHub. Cuir isteach {userCode} ag {verificationUri}.",
       "unlocked": "Díghlasáilte mar @{login}. Go raibh maith agat as an réalta.",
       "unlockedStatus": "Tá radar díghlasáilte.",
-      "locked": "Tá radar faoi ghlas. Rith réalta radar omniroute chun é a dhíghlasáil.",
+      "locked": "Tá Radar faoi ghlas. Chun é a dhíghlasáil, rith: omniroute radar star",
       "announced": "Beidh réalta GitHub ó {enforceAfter} ag teastáil ó radar.",
       "notRequired": "Níl réalta GitHub de dhíth ar Radar faoi láthair.",
       "forgotten": "Glanadh údarú réalta radar.",
@@ -974,9 +1058,9 @@
       "expired": "údarú GitHub imithe in éag. Rith an t-ordú arís.",
       "denied": "diúltaíodh údarú GitHub.",
       "tryLater": "Níl fíorú réalta radar ar fáil faoi láthair. Bain triail eile as ar ball.",
-      "tokenInvalid": "Údaraigh GitHub arís le réalta radar omniroute.",
+      "tokenInvalid": "Chun GitHub a údarú arís, rith: omniroute radar star",
       "notConfigured": "Níl logáil isteach GitHub cumraithe ar an bhfreastalaí áitiúil.",
-      "loginRequired": "Rith réalta radair omniroute chun GitHub a údarú .",
+      "loginRequired": "Chun GitHub a údarú, rith: omniroute radar star",
       "conflictingOptions": "Roghnaigh ceann amháin de --status, --forget, nó --recheck.",
       "error": "Níorbh fhéidir díghlasáil réalta Radar a chríochnú."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Ná taispeáin ach nóid cumasaithe"
     },
     "add": {
-      "provider": "Ainm an tsoláthraí",
+      "provider": "Réimír samhlacha an nód, mar atá i <prefix>/<model>",
       "baseUrl": "Bun URL don nóid",
-      "name": "Ainm an nóid",
-      "weight": "Meáchan iarmhíocháin ualaithe",
-      "region": "Clib réigiúin",
+      "name": "Ainm nód (réamhshocraithe: an luach --provider)",
+      "type": "Cén API labhraíonn an nód",
+      "apiType": "OpenAI API a fhreastalaíonn ar an nód (chat, responses, embeddings, ...)",
       "authHeader": "Ceannteideal údaraithe saincheaptha (key=value)"
     },
     "update": {
       "baseUrl": "Bun URL nua",
-      "name": "Ainm nua",
-      "weight": "Meáchan nua",
-      "region": "Réigiún nua",
-      "enabled": "Cumasaigh nó díchumasaigh (true|false)"
+      "name": "Ainm nua"
     },
     "remove": {
       "yes": "Scipeáil dearbhú"
@@ -1156,11 +1237,8 @@
     "noCombos": "Níl aon choimhoibriúcháin cumraithe.",
     "confirmDelete": "Scrios comhoibriúchán {name}?",
     "suggest": {
-      "description": "Mol an comhoibriúchán is fearr le haghaidh tasc le scóráil AI",
-      "task": "Cur síos ar an tasc",
-      "maxCost": "Costas uasta in aghaidh an iarratais i USD",
-      "maxLatencyMs": "Latency uasta i milleasoicindí",
-      "weights": "Meáchain scórála JSON m.sh. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Mol an teaglama is fearr le haghaidh cineál taisc",
+      "task": "Cineál taisc: coding, review, planning, analysis, debugging, documentation",
       "top": "Líon na moltaí is fearr le taispeáint (réamhshocrú: 5)",
       "explain": "Priontáil an fáth chuig stderr",
       "switch": "Gníomhachtaigh an comhoiriú is fearr ranga"
@@ -1292,9 +1370,7 @@
     "filter": "Scag de réir leibhéal (earráid, rabhadh, eolas) — le cultacha leithliseach",
     "lines": "Líon na línte le fáil",
     "timeout": "Am feithimh ceangail i ms",
-    "baseUrl": "URL bonn API OmniRoute",
     "requestId": "Scag de réir ID iarratais",
-    "apiKey": "Scag de réir eochair API",
     "combo": "Scag de réir ainm an chomhá",
     "status": "Scag de réir stádas HTTP",
     "durationMin": "Íosmhéid fad an iarratais i ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Forc comhrá nó ullmhaigh crann oibre Git ar leith ar an ríomhaire seo",
+    "worktree": "Forc isteach i gcrann oibre nua. De réir réamhshocraithe, réamhamharc ar chrann oibre glan den HEAD reatha .",
+    "directory": "Cruthaigh an crann oibre ag an gcosán nua seo lasmuigh d'aon stór",
+    "compare": "Déan comparáid idir an bonn-geall leis an tagairt rianaithe áitiúil do HEAD den stór cianda",
+    "include": "Cóipeáil an comhad athraithe seo i gcoibhneas le fréamh an taisclainne. Déan arís le haghaidh tuilleadh comhad.",
+    "confirm": "Deimhnigh an réamhamharc cruinn tríd an ordú a athrá lena chód",
+    "status": "Fíoraigh an crann oibre, an brainse, na comhaid agus an pictiúr is déanaí a sábháladh",
+    "restore": "Críochnaigh crann oibre a deimhníodh roimhe seo gan athruithe áitiúla a athsholáthar",
+    "chat": "Forc seisiún Claude Code áitiúil nó cuir tús le comhrá nua le sliocht ceadaithe.",
+    "resume": "Forc an seisiún áitiúil Claude Code seo ón bpróifíl agus ón spás oibre roghnaithe",
+    "resumeAt": "Fork tríd an teachtaireacht chúntóra Claude críochnaithe seo. Réamhshocruithe go dtí an casadh is déanaí.",
+    "launch": "Cuir tús le seisiún nua Claude Code i gcrann oibre fíoraithe",
+    "profile": "Próifíl Claude Code faoi ~/.claude/profiles",
+    "model": "ID samhla OmniRoute",
+    "handoff": "Tagann an comhad JSON nach bhfuil ann ach an comhrá infheicthe ceadaithe suas go dtí an teachtaireacht roghnaithe",
+    "review": "Déan athbhreithniú ar an réamhamharc. Chun dul ar aghaidh, déan an t-ordú seo arís le --confirm agus an cód ar taispeáint.",
+    "clean": "Ní bheidh aon athruithe ar feitheamh san áireamh sa chrann oibre nua.",
+    "transferNotice": "Ní dhéanfar ach na hathruithe liostaithe a chóipeáil. Baineann scriosta leis an gcrann oibre nua amháin.",
+    "starting": "Ag seiceáil an réamhamharc sula gcuirfear tús le seisiún nua Claude Code.",
+    "inspect": "Seiceáil `omniroute fork status` roimh duit triail eile a bhaint as. Seans go mbeidh `omniroute fork restore` ag teastáil ó chrann oibre neamhiomlán.",
+    "progress": {
+      "setup": "An fhoinse a sheiceáil agus an crann oibre nua a chur in áirithe.",
+      "reserve": "Ag seiceáil an eolaire sprice.",
+      "register": "An crann oibre ceadaithe a chlárú le Git.",
+      "registered": "Úinéireacht chrainn oibre Git á fhíorú.",
+      "publish": "An comhad roghnaithe a shábháil tar éis a bhfuil ann a fhíorú.",
+      "checkout": "Comhaid rianaithe atá in easnamh a thabhairt ar ais.",
+      "transfer": "Na hathruithe roghnaithe a sheiceáil agus a chóipeáil.",
+      "verify": "An brainse, HEAD, innéacs agus comhaid a fhíorú.",
+      "restore": "Seiceáil an crann oibre sábháilte agus a úinéir."
+    },
+    "error": {
+      "name": "Úsáid ainm simplí ar a bhfuil litreacha, uimhreacha, tréimhsí, bunstórais nó fleiscíní.",
+      "path": "Úsáid cosán áitiúil sa chóras oibriúcháin reatha.",
+      "git": "Níorbh fhéidir le Git an stór nó an crann oibre seo a fhíorú. Seiceáil Git, rochtain stórtha agus aon oibríochtaí gníomhacha.",
+      "repository": "Suiteáil Git agus rith an t-ordú seo taobh istigh de stór oibre.",
+      "base": "Teastaíonn gealltanas HEAD bailí ón stór.",
+      "submodules": "Tá fomhodúil sa ghealltanas roghnaithe. Roghnaigh gealltanas gan fomhodúil nó bainistigh an crann oibre seo in Git.",
+      "restoreSource": "Rith `omniroute fork status` chun an gealltanas sábháilte agus an brainse foinse a fheiceáil. Athchóirigh an brainse sin agus an t-athbhreithniú sula ndéanfaidh tú triail eile `omniroute fork restore`.",
+      "remote": "Níl aon tag rianaithe réamhshocraithe áitiúil inúsáidte ag an gcianstór roghnaithe. Seiceáil a HEAD.",
+      "destination": "Roghnaigh ainm brainse nua agus cosán nua lasmuigh de gach stór.",
+      "storage": "Socraigh DATA_DIR chuig eolaire príobháideach lasmuigh den fhoinse agus den cheann scríbe.",
+      "receipt": "Ní mheaitseálann aon taifead in-athshuite an crann oibre seo agus an fhoinse. Seiceáil `omniroute fork status` agus `git worktree list`.",
+      "exists": "Tá taifead ann cheana don ainm sin. Seiceáil `omniroute fork status` nó roghnaigh ainm eile.",
+      "stale": "Athraíodh an réamhamharc. Rith an t-ordú arís gan --confirm agus athbhreithnigh an toradh nua.",
+      "file": "Roghnaigh comhaid rialta athraithe. Ní áirítear cosáin phríobháideacha, ghinte, neamhairde, nasctha nó rómhóra.",
+      "changed": "Ní hionann an crann oibre agus an pictiúr a shábháil sé. Déan iniúchadh air in Git sula leanann tú ar aghaidh.",
+      "incomplete": "Tá an crann oibre neamhiomlán. Seiceáil `omniroute fork status`. Má cuireadh isteach ar a chruthú, úsáid `omniroute fork restore`.",
+      "locked": "Tá Git gnóthach. Fan go gcríochnóidh an oibríocht ina bhfuil an glas innéacs.",
+      "busy": "Tá oibríocht forc eile ar siúl. Fan go gcríochnóidh sé, ansin seiceáil `omniroute fork status`.",
+      "restart": "Tá atosú deisce ar siúl. Bain triail eile as nuair a athosclaíonn OmniRoute.",
+      "review": "Seiceáil úinéir an fhorc, ceadanna an chomhaid agus `git worktree list`. Coinnigh aon athruithe. Bain triail eile as ach amháin tar éis a dhearbhú gur stop an oibríocht roimhe seo.",
+      "handoff": "Seiceáil an sliocht infheicthe, a teachtaireacht deiridh ID agus a mhéid.",
+      "offerHandoff": "Níorbh fhéidir seisiún Claude, cas roghnaithe nó tacaíocht cliant a fhíorú. Le haghaidh seisiún nua, fág amach --resume agus --resume-session-at agus bain úsáid as --handoff le sliocht ceadaithe.",
+      "model": "Roghnaigh samhail bhailí OmniRoute ID.",
+      "gateway": "Seiceáil an comhthéacs roghnaithe. Úsáid geata HTTPS nó freastalaí loopback áitiúil.",
+      "native": "Suiteáil an inrite dúchais Claude Code ar Windows.",
+      "child": "Scoir Claude Code le hearráid. Seiceáil an suiteáil dhúchasach agus an phróifíl roghnaithe.",
+      "failed": "Níorbh fhéidir an oibríocht a chríochnú. Seiceáil ceadanna comhaid, formáid ionchuir agus glais ghníomhacha."
+    },
+    "debug": "Ag seiceáil an iarratas forc áitiúil.",
+    "debugHook": "Imeacht tosaithe agus aitheantas an tsleachta á sheiceáil.",
+    "hookLoaded": "lódáil OmniRoute an sliocht ceadaithe sa seisiún nua seo.",
+    "hookRejected": "Níorbh fhéidir le OmniRoute an láimhsiú seo a fhíorú. Réamhamharc arís air."
+  },
   "repl": {
     "description": "REPL idirghníomhach il-imeartha le LLM",
     "model": "Samhail le húsáid (réamhshocrú: uathoibríoch)",
@@ -1355,8 +1497,8 @@
     "token": "Comhartha a sheolfaidh an cliant Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Níl OmniRoute inrochtana ag {port}. Tosaigh é le 'omniroute serve'.",
     "notFound": "Níor aimsíodh an CLI 'claude' i PATH.",
-    "toolsHelp": "Seoladh uirlis códaithe (auto-tosaíonn an geata, liosta samhail ó do sholáthraithe nasctha): omniroute seoladh <tool> [roghanna] [-- toolArgs...] omniroute seoladh liosta --list uirlisí seoltaí omniroute seoladh <tool> --help roghanna le haghaidh seoladh uirlis (--model, --all-models, ...) Gan ainm uirlis, a thosaíonn seoladh Cód Claude leis na roghanna thuas (neamhcheadaithe).",
-    "gatewayDescription": "Déan iniúchadh nó rialú ar an ngeata ar cuireadh tús leis an seoladh omniway"
+    "toolsHelp": "Seol uirlis códaithe (tosaíonn an tairseach go huathoibríoch, liosta samhlacha ó do sholáthraithe nasctha):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Déan liosta de na huirlisí is féidir a sheoladh\n  omniroute launch <tool> --help    Roghanna chun uirlis a sheoladh (--model, --all-models, ...)\n\nGan ainm uirlis, tosaíonn `launch` Claude Code leis na roghanna thuas (dímholta).",
+    "gatewayDescription": "Iniúch nó rialaigh an geata a thosaigh omniroute launch"
   },
   "run": {
     "description": "Seol sprioc CLI a thacaítear trí OmniRoute"

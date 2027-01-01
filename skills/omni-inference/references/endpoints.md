@@ -355,6 +355,8 @@ curl -X POST http://localhost:20128/api/v1/providers/{provider}/embeddings \
 
 Generate images
 
+MiniMax H3 submits one batch of 1–10 images. Prefix MiniMax-H3-Image or MiniMax-H3-Image-Highspeed with minimax/ or minimax-cn/. Prompt enhancement runs within generation. Disable retries even after a timeout or disconnect.
+
 ```bash
 curl -X POST http://localhost:20128/api/v1/images/generations \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
@@ -569,7 +571,7 @@ curl http://localhost:20128/api/v1/voices \
 
 ElevenLabs speech-to-text
 
-Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text` using the stored `elevenlabs` provider credentials. `content-type` and `accept` are forwarded; the upstream body is relayed unchanged.
+Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text` using the stored `elevenlabs` provider credentials. `content-type` and `accept` are forwarded; the upstream body is relayed unchanged. The audio comes from either the uploaded `file` or a `source_url`; only `model_id` is required.
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/speech-to-text \
@@ -1025,6 +1027,8 @@ curl http://localhost:20128/api/v1/files/{id}/content \
 ### POST /api/v1/images/edits
 
 POST images › edits
+
+MiniMax H3 accepts 1–16 reference images per request (64 MiB maximum). Supply public URLs, image data URLs or mm_file references in JSON, or upload files under image or image[]. H3 edits do not support masks or disable_prompt_enhanced. Use URL output for streaming and disable retries.
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/images/edits \

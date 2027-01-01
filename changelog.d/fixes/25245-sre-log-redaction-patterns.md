@@ -1,1 +1,0 @@
-- **fix(scripts):** `scripts/sre/redact-logs.mjs` also redacts fine-grained GitHub tokens, variables with a prefix (`DB_PASSWORD`, `AWS_SECRET_ACCESS_KEY`) and quoted JSON keys ([#25245](https://github.com/cheaper-inference/OmniRoute/pull/25245))

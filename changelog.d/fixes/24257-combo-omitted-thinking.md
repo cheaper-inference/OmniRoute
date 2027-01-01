@@ -1,1 +1,0 @@
-- Allow streaming Claude `end_turn` / `stop_sequence` responses containing only an omitted `thinking` block to pass empty-turn policy and combo quality validation without triggering false 502 failovers (#24257).

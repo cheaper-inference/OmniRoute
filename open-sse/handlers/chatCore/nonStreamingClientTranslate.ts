@@ -17,6 +17,7 @@ import type {
 import { needsTranslation } from "../../translator/index.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { translateNonStreamingResponse } from "../responseTranslator.ts";
+import { textualToolGateForRequest } from "../../translator/helpers/textualToolGate.ts";
 import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { unfenceJsonOutput } from "../../utils/jsonFence.ts";
 import { normalizeArrayContentCompletion } from "../../utils/arrayContentDelta.ts";
@@ -205,6 +206,7 @@ export function translateNonStreamingClientResponse(
   }
 
   // ── Translate response to client's expected format ─────────────────────────
+  const textualToolGate = textualToolGateForRequest(input.clientRequestBody, responseToolNameMap);
   let translatedResponse = needsTranslation(responsePayloadFormat, clientResponseFormat)
     ? translateNonStreamingResponse(
         responseBody,
@@ -214,7 +216,7 @@ export function translateNonStreamingClientResponse(
         responseToolSchemas,
         requestedThinking,
         (input.clientRequestBody as Record<string, unknown> | null | undefined)?.tools ?? null,
-        { signatureNamespace: input.signatureNamespace ?? null }
+        { signatureNamespace: input.signatureNamespace ?? null, textualToolGate }
       )
     : responseBody;
   const responseForMemoryExtraction = translatedResponse;
@@ -384,6 +386,7 @@ export function translateNonStreamingClientResponse(
     translatedResponse = sanitizeOpenAIResponse(translatedResponse, {
       stripReasoning,
       parseTextualReasoningTags: shouldParseTextualReasoningTags(provider, model),
+      textualToolGate,
     });
   }
 

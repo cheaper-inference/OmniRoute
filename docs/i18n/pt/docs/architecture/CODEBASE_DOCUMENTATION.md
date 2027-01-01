@@ -341,7 +341,7 @@ Módulos de domínio (cada um gere uma ou mais tabelas): `apiKeys.ts`, `backup.t
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` contém 281 ficheiros `.sql` versionados (idempotentes e transacionais) e é
+`migrations/` contém 291 ficheiros `.sql` versionados (idempotentes e transacionais) e é
 executado por `migrationRunner.ts` durante o arranque.
 
 Tabelas criadas ao longo das migrações (123 no total):
@@ -492,7 +492,7 @@ open-sse/
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, mais `claudeIdentity.ts` (ajudante de identidade partilhada) e `index.ts` (registo).
 
 > Nota: os fornecedores não listados aqui são servidos pela `default.ts` usando o genérico
-> Executor compatível com OpenAI. O catálogo completo de fornecedores (541 fornecedores) reside em
+> Executor compatível com OpenAI. O catálogo completo de fornecedores (590 fornecedores) reside em
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

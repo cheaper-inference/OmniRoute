@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocoli server 129 tööriistaga marsruutimise, vahemälu, tihendamise, mälu, oskuste, puhverserveri, puuli, Radari ja kontekstiallikate toimingute jaoks.
+> Model Context Protocoli server 133 tööriistaga marsruutimise, vahemälu, tihendamise, mälu, oskuste, puhverserveri, puuli, Radari ja kontekstiallikate toimingute jaoks.
 >
 > Tõe allikas: `open-sse/mcp-server/server.ts` loendab erinevaid tööriistanimesid koos `countUniqueMcpTools()`. See ühendab `schemas/tools.ts` kanoonilised definitsioonid mälu, oskuste, agentide oskuste, GitHub oskuste, basseini, mängustamise, pistikprogrammi, Notion, Obsidian, kohaliku korpuse, tihendamise ja Rosebudi moodulitega. Rohkem kui ühes moodulis määratletud tööriist läheb arvesse üks kord. Praeguse numbri jaoks käivitage lähtekassast `npm run facts -- --key=code.mcpTools`.
 
@@ -434,7 +434,7 @@ MCP tööriistade, promptide ja ressursside registrid saavad registreerimise/loe
 
 Kirjelduse tihendamine kahandab iga tööriista metaandmeid; **tööriistade arvukuse vähendamine** läheb sammu kaugemale, vähendades, _mitu_ tööriista üldse teatavaks tehakse. Vähemate tööriistade reklaamimine `tools/list` manifestis kärbib kliendi mudeli poolt tööriistakataloogi eest makstavat token-maksumust päringu kohta ("kihi 5" tihendus). Realisatsioon on puhas, olekuta filter failis `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), mis on ühendatud registreerimistsükliga `createMcpServer()`-is (`open-sse/mcp-server/server.ts`).
 
-**Sisselülitatav, vaikimisi väljas.** Filter töötab ainult siis, kui vähemalt üks kahest keskkonnamuutujast on seatud; kui mitte kumbki ei ole seatud, teatatakse kõik 129 tööriista muutmata kujul.
+**Sisselülitatav, vaikimisi väljas.** Filter töötab ainult siis, kui vähemalt üks kahest keskkonnamuutujast on seatud; kui mitte kumbki ei ole seatud, teatatakse kõik 133 tööriista muutmata kujul.
 
 | Muutuja          | Režiim                                                                                              |
 | :--------------- | :-------------------------------------------------------------------------------------------------- |

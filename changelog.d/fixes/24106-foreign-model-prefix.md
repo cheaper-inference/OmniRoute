@@ -1,1 +1,0 @@
-- **fix(models):** `/v1/models` no longer lists a model of a provider node a second time under another provider that saved a copy of it. The row is hidden only when the node lists that exact model, and the saved list of the provider does not change ([#24106](https://github.com/cheaper-inference/OmniRoute/pull/24106) — thanks @mrnicholasbcarter-code)

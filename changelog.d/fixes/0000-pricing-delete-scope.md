@@ -1,1 +1,0 @@
-- **fix(pricing):** `DELETE /api/pricing?model=<id>` without a `provider` answers 400 and removes nothing. Before, the request fell through to the reset-all branch and deleted every user price override.

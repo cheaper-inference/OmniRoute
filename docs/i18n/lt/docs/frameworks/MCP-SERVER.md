@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol serveris su 129 įrankių, skirtų maršruto parinkimo, podėlio, glaudinimo, atminties, įgūdžių, tarpinio serverio, telkinio, Radar ir konteksto šaltinių operacijoms.
+> Model Context Protocol serveris su 133 įrankių, skirtų maršruto parinkimo, podėlio, glaudinimo, atminties, įgūdžių, tarpinio serverio, telkinio, Radar ir konteksto šaltinių operacijoms.
 >
 > Tiesos šaltinis: `open-sse/mcp-server/server.ts` skaičiuoja skirtingus įrankių pavadinimus su `countUniqueMcpTools()`. Jis sujungia kanoninius `schemas/tools.ts` apibrėžimus su atminties, įgūdžių, agento įgūdžių, GitHub įgūdžių, telkinio, žaidimų, papildinio, Notion, Obsidian, vietinio korpuso, glaudinimo ir Rosebud moduliais. Įrankis, apibrėžtas daugiau nei viename modulyje, skaičiuojamas vieną kartą. Norėdami gauti dabartinį numerį, paleiskite `npm run facts -- --key=code.mcpTools` iš šaltinio patikros.
 
@@ -434,7 +434,7 @@ MCP įrankių, užklausų ir išteklių registrai gali glaudinti aprašus regist
 
 Aprašų glaudinimas sumažina kiekvieno įrankio metaduomenų apimtį; **įrankių kardinalumo mažinimas** žengia dar vieną žingsnį ir sumažina _paskelbiamų_ įrankių skaičių. Pateikiant mažiau įrankių `tools/list` manifeste, sumažinamos kiekvienos užklausos žymų sąnaudos, kurias kliento modelis patiria dėl įrankių katalogo („5 sluoksnio“ glaudinimas). Įgyvendinimas yra grynas, būsenos nekaupiantis filtras faile `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integruotas į registravimo ciklą funkcijoje `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Pasirenkama funkcija, pagal numatytuosius nustatymus išjungta.** Filtras vykdomas tik tada, kai nustatytas bent vienas iš dviejų aplinkos kintamųjų; jei nenustatytas nė vienas, visi 129 įrankių paskelbiami nepakeisti.
+**Pasirenkama funkcija, pagal numatytuosius nustatymus išjungta.** Filtras vykdomas tik tada, kai nustatytas bent vienas iš dviejų aplinkos kintamųjų; jei nenustatytas nė vienas, visi 133 įrankių paskelbiami nepakeisti.
 
 | Kintamasis       | Režimas                                                                                                  |
 | :--------------- | :------------------------------------------------------------------------------------------------------- |

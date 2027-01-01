@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute resilience config set` saves `--threshold`, `--reset-timeout` and `--base-cooldown`. They were sent under names that `/api/resilience` refuses, so the command always ended with a 400. They apply to OAuth and API key connections alike.

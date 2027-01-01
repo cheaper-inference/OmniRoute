@@ -39,7 +39,7 @@ OmniRoute husafirisha `docker-compose.yml` ya kisasa yenye maelezo mafupi (`base
 
 - Docker Injini 24 + (au Docker Eneo-kazi 4.30 +) ikiwa na programu-jalizi ya Tunga v2.
 - ~ 2 GB RAM bila malipo (tazama [Ukubwa](#sizing-the-container) ).
-- Kitufe cha API cha mtoa huduma kutoka kwa mtoa huduma yeyote anayetumika (OpenAI, Anthropic, Google, au mmoja wa [watoa huduma 78 walio na ufikiaji bila malipo](./FREE-TIERS-GUIDE.md) ).
+- Kitufe cha API cha mtoa huduma kutoka kwa mtoa huduma yeyote anayetumika (OpenAI, Anthropic, Google, au mmoja wa [watoa huduma 79 walio na ufikiaji bila malipo](./FREE-TIERS-GUIDE.md) ).
 
 Hakuna mnyororo wa zana za ujenzi, hakuna Njia, hakuna git clone inayohitajika: unapakua faili mbili (faili ya kutunga na kiolezo cha env, Hatua ya 1) na picha inavutwa.
 
@@ -128,7 +128,7 @@ Wote watatu hufunga kwa** loopback tu** kwa chaguo-msingi. Redis ni** sivyo** il
 http://127.0.0.1:20128/v1
 ```
 
-Kwa chaguo la mtoa huduma, angalia [Mwongozo wa Viwango Bila malipo](./FREE-TIERS-GUIDE.md) — OmniRoute unaweka watoa huduma 78 wenye ufikiaji bila malipo nyuma ya sehemu moja ya mwisho, ili uweze kuendesha `model: "auto"` ili kuchagua chaguo bora zaidi bila malipo kwa kila ombi.
+Kwa chaguo la mtoa huduma, angalia [Mwongozo wa Viwango Bila malipo](./FREE-TIERS-GUIDE.md) — OmniRoute unaweka watoa huduma 79 wenye ufikiaji bila malipo nyuma ya sehemu moja ya mwisho, ili uweze kuendesha `model: "auto"` ili kuchagua chaguo bora zaidi bila malipo kwa kila ombi.
 
 ---
 
@@ -313,6 +313,6 @@ Kwa mwelekeo kamili wa ukaguzi wa ugavi / picha / utegemezi, angalia [SECURITY.m
 
 - [Docker Mwongozo wa](../guides/DOCKER_GUIDE.md) maelezo mafupi —, Caddy HTTPS, vichuguu, vitambulisho vya picha
 - [Anza](./QUICK-START.md) — njia ya dakika 3 kwa watumiaji wa mara ya kwanza
-- [Mwongozo wa Tiers Bure](./FREE-TIERS-GUIDE.md) — 78 watoa huduma wenye ufikiaji bila malipo
+- [Mwongozo wa Tiers Bure](./FREE-TIERS-GUIDE.md) — 79 watoa huduma wenye ufikiaji bila malipo
 - [Mwongozo wa Watoa Huduma](./PROVIDERS-GUIDE.md) — kuunganisha na kusanidi watoa huduma
 - [Kutatua](../guides/TROUBLESHOOTING.md) — utatuzi wa suala la kina zaidi

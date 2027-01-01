@@ -1,1 +1,0 @@
-- **fix(mitm):** the capture proxy of the Traffic Inspector opens HTTPS tunnels to IPv6 hosts. `CONNECT [::1]:443` was cut at the first colon and always failed.

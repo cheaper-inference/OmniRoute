@@ -3,6 +3,7 @@ import {
   copyOpenAICompatibleReasoningFields,
   getReadableReasoningValue,
 } from "../utils/reasoningFields.ts";
+import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import {
   hasDotsToolCalls,
   parseDotsToolCalls,
@@ -59,7 +60,10 @@ const RESPONSES_EXTRA_TOP_LEVEL_FIELDS = [
 ] as const;
 
 type JsonRecord = Record<string, unknown>;
-type ParseOptions = { parseTextualReasoningTags?: boolean };
+type ParseOptions = {
+  parseTextualReasoningTags?: boolean;
+  textualToolGate?: TextualToolGate | null;
+};
 
 export const OMIT_STREAMING_CHUNK_MARKER = "__omniroute_omit_streaming_chunk";
 
@@ -189,6 +193,8 @@ export interface SanitizeOpenAIResponseOptions {
    * upstream contract uses textual tags as the native reasoning channel.
    */
   parseTextualReasoningTags?: boolean;
+  /** Which textual tool calls this request permits. Absent: the request is not known. */
+  textualToolGate?: TextualToolGate | null;
 }
 
 /** Search-grounded providers list the sources next to `choices`; without them `[1]` points nowhere. */
@@ -227,7 +233,10 @@ export function sanitizeOpenAIResponse(
   // Sanitize choices
   if (Array.isArray(bodyRecord.choices)) {
     sanitized.choices = bodyRecord.choices.map((choice, idx) => {
-      const sanitizedChoice = sanitizeChoice(choice, idx, { parseTextualReasoningTags });
+      const sanitizedChoice = sanitizeChoice(choice, idx, {
+        parseTextualReasoningTags,
+        textualToolGate: options.textualToolGate,
+      });
       const message = toRecord(sanitizedChoice.message);
       if (
         message &&
@@ -383,8 +392,15 @@ function sanitizeMessageContent(msgRecord: JsonRecord, options: ParseOptions = {
   return msgRecord.content !== undefined ? { content: msgRecord.content } : {};
 }
 
-function applyTextualToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
+function applyTextualToolCallSanitization(
+  sanitized: JsonRecord,
+  msgRecord: JsonRecord,
+  gate?: TextualToolGate | null
+): void {
+  if (gate?.off) return;
   const textualToolCall = parseTextualToolCallContent(sanitized.content);
+  // A call the request does not permit stays text.
+  if (textualToolCall && gate && !gate.may(textualToolCall.name)) return;
   if (textualToolCall && !msgRecord.tool_calls) {
     sanitized.content = null;
     sanitized.tool_calls = [
@@ -440,7 +456,7 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
   copyOpenAICompatibleReasoningFields(msgRecord, sanitized);
   scrubDotsFromReasoning(sanitized);
   copyUrlCitationAnnotations(msgRecord, sanitized);
-  applyTextualToolCallSanitization(sanitized, msgRecord);
+  applyTextualToolCallSanitization(sanitized, msgRecord, options.textualToolGate);
 
   if (msgRecord.tool_calls) {
     sanitized.tool_calls = Array.isArray(msgRecord.tool_calls)

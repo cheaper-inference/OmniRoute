@@ -59,24 +59,6 @@ export const opencode_goProvider: RegistryEntry = {
       supportsReasoning: true,
       supportsVision: true,
     },
-    // MiMo-V2.5 — base model + effort-tier aliases (#6922).
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", supportsReasoning: true },
-    {
-      id: "mimo-v2.5",
-      name: "MiMo-V2.5",
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["high", "max"],
-    },
-    { id: "mimo-v2.5-high", name: "MiMo-V2.5 (high effort)", supportsReasoning: true },
-    { id: "mimo-v2.5-max", name: "MiMo-V2.5 (max effort)", supportsReasoning: true },
-    // MiMo V2.6 Flash Free ships a 1M window upstream; without this row it
-    // falls through to the 200000 provider default and clients compact early.
-    {
-      id: "mimo-v2.6-flash-free",
-      name: "MiMo V2.6 Flash Free",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-    },
     // #3110: MiniMax M3 via OpenCode Go tier
     {
       id: "minimax-m3",
@@ -222,7 +204,7 @@ export const opencode_goProvider: RegistryEntry = {
     // tier set for it (#10788's own pattern: "declared on the base row so the
     // catalog's variant synthesis (#9485) and the effort sanitizer share one
     // source of truth with OpencodeExecutor's EFFORT_TIERS") — every sibling
-    // base row above (glm-5.2, kimi-k3, mimo-v2.5, hy3, qwen3.6-plus/3.7-max/3.7-plus)
+    // base row above (glm-5.2, kimi-k3, hy3, qwen3.6-plus/3.7-max/3.7-plus)
     // already carries it.
     {
       id: "muse-spark-1.2-contributor",
@@ -543,12 +525,14 @@ export const opencode_goProvider: RegistryEntry = {
     {
       id: "mimo-v2.6-flash",
       name: "MiMo V2.6 Flash",
+      aliases: ["mimo-v2.5", "mimo-v2.5-high", "mimo-v2.5-max"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
     {
       id: "mimo-v2.6-pro",
       name: "MiMo V2.6 Pro",
+      aliases: ["mimo-v2.5-pro"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },

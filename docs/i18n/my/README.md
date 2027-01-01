@@ -12,11 +12,11 @@
 
 **[Diego Souza](https://github.com/diegosouzapw) မှ ဖန်တီးထားသည်**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ကုဒ်ရေးသားခြင်းကို ဘယ်တော့မှ မရပ်လိုက်ပါနှင့်။ AI tool တိုင်း → provider 541 ခု — အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် 140+ ခု — endpoint တစ်ခုတည်းမှတစ်ဆင့်။ Claude Code၊ Codex၊ Cursor၊ Cline၊ Copilot နှင့် Antigravity တို့ကို အလိုအလျောက် fallback ဖြင့် အခမဲ့ Claude / GPT / Gemini သို့ ချိတ်ဆက်ပေးသည်။ RTK + Caveman အဆင့်ဆင့် compression ကြောင့် token 15–95% (~89% ပျမ်းမျှ) သက်သာပြီး limit များကို ဘယ်တော့မှ မထိပါ။ AI provider 541 ခု · အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် 140+ ခု · routing strategy 22 ခု · စတင်ရန် $0။ catalog row တိုင်း၊ အဆုံးသတ်ပြီးသော offer များအပါအဝင် ပေါင်းလဒ်ဖြင့် တစ်လလျှင် အခမဲ့ token ~11.8B"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ကုဒ်ရေးသားခြင်းကို ဘယ်တော့မှ မရပ်လိုက်ပါနှင့်။ AI tool တိုင်း → provider 590 ခု — အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် 140+ ခု — endpoint တစ်ခုတည်းမှတစ်ဆင့်။ Claude Code၊ Codex၊ Cursor၊ Cline၊ Copilot နှင့် Antigravity တို့ကို အလိုအလျောက် fallback ဖြင့် အခမဲ့ Claude / GPT / Gemini သို့ ချိတ်ဆက်ပေးသည်။ RTK + Caveman အဆင့်ဆင့် compression ကြောင့် token 15–95% (~89% ပျမ်းမျှ) သက်သာပြီး limit များကို ဘယ်တော့မှ မထိပါ။ AI provider 590 ခု · အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် 140+ ခု · routing strategy 22 ခု · စတင်ရန် $0။ catalog row တိုင်း၊ အဆုံးသတ်ပြီးသော offer များအပါအဝင် ပေါင်းလဒ်ဖြင့် တစ်လလျှင် အခမဲ့ token ~11.8B"/>
 
 <br/>
 
-**တစ်လလျှင် အခမဲ့ token ~11.8B\*။ provider 541 ခု၊ အခမဲ့အသုံးပြုခွင့်ရှိသည့် 78 ခု။ ကွဲပြားသော အခမဲ့ model 311 ခု။**
+**တစ်လလျှင် အခမဲ့ token ~11.8B\*။ provider 590 ခု၊ အခမဲ့အသုံးပြုခွင့်ရှိသည့် 78 ခု။ ကွဲပြားသော အခမဲ့ model 312 ခု။**
 
 OmniRoute သည် AI provider ဒါဇင်များစွာ၏ အခမဲ့ tier များကို သင့် paid key များနှင့် custom OpenAI-compatible သို့မဟုတ် Anthropic endpoint များအပြင် `/v1` API တစ်ခုတည်း၏နောက်တွင် စုစည်းပေးသည်။ Request တစ်ခုချင်းစီအတွက် route တစ်ခုကို ရွေးချယ်ပြီး provider တစ်ခုက ၎င်း၏ limit ကို ထိသွားသည့်အခါ နောက် provider သို့ ပြောင်းရွှေ့ပေးသည်။ Quota တိုင်းကို ခြေရာခံပေးသဖြင့် မည်မျှကျန်ရှိသည်ကို သိနိုင်ပြီး prompt compression ကြောင့် quota တစ်ခုချင်းစီကို ပိုမိုကြာရှည်အသုံးပြုနိုင်သည်။ အားလုံးသည် အခမဲ့ဖြစ်ပြီး open source ဖြစ်သည်။
 
@@ -55,7 +55,7 @@ OmniRoute သည် AI provider ဒါဇင်များစွာ၏ အခ�
 
 ## Third-Party အခမဲ့အဆင့်များတစ်လျှောက် လစဉ် အခမဲ့ Token ~11.8B\*
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute အခမဲ့ tier budget card။ catalog row တိုင်း၊ အဆုံးသတ်ပြီးသော offer များအပါအဝင် ပေါင်းလဒ်ဖြင့် တစ်လလျှင် အခမဲ့ token ~11.8B၊ shared quota တစ်ခုချင်းစီကို တစ်ကြိမ်သာ ရေတွက်လျှင် တစ်လလျှင် ~135M။ တစ်ကြိမ်တည်းရရှိသည့် signup credit များဖြင့် ပထမလတွင် ~266M အထိ ရရှိနိုင်သည်။ ထုတ်ပြန်ထားသော quota ရှိသည့် pool 34 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 369 ခုကို endpoint တစ်ခုတည်း၏နောက်တွင် စုစည်းထားပြီး catalog ကို 2026-12-16 တွင် စစ်ဆေးထားသည်။ ဘားတွင် အမှန်တကယ်ကိန်းဂဏန်း မည်သည့်နေရာမှ ရရှိလာသည်ကို ပြသထားပြီး pool တစ်ခုလျှင် segment တစ်ခုစီ ပါဝင်သည်။ Signup credit များနှင့် token cap မရှိသော အခမဲ့ provider များကို သီးခြားစာရင်းပြုထားပြီး ထိုကိန်းဂဏန်းထဲသို့ ဘယ်တော့မှ မပေါင်းထည့်ပါ။ /dashboard/free-tiers တွင် အသုံးပြုပြီးသောနှင့် ကျန်ရှိသော token များကို တိုက်ရိုက်ကြည့်ရှုနိုင်သည်။"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute အခမဲ့ tier budget card။ catalog row တိုင်း၊ အဆုံးသတ်ပြီးသော offer များအပါအဝင် ပေါင်းလဒ်ဖြင့် တစ်လလျှင် အခမဲ့ token ~11.8B၊ shared quota တစ်ခုချင်းစီကို တစ်ကြိမ်သာ ရေတွက်လျှင် တစ်လလျှင် ~135M။ တစ်ကြိမ်တည်းရရှိသည့် signup credit များဖြင့် ပထမလတွင် ~266M အထိ ရရှိနိုင်သည်။ ထုတ်ပြန်ထားသော quota ရှိသည့် pool 34 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 370 ခုကို endpoint တစ်ခုတည်း၏နောက်တွင် စုစည်းထားပြီး catalog ကို 2026-12-16 တွင် စစ်ဆေးထားသည်။ ဘားတွင် အမှန်တကယ်ကိန်းဂဏန်း မည်သည့်နေရာမှ ရရှိလာသည်ကို ပြသထားပြီး pool တစ်ခုလျှင် segment တစ်ခုစီ ပါဝင်သည်။ Signup credit များနှင့် token cap မရှိသော အခမဲ့ provider များကို သီးခြားစာရင်းပြုထားပြီး ထိုကိန်းဂဏန်းထဲသို့ ဘယ်တော့မှ မပေါင်းထည့်ပါ။ /dashboard/free-tiers တွင် အသုံးပြုပြီးသောနှင့် ကျန်ရှိသော token များကို တိုက်ရိုက်ကြည့်ရှုနိုင်သည်။"/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # ကတိပြုချက်
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ကတိပြုချက် — endpoint တစ်ခုနှင့် provider 541 ခု။ ကျန်းမာနေသော target တစ်ခု ရှိနေသရွေ့ အလိုအလျောက် fallback က routing ကို ဆက်လက်လုပ်ဆောင်စေသည်။ အဓိကအချက်ခြောက်ချက် — provider 541 ခုအကြား ခံနိုင်ရည်ရှိသော fallback · သတ်မှတ်ချက်နှင့်ကိုက်ညီသော workload များတွင် token ကုန်ကျစရိတ် 95% အထိ ချွေတာနိုင်ခြင်း · အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်နှင့် ထပ်တလဲလဲအသုံးပြုနိုင်သော/keyless free-forever provider 59 ခုကျော်ဖြင့် $0 ဖြင့် စတင်နိုင်ခြင်း · config တစ်ခုတည်းမှတစ်ဆင့် CLI/agent integration 39 ခု · /v1 တွင် OpenAI၊ Claude၊ Gemini နှင့် Responses API တို့နှင့် ကိုက်ညီမှု · circuit breaker များ၊ TLS stealth၊ MCP tool 129 ခု၊ A2A၊ memory၊ guardrail များ၊ eval များနှင့် စောင့်ကြည့်ထားသော test file 9,500 ကျော်အတွင်း static test declaration 65,000 ကျော်အပါအဝင် ထုတ်လုပ်မှုပတ်ဝန်းကျင် ထိန်းချုပ်မှုများ။"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ကတိပြုချက် — endpoint တစ်ခုနှင့် provider 590 ခု။ ကျန်းမာနေသော target တစ်ခု ရှိနေသရွေ့ အလိုအလျောက် fallback က routing ကို ဆက်လက်လုပ်ဆောင်စေသည်။ အဓိကအချက်ခြောက်ချက် — provider 590 ခုအကြား ခံနိုင်ရည်ရှိသော fallback · သတ်မှတ်ချက်နှင့်ကိုက်ညီသော workload များတွင် token ကုန်ကျစရိတ် 95% အထိ ချွေတာနိုင်ခြင်း · အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်နှင့် ထပ်တလဲလဲအသုံးပြုနိုင်သော/keyless free-forever provider 60 ခုကျော်ဖြင့် $0 ဖြင့် စတင်နိုင်ခြင်း · config တစ်ခုတည်းမှတစ်ဆင့် CLI/agent integration 39 ခု · /v1 တွင် OpenAI၊ Claude၊ Gemini နှင့် Responses API တို့နှင့် ကိုက်ညီမှု · circuit breaker များ၊ TLS stealth၊ MCP tool 133 ခု၊ A2A၊ memory၊ guardrail များ၊ eval များနှင့် စောင့်ကြည့်ထားသော test file 9,500 ကျော်အတွင်း static test declaration 65,000 ကျော်အပါအဝင် ထုတ်လုပ်မှုပတ်ဝန်းကျင် ထိန်းချုပ်မှုများ။"/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Banned၊ expired နှင့် credit ကုန်ဆုံးသွားသ
 
 ## OmniRoute ကို ထူးခြားစေသောအချက်များ
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute ကို ထူးခြားစေသောအရာများ — လုပ်ဆောင်နိုင်စွမ်း 13 မျိုးအပေါ် 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် နှိုင်းယှဉ်ထားသော ရက်စွဲပါ feature snapshot။ OmniRoute တွင် provider 541 ခု၊ အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်၊ routing strategy 22 မျိုး၊ engine 13 မျိုးအတွက် token compression၊ tool 129 ခုပါဝင်သော built-in MCP server၊ A2A agent protocol၊ persistent memory၊ guardrails၊ cloud agents၊ TLS fingerprint stealth၊ Desktop/Termux/PWA နှင့် i18n UI locale 67 ခု ပါဝင်သည်။ OmniRoute ကို MIT လိုင်စင်ဖြင့် ထုတ်ဝေထားပြီး ကိုယ်တိုင် host လုပ်နိုင်သည်။ ပြိုင်ဘက်များ၏ လုပ်ဆောင်နိုင်စွမ်းများနှင့် အရေအတွက်များ ပြောင်းလဲနိုင်သောကြောင့် ချိတ်ဆက်ထားသော methodology ကို ကြည့်ပါ။"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute ကို ထူးခြားစေသောအရာများ — လုပ်ဆောင်နိုင်စွမ်း 13 မျိုးအပေါ် 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် နှိုင်းယှဉ်ထားသော ရက်စွဲပါ feature snapshot။ OmniRoute တွင် provider 590 ခု၊ အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်၊ routing strategy 22 မျိုး၊ engine 13 မျိုးအတွက် token compression၊ tool 133 ခုပါဝင်သော built-in MCP server၊ A2A agent protocol၊ persistent memory၊ guardrails၊ cloud agents၊ TLS fingerprint stealth၊ Desktop/Termux/PWA နှင့် i18n UI locale 67 ခု ပါဝင်သည်။ OmniRoute ကို MIT လိုင်စင်ဖြင့် ထုတ်ဝေထားပြီး ကိုယ်တိုင် host လုပ်နိုင်သည်။ ပြိုင်ဘက်များ၏ လုပ်ဆောင်နိုင်စွမ်းများနှင့် အရေအတွက်များ ပြောင်းလဲနိုင်သောကြောင့် ချိတ်ဆက်ထားသော methodology ကို ကြည့်ပါ။"/>
 
 <sub>📊 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် အပြည့်အစုံသော နည်းလမ်းရှင်းလင်းချက်နှင့် အင်္ဂါရပ်တစ်ခုချင်းစီ အသေးစိတ် နှိုင်းယှဉ်ချက် → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 
 <a id="ai-providers"></a>
 
-## 541 AI ပံ့ပိုးသူများ၊ အခမဲ့အသုံးပြုခွင့်ရှိသူ 78
+## 590 AI ပံ့ပိုးသူများ၊ အခမဲ့အသုံးပြုခွင့်ရှိသူ 78
 
 နံပါတ်တစ်ခုစီသည် မတူညီသည့်အရာတစ်ခုစီကို ရေတွက်ထားခြင်းဖြစ်သည်။ တစ်ခုကို အခြားတစ်ခုထဲသို့ ပေါင်းထည့်ထားခြင်းမရှိပါ။
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="နံပါတ်တစ်ခုစီက ရေတွက်ထားသည့်အရာ။ မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 541 ခု။ အခမဲ့ကမ်းလှမ်းချက်တစ်ခုရှိသည်ဟု အမှတ်အသားပြုထားသူ 140 ကျော်။ အခမဲ့အသုံးပြုခွင့်ရှိသူ 78 ခု: API key ဖြင့် 75 ခု၊ key မလိုဘဲ 1 ခု၊ tool အကောင့်မှတစ်ဆင့် 2 ခုနှင့် web chat မှတစ်ဆင့် 0 ခု။ အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 369 ခု၊ ထပ်မတူသော အခမဲ့ model 311 ခု၊ ထပ်တလဲလဲ သို့မဟုတ် key မလိုသော ပံ့ပိုးသူ 40 ခုနှင့် ထုတ်ပြန်ထားသော quota ရှိသည့် pool 34 ခု။ catalog row တစ်ခုစီကို ရေတွက်ပြီး ပြီးဆုံးသွားသောကမ်းလှမ်းချက်များပါ ထည့်သွင်းတွက်ချက်ပါက တစ်လလျှင် အခမဲ့ token ~11.8B၊ မျှဝေထားသော quota တစ်ခုစီကို တစ်ကြိမ်သာ ရေတွက်ပါက တစ်လလျှင် ~135M။"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="နံပါတ်တစ်ခုစီက ရေတွက်ထားသည့်အရာ။ မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 590 ခု။ အခမဲ့ကမ်းလှမ်းချက်တစ်ခုရှိသည်ဟု အမှတ်အသားပြုထားသူ 140 ကျော်။ အခမဲ့အသုံးပြုခွင့်ရှိသူ 78 ခု: API key ဖြင့် 75 ခု၊ key မလိုဘဲ 1 ခု၊ tool အကောင့်မှတစ်ဆင့် 2 ခုနှင့် web chat မှတစ်ဆင့် 0 ခု။ အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 370 ခု၊ ထပ်မတူသော အခမဲ့ model 312 ခု၊ ထပ်တလဲလဲ သို့မဟုတ် key မလိုသော ပံ့ပိုးသူ 40 ခုနှင့် ထုတ်ပြန်ထားသော quota ရှိသည့် pool 34 ခု။ catalog row တစ်ခုစီကို ရေတွက်ပြီး ပြီးဆုံးသွားသောကမ်းလှမ်းချက်များပါ ထည့်သွင်းတွက်ချက်ပါက တစ်လလျှင် အခမဲ့ token ~11.8B၊ မျှဝေထားသော quota တစ်ခုစီကို တစ်ကြိမ်သာ ရေတွက်ပါက တစ်လလျှင် ~135M။"/>
 
 <sub>Chat catalog: ပံ့ပိုးသူ 255 ခုထံမှ static model စာရင်းများ၊ ပံ့ပိုးသူ/model အတွဲ 3,335 ခု၊ ထပ်မတူသော raw model ID 1,614 ခု။</sub>
 
@@ -769,7 +769,7 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
   </tr>
 </table>
 
-<sub>မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 541 ခုအနက် 18 ခုကို ပြသထားသည်။ ၎င်းတို့အားလုံးကို [ပံ့ပိုးသူ ကိုးကားချက်](docs/reference/PROVIDER_REFERENCE.md) တွင် ကြည့်ပါ။</sub>
+<sub>မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 590 ခုအနက် 18 ခုကို ပြသထားသည်။ ၎င်းတို့အားလုံးကို [ပံ့ပိုးသူ ကိုးကားချက်](docs/reference/PROVIDER_REFERENCE.md) တွင် ကြည့်ပါ။</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## အပြည့်အစုံ CLI၊ MCP နှင့် A2A
 
-> OmniRoute တွင် **အဆင့်မြင့် command နှင့် command group 91 ခု** (subcommand များပါ ထည့်တွက်လျှင် command 754 ခု) ပါဝင်သည့် command-line client တစ်ခု၊ **tool 129 ခုနှင့် scope 34 ခုပါ MCP server** တစ်ခု၊ **skill 6 ခုပါ A2A agent** တစ်ခု ပါဝင်သည်။ Script များ၊ terminal များနှင့် AI agent များအားလုံးသည် gateway တစ်ခုတည်းကို လုပ်ဆောင်နိုင်သည်။
+> OmniRoute တွင် **အဆင့်မြင့် command နှင့် command group 91 ခု** (subcommand များပါ ထည့်တွက်လျှင် command 754 ခု) ပါဝင်သည့် command-line client တစ်ခု၊ **tool 133 ခုနှင့် scope 34 ခုပါ MCP server** တစ်ခု၊ **skill 6 ခုပါ A2A agent** တစ်ခု ပါဝင်သည်။ Script များ၊ terminal များနှင့် AI agent များအားလုံးသည် gateway တစ်ခုတည်းကို လုပ်ဆောင်နိုင်သည်။
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agent တစ်ခု သို့မဟုတ် သင့်ကိုယ်ပ
 | Interface                | Endpoint သို့မဟုတ် command      | အသုံးပြုရန်                                                                               |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------- |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop၊ Cursor နှင့် အခြား local MCP client များ                                 |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP client များ: tool 129 ခု၊ scope 34 ခု၊ call တိုင်းကို audit log တွင် ရေးသားသည်       |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP client များ: tool 133 ခု၊ scope 34 ခု၊ call တိုင်းကို audit log တွင် ရေးသားသည်       |
 | MCP over SSE             | `/api/mcp/sse`             | SSE transport ကို အသုံးပြုနေဆဲ client များ                                                  |
 | A2A discovery            | `/.well-known/agent.json`  | Agent Card: OmniRoute လုပ်ဆောင်နိုင်သည့်အရာများကို အခြား agent များအား ပြောပြသည်                 |
 | A2A execution            | `POST /a2a`                | skill 6 ခုကို ဖြတ်သန်းသည့် JSON-RPC 2.0 task များ၊ synchronous သို့မဟုတ် SSE ဖြင့် stream ပြုလုပ်ထားသည် |
@@ -1480,10 +1480,10 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x သည် 22.22.2 မှစ၍၊ 24.x သည် 26.x အထိ)။ Bun 1.4.5 ကို build script အချို့နှင့် အကောင်းဆုံးကြိုးစားထားသည့် compatibility path ကိုသာ လုပ်ဆောင်ရန် သတ်မှတ်ထားပြီး၊ ပံ့ပိုးပေးထားသည့် runtime မဟုတ်ပါ</td></tr>
   <tr><td nowrap><b>Language</b></td><td>အက်ပ်နှင့် streaming engine အတွက် TypeScript 6 (<code>src/</code> နှင့် <code>open-sse/</code>)၊ <code>bin/</code> ရှိ <code>omniroute</code> CLI သည် ES-module JavaScript ဖြစ်သည်</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 နှင့် vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 213 ခု၊ migration 281 ခု</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 231 ခု၊ migration 291 ခု</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings နှင့် type အလိုက် လျော့ကျမှု၊ ရွေးချယ်နိုင်သော Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contract များနှင့် MCP tool input/output validation</td></tr>
-  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP၊ tool 129 ခု) + A2A v0.3 (JSON-RPC 2.0 + SSE) နှင့် A2A v1.0 client compatibility</td></tr>
+  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP၊ tool 133 ခု) + A2A v0.3 (JSON-RPC 2.0 + SSE) နှင့် A2A v1.0 client compatibility</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compression</b></td><td>built-in engine 15 ခု၊ RTK၊ Caveman၊ LLMLingua-2 (ONNX၊ ပုံမှန်အားဖြင့် TinyBERT)၊ headroom နှင့် OmniGlyph တို့အပါအဝင်</td></tr>
   <tr><td nowrap><b>Auth &amp; security</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · ရွေးချယ်နိုင်သော Entra ID၊ OIDC နှင့် TOTP sign-in · အနားယူနေစဉ် AES-256-GCM · DOMPurify</td></tr>
@@ -1627,7 +1627,7 @@ Combos၊ strategies၊ fallbacks နှင့် resilience mechanisms သု�
 | [သော့ နမူနာပုံစံများ](../../guides/KEY-TEMPLATES.md)                          | ပြန်လည်အသုံးပြုနိုင်ပြီး လျှို့ဝှက်ချက်မပါသော API သော့ ဆက်တင်များ၏ မိတ္တူများ                         | `docs/guides/KEY-TEMPLATES.md`             |
 | [ကက်ရှ်မှ ဖတ်ရှုသည့် အချက်အလက် အစီရင်ခံခြင်း](../../ops/CACHED_INPUT_REPORTING.md)      | ကက်ရှ်မှ ဖတ်ရှုသည့် တိုကင်များကို ခွဲခြမ်းစိတ်ဖြာချက်များတွင် ဖော်ပြပုံ                                  | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [ခွဲတမ်း တယ်လီမီထရီ](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | ဝန်ဆောင်မှုပေးသူ၏ ခွဲတမ်း တယ်လီမီထရီနှင့် စာရင်းတွက်ချက်မှုအကြား ကွာခြားချက်                           | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)           | ထုတ်ပြန်ထားသော quota ပါရှိသည့် pool 34 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 369 ခု             | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)           | ထုတ်ပြန်ထားသော quota ပါရှိသည့် pool 34 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 370 ခု             | `docs/reference/FREE_TIERS.md`             |
 | [အခမဲ့ ဝန်ဆောင်မှုပေးသူ အဆင့်သတ်မှတ်ချက်များ](docs/guides/FREE_PROVIDER_RANKINGS.md)  | အခမဲ့ ဝန်ဆောင်မှုပေးသူများအတွက် Arena ELO အဆင့်သတ်မှတ်ချက်များနှင့် အမှန်တကယ် အသွားအလာအပေါ် ယုံကြည်စိတ်ချရမှု | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [စောင့်ကြည့်ခြင်းနှင့် မြင်နိုင်စွမ်း](docs/ops/MONITORING_GUIDE.md)                   | ကျန်းမာရေးအခြေအနေ အဆုံးမှတ်များ၊ မက်ထရစ်များနှင့် မှတ်တမ်းများ                               | `docs/ops/MONITORING_GUIDE.md`             |
 | [စောင့်ကြည့်ခြင်းနှင့် ကုန်ကျစရိတ် လမ်းညွှန်မှု](docs/architecture/MONITORING_SECTIONS.md) | စောင့်ကြည့်ခြင်းနှင့် ကုန်ကျစရိတ် စာမျက်နှာများ၏ ဖွဲ့စည်းပုံ                                        | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1743,7 +1743,7 @@ HTTP API၊ OpenAPI၊ MCP၊ A2A၊ ACP နှင့် cloud agent မျာ�
 | [အမြန်စတင်ခြင်း ကုဒ်နမူနာများ](../../../examples/quickstart/README.md)  | ကူးယူပြီးထည့်သုံးနိုင်သော Python၊ Node.js၊ PHP နှင့် cURL script များ    | `examples/quickstart/README.md`            |
 | [Relay backend မဟာဗျူဟာ](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions` အတွက် relay mode သုံးမျိုး       | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay ပြဿနာဖြေရှင်းခြင်း](docs/reference/RELAY_TROUBLESHOOTING.md)  | Vercel၊ Deno နှင့် Cloudflare relay ပြဿနာများ                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                 | Installation၊ transports နှင့် tool 129 ခု၏ reference           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                 | Installation၊ transports နှင့် tool 133 ခု၏ reference           | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server README](../../../open-sse/mcp-server/README.md)       | MCP tools၊ IDE configs၊ Python/TS/Go clients                | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)            | စာရွက်စာတမ်းမှ Markdown သို့ ပြောင်းပေးသော MCP server ပေါင်းစည်းမှု     | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [ပေါင်းစည်းမှုများ အညွှန်း](../../integrations/README.md)                | OmniRoute နှင့် ပေါင်းစည်းနိုင်သော ပြင်ပဝန်ဆောင်မှုများနှင့် tool များ      | `docs/integrations/README.md`              |

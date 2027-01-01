@@ -39,7 +39,7 @@ OmniRoute yana jigilar `docker-compose.yml` na zamani tare da bayanan martaba (`
 
 - Docker Engine 24 + (ko Docker Desktop 4.30 +) tare da Haɗa v2 plugin.
 - ~ 2 GB RAM kyauta (duba [Sizing](#sizing-the-container) ).
-- Maɓallin API mai bayarwa daga kowane mai bada tallafi (OpenAI, Anthropic, Google, ko ɗaya daga cikin [masu samarwa 78 tare da samun dama kyauta](./FREE-TIERS-GUIDE.md) ).
+- Maɓallin API mai bayarwa daga kowane mai bada tallafi (OpenAI, Anthropic, Google, ko ɗaya daga cikin [masu samarwa 79 tare da samun dama kyauta](./FREE-TIERS-GUIDE.md) ).
 
 Babu ginin kayan aiki, babu Node, babu git clone da ake buƙata: kuna zazzage fayiloli biyu (fayil ɗin tsara da samfurin env, Mataki na 1) kuma an ja hoton.
 
@@ -128,7 +128,7 @@ Duk ukun sun daure** loopback kawai** ta tsohuwa. Redis da** ba** aka buga wa ma
 http://127.0.0.1:20128/v1
 ```
 
-Don zaɓin mai bayarwa, duba [Jagoran Tiers na Kyauta](./FREE-TIERS-GUIDE.md) — OmniRoute yana sanya masu samarwa 78 tare da samun damar kyauta a bayan ƙarshen wuri ɗaya, don haka zaku iya gudanar da `model: "auto"` don zaɓar mafi kyawun zaɓi na kyauta kowane buƙata.
+Don zaɓin mai bayarwa, duba [Jagoran Tiers na Kyauta](./FREE-TIERS-GUIDE.md) — OmniRoute yana sanya masu samarwa 79 tare da samun damar kyauta a bayan ƙarshen wuri ɗaya, don haka zaku iya gudanar da `model: "auto"` don zaɓar mafi kyawun zaɓi na kyauta kowane buƙata.
 
 ---
 
@@ -313,6 +313,6 @@ Don cikakken girman sarkar samarwa/hoton / abin dogaro, duba [SECURITY.md](../..
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiles, Caddy HTTPS, tunnels, image tags
 - [Saurin Fara](./QUICK-START.md) — hanya ta mintuna 3 don masu amfani na farko
-- [Jagoran Tiers Kyauta](./FREE-TIERS-GUIDE.md) — 78 masu samarwa tare da samun dama kyauta
+- [Jagoran Tiers Kyauta](./FREE-TIERS-GUIDE.md) — 79 masu samarwa tare da samun dama kyauta
 - [Masu ba da jagora](./PROVIDERS-GUIDE.md) — haɗawa da daidaita masu samarwa
 - Shirya matsala — [ƙudurin](../guides/TROUBLESHOOTING.md) matsala mai zurfi

@@ -39,7 +39,7 @@ A OmniRoute kifinomult `docker-compose.yml` szállít profilokkal (`base`, `web`
 
 - Docker Engine 24 + (vagy Docker Desktop 4.30 +) a Compose v2 beépülő modullal.
 - ~ 2 GB RAM ingyenes (lásd [Méretezés](#sizing-the-container) ).
-- Szolgáltatói API kulcs bármely támogatott szolgáltatótól (OpenAI, Anthropic, Google vagy a [78 ingyenes hozzáférésű szolgáltató](./FREE-TIERS-GUIDE.md) egyikétől).
+- Szolgáltatói API kulcs bármely támogatott szolgáltatótól (OpenAI, Anthropic, Google vagy a [79 ingyenes hozzáférésű szolgáltató](./FREE-TIERS-GUIDE.md) egyikétől).
 
 Nincs szükség összeépítési eszközláncra, csomópontra, git klónra: letölt két fájlt (a kompozíciós fájlt és az env sablont, 1. lépés), és a rendszer lehúzza a képet.
 
@@ -128,7 +128,7 @@ Mindhárom kötődik** csak loopback** alapértelmezés szerint. Redis az** nem*
 http://127.0.0.1:20128/v1
 ```
 
-A szolgáltató kiválasztásához tekintse meg a [Free Tiers Guide című útmutatót](./FREE-TIERS-GUIDE.md). — OmniRoute 78 szabad hozzáférésű szolgáltatót helyez egy végpont mögé, így `model: "auto"` futtatásával kérésenként kiválaszthatja a legjobb ingyenes lehetőséget.
+A szolgáltató kiválasztásához tekintse meg a [Free Tiers Guide című útmutatót](./FREE-TIERS-GUIDE.md). — OmniRoute 79 szabad hozzáférésű szolgáltatót helyez egy végpont mögé, így `model: "auto"` futtatásával kérésenként kiválaszthatja a legjobb ingyenes lehetőséget.
 
 ---
 
@@ -313,6 +313,6 @@ A teljes ellátási lánc / kép / függőségi audit dimenzióért lásd: [SECU
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profilok, Caddy HTTPS, alagutak, képcímkék
 - [Quick Start](./QUICK-START.md) — 3 perces út első felhasználóknak
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 szolgáltatók ingyenes hozzáféréssel
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 szolgáltatók ingyenes hozzáféréssel
 - [Providers Guide](./PROVIDERS-GUIDE.md) — a szolgáltatók csatlakoztatásához és konfigurálásához
 - [Hibaelhárítás](../guides/TROUBLESHOOTING.md) — mélyebb problémamegoldás
