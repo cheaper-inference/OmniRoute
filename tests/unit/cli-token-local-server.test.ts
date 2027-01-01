@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 const HEADER = "x-omniroute-cli-token";
 const PORT_VARS = ["PORT", "DASHBOARD_PORT", "API_PORT", "OMNIROUTE_PORT"];
@@ -15,16 +16,17 @@ const CLI_VARS = ["OMNIROUTE_CLI_TOKEN", "OMNIROUTE_BASE_URL", "OMNIROUTE_CONTEX
 const saved = { ...process.env };
 const dataDir = mkdtempSync(join(tmpdir(), "cli-token-local-server-"));
 process.env.DATA_DIR = dataDir;
-const portsFile = join(dataDir, "server", ".ports");
+const portsDir = join(dataDir, "server", ".ports");
 
 const { buildHeaders, isLocalServer } = await import("../../bin/cli/api.mjs");
 const { getCliToken } = await import("../../bin/cli/utils/cliToken.mjs");
 const { checkMachineTokenAuth } = await import("../../bin/cli/commands/doctor.mjs");
-const { recordServerPorts } = await import("../../src/lib/runtime/serverPortsFile.ts");
+const { recordServerPort, recordServerStart } =
+  await import("../../src/lib/runtime/serverPortsFile.ts");
 
 beforeEach(() => {
   for (const name of [...PORT_VARS, ...CLI_VARS]) delete process.env[name];
-  rmSync(portsFile, { force: true });
+  rmSync(portsDir, { recursive: true, force: true });
 });
 
 after(() => {
@@ -42,14 +44,41 @@ async function tokenSentTo(destinationUrl: string, opts = {}): Promise<string | 
 /** The server writes its ports, and the shell of the CLI does not have its variables. */
 function serverIsOn(env: Record<string, string>) {
   Object.assign(process.env, env);
-  recordServerPorts();
+  recordServerStart();
   for (const name of PORT_VARS) delete process.env[name];
 }
 
-function writeRecord(content: string) {
-  mkdirSync(dirname(portsFile), { recursive: true });
-  writeFileSync(portsFile, content);
+function writeRecord(name: string) {
+  mkdirSync(portsDir, { recursive: true });
+  writeFileSync(join(portsDir, name), "");
 }
+
+/** Starts a server process that runs `script`, and waits until it prints `ready`. */
+async function startServer(script: string, env: Record<string, string>, ready: string) {
+  const args = ["--import", "tsx/esm", "--input-type=module", "-e"];
+  const server = spawn(process.execPath, [...args, script], {
+    env: { ...process.env, ...env },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  let output = "";
+  while (!output.includes(ready)) output += String((await once(server.stdout, "data"))[0]);
+  return server;
+}
+
+async function stop(server: Awaited<ReturnType<typeof startServer>>, signal?: "SIGKILL") {
+  if (signal) server.kill(signal);
+  else server.stdin.write("stop\n");
+  await once(server, "exit");
+}
+
+const entry = (file: string) =>
+  JSON.stringify(new URL(`../../src/lib/${file}`, import.meta.url).href);
+const START = `const { recordServerStart } = await import(${entry("runtime/serverPortsFile.ts")});
+  process.stdin.once("data", () => process.exit(0));
+  recordServerStart();`;
+
+const signsIn = async (port: string | number) =>
+  (await tokenSentTo(`http://localhost:${port}/api/settings`)) !== null;
 
 test("the server on the default port gets the token", async () => {
   const token = await getCliToken();
@@ -74,6 +103,8 @@ test("another port of this machine does not get the token", async () => {
 
 test("a server on another port gets the token while it runs", async () => {
   serverIsOn({ OMNIROUTE_PORT: "3000", PORT: "3001", DASHBOARD_PORT: "3001", API_PORT: "3002" });
+  assert.equal(await signsIn(3002), false, "the API port is not open yet");
+  recordServerPort(3002);
   assert.ok(await tokenSentTo("http://localhost:3001/api/settings"));
   assert.ok(await tokenSentTo("http://127.0.0.1:3002/v1/models"));
   assert.equal(isLocalServer({ baseUrl: "http://localhost:3001" }), true);
@@ -84,51 +115,56 @@ test("a server on another port gets the token while it runs", async () => {
 
 test("the ports of a server that is gone do not count", async () => {
   const gone = spawnSync(process.execPath, ["--version"]).pid;
-  writeRecord(JSON.stringify({ pid: gone, ports: [3001] }));
-  assert.equal(await tokenSentTo("http://localhost:3001/api/settings"), null);
+  writeRecord(`${gone}-3001`);
+  assert.equal(await signsIn(3001), false);
+  writeRecord(`${process.pid}-3002`);
+  serverIsOn({ PORT: "3003" });
+  assert.equal(await signsIn(3002), false, "an earlier server had this pid");
+  assert.equal(await signsIn(3003), true);
 });
 
 test("a record that cannot be read does not count", async () => {
-  const records = ["", "{", "null", "[]", '{"pid":0,"ports":[3001]}', '{"pid":-1,"ports":[3001]}'];
-  records.push(JSON.stringify({ pid: process.pid, ports: "3001" }));
-  for (const record of records) {
-    writeRecord(record);
-    assert.equal(await tokenSentTo("http://localhost:3001/api/settings"), null, record);
-    assert.ok(await tokenSentTo("http://localhost:20128/api/settings"), record);
+  for (const name of ["3001", "-3001", "0-3001", "-1-3001", "x-3001", `${process.pid}`]) {
+    writeRecord(name);
+    assert.equal(await signsIn(3001), false, name);
+    assert.equal(await signsIn(20128), true, name);
   }
 });
 
 test("servers that share DATA_DIR do not take the record of each other", async () => {
-  const entry = new URL("../../src/lib/runtime/serverPortsFile.ts", import.meta.url).href;
-  const script = `const { recordServerPorts } = await import(${JSON.stringify(entry)});
-    recordServerPorts(); console.log("on"); process.stdin.once("data", () => process.exit(0));`;
-  const start = async (port: string) => {
-    const args = ["--import", "tsx/esm", "--input-type=module", "-e", script];
-    const server = spawn(process.execPath, args, {
-      env: { ...process.env, PORT: port },
-      stdio: ["pipe", "pipe", "inherit"],
-    });
-    await once(server.stdout, "data");
-    return server;
-  };
-  const stop = async (server: ReturnType<typeof spawn>) => {
-    server.stdin?.write("stop\n");
-    await once(server, "exit");
-  };
-  const signsIn = async (port: string) =>
-    (await tokenSentTo(`http://localhost:${port}/api/settings`)) !== null;
-
+  const start = (port: string) => startServer(`${START} console.log("on");`, { PORT: port }, "on");
   const first = await start("3001");
-  assert.equal(await signsIn("3001"), true);
+  assert.equal(await signsIn(3001), true);
   const failed = await start("3001");
   await stop(failed);
-  assert.equal(await signsIn("3001"), true, "the first one is still on");
+  assert.equal(await signsIn(3001), true, "the first one is still on");
   const later = await start("3002");
+  assert.deepEqual([await signsIn(3001), await signsIn(3002)], [true, true], "both are on");
+  await stop(later, "SIGKILL");
+  assert.deepEqual([await signsIn(3001), await signsIn(3002)], [true, false]);
   await stop(first);
-  assert.equal(await signsIn("3002"), true, "the later one is on");
-  await stop(later);
-  assert.equal(await signsIn("3001"), false);
-  assert.equal(await signsIn("3002"), false);
+  assert.equal(await signsIn(3001), false);
+});
+
+test("the API port gets the token only when this server opened it", async () => {
+  const other = createServer().listen(0, "127.0.0.1");
+  await once(other, "listening");
+  const { port } = other.address() as { port: number };
+  const script = `console.warn = console.log;
+    ${START}
+    (await import(${entry("apiBridgeServer.ts")})).initApiBridgeServer();`;
+  const env = { PORT: "3001", DASHBOARD_PORT: "3001", API_PORT: String(port) };
+
+  const shutOut = await startServer(script, env, "already in use");
+  assert.deepEqual([await signsIn(3001), await signsIn(port)], [true, false]);
+  await stop(shutOut);
+  other.close();
+  await once(other, "close");
+
+  const open = await startServer(script, env, "[API Bridge] Listening");
+  assert.deepEqual([await signsIn(3001), await signsIn(port)], [true, true]);
+  await stop(open);
+  assert.equal(await signsIn(port), false);
 });
 
 test("a token that somebody sets goes to any port of this machine, and only there", async () => {

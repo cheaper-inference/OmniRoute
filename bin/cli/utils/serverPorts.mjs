@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { resolveDataDir } from "../data-dir.mjs";
 
@@ -14,13 +14,12 @@ export function isPidRunning(pid) {
   }
 }
 
-/** The ports that this machine's server wrote, while it runs: src/lib/runtime/serverPortsFile.ts. */
+/** The ports of the servers of this machine that run now: src/lib/runtime/serverPortsFile.ts. */
 export function runningServerPorts() {
   try {
-    const file = join(resolveDataDir(), "server", ".ports");
-    const { pid, ports } = JSON.parse(readFileSync(file, "utf8"));
-    const running = Number.isInteger(pid) && pid > 0 && isPidRunning(pid);
-    return running && Array.isArray(ports) ? ports.map(String) : [];
+    const names = readdirSync(join(resolveDataDir(), "server", ".ports"));
+    const records = names.map((name) => name.split("-"));
+    return records.filter(([pid]) => isPidRunning(Number(pid))).map(([, port]) => port);
   } catch {
     return []; // No server wrote it, or it cannot be read.
   }

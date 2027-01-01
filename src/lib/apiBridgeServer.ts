@@ -26,6 +26,7 @@ import {
   resolveQuotaPanelListener,
 } from "@/lib/quotaPanelBridge";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { recordServerPort } from "@/lib/runtime/serverPortsFile";
 import { warnIfNonLoopbackWithoutApiKey } from "@/lib/startup/nonLoopbackApiKeyGuard";
 import { getTrustProxyMode } from "@/server/origin/trustProxyMode";
 import { getApiBridgeTimeoutConfig } from "@/shared/utils/runtimeTimeouts";
@@ -794,6 +795,7 @@ export function initApiBridgeServer(): void {
 
   server.listen(apiPort, host, () => {
     globalThis.__omnirouteApiBridgeStarted = true;
+    recordServerPort(apiPort);
     console.log(`[API Bridge] Listening on ${host}:${apiPort} -> dashboard:${dashboardPort}`);
   });
 }

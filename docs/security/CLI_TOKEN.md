@@ -24,7 +24,7 @@ password on every invocation.
    machine: a loopback URL (`localhost`, `127.0.0.0/8`, or loopback IPv6) on a
    port of that server. Those are the ports in `PORT` (20128 when it is not set),
    `DASHBOARD_PORT` and `API_PORT`, and the ones that the running server wrote in
-   `<DATA_DIR>/server/.ports`. Another program can answer on any other port, so
+   `<DATA_DIR>/server/.ports/`. Another program can answer on any other port, so
    use an API key or a context there. A token that you set in
    `OMNIROUTE_CLI_TOKEN` goes to any loopback URL. Requests carrying the token use
    `redirect: error`, so a local redirect cannot forward it to another origin.
@@ -107,8 +107,8 @@ user on the same host could compute the same token.
 | `src/lib/machineToken.ts`                 | Token derivation (`getMachineTokenSync`) |
 | `bin/cli/utils/cliToken.mjs`              | CLI-side mirror of the same derivation   |
 | `<DATA_DIR>/cli-token-salt.json`          | Persisted random per-install salt        |
-| `<DATA_DIR>/server/.ports`                | Pid and ports of the running server      |
-| `src/lib/runtime/serverPortsFile.ts`      | Writes `server/.ports` at startup        |
+| `<DATA_DIR>/server/.ports/`               | Pid and ports of the running servers     |
+| `src/lib/runtime/serverPortsFile.ts`      | Writes the files in `server/.ports/`     |
 | `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` constant              |
 | `src/server/authz/policies/management.ts` | Server-side verification                 |
 | `src/server/authz/routeGuard.ts`          | Loopback host check (`isLoopbackHost`)   |
