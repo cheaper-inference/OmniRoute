@@ -1,1 +1,1 @@
-- **fix(cli):** `omniroute` opens again after an npm install. Two of the commands generated from the API description had invalid JavaScript. The image edit command now takes `--image` for one file and `--image-list`, which can be repeated, for several.
+- **fix(cli):** `omniroute api v1-images` can send files for an image edit: `--image` takes one, and `--image-list`, which can be repeated, takes several. Commands generated from API descriptions with more than one line are valid JavaScript.
