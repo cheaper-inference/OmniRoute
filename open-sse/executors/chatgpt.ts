@@ -125,10 +125,30 @@ function moveInstructionsAfterTools(request: Record<string, unknown>): Record<st
   return { ...moved, input: [...input.slice(0, toolCount), ...moved.input] };
 }
 
+function isRejectedLogin(credentials: ProviderCredentials): boolean {
+  return isRejectedRefreshToken("chatgpt", credentials.refreshToken, credentials);
+}
+
 /** A rejected token needs a new login instead: the end of the VACUUM would not renew it. */
 function throwIfVacuumHoldsLogin(credentials: ProviderCredentials): void {
-  if (isRejectedRefreshToken("chatgpt", credentials.refreshToken, credentials)) return;
-  throwIfVacuumBlocksRefresh();
+  if (!isRejectedLogin(credentials)) throwIfVacuumBlocksRefresh();
+}
+
+/**
+ * A 401 expires the account, so it needs a refusal of the session. A token endpoint outage is not
+ * one. Neither is `null` while a refresh token is stored: that refresh ran out of time, unless
+ * the token was rejected before.
+ */
+function refreshFailureResponse(
+  failure: { error?: string; status?: unknown } | null,
+  credentials: ProviderCredentials
+): Response {
+  const temporary = failure
+    ? failure.error === "temporary_refresh_error" && Number(failure.status) >= 500
+    : Boolean(credentials.refreshToken) && !isRejectedLogin(credentials);
+  return temporary
+    ? errorResponse(503, "ChatGPT session refresh is temporarily unavailable.")
+    : errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
 }
 
 export class ChatGptExecutor extends BaseExecutor {
@@ -204,7 +224,7 @@ export class ChatGptExecutor extends BaseExecutor {
       }
       if (!updated?.accessToken) {
         throwIfVacuumHoldsLogin(credentials);
-        return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
+        return refreshFailureResponse(updated, credentials);
       }
       credentials = { ...credentials, ...updated };
     }
