@@ -2,67 +2,15 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": {
-    "batchId": "b2",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b2-cca4562deb8b",
-    "candidateSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-    "baseSha": "49f1deb4ae3b1cd14ee4135aca506901eec6087e",
-    "treeSha": "8408b239c71c40d041f494f305a326ab805cba8f",
-    "prs": [
-      {
-        "n": 25214,
-        "head": "eb827eeeff5213fdf139b0edcfabca9dff6de53c",
-        "title": "fix(api): read the thinking of Ollama chat history as reasoning_content",
-        "author": "Aman4563",
-        "labeledAt": "2027-01-01T08:24:05Z"
-      },
-      {
-        "n": 25237,
-        "head": "bc382fb44f2a0f2fed0bc478367d225c3e5900fa",
-        "title": "fix(routing): send each combo step with an account of its provider",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T08:24:17Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T08:25:32.917Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "419c7fb8efba20c0c7a07925dd5f8e9590ce70a7",
-    "chainPrs": [
-      {
-        "n": 22139,
-        "head": "f5eb135db5c2eb065937958b627dea84397cef20",
-        "title": "fix(a2a): honor returnImmediately in message/send and make the skill timeout configurable",
-        "author": "klodr",
-        "labeledAt": "2027-01-01T08:02:38Z"
-      },
-      {
-        "n": 25207,
-        "head": "605115a932226fa38a98d06be593214bc723cafb",
-        "title": "fix(api): list a huge limit or offset on keys, providers and call logs",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T08:02:55Z"
-      },
-      {
-        "n": 25209,
-        "head": "e6994ffdb1a3c63096fdff85854ee4f110a88ba1",
-        "title": "fix(compression): keep distinct system prompts and avoid splitting emoji",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T08:03:11Z"
-      },
-      {
-        "n": 25213,
-        "head": "84627940e6d015290c16e9eaa213373559dfb71e",
-        "title": "fix(cli): name the file that holds the storage key after a backup",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T08:08:16Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
+      "ref": "omni-queue/release-v3.8.58/b2-cca4562deb8b",
+      "status": "green",
+      "startedAt": "2027-01-01T08:25:32.917Z",
+      "signatures": []
+    },
     {
       "baseSha": "49f1deb4ae3b1cd14ee4135aca506901eec6087e",
       "ref": "omni-queue/release-v3.8.58/b1-49f1deb4ae3b",
@@ -77,8 +25,8 @@
   "counters": {
     "batchSeq": 2,
     "ciRuns": 2,
-    "landedPrs": 4,
-    "landedBatches": 1,
+    "landedPrs": 6,
+    "landedBatches": 2,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -174,12 +122,30 @@
       ],
       "sha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53115957646"
+    },
+    {
+      "at": "2027-01-01T08:56:34.060Z",
+      "type": "land-blessed",
+      "batchId": "b2",
+      "prs": [
+        25214,
+        25237
+      ],
+      "sha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53115957646"
+    },
+    {
+      "at": "2027-01-01T08:56:37.439Z",
+      "type": "landed",
+      "batchId": "b2",
+      "prs": [
+        25214,
+        25237
+      ],
+      "sha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53115957646"
     }
   ],
-  "updatedAt": "2027-01-01T08:56:32.320Z",
-  "lastFullReadAt": "2027-01-01T08:53:39.609Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T08:56:32.319Z"
-  }
+  "updatedAt": "2027-01-01T08:56:43.753Z"
 }
