@@ -10,10 +10,6 @@
  */
 
 import { spawn, execFileSync } from "child_process";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Colors for terminal output
 const colors = {
@@ -65,7 +61,7 @@ try {
   execFileSync(pythonCmd, ["-m", "markitdown_mcp", "--help"], {
     stdio: "pipe",
   });
-} catch (error) {
+} catch {
   log(colors.red, "Error: markitdown-mcp is not installed.");
   status("Install it with: pip3 install markitdown-mcp");
   process.exit(1);

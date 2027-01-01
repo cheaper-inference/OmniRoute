@@ -81,3 +81,13 @@ for (const [name, command, script] of [
     }
   });
 }
+
+test("missing interpreter reports installation guidance without writing protocol frames", () => {
+  const result = runLauncher([
+    "--python",
+    path.join(os.tmpdir(), "missing-markitdown-python", "python"),
+  ]);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Install it with: pip3 install markitdown-mcp/);
+});
