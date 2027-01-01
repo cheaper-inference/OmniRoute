@@ -153,6 +153,14 @@ test("the request builder sends two-letter codes only", () => {
   assert.deepEqual(body({ country: "Germany", language: "" }), { query: "q" });
 });
 
+test("an offset is refused before the paid request", async (t) => {
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  const response = await search({ query: "second page", provider: "automatio", offset: 2 });
+  assert.equal(response.status, 400);
+  assert.match(JSON.stringify(await response.json()), /Automatio Search does not support offset/);
+  assert.equal(upstream.mock.callCount(), 0);
+});
+
 test("domain filters are applied to the returned results", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({

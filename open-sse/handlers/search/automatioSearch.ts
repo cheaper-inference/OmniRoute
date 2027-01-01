@@ -7,6 +7,7 @@ import { SearchEnvelopeError } from "./envelopeError.ts";
 interface AutomatioSearchParams {
   query: string;
   token?: string;
+  offset?: number;
   country?: string;
   language?: string;
 }
@@ -28,8 +29,11 @@ function twoLetterCode(value?: string): string | undefined {
 
 export function buildAutomatioSearchRequest(
   config: SearchProviderConfig,
-  { query, token, country, language }: AutomatioSearchParams
+  { query, token, offset = 0, country, language }: AutomatioSearchParams
 ): { url: string; init: RequestInit } {
+  // The API has no page or offset: a later page would be the first one again, paid twice.
+  if (offset !== 0) throw new Error("Automatio Search does not support offset");
+
   const countryCode = twoLetterCode(country);
   const languageCode = twoLetterCode(language);
 
