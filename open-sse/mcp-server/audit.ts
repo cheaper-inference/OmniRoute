@@ -9,7 +9,6 @@
 import { hashInput, summarizeOutput } from "./schemas/audit.ts";
 import { runtimeRequire } from "../../src/lib/db/adapters/runtimeRequire.ts";
 import { isNativeSqliteLoadError } from "../../src/lib/db/core.ts";
-import { trackDbFileUser } from "../../src/lib/db/dbFileUsers.ts";
 import {
   registerDbConnectionCloser,
   registerDbStateResetter,
@@ -327,7 +326,7 @@ async function getDb(): Promise<AuditDatabase | null> {
 // Track from before getDb() yields until the caller has finished its synchronous
 // SQL. Otherwise a pre-restore check can close a handle a caller just obtained.
 function withAuditDb<T>(use: (database: AuditDatabase | null) => T): Promise<T> {
-  return trackDbFileUser((async () => use(await getDb()))());
+  return trackAuditDbCall((async () => use(await getDb()))());
 }
 
 async function openAuditDb(): Promise<AuditDatabase | null> {
@@ -416,7 +415,7 @@ export function closeAuditDb(options?: { checkpoint?: boolean }): boolean {
 // A restore replaces the database file, so this connection must close with the main one. The next
 // tool call opens the restored file.
 registerDbStateResetter(closeAuditDb);
-registerDbConnectionCloser(() => closeAuditDb({ checkpoint: false }));
+const trackAuditDbCall = registerDbConnectionCloser(() => closeAuditDb({ checkpoint: false }));
 
 // ============ Audit Logger ============
 
