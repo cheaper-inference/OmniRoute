@@ -23,6 +23,8 @@ import { getAccountDisplayName } from "@/lib/display/names";
 import { calculateCost } from "./costCalculator";
 import { isFlatRateProvider } from "./flatRateProviders";
 import { getRawDataCutoffDate, isAggregationEnabled } from "./aggregateHistory";
+import { SUMMARY_COUNTS_REQUESTS } from "../db/usageAnalytics/sources";
+import { getUsagePurgeMark } from "./usagePurgedBefore";
 import { toNumber } from "@/shared/utils/numeric";
 
 type JsonRecord = Record<string, unknown>;
@@ -176,7 +178,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
         ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
         1 as request_count
     FROM usage_history
-    WHERE timestamp >= ? AND DATE(timestamp) >= ?
+    WHERE (timestamp >= ? AND DATE(timestamp) >= ?) OR (id > ? AND DATE(timestamp) < ?)
 
     UNION ALL
 
@@ -204,7 +206,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
       COALESCE(unknown_evidence_requests, total_requests, 0) as unknown_evidence_requests,
       COALESCE(total_requests, 0) as request_count
     FROM daily_usage_summary
-    WHERE date < ?
+    WHERE date < ? AND ${SUMMARY_COUNTS_REQUESTS}
   `;
 }
 
@@ -430,10 +432,12 @@ export async function getUsageStats() {
   const db = getDbInstance();
   const aggregationEnabled = await isAggregationEnabled();
   const cutoffDate = aggregationEnabled ? await getRawDataCutoffDate() : null;
+  // A row of a purged day that arrived after the purge is in no summary yet.
+  const purgeMark = getUsagePurgeMark();
   const sourceSql = buildUsageSourceSql(aggregationEnabled);
   const sourceParams =
     aggregationEnabled && cutoffDate
-      ? [rawUsageIndexFloor(cutoffDate), cutoffDate, cutoffDate]
+      ? [rawUsageIndexFloor(cutoffDate), cutoffDate, purgeMark.id, purgeMark.day, cutoffDate]
       : [];
   // Daily archives do not retain account/key identity; their absence limits those breakdowns.
   const archivedIdentityMissing =
