@@ -2415,7 +2415,7 @@ MIT litsenziyasi — tafsilotlar uchun [LICENSE](../../../LICENSE) fayliga qaran
 
 **[⬆ Yuqoriga qaytish](#omniroute--the-free-ai-gateway)** · Ochiq kodli AI hamjamiyati uchun ❤️ bilan yaratildi.
 
-<sub>Yaratgan: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT litsenziyasi · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Yaratgan: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT litsenziyasi · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions hamjamiyat savol-javoblari uchun yoqilgan -->
