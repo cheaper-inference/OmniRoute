@@ -1,0 +1,1 @@
+- **fix(translator):** a `<think>` tag cut between two stream deltas no longer shows up as raw text in a `/v1/responses` answer for tag-native models (for example QwQ, DeepSeek R1). The tag is held until it is whole, then the reasoning goes to the reasoning item. A tag left open when the stream ends is released as text.
