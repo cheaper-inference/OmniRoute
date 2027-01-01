@@ -1,0 +1,1 @@
+- **fix(db):** on a new install or after an upgrade, the server and an editor running `omniroute --mcp` can open the same database at the same time. Before, one of them could stop with `database is locked` or `UNIQUE constraint failed: _omniroute_migrations.version`. Now one process creates or migrates the database and the others wait for it.
