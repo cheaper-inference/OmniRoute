@@ -10,7 +10,7 @@ import { revokeAccessToken } from "@/lib/db/accessTokens";
  * than one live token revokes nothing and returns 409.
  */
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
 
   const { id } = await params;

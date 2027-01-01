@@ -231,6 +231,7 @@ server process.
 | `/api/providers/health-autopilot/actions` | Executes autopilot remediation actions         |
 | `/api/settings/obsidian`                  | Mints reusable WebDAV creds for any vault root |
 | `/api/relay/tokens`                       | Mints, lists, edits and revokes relay tokens   |
+| `/api/cli/tokens`                         | Creates, lists and revokes CLI access tokens   |
 | `/api/agent-skills/generate`              | Writes and prunes skill folders on the host    |
 | `/api/skills/marketplace/install`         | Installs a global skill for every key          |
 | `/api/skills/skillssh/install`            | Installs a global skill for every key          |

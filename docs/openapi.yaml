@@ -6374,6 +6374,7 @@ paths:
     get:
       tags: [CLI Remote Mode]
       summary: List access tokens (masked) — admin scope
+      x-always-protected: true
       responses:
         "200":
           description: Masked token list
@@ -6382,6 +6383,7 @@ paths:
     post:
       tags: [CLI Remote Mode]
       summary: Create a scoped access token — admin scope
+      x-always-protected: true
       requestBody:
         required: true
         content:
@@ -6406,6 +6408,7 @@ paths:
     delete:
       tags: [CLI Remote Mode]
       summary: Revoke an access token by id or display prefix — admin scope
+      x-always-protected: true
       parameters:
         - name: id
           in: path
