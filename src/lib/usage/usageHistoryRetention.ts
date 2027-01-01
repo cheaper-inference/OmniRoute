@@ -125,7 +125,9 @@ function getLegacyArchivedBoundary(minDay: string): string | null {
   const rawRow = db
     .prepare("SELECT MIN(timestamp) AS ts FROM usage_history WHERE timestamp >= ?")
     .get(minDay) as { ts?: unknown } | undefined;
-  const earliestRawDay = readIsoDay(rawRow?.ts);
+  // No raw row left: every summary day is archived.
+  if (rawRow?.ts == null) return nextUtcDay(latestAny);
+  const earliestRawDay = readIsoDay(rawRow.ts);
   if (!earliestRawDay) return null;
 
   const archivedDay =

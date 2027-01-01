@@ -137,3 +137,59 @@ test("getRawDataCutoffDate does not hide unpurged raw rows or double-count after
   const stats = await usageStats.getUsageStats();
   assert.equal(stats.totalRequests, 108);
 });
+
+test("getUsageStats does not count archived quota readings as requests", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-03-01T12:00:00.000Z") });
+  setUsageRetentionDays(90);
+
+  // What `npm run backfill-aggregation` stores: 40 quota readings, no model and no tokens.
+  const insertReading = core.getDbInstance().prepare(
+    `INSERT INTO quota_snapshots (provider, connection_id, window_key, raw_data, created_at)
+     VALUES (?, ?, ?, ?, ?)`
+  );
+  for (let i = 0; i < 40; i++) {
+    const minute = String(i).padStart(2, "0");
+    insertReading.run("openai", "conn-1", "daily", "{}", `2026-02-20T10:${minute}:00.000Z`);
+  }
+  const backfill = await aggregateHistory.rollupDailyUsage("2026-02-20", "2026-02-20");
+  assert.equal(backfill.errors, 0);
+  assert.equal(backfill.inserted, 1);
+
+  seedRawRequests("2026-02-27", 5);
+  assert.equal((await usageStats.getUsageStats()).totalRequests, 5);
+});
+
+test("getRawDataCutoffDate keeps legacy summaries visible when no raw row is left", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-03-01T12:00:00.000Z") });
+  setUsageRetentionDays(90);
+
+  core
+    .getDbInstance()
+    .prepare(
+      `INSERT INTO daily_usage_summary
+        (provider, model, date, total_requests, total_input_tokens, total_output_tokens, total_cost)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run("openai", "gpt-4o", "2026-02-10", 100, 10_000, 5_000, 1.0);
+
+  assert.equal(await aggregateHistory.getRawDataCutoffDate(), "2026-02-11");
+  assert.equal((await usageStats.getUsageStats()).totalRequests, 100);
+});
+
+test("getUsageStats counts a row of a purged day that arrived after the purge", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-03-01T12:00:00.000Z") });
+  setUsageRetentionDays(7);
+  seedRawRequests("2026-02-10", 1);
+  assert.equal((await cleanup.cleanupUsageHistory()).errors, 0);
+
+  seedRawRequests("2026-02-09", 5);
+  seedRawRequests("2026-02-27", 1);
+  assert.equal((await usageStats.getUsageStats()).totalRequests, 7);
+
+  setUsageRetentionDays(90);
+  assert.equal((await usageStats.getUsageStats()).totalRequests, 7);
+
+  // The next cleanup adds the late rows to the summary: they must not count twice.
+  assert.equal((await cleanup.cleanupUsageHistory()).errors, 0);
+  assert.equal((await usageStats.getUsageStats()).totalRequests, 7);
+});
