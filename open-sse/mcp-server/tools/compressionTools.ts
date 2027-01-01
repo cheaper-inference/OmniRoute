@@ -251,6 +251,7 @@ import {
   compressionComboStatsInput,
   ccrStoreInput,
   ccrRetrieveInput,
+  ccrRetrieveTool,
   ccrInspectInput,
   ccrListInput,
   ccrDeleteInput,
@@ -620,12 +621,7 @@ export const compressionTools = {
   },
   omniroute_ccr_retrieve: {
     name: "omniroute_ccr_retrieve",
-    description:
-      "Retrieve the verbatim content block stored by the CCR compression engine. " +
-      "When a large block is compressed, a marker `[CCR retrieve hash=<24hex> chars=N]` " +
-      "is inserted. Pass the hash from the marker to this tool to get the original text back. " +
-      "Optional `mode` (head/tail/lines/grep/stats) retrieves a slice or summary instead of the whole block; omit for the full block. " +
-      "Scope: read:compression. Always available (sticky-on).",
+    description: ccrRetrieveTool.description,
     scopes: ["read:compression"],
     inputSchema: ccrRetrieveInput,
     handler: handleCcrRetrieveTool,
