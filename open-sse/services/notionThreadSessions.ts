@@ -192,7 +192,9 @@ export function normalizeNotionContentForHash(content: unknown): string {
 export function hashNotionConversation(spaceId: string, msgs: NotionMessage[]): string {
   const parts = [
     `space:${spaceId}`,
-    ...msgs.map((h) => `${(h.role || "").toLowerCase()}:${normalizeNotionContentForHash(h.content)}`),
+    ...msgs.map(
+      (h) => `${(h.role || "").toLowerCase()}:${normalizeNotionContentForHash(h.content)}`
+    ),
   ];
   const raw = parts.join("\n");
   let hash = 0x811c9dc5;
@@ -278,6 +280,24 @@ export function notionThreadRootKey(spaceKey: string, messages: NotionMessage[])
   return spaceKey ? `root:space:${spaceKey}` : null;
 }
 
+function resolveStickyThread(rootKey: string, hasHistory: boolean) {
+  const sticky = readThreadSessionEntry(rootKey);
+  if (!sticky?.threadId) return null;
+  // A new first turn must not reopen an already confirmed conversation.
+  if (!hasHistory && sticky.confirmed) return null;
+
+  putThreadSession(rootKey, sticky.threadId, {
+    confirmed: sticky.confirmed,
+    createAttempted: sticky.createAttempted,
+  });
+  return {
+    threadId: sticky.threadId,
+    // Only an optimistic first binding still needs a create request.
+    createThread: !hasHistory && !sticky.createAttempted,
+    rootKey,
+  };
+}
+
 /**
  * Resolve which Notion thread to use and whether to mint a new one.
  *
@@ -321,60 +341,9 @@ export function resolveNotionThreadBinding(
     }
   }
 
-  // Sticky root (first user turn hash) — UREW + error-retry continuity
-  if (rootKey) {
-    const sticky = readThreadSessionEntry(rootKey);
-    if (sticky?.threadId) {
-      // Multi-turn OpenAI history → continue the sticky Notion chat
-      // (covers UREW rewrites where prefix hash may not match turn-1 store).
-      if (hasHistory) {
-        putThreadSession(rootKey, sticky.threadId, {
-          confirmed: sticky.confirmed,
-          createAttempted: sticky.createAttempted,
-        });
-        return {
-          threadId: sticky.threadId,
-          createThread: false,
-          rootKey,
-        };
-      }
-
-      // First-turn error retry: we already issued createThread:true for this
-      // root but never got a successful reply. Keep the same threadId so Notion
-      // is not spam-created; do not create again (Notion may already have it).
-      if (sticky.createAttempted && !sticky.confirmed) {
-        putThreadSession(rootKey, sticky.threadId, {
-          confirmed: false,
-          createAttempted: true,
-        });
-        return {
-          threadId: sticky.threadId,
-          createThread: false,
-          rootKey,
-        };
-      }
-
-      // First-turn + confirmed sticky: a *new* client session that happens to
-      // start with the same first user text (Claude Code “New session” + “hi”).
-      // Fall through and mint — never fork the previous Notion thread.
-      //
-      // Optimistic pre-bind (createAttempted false, confirmed false) also falls
-      // through only when no sticky exists; if sticky exists without either flag
-      // it is mid-flight first bind — reuse with createThread:true once.
-      if (!sticky.createAttempted && !sticky.confirmed) {
-        putThreadSession(rootKey, sticky.threadId, {
-          confirmed: false,
-          createAttempted: false,
-        });
-        return {
-          threadId: sticky.threadId,
-          createThread: true,
-          rootKey,
-        };
-      }
-      // sticky.confirmed on first-turn → mint below (rebind root to new id)
-    }
-  }
+  // A rewritten conversation can still match its root when the prefix differs.
+  const sticky = rootKey ? resolveStickyThread(rootKey, hasHistory) : null;
+  if (sticky) return sticky;
 
   // Mint a new thread id and bind it immediately (optimistic) so concurrent /
   // failed retries reuse the same id instead of spam-creating Notion chats.
@@ -410,7 +379,10 @@ function conversationHasAssistant(messages: NotionMessage[]): boolean {
 }
 
 /** Lookup-only (does not mint). Used by tests and diagnostics. */
-export function notionThreadSessionLookup(spaceId: string, messages: NotionMessage[]): string | null {
+export function notionThreadSessionLookup(
+  spaceId: string,
+  messages: NotionMessage[]
+): string | null {
   loadThreadStoreFromDisk();
   const rootKey = notionThreadRootKey(spaceId, messages);
   if (rootKey) {
