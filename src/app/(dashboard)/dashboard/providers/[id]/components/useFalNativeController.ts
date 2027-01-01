@@ -148,7 +148,7 @@ async function action(c: ControllerContext, task: () => Promise<void>) {
   c.patch({ busy: true, error: "" });
   try {
     await task();
-  } catch (failure) {
+  } catch (failure: unknown) {
     c.patch({ error: failure instanceof Error ? failure.message : c.common("error") });
   } finally {
     c.lock.current = false;
@@ -157,10 +157,12 @@ async function action(c: ControllerContext, task: () => Promise<void>) {
 }
 async function readResponse(response: Response) {
   const value = await response.json();
-  if (!response.ok)
-    throw new Error(
-      typeof value.error?.message === "string" ? value.error.message : `HTTP ${response.status}`
-    );
+  if (!response.ok) {
+    const error: unknown = value.error;
+    const message =
+      error !== null && typeof error === "object" && "message" in error ? error.message : undefined;
+    throw new Error(typeof message === "string" ? message : `HTTP ${response.status}`);
+  }
   return value;
 }
 function managementUrl(c: Context) {
@@ -232,7 +234,7 @@ function receiptSelected(c: Context, key: string | undefined) {
 async function receiptAction(c: Context, key: string | undefined, task: () => Promise<void>) {
   try {
     await task();
-  } catch (failure) {
+  } catch (failure: unknown) {
     // A late failure belongs to the request, not the history record now on screen.
     if (receiptSelected(c, key)) throw failure;
   }
