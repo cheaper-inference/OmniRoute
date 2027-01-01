@@ -21,19 +21,14 @@ vi.mock("@/store/notificationStore", () => ({
   useNotificationStore: () => notify,
 }));
 
-vi.mock("@/shared/components", () => ({
-  Badge: ({ children, title }: any) => <span title={title}>{children}</span>,
-  CapabilityBadge: ({ children, title }: any) => <span title={title}>{children}</span>,
-  Button: ({ children, onClick, disabled, title }: any) => (
-    <button onClick={onClick} disabled={disabled} title={title}>
-      {children}
-    </button>
+vi.mock("@/shared/components", async () => ({
+  ...(await import("../../helpers/sharedComponentStubs")).formStubs,
+  Badge: ({ children, title }: { children?: React.ReactNode; title?: string }) => (
+    <span title={title}>{children}</span>
   ),
-  Input: ({ label: _label, inputClassName: _cls, ...props }: any) => <input {...props} />,
-  Select: ({ label: _label, selectClassName: _cls, children, ...props }: any) => (
-    <select {...props}>{children}</select>
+  CapabilityBadge: ({ children, title }: { children?: React.ReactNode; title?: string }) => (
+    <span title={title}>{children}</span>
   ),
-  Checkbox: ({ label: _label, ...props }: any) => <input type="checkbox" {...props} />,
 }));
 
 vi.mock(
@@ -45,10 +40,7 @@ const { default: CustomModelsSection } =
   await import("../../../src/app/(dashboard)/dashboard/providers/[id]/components/CustomModelsSection");
 
 const setSelectValue = (select: HTMLSelectElement, value: string) => {
-  const setter = Object.getOwnPropertyDescriptor(
-    window.HTMLSelectElement.prototype,
-    "value"
-  )!.set!;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value")!.set!;
   setter.call(select, value);
   select.dispatchEvent(new Event("change", { bubbles: true }));
 };
@@ -101,8 +93,7 @@ async function mountAndEdit() {
 
 const targetFormatSelect = (el: HTMLElement) =>
   [...el.querySelectorAll("select")].find(
-    (s) =>
-      s.id !== "custom-target-format" && s.querySelector('option[value="openai-responses"]')
+    (s) => s.id !== "custom-target-format" && s.querySelector('option[value="openai-responses"]')
   ) as HTMLSelectElement;
 
 const clickSave = async (el: HTMLElement) => {

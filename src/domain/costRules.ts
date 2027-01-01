@@ -36,14 +36,30 @@ import { getProcessStore } from "@/shared/utils/processSingleton";
 import { recordUnpricedKeyQuotaUsage } from "@/domain/keyQuota";
 import { recordBudgetRuleSpend, recordBudgetRuleUnpriced } from "@/lib/budget/enforce";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
+import { getBudgetTimeZone, getZonedBudgetWindow } from "@/domain/budgetWindowZone";
 
 import {
-  getBudgetWindow,
+  getBudgetWindow as getUtcBudgetWindow,
   normalizeResetTime,
   type BudgetResetInterval,
   type BudgetWindow,
 } from "./budgetWindow";
-export { getBudgetWindow, type BudgetResetInterval } from "./budgetWindow";
+export type { BudgetResetInterval } from "./budgetWindow";
+
+/**
+ * The budget window at `now`. UTC by default; with OMNIROUTE_BUDGET_TIMEZONE set the window
+ * follows that zone. The pure UTC rule stays in ./budgetWindow, which migrations import.
+ */
+export function getBudgetWindow(
+  resetInterval: BudgetResetInterval,
+  resetTime = "00:00",
+  now = Date.now()
+): BudgetWindow {
+  const zone = getBudgetTimeZone();
+  if (!zone) return getUtcBudgetWindow(resetInterval, resetTime, now);
+  const [hours, minutes] = normalizeResetTime(resetTime).split(":").map(Number);
+  return getZonedBudgetWindow(zone, resetInterval, hours, minutes, now);
+}
 
 interface BudgetConfig {
   dailyLimitUsd?: number;

@@ -121,9 +121,10 @@ test("A cold model history retains exact unrelated wire matches and only literal
     modelLimit("openrouter/moonshot/custom"),
     modelLimit("custom"),
   ];
+  // openrouter/moonshot/custom: 100 from openrouter with moonshot/custom, 19 from the full name.
   assert.deepEqual(
     entries.map((entry) => counter.seedWindowUsageFromHistory(entry, NOW, NOW - 100)),
-    [140, 223, 19, 1005]
+    [140, 223, 119, 1005]
   );
   assert.deepEqual(read("usage_history"), history);
 });

@@ -1,15 +1,29 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
   acquireMany,
+  buildAccountSemaphoreKey,
   canAdoptAccountSlot,
+  waitForAccountSlot,
   type AcquireManyOptions,
   type SemaphoreRequirement,
 } from "../accountSemaphore.ts";
 
+/** An account a reservation can move to, and the cap its slot is taken under. */
+export interface AccountSlotCandidate {
+  connectionId: string;
+  key: string;
+  cap: number;
+}
+
 export interface AccountQueueTurn {
   target: string;
-  key: string;
+  readonly key: string;
   deadline: number;
+  isHeld(): boolean;
+  /** Whether credential selection may still take this account instead of the reserved one. */
+  canMoveTo(connectionId: string | null | undefined): boolean;
+  /** Take a free slot on this account and give back the reserved one. False when it has no room. */
+  moveTo(connectionId: string | null | undefined): Promise<boolean>;
   take(): (() => void) | undefined;
   dispose(): void;
 }
@@ -18,22 +32,55 @@ export function createAccountQueueTurn(
   target: string,
   key: string,
   deadline: number,
-  release: () => void
+  release: () => void,
+  siblings: readonly AccountSlotCandidate[] = []
 ): AccountQueueTurn {
   let held = true;
+  let slot = { key, release };
+  const findSibling = (connectionId: string | null | undefined) =>
+    held ? siblings.find((sibling) => sibling.connectionId === connectionId) : undefined;
   return {
     target,
-    key,
+    get key() {
+      return slot.key;
+    },
     deadline,
+    isHeld() {
+      return held;
+    },
+    canMoveTo(connectionId) {
+      return findSibling(connectionId) !== undefined;
+    },
+    async moveTo(connectionId) {
+      const next = findSibling(connectionId);
+      if (!next) return false;
+      if (next.key === slot.key) return true;
+      let releaseNext: () => void;
+      try {
+        // Reserve first, then give the old slot back: the request never runs without a slot.
+        releaseNext = await waitForAccountSlot(next.key, next.cap, { failFast: true });
+      } catch (error) {
+        if ((error as { code?: string })?.code === "SEMAPHORE_QUEUE_FULL") return false;
+        throw error;
+      }
+      if (!held) {
+        releaseNext();
+        return false;
+      }
+      const previous = slot;
+      slot = { key: next.key, release: releaseNext };
+      previous.release();
+      return true;
+    },
     take() {
       if (!held) return undefined;
       held = false;
-      return release;
+      return slot.release;
     },
     dispose() {
       if (held) {
         held = false;
-        release();
+        slot.release();
       }
     },
   };
@@ -45,12 +92,33 @@ const registry = globalThis as typeof globalThis & {
 };
 const storage = (registry[storageKey] ??= new AsyncLocalStorage<AccountQueueTurn>());
 
+export function getActiveAccountQueueTurn(): AccountQueueTurn | undefined {
+  return storage.getStore();
+}
+
+export function accountQueueTurnMatchesConnection(
+  turn: AccountQueueTurn | undefined,
+  provider: string,
+  connectionId: string | null | undefined,
+  connectionProvider?: string | null
+): boolean {
+  if (!turn?.isHeld() || !connectionId) return false;
+  return (
+    turn.key === buildAccountSemaphoreKey({ provider, accountKey: connectionId }) ||
+    (Boolean(connectionProvider && connectionProvider !== provider) &&
+      turn.key ===
+        buildAccountSemaphoreKey({ provider: connectionProvider!, accountKey: connectionId }))
+  );
+}
+
 export function dispatchWithAccountQueueTurn<T>(
   turn: AccountQueueTurn | undefined,
   target: string,
-  dispatch: () => Promise<T>
+  dispatch: () => Promise<T>,
+  disposeAfter = false
 ): Promise<T> {
-  return turn?.target === target ? storage.run(turn, dispatch) : dispatch();
+  const run = turn?.target === target ? storage.run(turn, dispatch) : dispatch();
+  return disposeAfter && turn ? run.finally(() => turn.dispose()) : run;
 }
 
 /** Adopt the account's FIFO position while acquiring the remaining hierarchy, without holding a child behind a full parent. */
@@ -60,7 +128,14 @@ export async function acquireAccountQueueGates(
   accountKey: string | null
 ): Promise<() => void> {
   const turn = storage.getStore();
-  if (!turn || turn.key !== accountKey) return acquireMany(requirements, options);
+  if (!turn) return acquireMany(requirements, options);
+  if (turn.key !== accountKey) {
+    // Release an unused reservation immediately when credential selection chose a different
+    // account (e.g. lease, API-key preference, or affinity pin) so we never hold an idle slot
+    // on one account while waiting or running on another.
+    turn.dispose();
+    return acquireMany(requirements, options);
+  }
   const releaseAccount = turn.take();
   if (!releaseAccount) return acquireMany(requirements, options);
   const remaining = () => Math.min(options.timeoutMs || Infinity, turn.deadline - Date.now());

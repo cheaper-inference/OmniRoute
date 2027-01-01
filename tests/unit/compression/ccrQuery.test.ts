@@ -39,7 +39,7 @@ test("grep casa linhas; unique deduplica", () => {
 test("grep ReDoS rejeitado por safe-regex", () => {
   const r = queryBlock(block, { mode: "grep", pattern: "(a+)+$" });
   assert.ok("error" in r);
-  assert.match((r as { error: string }).error, /backtrack|unsafe|reject/i);
+  assert.match(r.error, /backtrack|unsafe|reject/i);
 });
 
 test("grep regex inválido → erro; pattern grande → erro", () => {
@@ -49,18 +49,22 @@ test("grep regex inválido → erro; pattern grande → erro", () => {
 
 test("grep cap de matches", () => {
   const big = Array.from({ length: MAX_GREP_MATCHES + 50 }, (_, i) => `row ${i} HIT`).join("\n");
-  const r = queryBlock(big, { mode: "grep", pattern: "HIT" }) as { content: string };
-  const lines = r.content.split("\n").filter((l) => l.includes("HIT"));
+  const r = queryBlock(big, { mode: "grep", pattern: "HIT" });
+  assert.ok("content" in r);
+  const lines = r.content.split("\n").filter((line: string) => line.includes("HIT"));
   assert.ok(lines.length <= MAX_GREP_MATCHES);
   assert.match(r.content, /truncat/i);
 });
 
 test("stats → JSON lines/chars/bytes", () => {
-  const r = queryBlock(block, { mode: "stats" }) as { content: string };
-  const s = JSON.parse(r.content);
-  assert.equal(s.lines, 5);
-  assert.equal(s.chars, block.length);
-  assert.equal(s.bytes, Buffer.byteLength(block, "utf8"));
+  const r = queryBlock(block, { mode: "stats" });
+  assert.ok("content" in r);
+  const stats: unknown = JSON.parse(r.content);
+  assert.partialDeepStrictEqual(stats, {
+    lines: 5,
+    chars: block.length,
+    bytes: Buffer.byteLength(block, "utf8"),
+  });
 });
 
 test("queryBlock nunca lança (fail-safe)", () => {

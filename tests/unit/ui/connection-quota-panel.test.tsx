@@ -298,6 +298,46 @@ describe("ConnectionQuotaPanel", () => {
     act(() => refresh.click());
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
+
+  it("formats USD wallet balance rows as currency instead of generic credits", () => {
+    const mountUmans = (id: string, remaining: number) =>
+      mount(
+        <ConnectionQuotaPanel
+          {...panelProps({
+            providerId: "openai-compatible-chat-umans",
+            connection: {
+              id,
+              provider: "openai-compatible-chat-umans",
+              name: "Umans",
+            } as ConnectionRowConnection,
+            cache: {
+              quotas: {
+                balance: {
+                  used: 0,
+                  total: 0,
+                  remaining,
+                  remainingPercentage: remaining > 0 ? 100 : 0,
+                  resetAt: null,
+                  unlimited: false,
+                  displayOnly: true,
+                  currency: "USD",
+                  displayName: "Wallet Balance",
+                },
+              },
+              plan: "Wallet",
+              message: null,
+              fetchedAt: new Date().toISOString(),
+            },
+          })}
+        />
+      );
+
+    const posEl = mountUmans("u1", 26.35);
+    expect(posEl.textContent).toContain("$26.35");
+    expect(posEl.textContent).not.toContain("credits");
+
+    expect(mountUmans("u2", -3.5).textContent).toContain("-$3.50");
+  });
 });
 
 describe("ConnectionRow quota gating", () => {

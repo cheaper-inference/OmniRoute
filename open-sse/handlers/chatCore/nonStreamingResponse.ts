@@ -10,6 +10,7 @@ import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
 } from "../../utils/droppedRequestFields.ts";
+import { MOVED_SCHEMA_FIELD } from "../../utils/jsonSchemaPrompt.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
@@ -62,7 +63,10 @@ import { lockModel } from "../../services/accountFallback.ts";
 import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
-import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
+import {
+  buildNonStreamingResponseHeaders,
+  contextWindowForServedModel,
+} from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
@@ -82,6 +86,7 @@ import {
 import { UPSTREAM_RESPONDED_ERROR_TYPE } from "../../utils/diagnostics.ts";
 import type { NonStreamingProviderLegResult } from "@/lib/skills/toolLoopTypes.ts";
 import { finalizeToolLoopError } from "../chatCore/nonStreamingFinalization.ts";
+import { resolveSentClaudeTier } from "../chatCore/serviceTier.ts";
 import { markCodexScopeRateLimited } from "../chatCore/codexFailover.ts";
 import { deleteSessionAccountAffinityBestEffort } from "@/lib/db/sessionAccountAffinity";
 import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
@@ -90,6 +95,10 @@ import {
   inheritCodexResponseFence,
 } from "../../services/codexAccount/fences.ts";
 import { MEMORY_BUILTIN_TOOL_NAMES } from "@/lib/skills/memoryBuiltins";
+import {
+  isCredentialTransformEnabled,
+  resolveCredentialGate,
+} from "@/lib/streamingCredentialTransform";
 
 import { storeSemanticCacheResponse } from "../chatCore/semanticCacheStore.ts";
 import {
@@ -97,6 +106,7 @@ import {
   toAntigravityDiagnosticPayload,
 } from "../../executors/antigravityUpstreamError.ts";
 import { routingFinishReason } from "../chatCore/routingFinishReason.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { resolveSessionTurn } from "./agentContext.ts";
 import { hasTrustedEmptyTurn, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import {
@@ -129,6 +139,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     comboStrategy,
     connectionId,
     copilotCompatibleReasoning,
+    correlationId,
     createErrorResult,
     credentials,
     currentModel: _currentModel,
@@ -229,6 +240,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     compressionResponseMeta,
     effectiveEffortMeta,
     contextEditingEnabled,
+    contextLimit,
     customToolNames,
     toolSearchToolNames,
     fallbackAttempts,
@@ -258,6 +270,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         undefined,
         pendingScope.owner ?? pendingRequestId
       ));
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
@@ -579,6 +592,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       }
       emitFamilyFallbackFailureEvent(model, {
         requestId: traceId || pendingRequestId || "unknown",
+        ...routingTrace,
         provider,
         model: billingModel,
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -591,6 +605,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         status: err.status,
         connectionId: getCurrentConnectionId(),
         apiKeyId: apiKeyInfo?.id,
+        client: agentContext?.client,
       });
       releasePendingRow();
       return {
@@ -827,7 +842,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       providerResponse.headers,
       looksLikeSSE ? { _streamed: true, _format: "sse-json", summary: responseBody } : responseBody
     );
-    effectiveServiceTier = resolveReportedServiceTier(responseBody) ?? effectiveServiceTier;
+    effectiveServiceTier =
+      resolveReportedServiceTier(responseBody) ??
+      resolveSentClaudeTier(provider, finalBody) ??
+      effectiveServiceTier;
     const accountRefusedReplyAsFailure = isRegisteredFeatureFlagEnabled(
       "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED"
     );
@@ -1042,6 +1060,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         void scheduleQuotaShareConsumption(quotaShareConsumption);
         emitFamilyFallbackFailureEvent(model, {
           requestId: traceId || pendingRequestId || "unknown",
+          ...routingTrace,
           provider,
           model: billingModel,
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1055,6 +1074,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           status: HTTP_STATUS.BAD_REQUEST,
           connectionId: successConnectionId,
           apiKeyId: apiKeyInfo?.id,
+          client: agentContext?.client,
         });
       }
       log?.warn?.(
@@ -1124,7 +1144,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId,
         status: `FAILED ${HTTP_STATUS.BAD_GATEWAY}`,
       }).catch(() => {});
-      const malformed = describeMalformedNonStream(translatedResponse, malformedTranslatedReason);
+      const malformed = describeMalformedNonStream(
+        translatedResponse,
+        malformedTranslatedReason,
+        responseBody
+      );
       const malformedMessage = `[${provider}/${model}] ${malformed.message}`;
       const malformedClientBody = buildErrorBody(
         HTTP_STATUS.BAD_GATEWAY,
@@ -1178,6 +1202,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       void emitRoutingEvent(
         createRoutingEvent({
           requestId: traceId || pendingRequestId || "unknown",
+          ...routingTrace,
           provider: provider || "unknown",
           model: billingModel || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1195,6 +1220,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           finishReason: routingFinishReason(translatedResponse),
           connectionId: credentials?.connectionId ?? null,
           apiKeyId: apiKeyInfo?.id ?? null,
+          client: agentContext?.client,
         })
       );
       return {
@@ -1234,13 +1260,21 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     // the response side) — neither may populate durable Memory. See
     // runMemoryExtractionGate for the shared gate + extraction wiring, unit
     // tested directly in tests/unit/video-bridge-memory-suppression.test.ts.
+    const maskReplyCredentials =
+      Boolean(memoryOwnerId && memorySettings?.enabled) &&
+      isCredentialTransformEnabled(
+        await resolveCredentialGate({ apiKeyInfo, body, headers: clientRawRequest?.headers })
+      );
     runMemoryExtractionGate({
       memoryOwnerId,
       memorySettings,
       videoBridgeObserved,
       piiTokensMinted,
+      maskReplyCredentials,
       pipelineSessionId,
       requestBody: body as Record<string, unknown>,
+      // The model's own reply, from before OmniRoute adds the results of the tools it ran to it: a
+      // fetched page or a stored memory is not something the user said.
       responseBody: memoryExtractionResponse as Record<string, unknown> | null,
       extractFacts,
       log,
@@ -1248,7 +1282,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
 
     // ── Phase 9.1: Cache store (non-streaming, temp=0) ──
     storeSemanticCacheResponse({
-      enabled: semanticCacheEnabled,
+      // A schema moved into the prompt: the cache keeps no header to say so.
+      enabled:
+        semanticCacheEnabled &&
+        !getDroppedRequestFields(providerResponse).includes(MOVED_SCHEMA_FIELD),
       body: bodyForCacheWrite,
       headers: clientRawRequest?.headers,
       translatedResponse,
@@ -1326,6 +1363,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       sourceFormat,
       providerHeaders,
       apiKeyInfo,
+      resolvedContextWindow: contextWindowForServedModel(
+        contextLimit,
+        currentModel,
+        effectiveModel
+      ),
     });
     // #6426: align response body `model` with the `X-OmniRoute-Model` header
     // (both must be the resolved backend model). Some upstreams (notably legacy
@@ -1355,6 +1397,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     void emitRoutingEvent(
       createRoutingEvent({
         requestId: traceId || pendingRequestId || "unknown",
+        ...routingTrace,
         provider: provider || "unknown",
         model: billingModel || "unknown",
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1388,6 +1431,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         finishReason: routingFinishReason(translatedResponse),
         connectionId: credentials?.connectionId ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
+        client: agentContext?.client,
       })
     );
 
@@ -1476,6 +1520,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       void emitRoutingEvent(
         createRoutingEvent({
           requestId: traceId || pendingRequestId || "unknown",
+          ...routingTrace,
           provider: provider || "unknown",
           model: model || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1492,6 +1537,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           finishReason: null,
           connectionId: credentials?.connectionId ?? null,
           apiKeyId: apiKeyInfo?.id ?? null,
+          client: agentContext?.client,
         })
       );
       return {

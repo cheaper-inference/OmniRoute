@@ -13,6 +13,8 @@ const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts")
 const { VIDEO_PROVIDERS } = await import("../../open-sse/config/videoRegistry.ts");
 const { resolvePlaygroundKinds } =
   await import("../../src/app/(dashboard)/dashboard/providers/[id]/components/playgroundKinds.ts");
+const { buildServiceCatalog } =
+  await import("../../src/app/(dashboard)/dashboard/providers/providerServiceCatalog.ts");
 
 test("fal-ai resolves to image + video, not the llm fallback", () => {
   const declared = (AI_PROVIDERS as Record<string, { serviceKinds?: string[] }>)["fal-ai"]
@@ -60,4 +62,80 @@ test("no provider whose video the registry flags unsupported gets a video card (
 
 test("a provider with no kinds at all still gets the chat card", () => {
   assert.deepEqual(resolvePlaygroundKinds("no-such-provider-playground-kinds"), ["llm"]);
+});
+
+test("OCR providers get a document playground", () => {
+  assert.deepEqual(resolvePlaygroundKinds("ocr-space"), ["ocr"]);
+  assert.ok(resolvePlaygroundKinds("mistral").includes("ocr"));
+});
+
+const provider = "openrouter";
+const openRouter = [provider, provider, provider] as const;
+const id = "google/gemini-2.5-flash-image";
+const dual = { id, owned_by: provider, type: "image", supported_endpoints: ["chat", "images"] };
+const chatOnly = { id, owned_by: provider, type: "chat", supported_endpoints: ["chat"] };
+const imageDisabled = { provider, providerSpecificData: { disabledKinds: ["image"] } };
+
+test("manual OpenRouter models keep registry-declared chat before and after catalog loading", () => {
+  const manual = { id, supportedEndpoints: ["chat"] };
+  for (const catalog of [[], [dual], [chatOnly]]) {
+    const groups = buildServiceCatalog(...openRouter, [{ provider }], catalog, false, [manual]);
+    // CompatibleModelsSection passes just the id of each merged row.
+    assert.equal(groups.isChat({ id }), true);
+    assert.equal(groups.isChat({ id, supportedEndpoints: ["images"] }), false);
+    assert.equal(groups.isChat({ id: "krea/krea-2-large", supportedEndpoints: ["chat"] }), false);
+    assert.equal(groups.chat.length, catalog.length);
+    assert.deepEqual(
+      groups.rows.map((row) => row.id),
+      catalog.includes(dual) ? [id] : []
+    );
+  }
+});
+
+for (const row of [dual, chatOnly]) {
+  test(`OpenRouter ${row.type} row keeps chat when only image access is disabled`, () => {
+    const connections = [
+      imageDisabled,
+      { provider, providerSpecificData: { excludedModels: [id] } },
+    ];
+    const groups = buildServiceCatalog(...openRouter, connections, [row], false, [dual]);
+    assert.deepEqual(groups.rows, []);
+    assert.deepEqual(
+      groups.chat.map((model) => model.id),
+      [id]
+    );
+    assert.equal(groups.isChat({ id }), true);
+    assert.equal(groups.isChat({ id, type: "image" }), false);
+    assert.equal(groups.isChat({ id, modelType: "embedding" }), false);
+  });
+
+  test(`OpenRouter ${row.type} row cannot override a local image-only endpoint selection`, () => {
+    const groups = buildServiceCatalog(...openRouter, [imageDisabled], [row], false, [
+      { id, supportedEndpoints: ["images"] },
+    ]);
+    assert.equal(groups.isChat({ id }), false);
+    assert.deepEqual(groups.chat, []);
+  });
+
+  test(`OpenRouter ${row.type} row requires an active connection allowing the model`, () => {
+    const connections = [
+      { provider, isActive: false },
+      { provider: "other" },
+      { provider, providerSpecificData: { excludedModels: [`${provider}/${id}`] } },
+    ];
+    const groups = buildServiceCatalog(...openRouter, connections, [row], false);
+    assert.deepEqual(groups.rows, []);
+    assert.deepEqual(groups.chat, []);
+  });
+}
+
+test("disabling images does not turn image-only or batch-only rows into chat", () => {
+  const catalog = [
+    { ...dual, supported_endpoints: ["images"] },
+    { ...dual, id: "krea/krea-2-large", supported_endpoints: ["chat"] },
+    { ...dual, id: `${id}:batch` },
+  ];
+  const groups = buildServiceCatalog(...openRouter, [imageDisabled], catalog, false);
+  assert.deepEqual(groups.rows, []);
+  assert.deepEqual(groups.chat, []);
 });

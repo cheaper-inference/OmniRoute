@@ -233,11 +233,12 @@ export function extractComboTestStreamResult(streamBody: string): ComboTestStrea
     if (!payload || payload === "[DONE]") continue;
     const result = extractStreamPayload(payload);
     if (!result) continue;
-    if (result.error) streamError = result.error;
-    else {
-      if (result.text) collected.push(result.text);
-      if (result.reasoning) reasoningParts.push(result.reasoning);
+    if (result.error) {
+      streamError = result.error;
+      continue;
     }
+    if (result.text) collected.push(result.text);
+    if (result.reasoning) reasoningParts.push(result.reasoning);
   }
   const content = collected.join("").trim();
   return {
@@ -248,6 +249,24 @@ export function extractComboTestStreamResult(streamBody: string): ComboTestStrea
 
 export function extractComboTestStreamText(streamBody: string): string {
   return extractComboTestStreamResult(streamBody).text;
+}
+
+function extractProbeMessage(record: JsonRecord, includeReasoning: boolean): string {
+  const content = extractTextFromContent(record.content);
+  if (content) return content;
+  const reasoning = extractReasoningText(record);
+  return includeReasoning && reasoning ? reasoning : "";
+}
+
+function extractChoiceText(choices: unknown, includeReasoning: boolean): string {
+  if (!Array.isArray(choices)) return "";
+  for (const choice of choices) {
+    const record = asRecord(choice);
+    const text = extractProbeMessage(asRecord(record.message), includeReasoning);
+    if (text) return text;
+    if (typeof record.text === "string" && record.text.trim()) return record.text.trim();
+  }
+  return "";
 }
 
 export function extractComboTestResponseText(
@@ -264,38 +283,18 @@ export function extractComboTestResponseText(
     return "[Embedding generated successfully]";
   }
 
-  if (Array.isArray(body.choices)) {
-    for (const choice of body.choices) {
-      const choiceRecord = asRecord(choice);
-      const message = asRecord(choiceRecord.message);
-      const messageText = extractTextFromContent(message.content);
-      if (messageText) return messageText;
-
-      const reasoningText = extractReasoningText(message);
-      if (includeReasoning && reasoningText) return reasoningText;
-
-      if (typeof choiceRecord.text === "string" && choiceRecord.text.trim()) {
-        return choiceRecord.text.trim();
-      }
-    }
-  }
+  const choiceText = extractChoiceText(body.choices, includeReasoning);
+  if (choiceText) return choiceText;
 
   if (Array.isArray(body.output)) {
     for (const item of body.output) {
-      const itemRecord = asRecord(item);
-      const contentText = extractTextFromContent(itemRecord.content);
-      if (contentText) return contentText;
-
-      const reasoningText = extractReasoningText(itemRecord);
-      if (includeReasoning && reasoningText) return reasoningText;
+      const text = extractProbeMessage(asRecord(item), includeReasoning);
+      if (text) return text;
     }
   }
 
-  const topLevelText = extractTextFromContent(body.content);
+  const topLevelText = extractProbeMessage(body, includeReasoning);
   if (topLevelText) return topLevelText;
-
-  const topLevelReasoning = extractReasoningText(body);
-  if (includeReasoning && topLevelReasoning) return topLevelReasoning;
 
   if (includeReasoning && hasReasoningOnlyCompletion(body)) {
     return "[reasoning-only completion]";

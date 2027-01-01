@@ -6,7 +6,10 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { splitInlineThinking, flushPendingThinking } from "../../open-sse/executors/kiroThinking.ts";
+import {
+  splitInlineThinking,
+  flushPendingThinking,
+} from "../../open-sse/executors/kiroThinking.ts";
 
 /** Build a fresh state + recorders for each test. */
 function makeHarness() {
@@ -168,4 +171,17 @@ describe("splitInlineThinking", () => {
     assert.equal(h.content, "just content");
     assert.equal(h.reasoning, "");
   });
+});
+
+it("keeps literal tag prefixes on the correct channel at every frame boundary", () => {
+  const stream = "a<thi<thinking>b</thin</thinking>c<thinking></thinking>d<";
+  for (let split = 0; split <= stream.length; split++) {
+    const h = makeHarness();
+    h.feed(stream.slice(0, split));
+    h.feed(stream.slice(split));
+    assert.deepEqual(h.state, { thinkingMode: false, pendingTag: "<" }, `split ${split}`);
+    h.flush();
+    assert.equal(h.content, "a<thicd<", `split ${split}`);
+    assert.equal(h.reasoning, "b</thin", `split ${split}`);
+  }
 });

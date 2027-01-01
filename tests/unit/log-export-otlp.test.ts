@@ -4,10 +4,10 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { text } from "node:stream/consumers";
 import { z } from "zod";
+import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerprint.ts";
 import { getLogExportDestinationType } from "../../src/lib/logExport/registry.ts";
 import type { LogExportRecord } from "../../src/lib/logExport/types.ts";
 import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
@@ -315,9 +315,9 @@ test("Langfuse mapping on/off, usage, metadata, identity modes and ttft bounds",
         : str(
             identity === "keyName"
               ? record.apiKeyName
-              : createHmac("sha256", Buffer.from("a".repeat(64), "hex"))
-                  .update(record.apiKeyId)
-                  .digest("hex")
+              : opaqueTokenFingerprint(record.apiKeyId, {
+                  key: Buffer.from("a".repeat(64), "hex"),
+                })
           )
     );
   }

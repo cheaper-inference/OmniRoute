@@ -25,10 +25,16 @@ interface McpRadarCatalogDeps {
   fetchJson?: (path: string) => Promise<unknown>;
 }
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function record(value: unknown): JsonRecord {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : {};
+  return isRecord(value) ? value : {};
+}
+
+function isEntryList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
 }
 
 function text(value: unknown, fallback = ""): string {
@@ -127,7 +133,7 @@ export async function getMcpRadarCatalog(
   const providerFilter = args.provider?.trim().toLowerCase();
   const familyFilter = args.familyId?.trim().toLowerCase();
   const enabledOnly = args.enabledOnly !== false;
-  const entries = Array.isArray(raw.entries) ? raw.entries : [];
+  const entries = isEntryList(raw.entries) ? raw.entries : [];
   const models = entries
     .map(normalizeEntry)
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
@@ -155,7 +161,7 @@ async function handleRadarCatalog(args: {
       true
     );
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
-  } catch (error) {
+  } catch (error: unknown) {
     const message = sanitizeErrorMessage(error) || "Failed to read Radar catalog";
     await logToolCall("omniroute_radar_catalog", args, null, Date.now() - start, false, message);
     return { content: [{ type: "text", text: `Error: ${message}` }], isError: true };

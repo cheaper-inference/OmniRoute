@@ -1,0 +1,1 @@
+- **fix(mcp):** over HTTP and SSE, an API key with no scopes can no longer use every MCP tool. It is now denied, the same as a key whose scopes do not cover the tool. If you use MCP on a local server with login disabled and send such a key, give it the scopes of the tools you use ([#25160](https://github.com/cheaper-inference/OmniRoute/pull/25160)) — thanks @brixtonpham

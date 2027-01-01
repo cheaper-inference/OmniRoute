@@ -6,7 +6,7 @@ import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 import {
   resolveHfPipelineTag,
   sortHfSuggestedModels,
-  type HfModelSummary,
+  type HfModelRow,
 } from "@omniroute/open-sse/services/hfModelSuggestions.ts";
 
 /**
@@ -63,10 +63,10 @@ export async function GET(request: Request) {
   const { type, sortBy, limit } = parsed.data;
   const pipelineTag = resolveHfPipelineTag(type);
   if (!pipelineTag) {
-    return NextResponse.json(
-      buildErrorBody(400, `Unsupported suggested-models type: ${type}`),
-      { status: 400, headers: CORS_HEADERS }
-    );
+    return NextResponse.json(buildErrorBody(400, `Unsupported suggested-models type: ${type}`), {
+      status: 400,
+      headers: CORS_HEADERS,
+    });
   }
 
   try {
@@ -94,12 +94,11 @@ export async function GET(request: Request) {
     }
 
     const raw: unknown = await upstream.json();
-    const models: HfModelSummary[] = Array.isArray(raw)
-      ? raw.filter(
-          (m): m is HfModelSummary =>
-            !!m && typeof m === "object" && typeof (m as { id?: unknown }).id === "string"
-        )
-      : [];
+    const rows: unknown[] = Array.isArray(raw) ? raw : [];
+    const models = rows.filter(
+      (row): row is HfModelRow =>
+        row !== null && typeof row === "object" && "id" in row && typeof row.id === "string"
+    );
 
     const suggested = sortHfSuggestedModels(models, sortBy, limit);
 
@@ -116,7 +115,7 @@ export async function GET(request: Request) {
       },
       { headers: CORS_HEADERS }
     );
-  } catch (err) {
+  } catch (err: unknown) {
     return NextResponse.json(
       buildErrorBody(502, err instanceof Error ? err.message : String(err)),
       { status: 502, headers: CORS_HEADERS }

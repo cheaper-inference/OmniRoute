@@ -1,3 +1,5 @@
+import { ROTATION_LOCK_GROUP } from "./refreshSerializer.ts";
+
 /**
  * Rotating-refresh providers whose refresh token must survive an "unrecoverable"
  * refresh error instead of being nulled on the first failure.
@@ -29,4 +31,14 @@ const PRESERVE_REFRESH_TOKEN_PROVIDERS = new Set([
 
 export function preservesRefreshTokenOnUnrecoverable(provider: unknown): boolean {
   return PRESERVE_REFRESH_TOKEN_PROVIDERS.has(String(provider || "").toLowerCase());
+}
+
+/**
+ * True when a failed refresh clears the stored refresh token: the provider gets a new
+ * one on every refresh and is not in the list above. For every other provider an empty
+ * refresh token can only come from a sign-in that has none.
+ */
+export function clearsRefreshTokenOnUnrecoverable(provider: unknown): boolean {
+  const id = String(provider || "").toLowerCase();
+  return Object.hasOwn(ROTATION_LOCK_GROUP, id) && !preservesRefreshTokenOnUnrecoverable(id);
 }

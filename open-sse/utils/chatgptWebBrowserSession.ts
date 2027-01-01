@@ -6,6 +6,7 @@ import {
   type ChatGptWebFirstPartyRequest,
   type ChatGptWebUiSelection,
 } from "./chatgptWebFirstParty.ts";
+import { ChatGptWebAnswerStream } from "./chatgptWebAnswerStream.ts";
 import { ChatGptWebDeltaV1Decoder, parseChatGptWebEncodedItem } from "./chatgptWebDeltaV1.ts";
 import {
   ChatGptWebTopicStream,
@@ -80,6 +81,9 @@ function isChatGptWebLoginUrl(value: string): boolean {
 export type ChatGptWebBrowserCookie = Awaited<
   ReturnType<import("playwright").BrowserContext["cookies"]>
 >[number];
+
+/** Generation is running. The current layout labels the stop button but gives it no test id. */
+const STOP_BUTTON_SELECTOR = '[data-testid="stop-button"],button[aria-label^="Stop"]';
 
 export interface ChatGptWebBrowserSession {
   url(): string;
@@ -706,6 +710,7 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
   private readonly pageUrl: string;
   private readonly selection: ChatGptWebUiSelection | undefined;
   private readonly closePageOnCleanup: boolean;
+  private answerStream: ChatGptWebAnswerStream | null = null;
   private readonly executePageRequest: NonNullable<
     PlaywrightChatGptWebBrowserSessionOptions["executePageRequest"]
   >;
@@ -735,6 +740,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     void handlers;
     requireFirstPartyUrl(this.pageUrl);
     const cleanup = async (): Promise<void> => {
+      await this.answerStream?.detach();
+      this.answerStream = null;
       if (this.closePageOnCleanup) await this.page.close().catch(() => {});
     };
     try {
@@ -872,6 +879,7 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       await composer.focus();
       request.signal?.throwIfAborted();
     }
+    this.answerStream = await ChatGptWebAnswerStream.attach(this.page);
     // Enter is the reliable submit; the send button can render before it is enabled.
     await this.page.keyboard.press("Enter");
     await this.page.waitForTimeout(COMPOSER_SUBMIT_MS);
@@ -993,7 +1001,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     streaming: boolean;
     emptyNode: boolean;
   }> {
-    return this.page.evaluate((selectors) => {
+    const args = { selectors: ASSISTANT_NODE_SELECTORS, stopSelector: STOP_BUTTON_SELECTOR };
+    return this.page.evaluate(({ selectors, stopSelector }) => {
       let nodes: HTMLElement[] = [];
       for (const selector of selectors) {
         const matches = Array.from(document.querySelectorAll<HTMLElement>(selector));
@@ -1012,10 +1021,20 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       return {
         count: nodes.length,
         text,
-        streaming: Boolean(document.querySelector('[data-testid="stop-button"]')),
+        streaming: Boolean(document.querySelector(stopSelector)),
         emptyNode: Boolean(lastNode) && !text,
       };
-    }, ASSISTANT_NODE_SELECTORS);
+    }, args);
+  }
+
+  /** The answer from the stream once it has one; throws when the page cannot stand in for it. */
+  private streamedAnswer(): string | null {
+    const answer = this.answerStream?.answer();
+    if (answer) return answer;
+    const lost = this.answerStream?.lostAnswer();
+    // The page still holds text, but nothing shows that it is all of it.
+    if (lost) throw new Error(`ChatGPT Web answer ${lost}`);
+    return null;
   }
 
   async awaitRenderedAssistantText(timeoutMs: number): Promise<string | null> {
@@ -1033,11 +1052,18 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     // attributed instead of guessed. Never returned to clients.
     let lastState: Record<string, unknown> = {};
     let emptySince = 0;
-    const startedAt = Date.now();
+    let startedAt = Date.now();
     let nextDiagAt = startedAt + 10_000;
     while (Date.now() < deadline) {
       await this.page.waitForTimeout(RENDERED_POLL_MS);
+      const streamed = this.streamedAnswer();
+      if (streamed) return streamed;
       const state = await this.readAssistantState();
+      // While the answer is still arriving, a pause in the rendered text is not its end.
+      if (this.answerStream?.isOpen()) {
+        startedAt = Date.now();
+        continue;
+      }
       // A newly mounted node may still be empty; keep polling rather than treating the
       // blank as the final answer.
       lastState = {
@@ -1069,7 +1095,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
         `last=${JSON.stringify(lastState)} returnedLen=${last.trim().length} ` +
         `deep=${JSON.stringify(deep)}`
     );
-    return last.trim() ? last.trim() : null;
+    // Part of an answer must not be returned as if it were all of it.
+    throw new Error("ChatGPT Web answer did not finish in time");
   }
 
   /** Page snapshot logged when a rendered read gives up. Never returned to clients. */

@@ -11,6 +11,23 @@ export function isParkedTestStatus(value: unknown): boolean {
   return typeof value === "string" && TERMINAL_TEST_STATUSES.has(value.trim().toLowerCase());
 }
 
+/**
+ * The upstream refused the whole account. Its switch can still be on (#21725), so a background job
+ * that calls the upstream must check this as well as `isActive`.
+ */
+export function isBannedTestStatus(value: unknown): boolean {
+  return typeof value === "string" && value.trim().toLowerCase() === "banned";
+}
+
+/** Rows without an `isActive` value count as switched on. */
+export function isSwitchedOffOrBanned(connection: {
+  isActive?: unknown;
+  testStatus?: unknown;
+}): boolean {
+  const switchedOff = connection.isActive !== undefined && !connection.isActive;
+  return switchedOff || isBannedTestStatus(connection.testStatus);
+}
+
 export const PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED = new Set([
   "banned",
   "expired",

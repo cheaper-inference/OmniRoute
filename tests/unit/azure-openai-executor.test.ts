@@ -148,3 +148,27 @@ test("AzureOpenAIExecutor keeps GPT-4 parameters while retaining generic sanitiz
   });
   assert.equal(body.prompt_cache_retention, "24h");
 });
+
+test("AzureOpenAIExecutor builds one path from a base URL that ends in /openai/v1", () => {
+  const executor = new AzureOpenAIExecutor();
+  for (const suffix of ["/openai/v1", "/openai/v1/"]) {
+    const url = executor.buildUrl("deploy-1", true, 0, {
+      providerSpecificData: { baseUrl: `https://my-resource.openai.azure.com${suffix}` },
+    });
+
+    assert.equal(
+      url,
+      "https://my-resource.openai.azure.com/openai/deployments/deploy-1/chat/completions?api-version=2024-12-01-preview"
+    );
+  }
+});
+
+test("the key check and the model list strip /openai/v1 too", async () => {
+  const check = await import("../../src/lib/providers/validation/urlHelpers.ts");
+  const list = await import("../../src/app/api/providers/[id]/models/discovery/helpers.ts");
+  const saved = "https://my-resource.openai.azure.com/openai/v1/";
+
+  for (const normalize of [check.normalizeAzureOpenAIBaseUrl, list.normalizeAzureOpenAIBaseUrl]) {
+    assert.equal(normalize(saved), "https://my-resource.openai.azure.com");
+  }
+});

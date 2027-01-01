@@ -1,5 +1,6 @@
 import test from "node:test";
 import { strict as assert } from "node:assert";
+import { z } from "zod";
 
 const {
   setSystemPromptConfig,
@@ -14,7 +15,12 @@ function resetConfig() {
   setSystemPromptConfig({ enabled: true, prefixPrompt: PREFIX, suffixPrompt: SUFFIX });
 }
 
-function countOccurrences(s, needle) {
+const textParts = z.array(z.object({ text: z.string() }));
+const geminiInstruction = z.object({
+  systemInstruction: z.object({ parts: textParts }),
+});
+
+function countOccurrences(s: string, needle: string) {
   return s.split(needle).length - 1;
 }
 
@@ -90,6 +96,7 @@ test("claude-format body WITHOUT system field: combined goes to body.system, not
   resetConfig();
   const body = { messages: [{ role: "user", content: "hi" }] };
   const out = injectSystemPromptPostTranslation(body, { targetFormat: "claude" });
+  assert.ok("system" in out);
   assert.equal(out.system, "PREFIX-RULES\n\nSUFFIX-RULES");
   assert.ok(
     !out.messages.some((m) => m.role === "system"),
@@ -168,7 +175,10 @@ test("gemini-format body without systemInstruction: combined systemInstruction c
   resetConfig();
   const body = { contents: [{ role: "user", parts: [{ text: "hi" }] }] };
   const out = injectSystemPromptPostTranslation(body, { targetFormat: "gemini" });
-  const texts = out.systemInstruction.parts.map((p) => p.text).join("|");
+  const texts = geminiInstruction
+    .parse(out)
+    .systemInstruction.parts.map((p) => p.text)
+    .join("|");
   assert.equal(countOccurrences(texts, "PREFIX-RULES"), 1);
   assert.equal(countOccurrences(texts, "SUFFIX-RULES"), 1);
   assert.equal(out.contents.length, 1, "contents untouched");
@@ -195,6 +205,7 @@ test("responses-format body without instructions: combined instructions created"
     input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hi" }] }],
   };
   const out = injectSystemPromptPostTranslation(body, { targetFormat: "openai-responses" });
+  assert.ok("instructions" in out);
   assert.equal(out.instructions, "PREFIX-RULES\n\nSUFFIX-RULES");
 });
 
@@ -227,7 +238,10 @@ test("pre-translation gate: kiro target with array system content gets text bloc
     ],
   };
   const out = injectSystemPromptPreTranslation(body, { targetFormat: "kiro" });
-  const texts = out.messages[0].content.map((c) => c.text).join("|");
+  const texts = textParts
+    .parse(out.messages[0].content)
+    .map((c) => c.text)
+    .join("|");
   assert.equal(countOccurrences(texts, "PREFIX-RULES"), 1);
   assert.equal(countOccurrences(texts, "SUFFIX-RULES"), 1);
 });
@@ -350,11 +364,15 @@ test("gemini branch: antigravity envelope must NOT get a top-level systemInstruc
   };
   const out = injectSystemPromptPostTranslation(body, { targetFormat: "antigravity" });
   assert.equal(
-    out.systemInstruction,
+    "systemInstruction" in out ? out.systemInstruction : undefined,
     undefined,
     "no invalid top-level systemInstruction on a Cloud Code envelope"
   );
-  assert.equal(out.messages, undefined, "envelope has no messages to mutate");
+  assert.equal(
+    "messages" in out ? out.messages : undefined,
+    undefined,
+    "envelope has no messages to mutate"
+  );
 });
 
 // ---- Round 3: source-shape coverage in the gate ----
@@ -383,6 +401,7 @@ test("pre-translation gate: responses-source without instructions creates combin
     input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hi" }] }],
   };
   const out = injectSystemPromptPreTranslation(body, { targetFormat: "kiro" });
+  assert.ok("instructions" in out);
   assert.equal(out.instructions, "PREFIX-RULES\n\nSUFFIX-RULES");
   assert.equal(out.input.length, 1);
 });
@@ -406,7 +425,10 @@ test("pre-translation gate: gemini-source without systemInstruction creates comb
   resetConfig();
   const body = { contents: [{ role: "user", parts: [{ text: "hi" }] }] };
   const out = injectSystemPromptPreTranslation(body, { targetFormat: "antigravity" });
-  const texts = out.systemInstruction.parts.map((p) => p.text).join("|");
+  const texts = geminiInstruction
+    .parse(out)
+    .systemInstruction.parts.map((p) => p.text)
+    .join("|");
   assert.equal(countOccurrences(texts, "PREFIX-RULES"), 1);
   assert.equal(countOccurrences(texts, "SUFFIX-RULES"), 1);
   assert.equal(out.contents.length, 1, "contents untouched");

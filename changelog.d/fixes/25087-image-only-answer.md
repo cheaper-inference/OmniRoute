@@ -1,0 +1,1 @@
+- fix(streaming): an answer that holds only a generated image (or only a refusal) is no longer treated as empty. An empty image URL still does not count. ([#25087](https://github.com/cheaper-inference/OmniRoute/pull/25087))

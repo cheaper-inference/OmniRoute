@@ -320,9 +320,15 @@ export const WEB_COOKIE_PROVIDERS = {
     icon: "auto_awesome",
     color: "#000000",
     textIcon: "V0",
-    website: "https://v0.dev",
-    authHint: "Paste your session cookie from v0.dev (DevTools → Application → Cookies)",
-    riskNoticeVariant: "webCookie",
+    website: "https://v0.app",
+    authHint:
+      "v0.dev moved to v0.app and the address this connection uses is gone, so a new cookie will not work.",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "v0.dev moved to v0.app, and the chat address this connection uses (v0.dev/api/chat) answers 404 (checked 2026-12-30).",
   },
   "kimi-web": {
     id: "kimi-web",

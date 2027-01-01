@@ -12,7 +12,7 @@
  * Auth rejection is NOT handled here and must stay in the caller: it depends on
  * live per-request state (dashboard cookie, API key) and must never be cached.
  */
-import { createHash, createHmac } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 import { after } from "next/server";
 import { getCopilotRejectionCatalogVersion } from "@omniroute/open-sse/services/copilotModelRejections.ts";
@@ -33,7 +33,11 @@ import {
   launchCatalogCacheIdentity,
   type LaunchCatalogCacheIdentity,
 } from "./catalogLaunchView";
-import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
+import {
+  extractCatalogApiKey,
+  isCodexModelCatalogClient,
+  wantsEmptyCodexModels,
+} from "./catalogRequest";
 
 /** Fingerprint an API key for the catalog memo Map. Never store the raw secret. */
 export function fingerprintCatalogAuthKey(apiKey: string): string {
@@ -106,9 +110,7 @@ async function catalogKeyIdentity(
     const groups = getKeyGroupsForApiKey(meta.id, true)
       .map((group) => group.id)
       .sort();
-    return `perm-${createHash("sha256")
-      .update(JSON.stringify([fields, groups]))
-      .digest("hex")}`;
+    return `perm-${opaqueTokenFingerprint(JSON.stringify([fields, groups]))}`;
   } catch {
     return fallback();
   }
@@ -178,6 +180,7 @@ export function defaultBackgroundRefreshScheduler(task: () => Promise<unknown>):
  * dimensions; the last two are injection points with production defaults.
  */
 export type CatalogCacheOptions = {
+  providerServices?: boolean;
   hideAutoCombos?: boolean;
   hideNoThinkVariants?: boolean;
   /** Public listing advertises only combos (`settings.exposeCombosOnly`). */
@@ -385,7 +388,8 @@ function buildCatalogCacheKey(
   const url = new URL(request.url);
   const prefix = url.searchParams.get("prefix") || "";
   const apiKey = extractCatalogApiKey(request) || "";
-  const isCodex = isCodexModelCatalogClient(request) ? "1" : "0";
+  // Two bits: Codex client, and whether its body carries the `models` key.
+  const isCodex = `${Number(isCodexModelCatalogClient(request))}${Number(wantsEmptyCodexModels(request))}`;
   const configuredOnly = url.searchParams.get("configuredOnly") === "true" ? "1" : "0";
   const hideAuto = catalogSettings?.hideAutoCombos ? "1" : "0";
   const hideNoThink = catalogSettings?.hideNoThinkVariants ? "1" : "0";
@@ -405,7 +409,8 @@ function catalogOptionSuffix(catalogSettings?: CatalogCacheOptions): string {
   const combosOnly = catalogSettings?.exposeCombosOnly ? "|combosOnly" : "";
   const lean = catalogSettings?.leanCatalog ? "|lean" : "";
   const providerInName = catalogSettings?.providerInName ? "|providerInName" : "";
-  return `${reveal}${combosOnly}${lean}${providerInName}`;
+  const services = catalogSettings?.providerServices ? "|providerServices" : "";
+  return `${reveal}${combosOnly}${lean}${providerInName}${services}`;
 }
 
 /** The credential dimension plus the launch view suffix ("" without a launch session). */

@@ -8,23 +8,14 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { getDiscoveryResultById, deleteDiscoveryResult } from "@/lib/db/discoveryResults";
 
-function parseId(raw: string): number | null {
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
+import { parseResultId, type ResultContext } from "../../resultId";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-): Promise<Response> {
+export async function GET(request: Request, { params }: ResultContext): Promise<Response> {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  const { id: rawId } = await params;
-  const id = parseId(rawId);
-  if (id === null) {
-    return createErrorResponse({ status: 400, message: "Invalid discovery result id" });
-  }
+  const id = parseResultId((await params).id);
+  if (typeof id !== "number") return id;
 
   try {
     const result = getDiscoveryResultById(id);
@@ -37,18 +28,12 @@ export async function GET(
   }
 }
 
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-): Promise<Response> {
+export async function DELETE(request: Request, { params }: ResultContext): Promise<Response> {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  const { id: rawId } = await params;
-  const id = parseId(rawId);
-  if (id === null) {
-    return createErrorResponse({ status: 400, message: "Invalid discovery result id" });
-  }
+  const id = parseResultId((await params).id);
+  if (typeof id !== "number") return id;
 
   try {
     const removed = deleteDiscoveryResult(id);

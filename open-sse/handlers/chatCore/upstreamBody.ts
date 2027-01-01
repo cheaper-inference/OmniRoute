@@ -30,6 +30,8 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { defaultImageDetail } from "./opencodeImageDetail.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import {
@@ -37,8 +39,11 @@ import {
   restoreTranslatedSystemPrompt,
 } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
+import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
+import { resolveClaudeSessionCacheKey } from "./claudeSessionCacheKey.ts";
+import { dedupeBuiltinWebTools } from "./webToolDedup.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
@@ -73,6 +78,10 @@ import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { applySessionPromptCacheKey, originalCacheSession } from "./sessionPromptCacheKey.ts";
 import { deriveStableUUIDv4, getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
+import {
+  hasGeminiWebEffortPolicy,
+  mapPreparedGeminiWebEffort,
+} from "./requestedModelValidation.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -331,18 +340,35 @@ function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content:
   return messages;
 }
 
+// Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+// connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+// Opt-in (RESPONSES_PROMPT_CACHE_KEY): the public OpenAI Responses API gets the derived key too.
+function responsesTakesPromptCacheKey(provider: string | null | undefined): boolean {
+  if (provider === "mistral" || provider === "xai") return true;
+  return provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY");
+}
+
 // Inject prompt_cache_key only for providers that support it.
 async function injectPromptCacheKey(
   bodyToSend: Body,
   provider: string | null | undefined,
   targetFormat: string,
-  connectionCacheOverride: ConnectionCacheOverride | null
+  connectionCacheOverride: ConnectionCacheOverride | null,
+  clientHeaders?: unknown
 ): Promise<Body> {
+  const sessionKey =
+    providerSupportsCaching(
+      provider,
+      undefined,
+      connectionCacheOverride,
+      bodyToSend.model as string
+    ) && !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
+      ? resolveClaudeSessionCacheKey(bodyToSend, provider, targetFormat, clientHeaders)
+      : null;
+  if (sessionKey) return { ...bodyToSend, prompt_cache_key: sessionKey };
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
-  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
   const isResponses =
-    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
+    targetFormat === FORMATS.OPENAI_RESPONSES && responsesTakesPromptCacheKey(provider);
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
@@ -378,6 +404,7 @@ type PrepareUpstreamBodyOptions = {
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
@@ -601,6 +628,38 @@ function buildAdaptiveEffortContext(
   };
 }
 
+/**
+ * A budget stands for an effort only when it is the client's own level signal: the client sent the
+ * number and named no effort. This reads the request, because the translated body cannot tell. The
+ * translator fills in a missing budget and drops an effort sent next to a `thinking` object, and
+ * the route strips an effort suffix from the model id. Only the Claude wire has output_config, and
+ * the effort header must still be able to set it.
+ */
+function mayDeriveEffort(opts: PrepareUpstreamBodyOptions): boolean {
+  const { targetFormat, rawBody, clientRawRequest } = opts;
+  if (targetFormat !== FORMATS.CLAUDE || !rawBody) return false;
+  const sentBudget = Number((rawBody.thinking as Body | null | undefined)?.budget_tokens) > 0;
+  const headers = clientRawRequest?.headers as Record<string, unknown> | Headers | undefined;
+  const namedEffort =
+    readBodyReasoningEffort(rawBody) ||
+    rawBody.thinkingLevel ||
+    rawBody.thinking_level ||
+    opts.resolvedThinkingEffort ||
+    splitClaudeEffortSuffix(opts.originModel).effort ||
+    getHeaderValueCaseInsensitive(headers, "x-omniroute-effort");
+  return sentBudget && !namedEffort;
+}
+
+/**
+ * The budget as the client sent it. The translator shrinks it to fit under max_tokens, and the
+ * smaller number would pick a lower effort. A budget the operator set is left alone.
+ */
+function clientThinkingBudget(rawBody: PrepareUpstreamBodyOptions["rawBody"]): number | undefined {
+  if (getThinkingBudgetConfig().mode !== ThinkingMode.PASSTHROUGH) return undefined;
+  if (rawBody?._omnirouteReasoningRule) return undefined;
+  return Number((rawBody?.thinking as Body | null | undefined)?.budget_tokens) || undefined;
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
   const modifiedBody = applyAttemptModelModifiers(opts);
@@ -640,7 +699,12 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
   bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
-  bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
+  bodyToSend = normalizeClaudeAdaptiveThinking(
+    bodyToSend,
+    modelToCall,
+    mayDeriveEffort(opts),
+    clientThinkingBudget(opts.rawBody)
+  );
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
   bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);
@@ -737,6 +801,34 @@ function applyPreparedSessionCacheKey(
   return bodyToSend;
 }
 
+function restoreGeminiWebEffortBeforePayloadRules(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions
+): Body {
+  // Generic preparation may strip the client's effort. Let explicit payload
+  // rules see it before mapping the effective Gemini Web attempt to high.
+  const effort = opts.requestedUnavailableGeminiWebEffort;
+  if (hasGeminiWebEffortPolicy(opts.provider) && effort && readBodyReasoningEffort(body) === null) {
+    return { ...body, reasoning_effort: effort };
+  }
+  return body;
+}
+
+function applyPreparedGeminiWebEffort(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  payloadRuleResult: Awaited<ReturnType<typeof applyConfiguredPayloadRules>>
+): Body {
+  if (!hasGeminiWebEffortPolicy(opts.provider)) return body;
+  return mapPreparedGeminiWebEffort(
+    body,
+    payloadRuleResult.payload,
+    opts.translatedBody,
+    Boolean(opts.requestedUnavailableGeminiWebEffort),
+    payloadRuleResult.applied
+  );
+}
+
 /**
  * Sign in with ChatGPT caches a prompt prefix per conversation, and the backend routes that
  * cache on the `session_id` header the chatgpt executor mirrors from `prompt_cache_key`.
@@ -789,6 +881,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     normalizeAttemptBody(opts),
     credentials?.providerSpecificData
   );
+  bodyToSend = restoreGeminiWebEffortBeforePayloadRules(bodyToSend, opts);
   const payloadRuleModel =
     typeof bodyToSend.model === "string" && bodyToSend.model.length > 0
       ? bodyToSend.model
@@ -852,6 +945,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
   }
   // After the sanitizers, which read `reasoning.effort`, and after payload rules can add it.
   bodyToSend = foldReasoningForOpenAIChat(bodyToSend, provider, targetFormat);
+  bodyToSend = applyPreparedGeminiWebEffort(bodyToSend, opts, payloadRuleResult);
   bodyToSend = defaultImageDetail(bodyToSend, isOpencodeClient);
   // Relevance selection runs before the provider cap so the cap keeps the useful tools.
   const disclosure = applyToolDisclosure(bodyToSend, opts.toolDisclosure, {
@@ -876,6 +970,8 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log,
     credentials?.providerSpecificData
   );
+  // After selection and the cap: a built-in web tool goes only when its MCP replacement survived.
+  bodyToSend = dedupeBuiltinWebTools(bodyToSend, opts.clientRawRequest?.headers);
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   bodyToSend = applyPreparedSessionCacheKey(
     bodyToSend,
@@ -888,7 +984,8 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     bodyToSend,
     provider,
     targetFormat,
-    connectionCacheOverride
+    connectionCacheOverride,
+    opts.clientRawRequest?.headers
   );
 
   return bodyToSend;

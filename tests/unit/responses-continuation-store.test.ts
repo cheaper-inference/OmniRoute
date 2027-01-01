@@ -214,6 +214,24 @@ test("resolvePreviousResponseState falls back to clientRawRequest.body.input whe
   });
 });
 
+test("a raw delta with an upstream previous id cannot seed history from a log", () => {
+  const artifactRelPath = "2026-01-01/log-upstream-delta.json";
+  insertCallLog({
+    id: "log-upstream-delta",
+    responseId: "resp_delta",
+    apiKeyId: "key-1",
+    detailState: "ready",
+    artifactRelPath,
+  });
+  writeArtifact(artifactRelPath, {
+    clientRawRequest: {
+      body: { previous_response_id: "resp_remote", input: [{ role: "user", content: "next" }] },
+    },
+    clientResponse: { output: [{ type: "message", role: "assistant", content: "reply" }] },
+  });
+  assert.equal(store.resolvePreviousResponseState("resp_delta", "key-1"), null);
+});
+
 test("resolvePreviousResponseState returns null for an unknown response id", () => {
   const result = store.resolvePreviousResponseState("resp_does_not_exist", "key-1");
   assert.equal(result, null);

@@ -48,6 +48,19 @@ function toProviderSpecificData(value: unknown): Record<string, unknown> {
   }
 }
 
+function resolveAccountLabel(connection: UsageAccountConnection | null | undefined) {
+  const displayName = displayString(connection?.displayName ?? connection?.display_name);
+  const displayEmail = displayString(connection?.email);
+  const name = displayString(connection?.name);
+  const id = displayString(connection?.id);
+
+  if (displayName) return { accountLabel: displayName, accountLabelPriority: 4 };
+  if (displayEmail) return { accountLabel: displayEmail, accountLabelPriority: 3 };
+  if (name) return { accountLabel: name, accountLabelPriority: 2 };
+  if (id) return { accountLabel: id, accountLabelPriority: 1 };
+  return { accountLabel: "unknown", accountLabelPriority: 0 };
+}
+
 /**
  * Resolve the stable, non-secret account identity stored with a usage event.
  * The identity deliberately mirrors provider-connection OAuth dedup boundaries.
@@ -81,16 +94,8 @@ export function resolveUsageAccountIdentity(
     identityParts = ["connection", provider, connectionId];
   }
 
-  const displayName = displayString(connection?.displayName ?? connection?.display_name);
-  const displayEmail = displayString(connection?.email);
-  const name = displayString(connection?.name);
-  const id = displayString(connection?.id);
-
-  return {
-    accountKey: JSON.stringify(identityParts),
-    accountLabel: displayName || displayEmail || name || id || "unknown",
-    accountLabelPriority: displayName ? 4 : displayEmail ? 3 : name ? 2 : id ? 1 : 0,
-  };
+  const label = resolveAccountLabel(connection);
+  return { accountKey: JSON.stringify(identityParts), ...label };
 }
 
 export function resolveOrphanedUsageAccountIdentity(

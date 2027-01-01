@@ -15,7 +15,7 @@ export function useExternalLinkFlow({
   notify,
   fetchConnections,
 }: UseExternalLinkFlowParams) {
-  const t = useTranslations("providers") as any;
+  const t = useTranslations("providers");
   const [externalLinkModalOpen, setExternalLinkModalOpen] = useState(false);
   const [externalLinkUrl, setExternalLinkUrl] = useState("");
   const [externalLinkToken, setExternalLinkToken] = useState<string | null>(null);

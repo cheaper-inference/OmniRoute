@@ -97,7 +97,7 @@ export async function maybeHandleDevinDesktopModelDiscovery(
     const models = await discoverDevinDesktopModels(token, { fetchImpl });
     if (models.length === 0) throw new Error("Devin returned no enabled models");
     return options.buildApiDiscoveryResponse(overlayCuratedMetadata(models));
-  } catch (error) {
+  } catch (error: unknown) {
     const reason = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
     console.log("Error fetching models from devin-desktop", { error: reason });
     return staticCatalogResponse(

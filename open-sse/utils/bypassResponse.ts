@@ -72,14 +72,23 @@ export function createOpenAIStreamingChunks(completeResponse) {
   ];
 }
 
+type ClaudeContentBlock = Record<string, unknown> & { type?: string; text?: string };
+
+interface ClaudeBlockEvent {
+  type: string;
+  index?: unknown;
+  content_block?: ClaudeContentBlock;
+  delta?: { type?: string; text?: string };
+}
+
 /**
  * Reconstruct the Claude `content` array from the content_block_start/delta
  * events emitted for a synthetic (one-shot) response. The translator always
  * starts `message_start.message.content` empty and streams blocks in via
  * separate events, so the blocks have to be replayed and merged by index.
  */
-function buildClaudeContentBlocks(chunks) {
-  const blockMap = new Map();
+function buildClaudeContentBlocks(chunks: readonly ClaudeBlockEvent[]) {
+  const blockMap = new Map<number, ClaudeContentBlock>();
   for (const chunk of chunks) {
     if (chunk?.type === "content_block_start" && typeof chunk.index === "number") {
       blockMap.set(chunk.index, { ...(chunk.content_block || {}) });

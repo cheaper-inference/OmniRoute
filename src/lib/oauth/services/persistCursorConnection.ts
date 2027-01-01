@@ -49,17 +49,21 @@ export async function persistCursorConnection(input: PersistCursorConnectionInpu
       (row) => readAccountId(row.providerSpecificData) === input.accountId
     );
     if (match) {
-      return updateProviderConnection(match.id, {
-        accessToken: input.accessToken,
-        refreshToken: input.refreshToken,
-        expiresAt: input.expiresAt.toISOString(),
-        email: input.email || undefined,
-        providerSpecificData,
-        testStatus: "active",
-        lastError: null,
-        lastErrorType: null,
-        errorCode: null,
-      });
+      return updateProviderConnection(
+        match.id,
+        {
+          accessToken: input.accessToken,
+          refreshToken: input.refreshToken,
+          expiresAt: input.expiresAt.toISOString(),
+          email: input.email || undefined,
+          providerSpecificData,
+          testStatus: "active",
+          lastError: null,
+          lastErrorType: null,
+          errorCode: null,
+        },
+        { liftRefusal: true }
+      );
     }
   }
 

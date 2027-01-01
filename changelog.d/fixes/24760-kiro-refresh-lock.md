@@ -1,0 +1,1 @@
+- Kiro and Amazon Q: parallel requests on an expired token now refresh the login once. Before, each request sent the single-use refresh token, most failed and the connection could be switched off. ([#24760](https://github.com/cheaper-inference/OmniRoute/pull/24760) — thanks @serenity-X)

@@ -437,7 +437,18 @@ type SafeWreqError = Error & {
   code?: string;
   errorCode?: string;
   statusCode?: number;
+  preSend?: boolean;
 };
+
+const PRE_SEND_WREQ_ERROR_MARKERS = ["client error (Connect)", "client error (ProxyConnect)"] as const;
+
+/** wreq-js throws RequestError with only a message, never a transport code. */
+export function isPreSendWreqError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const message = (error as { message?: unknown }).message;
+  if (typeof message !== "string") return false;
+  return PRE_SEND_WREQ_ERROR_MARKERS.some((marker) => message.includes(marker));
+}
 
 function sanitizeWreqError(error: unknown, message: string): SafeWreqError {
   const sanitized = new Error(message) as SafeWreqError;
@@ -621,6 +632,29 @@ function resolveTlsFetchTimeoutMs(options: TlsFetchOptions): number {
   return getTlsClientTimeoutConfig(process.env, (message) => {
     console.warn(`[TlsClient] ${message}`);
   }).timeoutMs;
+}
+
+function buildWreqFetchOptions(options: TlsFetchOptions): Record<string, unknown> {
+  const wreqOptions: Record<string, unknown> = {
+    method: (options.method || "GET").toUpperCase(),
+    headers: normalizeHeaders(options.headers),
+    body: options.body,
+    redirect: options.redirect ?? "follow",
+    timeout: resolveTlsFetchTimeoutMs(options),
+  };
+  if (options.signal) wreqOptions.signal = options.signal;
+  return wreqOptions;
+}
+
+export class TlsCircuitOpenError extends Error {
+  readonly code = "TLS_CIRCUIT_OPEN";
+  readonly status = 503;
+  readonly retryAfterMs: number;
+
+  constructor(openUntil: number) {
+    super("TLS fingerprint circuit is open. No request was sent.");
+    this.retryAfterMs = Math.max(0, openUntil - Date.now());
+  }
 }
 
 export class TlsClient {
@@ -908,6 +942,49 @@ export class TlsClient {
     if (state) state.halfOpenInFlight = false;
   }
 
+  private throwIfCircuitOpen(key: string): void {
+    if (this.checkCircuit(key)) return;
+    const state = this.circuits.get(key);
+    const error = new TlsCircuitOpenError(state?.circuitOpenUntil ?? 0);
+    if (state?.sessionHadCookies) {
+      Object.defineProperty(error, "sessionHadCookies", {
+        value: true,
+        configurable: true,
+      });
+    }
+    throw error;
+  }
+
+  private handleFetchError(
+    err: unknown,
+    key: string,
+    url: string,
+    options: TlsFetchOptions,
+    session: WreqSession | null,
+    dispatched: boolean,
+    releaseSession: () => void
+  ): unknown {
+    const isCallerAbort = options.signal?.aborted === true;
+    const sessionHadCookies = !isCallerAbort && this.hasSessionCookies(session, url);
+    releaseSession();
+    if (isCallerAbort) {
+      this.releaseHalfOpen(key);
+      return err;
+    }
+    this.recordFailure(key, sessionHadCookies);
+    const transportError = sanitizeWreqError(err, "wreq-js transport failed");
+    if (!dispatched || isPreSendWreqError(err)) {
+      Object.defineProperty(transportError, "preSend", { value: true, configurable: true });
+    }
+    if (sessionHadCookies) {
+      Object.defineProperty(transportError, "sessionHadCookies", {
+        value: true,
+        configurable: true,
+      });
+    }
+    return transportError;
+  }
+
   private async getSession(resolvedProxy: string | null, key: string): Promise<WreqSession | null> {
     const cached = this.sessions.get(key);
     if (cached) {
@@ -966,23 +1043,11 @@ export class TlsClient {
   async fetch(url: string, options: TlsFetchOptions = {}): Promise<Response> {
     const resolvedProxy = this.resolveProxy(options.proxy);
     const key = this.getSessionKey(resolvedProxy, options.sessionScope);
-    if (!this.checkCircuit(key)) {
-      const state = this.circuits.get(key);
-      const error = new Error("wreq-js circuit open — skipping TLS request") as Error & {
-        code?: string;
-      };
-      error.code = "TLS_CIRCUIT_OPEN";
-      if (state?.sessionHadCookies) {
-        Object.defineProperty(error, "sessionHadCookies", {
-          value: true,
-          configurable: true,
-        });
-      }
-      throw error;
-    }
+    this.throwIfCircuitOpen(key);
 
     let session: WreqSession | null = null;
     let sessionUseRetained = false;
+    let dispatched = false;
     const releaseSession = () => {
       if (!sessionUseRetained) return;
       sessionUseRetained = false;
@@ -993,17 +1058,8 @@ export class TlsClient {
       if (!session) throw new Error("wreq-js not available");
       this.retainSession(key);
       sessionUseRetained = true;
-      const timeoutMs = resolveTlsFetchTimeoutMs(options);
-
-      const wreqOptions: Record<string, unknown> = {
-        method: (options.method || "GET").toUpperCase(),
-        headers: normalizeHeaders(options.headers),
-        body: options.body,
-        redirect: options.redirect ?? "follow",
-        timeout: timeoutMs,
-      };
-      if (options.signal) wreqOptions.signal = options.signal;
-
+      const wreqOptions = buildWreqFetchOptions(options);
+      dispatched = true;
       const response = toNativeResponse(
         await session.fetch(url, wreqOptions),
         releaseSession,
@@ -1013,23 +1069,15 @@ export class TlsClient {
       this.recordSuccess(key);
       return response;
     } catch (err) {
-      const isCallerAbort = options.signal?.aborted === true;
-      const sessionHadCookies = !isCallerAbort && this.hasSessionCookies(session, url);
-      releaseSession();
-      if (isCallerAbort) {
-        this.releaseHalfOpen(key);
-      } else {
-        this.recordFailure(key, sessionHadCookies);
-      }
-      if (isCallerAbort) throw err;
-      const transportError = sanitizeWreqError(err, "wreq-js transport failed");
-      if (sessionHadCookies) {
-        Object.defineProperty(transportError, "sessionHadCookies", {
-          value: true,
-          configurable: true,
-        });
-      }
-      throw transportError;
+      throw this.handleFetchError(
+        err,
+        key,
+        url,
+        options,
+        session,
+        dispatched,
+        releaseSession
+      );
     }
   }
 

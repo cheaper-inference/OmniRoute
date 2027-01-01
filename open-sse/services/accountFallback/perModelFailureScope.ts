@@ -18,6 +18,7 @@ import {
   isAnthropicCreditProvider,
 } from "./anthropicAccountCredit.ts";
 import { isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
+import { isMinimaxSpentWindow } from "../quotaTextCooldowns.ts";
 import { isChatGPTSubscriptionSharingQuota } from "./chatgptSubscriptionQuota.ts";
 
 /** Compatible providers multiplex many upstream models behind one connection. */
@@ -227,7 +228,13 @@ export function hasPerModelFailureScope(
   }
   if (isFreeQuota403Failure(provider, status, errorText)) return true;
   if (isModelScopedStatusFailure(provider, model, status, errorText)) return true;
-  if (status === 429) return hasPerModelQuota(provider, model, connectionPassthroughModels);
+  if (status === 429) {
+    // MiniMax image and video models do not count toward its 5-hour window.
+    return (
+      isMinimaxSpentWindow(provider, String(errorText)) ||
+      hasPerModelQuota(provider, model, connectionPassthroughModels)
+    );
+  }
   if (hasPerModelQuota(provider, model, connectionPassthroughModels)) return true;
   if (typeof connectionPassthroughModels === "boolean") return connectionPassthroughModels;
   if (!provider) return false;
