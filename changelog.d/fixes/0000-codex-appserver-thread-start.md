@@ -1,0 +1,1 @@
+- Codex app-server: a request now starts an ephemeral thread with no execution environment, so only the client runs tools. A sandbox set by the operator keeps the default environment.
