@@ -8,6 +8,7 @@ import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
  * { "created": 1234567890, "data": [{ "url": "https://…", "format": "mp4" }] }
  */
 
+import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { getVideoProvider, parseVideoModel } from "../config/videoRegistry.ts";
 import { kieExecutor } from "../executors/kie.ts";
 import { buildKieVideoPayload } from "./kieMedia/video.ts";
@@ -32,6 +33,7 @@ import { handleCheaperInferenceVideoGeneration } from "./videoGeneration/cheaper
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
+  hasVideoJobAddress,
   type VideoJobCallRecord,
 } from "./videoGeneration/job.ts";
 import { abortedVideoResult, POLL_ABORTED, pollJsonAfter } from "./videoGeneration/abort.ts";
@@ -278,11 +280,19 @@ async function handleVideoGeneration({
     // generic OpenAI-compatible handler with a synthetic config.
     const presetName = await getCustomModelVideoPreset(provider, model);
     if (presetName !== null) {
-      if (!getVideoJobPreset(presetName)) {
+      const preset = getVideoJobPreset(presetName);
+      if (!preset) {
         return {
           success: false,
           status: 502,
           error: `Unknown video job preset: ${presetName}`,
+        };
+      }
+      if (!hasVideoJobAddress(preset, credentials, getRegistryEntry(provider)?.baseUrl)) {
+        return {
+          success: false,
+          status: 501,
+          error: `Video generation is not configured for custom provider: ${provider}. Set the base URL on its connection.`,
         };
       }
       if (log)
