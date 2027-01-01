@@ -425,6 +425,7 @@ import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { inf_codeProvider } from "./registry/inf-code/index.ts";
 import { atlaraProvider } from "./registry/atlara/index.ts";
+import { aiapiNetworkProvider } from "./registry/aiapi-network/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { fluenceProvider } from "./registry/fluence/index.ts";
 import { hopscotchProvider } from "./registry/hopscotch/index.ts";
@@ -916,4 +917,5 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ainestra: ainestraProvider,
   popnow: popnowProvider,
   nodehelix: nodehelixProvider,
+  "aiapi-network": aiapiNetworkProvider,
 };

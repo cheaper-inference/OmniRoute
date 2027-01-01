@@ -1,0 +1,1 @@
+- **feat(providers):** AI API (aiapi.network) is available as an API-key gateway provider (OpenAI-compatible API, live `/v1/models` discovery). Address its models with the prefix, as in `aiapi-network/<model>` ([#25158](https://github.com/cheaper-inference/OmniRoute/pull/25158)) — thanks @deepa-wagent
