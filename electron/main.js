@@ -41,6 +41,8 @@ const {
   resolveProfilePath,
   hasLocalActivity,
   supportsIdleInstall,
+  usesIdleUpdatePolicy,
+  installWithUpdatePolicy,
   updateLog,
 } = require("./lib/idleInstall");
 const {
@@ -328,9 +330,8 @@ function getPreferredEnvFilePath(env = process.env) {
 const STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store.";
 if (!storeEdition) {
   autoUpdater.autoDownload = false;
-  // Keep downloads deferrable on macOS. The guarded before-quit path also
-  // works when the user changes their preference after the download.
-  autoUpdater.autoInstallOnAppQuit = false;
+  // Default to the release updater behavior; the idle policy synchronizes this at startup.
+  autoUpdater.autoInstallOnAppQuit = true;
   // Avoid updater diagnostics that can include download URLs and cache paths.
   autoUpdater.logger = null;
 }
@@ -367,14 +368,20 @@ function idleSupported() {
   });
 }
 
-// Only the local main frame can change update preferences.
-function localDashboard(event) {
-  if (!idleSupported() || !mainWindow || mainWindow.isDestroyed()) return false;
+// The existing updater accepts the configured dashboard main frame, including remote mode.
+function updateDashboard(event) {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
   return matchesDashboard(event, mainWindow.webContents, getServerUrl());
+}
+
+// Only a supported local dashboard can change idle-update preferences.
+function localDashboard(event) {
+  return idleSupported() && updateDashboard(event);
 }
 
 function publishIdleUpdate(status) {
   if (!autoUpdater) return;
+  autoUpdater.autoInstallOnAppQuit = !usesIdleUpdatePolicy(status);
   if (!status.supported) return;
   sendToRenderer("idle-update", { ...status, available: availableVersion, downloading });
   if (status.seconds === 30 && Notification.isSupported()) {
@@ -609,7 +616,19 @@ async function downloadUpdate() {
 
 function installUpdate() {
   if (storeEdition) return;
-  return idleInstaller.manual();
+  return installWithUpdatePolicy(
+    idleInstaller.snapshot(),
+    () => {
+      // Preserve the release's existing manual installer path. A remote
+      // dashboard has no locally owned server to stop.
+      if (nextServer) {
+        killProcessTree(nextServer, { signal: "SIGTERM" });
+        nextServer = null;
+      }
+      autoUpdater.quitAndInstall();
+    },
+    () => idleInstaller.manual()
+  );
 }
 
 // ── Content Security Policy (#15) ──────────────────────────
@@ -946,6 +965,7 @@ async function setRemoteServerUrl(nextUrl) {
   await waitForServerExit(serverToStop);
 
   remoteServerUrl = normalized;
+  if (idleInstaller) publishIdleUpdate(idleInstaller.snapshot());
   writeRemoteServerUrl(REMOTE_SERVER_PREFS_PATH, remoteServerUrl);
   lastRendererUrl = getServerUrl();
 
@@ -1516,12 +1536,12 @@ function setupIpcHandlers() {
     return idleInstaller.later();
   });
   ipcMain.handle("check-for-updates", async (event) => {
-    if (!localDashboard(event)) return { success: false };
+    if (!updateDashboard(event)) return { success: false };
     await checkForUpdates(false);
     return { success: true };
   });
   ipcMain.handle("download-update", async (event) => {
-    if (!localDashboard(event)) return { success: false };
+    if (!updateDashboard(event)) return { success: false };
     try {
       await downloadUpdate();
       return { success: true };
@@ -1532,7 +1552,7 @@ function setupIpcHandlers() {
     }
   });
   ipcMain.handle("install-update", (event) => {
-    if (localDashboard(event)) return installUpdate();
+    if (updateDashboard(event)) return installUpdate();
   });
 
   ipcMain.handle("get-app-version", () => app.getVersion());
@@ -1699,12 +1719,9 @@ app.on("window-all-closed", () => {
 
 // Clean up before quit
 app.on("before-quit", async (event) => {
-  // Test the final preference here, after the user had a chance to choose Later.
-  if (!storeEdition && idleInstaller?.shouldInstallOnQuit()) {
-    event.preventDefault();
-    await idleInstaller.manual(true);
-    if (!idleInstaller.snapshot().installing) app.quit();
-    return;
+  // Keep the native install-on-quit flag aligned with the final preference.
+  if (autoUpdater && idleInstaller) {
+    autoUpdater.autoInstallOnAppQuit = !usesIdleUpdatePolicy(idleInstaller.snapshot());
   }
   if (updateTimer) clearInterval(updateTimer);
   app.isQuitting = true;

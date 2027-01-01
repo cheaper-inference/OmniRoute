@@ -27,6 +27,18 @@ function supportsIdleInstall({
   return platform === "darwin";
 }
 
+// The idle feature must never replace the ordinary updater when opted out or unsupported.
+function usesIdleUpdatePolicy(status) {
+  return Boolean(
+    status.supported &&
+    (status.enabled || status.deferred || status.recovery || status.invalid || status.installing)
+  );
+}
+
+function installWithUpdatePolicy(status, legacyInstall, guardedInstall) {
+  return usesIdleUpdatePolicy(status) ? guardedInstall() : legacyInstall();
+}
+
 function resolveProfilePath(value, platform = process.platform) {
   const windows = platform === "win32";
   // A foreign absolute path would otherwise become a new profile under the cwd or current drive.
@@ -358,6 +370,8 @@ function createIdleInstaller({
 module.exports = {
   createIdleInstaller,
   supportsIdleInstall,
+  usesIdleUpdatePolicy,
+  installWithUpdatePolicy,
   resolveProfilePath,
   hasLocalActivity,
   updateLog,

@@ -21,6 +21,8 @@ const {
   resolveProfilePath,
   hasLocalActivity,
   supportsIdleInstall,
+  usesIdleUpdatePolicy,
+  installWithUpdatePolicy,
 } = require("../../electron/lib/idleInstall.js");
 
 function fixture(t: TestContext, supported = true) {
@@ -286,6 +288,46 @@ test("manual update eligibility follows the local main frame, independent of a r
   );
 });
 
+test("unsupported formats and remote dashboards retain the legacy manual and quit-install paths", async (t) => {
+  const { controller } = fixture(t);
+  let legacy = 0;
+  let guarded = 0;
+  const install = (supported: boolean) =>
+    installWithUpdatePolicy(
+      { ...controller.snapshot(), supported },
+      () => legacy++,
+      () => guarded++
+    );
+
+  assert.equal(usesIdleUpdatePolicy(controller.snapshot()), false);
+  install(true);
+  controller.configure(enabled);
+  assert.equal(usesIdleUpdatePolicy(controller.snapshot()), true);
+  install(true);
+  for (const options of [
+    { platform: "linux", env: {} },
+    { platform: "win32", env: { PORTABLE_EXECUTABLE_FILE: "portable.exe" } },
+    { platform: "darwin", remoteServerUrl: "https://router.example" },
+  ]) {
+    const supported = supportsIdleInstall(options);
+    assert.equal(supported, false);
+    assert.equal(usesIdleUpdatePolicy({ ...controller.snapshot(), supported }), false);
+    install(supported);
+  }
+  assert.equal(legacy, 4);
+  assert.equal(guarded, 1);
+  controller.later();
+  controller.configure({ ...enabled, enabled: false });
+  assert.equal(usesIdleUpdatePolicy(controller.snapshot()), true);
+  controller.downloaded("3.8.58");
+  assert.equal(usesIdleUpdatePolicy(controller.snapshot()), false);
+  const { matchesDashboard } = require("../../electron/lib/idleProbes.js");
+  const url = "https://router.example";
+  const frame = { url: url + "/dashboard" };
+  const sender = { mainFrame: frame };
+  assert.equal(matchesDashboard({ sender, senderFrame: frame }, sender, url), true);
+  assert.equal(matchesDashboard({ sender, senderFrame: frame }, sender, url + ".evil"), false);
+});
 test("verification requires a dashboard reply but a busy dashboard is still loaded", async () => {
   const { checkDashboard } = require("../../electron/lib/idleProbes.js");
   const ipc = new EventEmitter();
@@ -329,8 +371,11 @@ test("postponing through quit and switching from idle to normal quit-install rem
   failed.downloaded("3.8.58");
   assert.equal(failed.shouldInstallOnQuit(), false);
   const main = readFileSync(new URL("../../electron/main.js", import.meta.url), "utf8");
-  assert.equal(main.match(/autoUpdater\.autoInstallOnAppQuit\s*=/g)?.length, 1);
-  assert.match(main, /autoUpdater\.autoInstallOnAppQuit = false/);
+  assert.match(main, /autoUpdater\.autoInstallOnAppQuit = !usesIdleUpdatePolicy\(status\)/);
+  assert.match(main, /function localDashboard\(event\) \{\n  return idleSupported\(\) && updateDashboard\(event\);/);
+  for (const channel of ["check-for-updates", "download-update", "install-update"]) {
+    assert.match(main, new RegExp('ipcMain.handle\\("' + channel + '"[\\s\\S]{0,100}updateDashboard\\(event\\)'));
+  }
 });
 
 test("only confirmed dead delegated owners stop blocking unattended installation", (t) => {
