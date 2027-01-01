@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getRetiredVideoModel } from "../../config/videoRegistry.ts";
 import { extractImageInputs } from "../imageGeneration/imagePayload.ts";
 import { KieMediaError, readKieOptions, resolveKieSourceLinks } from "./source.ts";
 
@@ -130,9 +131,6 @@ const KIE_VIDEO_SPECS: ReadonlyMap<string, KieVideoSpec> = new Map<string, KieVi
   ],
 ]);
 
-/** Veo 3.1 tiers KIE closed on 2026-12-09, by the catalog id a saved combo may still name. */
-const CLOSED_VEO_TIERS: ReadonlySet<string> = new Set(["veo/veo-3-1", "veo/veo-3-1-fast"]);
-
 const FIRST_FRAME_FIELDS = ["first_frame_url", "first_frame", "first_frame_image"];
 const LAST_FRAME_FIELDS = ["last_frame_url", "last_frame", "last_frame_image", "end_image"];
 
@@ -202,9 +200,10 @@ export async function buildKieVideoPayload({
   token: string;
   signal?: AbortSignal | null;
 }): Promise<{ model: string; input: Record<string, unknown> }> {
-  if (CLOSED_VEO_TIERS.has(model)) {
+  const retired = getRetiredVideoModel("kie", model);
+  if (retired) {
     throw new KieMediaError(
-      `KIE stopped offering kie/${model} on 2026-12-09. Use kie/veo/veo-3-1-lite instead`
+      `KIE stopped offering kie/${model} on ${retired.closedOn}. Use kie/${retired.replacement} instead`
     );
   }
   const spec = KIE_VIDEO_SPECS.get(model);
