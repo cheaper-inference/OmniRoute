@@ -73,6 +73,7 @@ import {
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
+import { byToolChoice } from "../translator/helpers/textualToolGate.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
 import {
@@ -1171,7 +1172,12 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughToolCallSeq = 0;
   /** Passthrough: native Claude tool_use blocks, kept apart so the wire never sees them as textual calls */
   const passthroughNativeToolCalls = new Map<string, ToolCall>();
-  const allowedToolNames = extractAllowedToolNames(body);
+  const allowedToolNames = byToolChoice(
+    extractAllowedToolNames(body),
+    clientToolChoice,
+    body,
+    requestToolIdentityMap
+  );
   const noToolsDeclared = allowedToolNames?.size === 0;
   let skipPassthroughEvent = false;
   const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model);

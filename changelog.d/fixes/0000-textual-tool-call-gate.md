@@ -1,0 +1,1 @@
+- Text in a model answer that looks like a tool call now stays text when the request does not declare that tool or its `tool_choice` forbids a call, on Chat Completions and Messages.
