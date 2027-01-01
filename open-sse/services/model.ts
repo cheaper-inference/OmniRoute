@@ -488,13 +488,18 @@ function getProviderIdFromConnection(connection: unknown) {
   return resolveProviderAlias(record.provider);
 }
 
+/** The active connections a request may use: every one, or those its key is limited to. */
+async function getConnectionsInScope(allowedConnections: AllowedConnections) {
+  const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+  const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
+  if (!allowedConnections) return connections;
+  const allowed = new Set(allowedConnections);
+  return connections.filter((connection) => allowed.has(String(connection?.id)));
+}
+
 async function getActiveProviderSet(allowedConnections: AllowedConnections = null) {
   try {
-    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
-    const conns = (await getCachedProviderConnections()) as ProviderConnectionLike[];
-    const usable = allowedConnections ? new Set(allowedConnections) : null;
-    const providers = conns
-      .filter((connection) => !usable || usable.has(String(connection?.id)))
+    const providers = (await getConnectionsInScope(allowedConnections))
       .map(getProviderIdFromConnection)
       .filter((provider): provider is string => Boolean(provider));
     return new Set(providers);
@@ -518,12 +523,10 @@ export async function isProviderInKeyConnections(
   return !providers || providers.has(provider);
 }
 
-/** False when every active Codex connection is expired, banned or out of credits. */
-async function hasUsableCodexConnection(): Promise<boolean> {
+/** False when every active Codex connection in scope is expired, banned or out of credits. */
+async function hasUsableCodexConnection(allowedConnections: AllowedConnections): Promise<boolean> {
   try {
-    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
-    const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
-    return connections.some(
+    return (await getConnectionsInScope(allowedConnections)).some(
       (connection) =>
         getProviderIdFromConnection(connection) === "codex" &&
         !TERMINAL_TEST_STATUSES.has(String(connection.testStatus).toLowerCase())
@@ -933,7 +936,7 @@ async function resolveModelByProviderInference(
     if (
       codexNativeAlternatives.length === 0 ||
       (activeProviders?.has("codex") &&
-        (failoverTargets.length === 0 || (await hasUsableCodexConnection())) &&
+        (failoverTargets.length === 0 || (await hasUsableCodexConnection(allowedConnections))) &&
         (await codexServesModel()))
     ) {
       return {

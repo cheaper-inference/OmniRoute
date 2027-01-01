@@ -37,6 +37,7 @@ import { classifyProviderFailure } from "@/lib/resilience/failureClassification"
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import { isLocalModelPolicyResponse } from "@/shared/utils/resolvedModelAccess";
+import type { AllowedConnections } from "@omniroute/open-sse/services/model.ts";
 import { getModelInfo } from "../../services/model";
 import { resolveKeyAccounts, type RouteKey } from "../autoRouting";
 import * as log from "../../utils/logger";
@@ -72,14 +73,19 @@ interface RoutedRequest {
   pins: ProviderFailoverPins;
 }
 
+interface ScopedRequest extends RoutedRequest {
+  /** What a key limited to some connections may use. The dispatch resolves the bare id among them. */
+  keyAccounts: AllowedConnections;
+}
+
 interface Route {
   target: string;
   provider: string;
 }
 
 /** The route of `target`, or null when the key's model rules or a hidden model refuse it. */
-async function admittedRoute(opts: RoutedRequest, target: string): Promise<Route | null> {
-  const resolved = (await getModelInfo(target).catch(() => null)) as {
+async function admittedRoute(opts: ScopedRequest, target: string): Promise<Route | null> {
+  const resolved = (await getModelInfo(target, opts.keyAccounts).catch(() => null)) as {
     provider?: string | null;
     model?: string | null;
   } | null;
@@ -100,13 +106,8 @@ async function admittedRoute(opts: RoutedRequest, target: string): Promise<Route
   return { target, provider: resolved.provider };
 }
 
-async function admittedAlternates(opts: RoutedRequest, limit: number): Promise<Route[]> {
-  // The same choice the dispatch makes: a key limited to some connections only gets the
-  // providers of those connections as alternates.
-  const keyAccounts = opts.apiKeyInfo
-    ? await resolveKeyAccounts(opts.apiKeyInfo as RouteKey)
-    : null;
-  const info = (await getModelInfo(opts.modelStr, keyAccounts).catch(() => null)) as {
+async function admittedAlternates(opts: ScopedRequest, limit: number): Promise<Route[]> {
+  const info = (await getModelInfo(opts.modelStr, opts.keyAccounts).catch(() => null)) as {
     failoverTargets?: unknown;
   } | null;
   const targets = Array.isArray(info?.failoverTargets)
@@ -122,7 +123,9 @@ async function admittedAlternates(opts: RoutedRequest, limit: number): Promise<R
 }
 
 /** The targets to try, in order. Without an admitted alternate it is the bare id alone. */
-async function routesToTry(opts: RoutedRequest, limit: number): Promise<string[]> {
+async function routesToTry(routed: RoutedRequest, limit: number): Promise<string[]> {
+  const key = routed.apiKeyInfo as RouteKey | null | undefined;
+  const opts = { ...routed, keyAccounts: key ? await resolveKeyAccounts(key) : null };
   const alternates = await admittedAlternates(opts, limit);
   if (alternates.length === 0) return [opts.modelStr];
   const account = opts.pins.forcedConnectionId?.trim();
