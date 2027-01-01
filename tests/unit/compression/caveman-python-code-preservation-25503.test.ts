@@ -138,6 +138,28 @@ describe("Caveman — #25503 unfenced Python code preservation", () => {
     assert.equal(result.saved, 0);
   });
 
+  it("routes a long Python traceback with code-like frame lines to errorMessage", () => {
+    const frames = Array.from({ length: 16 }, (_, i) =>
+      [
+        `  File "app.py", line ${i + 2}, in <module>`,
+        `    con = sqlite3.connect("db_${i}.sqlite")`,
+      ].join("\n")
+    ).join("\n");
+    const traceback = `Traceback (most recent call last):\n${frames}\nNameError: name 'rows' is not defined`;
+    const result = compressToolResult(traceback, ALL_ON);
+    assert.equal(result.strategy, "errorMessage");
+    assert.match(result.compressed, /^Traceback \(most recent call last\):/);
+    assert.match(result.compressed, /NameError: name 'rows' is not defined$/);
+  });
+
+  it("preserves call-heavy unfenced Python before inline spans become placeholders", () => {
+    const calls = ["print(rows)", 'con.execute("SELECT 1")', "con.close()", "self.flush()"].join(
+      "\n"
+    );
+    assert.equal(codeLikeRatio(calls), 1);
+    assert.equal(compressedText(calls), calls);
+  });
+
   it("recognizes common Python constructs as code", () => {
     for (const line of [
       "name = value",

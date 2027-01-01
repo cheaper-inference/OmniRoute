@@ -430,7 +430,7 @@ export function cavemanCompress(
       const { text: rulesApplied, appliedRules } = applyRulesToText(extractedText, rules);
       allAppliedRules.push(...appliedRules);
 
-      const codeDominant = isCodeDominantText(rulesApplied);
+      const codeDominant = isCodeDominantText(textPart) || isCodeDominantText(rulesApplied);
       const normalized = codeDominant
         ? rulesApplied
         : recapitalizeSentences(cleanupArtifacts(rulesApplied));

@@ -130,11 +130,11 @@ function compressFileContent(content: string): string | null {
   if (!lines.some(isCodeLikeLine)) return null;
   const keep = 20;
   const tail = 5;
-  // A short error traceback can contain a code-like line (e.g. a Python assignment)
-  // without anything to elide; let the dedicated errorMessage strategy handle it.
-  // Only real traceback/stack structure yields — plain source containing words like
-  // "error:" must stay a short fileContent passthrough.
-  if (lines.length <= keep + tail && hasTracebackStructure(content)) return null;
+  // A traceback can contain code-like lines (e.g. Python assignments) at any
+  // length; let the dedicated errorMessage strategy handle it. Only real
+  // traceback/stack structure yields — plain source containing words like
+  // "error:" must stay a fileContent passthrough.
+  if (hasTracebackStructure(content)) return null;
   if (lines.length <= keep + tail) return content;
   const head = lines.slice(0, keep).join("\n");
   const tailLines = lines.slice(-tail).join("\n");
