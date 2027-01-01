@@ -302,6 +302,14 @@ const SNAPSHOT_TEMP_NAMES = new Set([SNAPSHOT_TEMP_FILE, `${SNAPSHOT_TEMP_FILE}-
 /** A live snapshot writer touches its temp file or directory far more often than this. */
 export const STALE_SNAPSHOT_TEMP_MS = 60 * 60 * 1000;
 
+function listBackupTempCandidates(backupDir: string): string[] {
+  try {
+    return fs.readdirSync(backupDir);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Remove `.migration-snapshot-*` temp directories that a killed upgrade left behind, so the
  * scheduled backup prune (which pauses while one exists) can run again. Only a directory this
@@ -313,15 +321,8 @@ export function removeStaleSnapshotTemps(
   backupDir: string,
   maxIdleMs = STALE_SNAPSHOT_TEMP_MS
 ): number {
-  let entries: string[];
-  try {
-    entries = fs.readdirSync(backupDir);
-  } catch {
-    return 0;
-  }
-
   let removed = 0;
-  for (const name of entries) {
+  for (const name of listBackupTempCandidates(backupDir)) {
     if (!name.startsWith(SNAPSHOT_TEMP_PREFIX)) continue;
     try {
       if (!removeStaleSnapshotTemp(path.join(backupDir, name), maxIdleMs)) continue;
@@ -346,15 +347,8 @@ export function removeStaleBackupTemps(
   backupDir: string,
   maxIdleMs = STALE_SNAPSHOT_TEMP_MS
 ): number {
-  let entries: string[];
-  try {
-    entries = fs.readdirSync(backupDir);
-  } catch {
-    return 0;
-  }
-
   let removed = 0;
-  for (const name of entries) {
+  for (const name of listBackupTempCandidates(backupDir)) {
     if (!BACKUP_TEMP_FILE.test(name)) continue;
     const file = path.join(backupDir, name);
     try {

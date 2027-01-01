@@ -366,7 +366,7 @@ export function createStreamFailureFinalizers({
         status,
         usage: null,
         buyerCostMicro: readBuyerCostSafely(),
-        responseBody: errorBody,
+        responseBody: { ...errorBody, ...failure.partialReply },
         providerPayload: buildFailureProviderPayload(errorBody, failure),
         clientPayload: errorBody,
         error: message,

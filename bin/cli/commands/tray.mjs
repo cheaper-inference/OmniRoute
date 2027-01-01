@@ -25,9 +25,7 @@ export function registerTray(program) {
     .command("quit")
     .description(t("tray.quit") || "Quit OmniRoute via tray")
     .action(async () => {
-      const { default: pidUtils } = await import("../utils/pid.mjs").catch(() => ({
-        default: null,
-      }));
+      await import("../utils/pid.mjs").catch(() => null);
       process.stderr.write("Use `omniroute stop` to stop the server.\n");
       process.exit(0);
     });

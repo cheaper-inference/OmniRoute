@@ -41,6 +41,13 @@ const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { setOperatorProviderErrorRules } =
   await import("../../open-sse/config/providerErrorRules.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE } =
+  await import("../../open-sse/services/accountFallback/chatgptSubscriptionQuota.ts");
+const { buildErrorBody } = await import("../../open-sse/utils/error.ts");
+const { shouldSkipIntraRetryFor429 } =
+  await import("../../open-sse/executors/rateLimitIntraRetry.ts");
+const { ChatGptExecutor } = await import("../../open-sse/executors/chatgpt.ts");
+const { CHATGPT_PLAN_SCOPE } = await import("../../open-sse/config/chatgpt.ts");
 
 const MESSAGE =
   "The ChatGPT user has reached their Subscription Sharing usage limit. Ask the user to try again after their usage limit resets or use an API key instead.";
@@ -463,8 +470,17 @@ test("#23854 combo treats the ChatGPT subscription sharing failure as connection
   );
 });
 
-for (const strategy of ["priority", "round-robin"] as const) {
-  test(`#23854 ${strategy} combo quality rejection does not retry the exhaustive ChatGPT connection`, async () => {
+for (const [strategy, fallbackOnlyOnQuotaExhaustion, refusal] of [
+  ["priority", false, "in the stream"],
+  ["priority", false, "as HTTP 429"],
+  ["priority", true, "in the stream"],
+  ["priority", true, "as HTTP 429"],
+  ["round-robin", false, "in the stream"],
+  ["round-robin", false, "as HTTP 429"],
+] as const) {
+  const step = fallbackOnlyOnQuotaExhaustion ? "a step that yields only on quota" : "a step";
+  test(`#23854 ${strategy} combo: ${step} moves on from the ChatGPT connection refused ${refusal}`, async () => {
+    const error = { type: "invalid_request_error", code: CODE, message: MESSAGE };
     const calls: string[] = [];
     const healthy = `event: response.output_text.delta\ndata: ${JSON.stringify({
       type: "response.output_text.delta",
@@ -473,25 +489,25 @@ for (const strategy of ["priority", "round-robin"] as const) {
     const response = await handleComboChat({
       body: { stream: true, messages: [{ role: "user", content: "hello" }] },
       combo: {
-        name: `chatgpt-sharing-quota-${strategy}`,
+        name: `chatgpt-sharing-quota-${strategy}-${refusal}`,
         strategy,
         models: [
-          { model: "chatgpt/gpt-5", connectionId: "conn-chatgpt-quota", weight: 0 },
+          {
+            model: "chatgpt/gpt-5",
+            connectionId: "conn-chatgpt-quota",
+            weight: 0,
+            fallbackOnlyOnQuotaExhaustion,
+          },
           { model: "codex/gpt-5.6-sol", connectionId: "conn-other", weight: 0 },
         ],
         config: { maxRetries: 1, retryDelayMs: 0, fallbackDelayMs: 0 },
       },
       handleSingleModel: async (_body: unknown, model: string) => {
         calls.push(model);
-        return model.startsWith("chatgpt/")
-          ? sseResponse(
-              responsesFailedFrame({
-                type: "invalid_request_error",
-                code: CODE,
-                message: MESSAGE,
-              })
-            )
-          : sseResponse(healthy);
+        if (!model.startsWith("chatgpt/")) return sseResponse(healthy);
+        return refusal === "as HTTP 429"
+          ? Response.json({ error }, { status: 429 })
+          : sseResponse(responsesFailedFrame(error));
       },
       isModelAvailable: async () => true,
       log: { info() {}, warn() {}, error() {}, debug() {} },
@@ -512,6 +528,8 @@ for (const strategy of ["priority", "round-robin"] as const) {
     assert.deepEqual(calls, ["chatgpt/gpt-5", "codex/gpt-5.6-sol"]);
     assert.equal(response.status, 200);
     await response.text();
+    // Only the pause of the account keeps it out, so "Clear cooldown" brings it back at once.
+    assert.equal(isModelLocked("chatgpt", "conn-chatgpt-quota", "gpt-5"), false);
   });
 }
 
@@ -524,6 +542,7 @@ type RetryRun = {
   accounts?: string[];
   routing?: { leased: boolean; forcedConnectionId: string | null; apiKey: object | null };
   answer?: (account: unknown) => Response;
+  pause?: () => void;
 };
 
 /** Runs the buffered-turn retry from account conn-a and records where each re-send went. */
@@ -552,13 +571,23 @@ async function runRetry(frame: string, provider: string, run: RetryRun = {}) {
     traceId: null,
     log: { info() {}, warn() {}, debug() {} },
     // Ignores the pauses on purpose: the loop alone has to stay away from a spent account.
-    getProviderCredentials: (async (_provider: string, exclude: string | null) => {
-      const connectionId = accounts.find((account) => account !== exclude);
+    getProviderCredentials: (async (
+      _provider: string,
+      exclude: string | null,
+      _allowed: unknown,
+      _model: unknown,
+      options?: { excludeConnectionIds?: string[] | null }
+    ) => {
+      const excluded = [exclude, ...(options?.excludeConnectionIds ?? [])];
+      const connectionId = accounts.find((account) => !excluded.includes(account));
       return connectionId ? { connectionId } : null;
     }) as never,
     routing: run.routing,
     noteOutcome: () => {},
-    onAccountSpent: () => paused.push(credentials.connectionId),
+    onAccountSpent: () => {
+      paused.push(credentials.connectionId);
+      run.pause?.();
+    },
     executeProviderRequest: async () => {
       resends.push(credentials.connectionId);
       const response = run.answer?.(credentials.connectionId) ?? sseResponse(HEALTHY_FRAME);
@@ -619,6 +648,146 @@ test("#23854 two spent accounts are asked once each", async () => {
   assert.deepEqual(run.resends, ["conn-b"]);
   assert.deepEqual(run.paused, ["conn-a", "conn-b"]);
   assert.equal(run.text, refusalFrame());
+});
+
+test("#23854 a third account is asked when the pause of the spent ones does not hold", async () => {
+  for (const pause of [
+    undefined,
+    () => {
+      throw new Error("database is locked");
+    },
+  ]) {
+    const run = await runRetry(refusalFrame(), "chatgpt", {
+      accounts: ["conn-a", "conn-b", "conn-c"],
+      answer: (account) => sseResponse(account === "conn-c" ? HEALTHY_FRAME : refusalFrame()),
+      pause,
+    });
+    assert.deepEqual(run.resends, ["conn-b", "conn-c"]);
+    assert.deepEqual(run.paused, ["conn-a", "conn-b"]);
+    assert.equal(run.text, HEALTHY_FRAME);
+    assert.equal(run.servedBy, "conn-c");
+  }
+});
+
+test("#23854 a client that leaves during the second account ends the retry", async () => {
+  const run = await runRetry(refusalFrame(), "chatgpt", {
+    accounts: ["conn-a", "conn-b", "conn-c"],
+    answer: () => {
+      throw new DOMException("The client left", "AbortError");
+    },
+  });
+  assert.deepEqual(run.resends, ["conn-b"]);
+  assert.equal(run.servedBy, "conn-a");
+});
+
+test("#23854 the refusal that pauses the account is the one the stream normalizer reports", () => {
+  const { status, code, type } = CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE;
+  const normalized = normalizeStreamFailurePayload({ error: { code, message: MESSAGE } });
+  assert.deepEqual(
+    { status: normalized?.status, code: normalized?.code, type: normalized?.type },
+    { status, code, type }
+  );
+  assert.ok(MESSAGE.startsWith(CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE.message));
+});
+
+test("#23854 only the plan limit of a ChatGPT account skips the repeat on the same account", async () => {
+  const refused = (code: string, message: string) =>
+    Response.json({ error: { type: "invalid_request_error", code, message } }, { status: 429 });
+  const spent = refused(CODE, MESSAGE);
+
+  assert.equal(await shouldSkipIntraRetryFor429(spent, "chatgpt"), true);
+  assert.equal((await spent.json()).error.code, CODE, "the caller can still read the body");
+  assert.equal(await shouldSkipIntraRetryFor429(refused(CODE, MESSAGE), "openai"), false);
+  const common = refused("rate_limit_exceeded", "Rate limit reached for requests");
+  assert.equal(await shouldSkipIntraRetryFor429(common, "chatgpt"), false);
+});
+
+for (const [name, retryAfter, code, provider, skips, reads] of [
+  ["a long wait in the header answers without the body", "60", CODE, "chatgpt", true, 0],
+  ["a short wait still looks for a spent plan in the body", "1", CODE, "chatgpt", true, 1],
+  ["a short wait on a common limit keeps the repeat", "1", "slow_down", "chatgpt", false, 1],
+  ["a short wait on another provider needs no body", "1", CODE, "openai", false, 0],
+  ["without a header the body is read once", null, "slow_down", "chatgpt", false, 1],
+] as const) {
+  test(`#23854 429 repeat decision: ${name}`, async (t) => {
+    const response = Response.json(
+      { error: { type: "invalid_request_error", code, message: "refused" } },
+      { status: 429, headers: retryAfter ? { "retry-after": retryAfter } : {} }
+    );
+    // An upstream may leave the body open, and each read then waits up to 5 s.
+    const clone = t.mock.method(response, "clone");
+    assert.equal(await shouldSkipIntraRetryFor429(response, provider), skips);
+    assert.equal(clone.mock.callCount(), reads);
+  });
+}
+
+/** A 429 with "Retry-After: 1" whose body ends after `endsAfterMs`, or never. */
+function slowRefusal(code: string, endsAfterMs: number | null): Response {
+  const text = JSON.stringify({
+    error: { type: "invalid_request_error", code, message: "refused" },
+  });
+  const [head, tail] = [text.slice(0, 20), text.slice(20)].map((part) =>
+    new TextEncoder().encode(part)
+  );
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(head);
+      if (endsAfterMs === null) return;
+      setTimeout(() => {
+        controller.enqueue(tail);
+        controller.close();
+      }, endsAfterMs);
+    },
+  });
+  return new Response(body, { status: 429, headers: { "retry-after": "1" } });
+}
+
+for (const [name, code, endsAfterMs, sentAt] of [
+  ["a body that never ends", "slow_down", null, [0, 1000]],
+  ["a spent plan in a body that never ends", CODE, null, [0, 1000]],
+  ["a common limit read in 600 ms", "slow_down", 600, [0, 1000]],
+  ["a spent plan read in 600 ms", CODE, 600, [0]],
+] as const) {
+  test(`#23854 the wait of the header includes the body: ${name}`, async (t) => {
+    const sends: number[] = [];
+    t.mock.method(globalThis, "fetch", async () => {
+      sends.push(Date.now());
+      return sends.length === 1 ? slowRefusal(code, endsAfterMs) : new Response("ok");
+    });
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+    let done = false;
+    const execution = new ChatGptExecutor()
+      .execute({
+        model: MODEL,
+        body: { input: "hi" },
+        stream: true,
+        credentials: {
+          accessToken: "test-access",
+          connectionId: "conn-a",
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          providerSpecificData: { scopes: [CHATGPT_PLAN_SCOPE] },
+        },
+        signal: null,
+        log: null,
+      })
+      .finally(() => (done = true));
+    // The clock moves only after everything the last step released has run.
+    for (let step = 0; step < 1000 && !done; step++) {
+      for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve));
+      if (sends.length > 0) t.mock.timers.tick(10);
+    }
+    await execution;
+    // To the nearest 100 ms: a timer of 0 ms fires on the next 10 ms step.
+    assert.deepEqual(
+      sends.map((at) => Math.round((at - sends[0]) / 100) * 100),
+      sentAt
+    );
+  });
+}
+
+test("#23854 the client receives the code of the refusal", () => {
+  const { error } = buildErrorBody(429, MESSAGE, undefined, { code: CODE });
+  assert.equal(error.code, CODE);
 });
 
 test("#23854 the refusal is still delivered when the other account answers 429", async () => {

@@ -21,7 +21,7 @@ import {
 } from "@omniroute/open-sse/utils/proxyTransitionListeners.ts";
 
 function handleTransition(transition: ProxyTransition): void {
-  void maybeSwitchOnSetAside(transition.key, { kind: transition.kind }).catch((e) => {
+  void maybeSwitchOnSetAside(transition.key, { kind: transition.kind }).catch((e: unknown) => {
     console.warn(`[SelectorControl] trigger failed: ${e instanceof Error ? e.message : e}`);
   });
 }

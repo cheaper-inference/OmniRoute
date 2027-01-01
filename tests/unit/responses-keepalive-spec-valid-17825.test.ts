@@ -136,3 +136,76 @@ test("#17825: tracker tolerates split chunks and non-JSON lines", async () => {
   assert.equal(payload.response.model, "m1");
   assert.equal(payload.sequence_number, 3);
 });
+
+test("malformed response events preserve the last valid keepalive identity", async () => {
+  const { createResponsesInProgressTracker } =
+    await import("../../open-sse/utils/responsesKeepaliveFrame.ts");
+  const tracker = createResponsesInProgressTracker();
+  const enc = new TextEncoder();
+  const response = { id: "resp_valid", created_at: 123, model: "m2" };
+  const event = { type: "response.in_progress", response, sequence_number: 0 };
+  tracker.observe(enc.encode("data: " + JSON.stringify(event) + "\r\n"));
+  const expected = parseData(tracker.payload());
+  assert.equal(expected.response.id, response.id);
+  assert.equal(expected.sequence_number, 0);
+
+  for (const data of [
+    '{"type":"response.created","response":',
+    JSON.stringify({ ...event, response: { ...response, id: 42 } }),
+    JSON.stringify({ ...event, response: { ...response, id: "bad_time", created_at: "123" } }),
+    JSON.stringify({ ...event, response: { ...response, id: "bad_model", model: null } }),
+  ]) {
+    tracker.observe(enc.encode("data: " + data + "\n\n"));
+    assert.deepEqual(parseData(tracker.payload()), expected);
+  }
+});
+
+test("tracker discards an oversized unfinished line and resumes with a default sequence", async () => {
+  const { createResponsesInProgressTracker } =
+    await import("../../open-sse/utils/responsesKeepaliveFrame.ts");
+  const tracker = createResponsesInProgressTracker();
+  const enc = new TextEncoder();
+  tracker.observe(enc.encode("data: " + " ".repeat(256 * 1024)));
+  const oversized = { id: "resp_oversized", created_at: 300, model: "m2" };
+  tracker.observe(
+    enc.encode(JSON.stringify({ type: "response.created", response: oversized }) + "\n\n")
+  );
+  assert.notEqual(parseData(tracker.payload()).response.id, oversized.id);
+  const response = { id: "resp_next", created_at: 314, model: "m3" };
+  tracker.observe(
+    enc.encode("data: " + JSON.stringify({ type: "response.created", response }) + "\n\n")
+  );
+  const payload = parseData(tracker.payload());
+  assert.equal(payload.response.id, response.id);
+  assert.equal(payload.response.created_at, response.created_at);
+  assert.equal(payload.response.model, response.model);
+  assert.equal(payload.sequence_number, 1);
+});
+
+test("progress events leave the upstream heartbeat identity intact", async () => {
+  const { createProgressTransform } = await import("../../open-sse/utils/progressTracker.ts");
+  const { createResponsesInProgressTracker } =
+    await import("../../open-sse/utils/responsesKeepaliveFrame.ts");
+  const tracker = createResponsesInProgressTracker();
+  const response = { id: "resp_progress", created_at: 123, model: "m2" };
+  const event = { type: "response.created", response, sequence_number: 1 };
+  const input = new TextEncoder().encode("data: " + JSON.stringify(event) + "\n\n");
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(input);
+      controller.close();
+    },
+  });
+  const reader = stream.pipeThrough(createProgressTransform()).getReader();
+  let sawProgress = false;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    tracker.observe(value);
+    if (new TextDecoder().decode(value).startsWith("event: progress")) sawProgress = true;
+  }
+  assert.ok(sawProgress);
+  const heartbeat = parseData(tracker.payload());
+  assert.equal(heartbeat.response.id, response.id);
+  assert.equal(heartbeat.response.model, response.model);
+});

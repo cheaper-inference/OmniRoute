@@ -8,6 +8,7 @@ lastUpdated: 2026-11-18
 
 Point the **Claude Code** CLI (`claude`) at OmniRoute — local or a remote VPS —
 with per-model profiles, mirroring the Codex setup.
+See [Fork a chat or start a separate Git worktree](./CLAUDE-WORKTREES.md) for local previews, selected changes and recovery.
 
 ---
 
@@ -18,7 +19,7 @@ with per-model profiles, mirroring the Codex setup.
 omniroute launch
 
 # Against a remote OmniRoute (after `omniroute connect <host>`, this is automatic)
-omniroute launch --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute launch --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Generate per-model profiles, then launch one
 omniroute setup-claude            # writes ~/.claude/profiles/<name>/settings.json
@@ -120,6 +121,22 @@ x-omniroute-project-repo: ${repo}}" command claude "$@"
 The `sed` expression strips any credentials, query string and fragment embedded in the remote URL,
 and headers already in `ANTHROPIC_CUSTOM_HEADERS` are kept. IDE extensions launch
 Claude Code without your shell, so their sessions fall back to the working directory.
+
+### Team reports
+
+**Analytics → Team Reports** (`/dashboard/analytics/team-reports`) rolls these sessions up for
+whoever manages the team's API keys: cost, tokens, requests and errors per member (API key),
+project, client, provider, model, account and day, plus the session list with its latest
+requests. Filters cover a from/to date-time window, member, project, client, provider and
+account, and every table can be sorted and exported as CSV.
+
+Team Reports requires sign-in, like Teams.
+
+The numbers come from the individual requests, so a session that fell back from one provider to
+another is split across both, and the window counts only the requests inside it. Cost is priced
+from the token counts with the current pricing table. The same data is available to management
+callers at `GET /api/reports/summary`, `GET /api/reports/sessions`,
+`GET /api/reports/sessions/{id}` and `GET /api/reports/export?type=…`.
 
 ---
 
@@ -275,7 +292,7 @@ changes your active/default Claude config, auth, or the `~/.claude/settings.json
 omniroute setup-claude
 
 # Remote VPS (bakes the VPS URL into every profile)
-omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-claude --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Only some providers
 omniroute setup-claude --only glm,kimi

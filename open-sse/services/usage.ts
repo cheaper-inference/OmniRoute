@@ -56,6 +56,7 @@ import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
 import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
 import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
+import { getUmansUsage, isUmansQuotaConnection } from "./usage/umans.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -98,6 +99,7 @@ import { getTavilyUsage } from "./usage/tavily.ts";
 import { getJinaUsage } from "./usage/jina.ts";
 import { getVolcenginePlanUsage } from "./usage/volcenginePlan.ts";
 import { getCommandCodeUsage } from "./usage/command-code.ts";
+import { getOpenkodoUsage } from "./usage/openkodo.ts";
 import { getQwenTokenPlanUsage } from "./usage/qwen-token-plan.ts";
 import { getConolUsage } from "./conolUsage.ts";
 import { getSyntheticUsage } from "./usage/synthetic.ts";
@@ -187,6 +189,12 @@ export async function getUsageForProvider(
     typeof provider === "string" &&
     (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
   ) {
+    if (
+      !providerSpecificData?.quotaEndpoint &&
+      isUmansQuotaConnection({ provider, providerSpecificData })
+    ) {
+      return await getUmansUsage(apiKey);
+    }
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
 
@@ -341,6 +349,8 @@ export async function getUsageForProvider(
       return await getVolcenginePlanUsage(apiKey || "", provider, providerSpecificData);
     case "command-code":
       return await getCommandCodeUsage(apiKey || accessToken || "", id || "");
+    case "openkodo":
+      return await getOpenkodoUsage(apiKey || "");
     case "conol-web":
     case "cnl":
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
@@ -381,7 +391,7 @@ export async function getUsageForProvider(
       // USD credit from the operator-pasted Orb billing portal link; display-only.
       return await getZedHostedUsage(id || "", providerSpecificData);
     case "muse-code":
-      // Muse Code has no usage/balance API. Return persisted subscription metadata.
+      // Live dev.meta.ai console quota when configured; persisted subscription metadata otherwise.
       return await getMuseUsage(accessToken, providerSpecificData, id || "");
     default:
       return { message: `Usage API not implemented for ${provider}` };
@@ -417,6 +427,7 @@ export const __testing = {
   getTavilyUsage,
   getJinaUsage,
   getCommandCodeUsage,
+  getOpenkodoUsage,
   getVertexUsage,
   getMiniMaxAuthErrorMessage,
   getMiniMaxErrorSummary,

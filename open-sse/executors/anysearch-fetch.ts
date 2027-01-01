@@ -23,6 +23,17 @@ interface AnysearchFetchOptions {
   credentials: WebFetchCredentials;
 }
 
+function extractFailure(data: Record<string, unknown>, code: number): WebFetchResult {
+  const errorMsg = String(data.error_code ?? data.message ?? code);
+  // Quota-shaped envelope errors map to 402 (failover-eligible), mirroring
+  // the search-side AnysearchSearchEnvelopeError → 402 pattern in anysearchSearch.ts.
+  const isQuota = /quota|exceed|limit|balance|credit|exhaust/i.test(errorMsg);
+  const status = isQuota ? 402 : 422;
+  const msg = sanitizeErrorMessage(`AnySearch extract failed: ${errorMsg}`);
+  const body = buildErrorBody(status, msg);
+  return { success: false, status, error: body.error.message };
+}
+
 /**
  * Execute an AnySearch extract request.
  * The upstream contract is strict JSON: a single { url } object with no
@@ -67,16 +78,7 @@ export async function anysearchFetch(opts: AnysearchFetchOptions): Promise<WebFe
         ? (data.data as Record<string, unknown>)
         : data;
     const code = typeof data.code === "number" ? data.code : 0;
-    if (code !== 0) {
-      const errorMsg = String(data.error_code ?? data.message ?? code);
-      // Quota-shaped envelope errors map to 402 (failover-eligible), mirroring
-      // the search-side AnysearchSearchEnvelopeError → 402 pattern in anysearchSearch.ts.
-      const isQuota = /quota|exceed|limit|balance|credit|exhaust/i.test(errorMsg);
-      const status = isQuota ? 402 : 422;
-      const msg = sanitizeErrorMessage(`AnySearch extract failed: ${errorMsg}`);
-      const body = buildErrorBody(status, msg);
-      return { success: false, status, error: body.error.message };
-    }
+    if (code !== 0) return extractFailure(data, code);
 
     const content = String(envelope.content ?? "");
     const title = envelope.title != null ? String(envelope.title) : null;

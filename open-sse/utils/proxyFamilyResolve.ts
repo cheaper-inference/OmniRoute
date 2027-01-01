@@ -57,7 +57,7 @@ export async function assertHostnameSupportsFamily(
     let records: Array<{ address: string; family: number }>;
     try {
       records = await lookupFn(stripIpv6Brackets(host));
-    } catch (err) {
+    } catch (err: unknown) {
       const message = `[ProxyFamily] DNS resolution failed for ${host}; refusing to egress (fail-closed): ${
         err instanceof Error ? err.message : String(err)
       }`;

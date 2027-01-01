@@ -40,6 +40,8 @@ function tokenDetails(value: unknown): Record<string, number | boolean> {
     "cache_creation_tokens",
     "cache_write_tokens",
     "reasoning_tokens",
+    "text_tokens",
+    "image_tokens",
   ])
     if (nonNegative(details[field])) retained[field] = details[field];
   if (typeof details.cache_creation_in_prompt === "boolean")
@@ -56,6 +58,8 @@ export function normalizeMediaUsage(value: unknown): Record<string, unknown> {
     "output",
     "input_tokens",
     "output_tokens",
+    "total_tokens",
+    "generated_images",
     "prompt_tokens",
     "completion_tokens",
     "cache_read_input_tokens",
@@ -172,9 +176,12 @@ export async function safelyRecordMedia(work: () => Promise<unknown>): Promise<v
 export async function recordMediaRequest(
   input: MediaRequestIdentity,
   bill: MediaBill,
-  { enforceUnpricedBudget = true }: { enforceUnpricedBudget?: boolean } = {}
+  {
+    enforceUnpricedBudget = true,
+    retainQuantity = false,
+  }: { enforceUnpricedBudget?: boolean; retainQuantity?: boolean } = {}
 ): Promise<void> {
-  const countOnly = bill.costUsd === null && !enforceUnpricedBudget;
+  const countOnly = bill.costUsd === null && !enforceUnpricedBudget && !retainQuantity;
   return safelyRecordMedia(async () => {
     await saveRequestUsage(
       {

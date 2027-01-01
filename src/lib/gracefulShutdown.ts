@@ -161,6 +161,7 @@ async function cleanup(): Promise<void> {
     await closeCallLogSaves();
     // Drop the resumable orphan-scan position so no call-log directory state survives shutdown.
     closeOrphanScanCursor();
+    await (await import("@/lib/usage/usageBatchWriter")).flushUsageBatchOnShutdown();
     try {
       const { flushPayloadTraffic } = await import("@/lib/db/proxyTraffic");
       flushPayloadTraffic();

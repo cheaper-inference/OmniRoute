@@ -181,7 +181,7 @@ async function postHandler(request: any) {
   });
   if (admissionResult.admit === false) {
     void logAdmissionRejection(admissionResult.response, {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -216,7 +216,7 @@ async function postHandler(request: any) {
     });
     if (structuralAdmission.admit === false) {
       void logAdmissionRejection(structuralAdmission.response, {
-        path: new URL(request.url).pathname,
+        request,
         model: typeof parsedBody?.model === "string" && parsedBody.model ? parsedBody.model : "-",
         requestBody: parsedBody ?? null,
         apiKeyId: null,

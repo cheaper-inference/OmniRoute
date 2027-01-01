@@ -112,14 +112,16 @@ test("the PASSIVE tick measures the WAL size so the log and the guard reflect re
 
 test("the size guard restarts the WAL instead of truncating or only warning", () => {
   const body = fnBody(readSource(WAL_PATH), "startWalPassiveScheduler");
+  const guard = fnBody(readSource(WAL_PATH), "runWalGuard");
   assert.match(body, /walBeforeBytes > guardMaxBytes/);
+  assert.match(body, /runWalGuard\(db, walBeforeBytes/);
   assert.match(
-    body,
+    guard,
     /runCheckpointNow\(db, "RESTART"/,
     "guard breach must RESTART the WAL (issue #13973); TRUNCATE rewrites the mapped wal-index"
   );
   assert.equal(
-    body.includes('runCheckpointNow(db, "TRUNCATE"'),
+    (body + guard).includes('runCheckpointNow(db, "TRUNCATE"'),
     false,
     "the size guard must not TRUNCATE a live process"
   );

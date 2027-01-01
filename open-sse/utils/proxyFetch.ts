@@ -5,6 +5,7 @@ import { sanitizeHeaderValues } from "./headerSanitize.ts";
 import { proxyConfigToUrl, proxyUrlForLogs, isRelayType } from "./proxyDispatcher.ts";
 import { isProxyReachable } from "@/lib/proxyHealth";
 import { isDirectBypassHost } from "./proxyDirectBypass.ts";
+import { isProxyKnownDown, proxyFastFailMessage } from "./proxyFastFail.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { withUpstreamStatusCapture } from "./upstreamStatusCapture.ts";
 import { getAppliedProxyContext } from "./appliedProxyContext.ts";
@@ -184,6 +185,7 @@ export async function runWithProxyContext(
   // do we fail fast with PROXY_UNREACHABLE (503).
   const isVercelRelay = isRelayType((effectiveProxyConfig as { type?: string })?.type);
   let unreachableProbe: Promise<boolean> | null = null;
+  let proxyKnownDown = false;
   // Nested same-context call (the active proxyContext already IS this config):
   // skip the reachability probe and family pre-check — the outer scope already
   // ran them for this exact proxy, so re-probing only adds latency per layer.
@@ -204,6 +206,8 @@ export async function runWithProxyContext(
       // #20626: committed requests (OAuth refresh) skip the probe race so a
       // dispatched, possibly token-rotating response is never discarded.
       // Fire the probe WITHOUT awaiting; dispatch optimistically below.
+      // Read first: a failed probe writes the same memory.
+      proxyKnownDown = isProxyKnownDown(resolvedProxyUrl);
       unreachableProbe = isProxyReachable(resolvedProxyUrl);
     }
   }
@@ -281,7 +285,7 @@ export async function runWithProxyContext(
       // caller observes this fast failure instead of the ~30s timeout stall.
       requestPromise.catch(() => {});
       const proxyLabel = proxyUrlForLogs(resolvedProxyUrl);
-      const err = new Error(`[Proxy Fast-Fail] Proxy unreachable: ${proxyLabel}`) as Error & {
+      const err = new Error(proxyFastFailMessage(proxyLabel, proxyKnownDown)) as Error & {
         code?: string;
         errorCode?: string;
         statusCode?: number;
