@@ -1,12 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  normalizeBasePath as normalizeDisplayPath,
+  resolveDeployBasePath,
+} from "../../../src/shared/hooks/useDisplayBaseUrl";
+import {
   getDeployBasePath,
   normalizeBasePath,
   withBasePath,
 } from "../../../src/shared/utils/basePath";
 
 describe("normalizeBasePath", () => {
+  it("keeps displayed deployment paths consistent with API prefixes", () => {
+    const configured = "https://example.com/fallback///";
+    const path = " tenant/app/// ";
+    assert.equal(normalizeDisplayPath(path), "/tenant/app");
+    assert.equal(
+      resolveDeployBasePath(path, configured),
+      getDeployBasePath({ OMNIROUTE_BASE_PATH: path })
+    );
+    assert.equal(resolveDeployBasePath(" / ", configured), "/fallback");
+    assert.equal(resolveDeployBasePath("", "https://example.com/", "/dashboard"), "");
+  });
+
   it("normalizes leading/trailing slashes", () => {
     assert.equal(normalizeBasePath("omniroute"), "/omniroute");
     assert.equal(normalizeBasePath("/omniroute/"), "/omniroute");

@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { normalizeBasePath } from "../utils/basePath";
+
+export { normalizeBasePath };
 
 export const DEFAULT_DISPLAY_BASE_URL = "http://localhost:20128";
 
@@ -8,17 +11,6 @@ function normalizeUrl(value?: string): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
   return trimmed.replace(/\/+$/, "");
-}
-
-/**
- * Normalize a Next.js-style basePath to a leading-slash form without a trailing slash.
- * Empty / root values become `""`.
- */
-export function normalizeBasePath(value?: string | null): string {
-  const trimmed = value?.trim() ?? "";
-  if (!trimmed || trimmed === "/") return "";
-  const withSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-  return withSlash.replace(/\/+$/, "");
 }
 
 /**
