@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 26,
-    "ciRuns": 26,
+    "batchSeq": 27,
+    "ciRuns": 27,
     "landedPrs": 54,
     "landedBatches": 21,
     "redBatches": 1,
@@ -1435,9 +1435,71 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53207749529"
+    },
+    {
+      "at": "2027-01-01T22:40:31.285Z",
+      "type": "batch-started",
+      "batchId": "b27",
+      "prs": [
+        25461,
+        25119
+      ],
+      "sha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+      "detail": "2 PR(s) on eb9520e88dcb; window 7; stacked on b26, compared with d8f2dcea76c7",
+      "labeledAt": {
+        "25119": "2027-01-01T22:38:59Z",
+        "25461": "2027-01-01T22:38:47Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53210661962"
     }
   ],
-  "updatedAt": "2027-01-01T22:34:33.652Z",
+  "updatedAt": "2027-01-01T22:40:32.716Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T22:34:29.580Z"
+  "lastFullReadAt": "2027-01-01T22:39:35.301Z",
+  "stack": [
+    {
+      "batchId": "b27",
+      "candidateRef": "omni-queue/release-v3.8.58/b27-8b8275b94bb7",
+      "candidateSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+      "baseSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
+      "compareSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
+      "treeSha": "36f952722435f3e685b2562beadf67923526bb4e",
+      "prs": [
+        {
+          "n": 25461,
+          "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
+          "title": "docs(setup): add an Updating section to the setup guide",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:38:47Z"
+        },
+        {
+          "n": 25119,
+          "head": "7149866579f3c5235267e5be542fe9896cff0c99",
+          "title": "fix(chat): compressed request bodies are decoded a few at a time",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:38:59Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25510,
+          "head": "1946f838a7f7d5866b1f0b205519ecb5b2aca9fc",
+          "title": "fix(providers): retire MonsterAPI",
+          "author": "backryun",
+          "labeledAt": "2027-01-01T22:05:46Z"
+        },
+        {
+          "n": 25512,
+          "head": "ae053ec44bea6f790c112222fb1368c4f69cf4b0",
+          "title": "fix(providers): retire Chenzk API",
+          "author": "backryun",
+          "labeledAt": "2027-01-01T22:06:02Z"
+        }
+      ],
+      "startedAt": "2027-01-01T22:40:26.350Z",
+      "status": "testing"
+    }
+  ]
 }
