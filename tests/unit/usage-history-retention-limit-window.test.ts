@@ -43,6 +43,7 @@ test.after(() => {
 test.beforeEach(() => {
   const db = core.getDbInstance();
   db.prepare("DELETE FROM usage_history").run();
+  db.prepare("DELETE FROM daily_usage_summary").run();
   db.prepare("UPDATE api_keys SET usage_limit_enabled = 0").run();
   db.prepare("DELETE FROM key_value WHERE namespace = 'usageRollup'").run();
   for (const id of tokenLimitIds.splice(0)) tokenLimits.deleteTokenLimit(id);

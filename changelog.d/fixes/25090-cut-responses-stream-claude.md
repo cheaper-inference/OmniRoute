@@ -1,1 +1,0 @@
-- Claude Messages clients: a Responses upstream stream that is cut in the middle of a tool call now ends with an `error` event. Before, the turn ended with `stop_reason: max_tokens` and the half call looked finished. A cut after text or after a whole tool call ends as before. ([#25090](https://github.com/cheaper-inference/OmniRoute/pull/25090)) — thanks @serenity-X.

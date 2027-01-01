@@ -2,7 +2,7 @@
  * Non-streaming /v1/messages behind an idle-read proxy (Cloudflare 524).
  *
  * A non-streaming request sent no bytes until the whole answer was ready, so a
- * reverse proxy with a ~100-120 s read timeout (Cloudflare) cut slow answers with
+ * reverse proxy with a 125 s read timeout (Cloudflare) cut slow answers with
  * a 524 — Claude Code's non-streaming retry after a failed stream hit this on
  * slow Opus turns. withEarlyJsonKeepalive commits to a 200 after a threshold and
  * writes JSON-insignificant whitespace until the real body arrives.

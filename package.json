@@ -111,6 +111,7 @@
     "gen:feature-flags": "node scripts/dev/gen-feature-flags.mjs",
     "bench:compression": "bun scripts/compression/benchmark.ts",
     "bench:heap-body": "node --expose-gc --import tsx/esm scripts/perf/request-body-heap.ts",
+    "bench:chat-local": "node --expose-gc --import tsx/esm scripts/perf/local-chat-entry-bench.ts",
     "bench:routing-events": "node --import tsx/esm scripts/perf/routing-events-bench.ts",
     "bench:egress-quota-rotation": "node --import tsx/esm scripts/perf/egress-quota-rotation-bench.ts",
     "perf:lts-baseline": "node scripts/perf/lts-baseline.mjs",
@@ -461,7 +462,7 @@
   },
   "optionalDependencies": {
     "@atjsh/llmlingua-2": "3.0.0",
-    "@huggingface/transformers": "^4.3.2",
+    "@huggingface/transformers": "4.3.2",
     "better-sqlite3": "13.2.0",
     "js-tiktoken": "^1.0.20",
     "keytar": "^7.9.0",

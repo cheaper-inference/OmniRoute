@@ -1,1 +1,0 @@
-- **fix(guardrails):** when a text-only model gets an image or a video, a description made through OmniRoute runs with the API key of the request and counts as usage of that key ([#24238](https://github.com/cheaper-inference/OmniRoute/pull/24238))

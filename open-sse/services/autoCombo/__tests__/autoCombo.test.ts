@@ -115,8 +115,8 @@ describe("Task Fitness", () => {
       // real catalog pair instead of the synthetic ids it was written with:
       // an id that resolves to a base no provider actually ships is a ghost,
       // and inheriting a score for it was never meaningful.
-      const baseId = "mimo-v2.5";
-      const freeId = "mimo-v2.5-free";
+      const baseId = "mimo-v2.6-flash";
+      const freeId = "mimo-v2.6-flash-free";
       const { upsertModelIntelligence, deleteModelIntelligence } =
         await import("../../../../src/lib/db/modelIntelligence.ts");
       // Seed arena_elo on the base id only — no row exists for the free id.

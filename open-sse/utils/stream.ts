@@ -73,6 +73,7 @@ import {
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
+import { byToolChoice, textualCallReader } from "../translator/helpers/textualToolGate.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
 import {
@@ -1171,7 +1172,9 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughToolCallSeq = 0;
   /** Passthrough: native Claude tool_use blocks, kept apart so the wire never sees them as textual calls */
   const passthroughNativeToolCalls = new Map<string, ToolCall>();
-  const allowedToolNames = extractAllowedToolNames(body);
+  const declared = extractAllowedToolNames(body);
+  const allowedToolNames = byToolChoice(declared, clientToolChoice, body, requestToolIdentityMap);
+  const readTextualCall = textualCallReader(declared, allowedToolNames);
   const noToolsDeclared = allowedToolNames?.size === 0;
   let skipPassthroughEvent = false;
   const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model);
@@ -1541,7 +1544,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         (passthroughBufferedTextualToolCallContent ||
           containsTextualToolCallCandidate(incomingContent))
       ) {
-        const parsedCandidate = parseTextualToolCallCandidate(bufferedCandidate);
+        const parsedCandidate = readTextualCall(bufferedCandidate);
         if (parsedCandidate?.kind === "complete") {
           const collectedToolCall = collectPassthroughTextualToolCall(
             bufferedCandidate,
@@ -2407,7 +2410,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                       (passthroughBufferedTextualToolCallContent ||
                         containsTextualToolCallCandidate(incomingDelta))
                     ) {
-                      const parsedCandidate = parseTextualToolCallCandidate(bufferedCandidate);
+                      const parsedCandidate = readTextualCall(bufferedCandidate);
                       if (parsedCandidate?.kind === "complete") {
                         const collectedToolCall = collectPassthroughTextualToolCall(
                           bufferedCandidate,
@@ -2433,7 +2436,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                           forward(controller, encoder.encode(output));
                           injectedUsage = true;
                         } else {
-                          output = `data: ${JSON.stringify(parsed)}\n\n`;
+                          output = `data: ${JSON.stringify({ ...parsed, delta: bufferedCandidate })}\n\n`;
                           injectedUsage = true;
                         }
                         passthroughBufferedTextualToolCallContent = "";
@@ -3883,7 +3886,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 ) {
                   passthroughHasToolCalls = true;
                   content = "";
-                } else if (containsMalformedTextualToolCall(content, allowedToolNames)) {
+                } else if (containsMalformedTextualToolCall(content, declared)) {
                   content = "";
                 }
                 const message: Record<string, unknown> = {

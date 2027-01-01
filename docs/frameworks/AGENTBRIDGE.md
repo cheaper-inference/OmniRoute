@@ -22,7 +22,7 @@ When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call,
 
 This means you can:
 
-- **Reroute an agent to another provider** (for the agents that support mapping, see §4): Copilot asking for an OpenAI model? Send it to Anthropic Claude, Gemini, or any of OmniRoute's 541 providers.
+- **Reroute an agent to another provider** (for the agents that support mapping, see §4): Copilot asking for an OpenAI model? Send it to Anthropic Claude, Gemini, or any of OmniRoute's 590 providers.
 - **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7`, without changing the agent.
 - **Observe all agent traffic**: every intercepted request is published to the [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
 - **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for the mapped requests too.

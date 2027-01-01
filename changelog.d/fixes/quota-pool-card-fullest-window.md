@@ -1,1 +1,0 @@
-- **fix(dashboard):** the status icon of a quota pool card follows the fullest window with a configured limit. It used the average of all windows, so a pool that was refusing requests because one window was full could still show green. ([#24731](https://github.com/cheaper-inference/OmniRoute/pull/24731))

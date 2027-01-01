@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 डोमेन मॉड्यूल (प्रत्येक के पास एक या अधिक टेबल हैं): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`।
 
-`migrations/` में 281 संस्करण वाली `.sql` फ़ाइलें (इडेम्पोटेंट, ट्रांसेक्शनल) हैं और इसे बूट पर `migrationRunner.ts` द्वारा निष्पादित किया जाता है।
+`migrations/` में 291 संस्करण वाली `.sql` फ़ाइलें (इडेम्पोटेंट, ट्रांसेक्शनल) हैं और इसे बूट पर `migrationRunner.ts` द्वारा निष्पादित किया जाता है।
 
 माइग्रेशन के दौरान बनाई गई तालिकाएँ (कुल 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, प्लस `claudeIdentity.ts` (साझा पहचान सहायक) और `index.ts` (रजिस्ट्री)।
 
-> ध्यान दें: यहां सूचीबद्ध नहीं किए गए प्रदाताओं को जेनेरिक ओपनएआई-संगत निष्पादक का उपयोग करके `default.ts` द्वारा सेवा प्रदान की जाती है। पूर्ण प्रदाता सूची (541 प्रदाता) `src/shared/constants/providers.ts` में रहती है।
+> ध्यान दें: यहां सूचीबद्ध नहीं किए गए प्रदाताओं को जेनेरिक ओपनएआई-संगत निष्पादक का उपयोग करके `default.ts` द्वारा सेवा प्रदान की जाती है। पूर्ण प्रदाता सूची (590 प्रदाता) `src/shared/constants/providers.ts` में रहती है।
 
 ### 4.3 `open-sse/translator/`
 

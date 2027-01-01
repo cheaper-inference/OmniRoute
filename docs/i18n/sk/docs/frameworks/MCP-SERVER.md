@@ -4,7 +4,7 @@
 
 ---
 
-> Server protokolu Model Context Protocol so 129 nástrojmi pre smerovanie, cache, kompresiu, pamäť, zručnosti, proxy, pool, Radar a operácie zdrojov kontextu.
+> Server protokolu Model Context Protocol so 133 nástrojmi pre smerovanie, cache, kompresiu, pamäť, zručnosti, proxy, pool, Radar a operácie zdrojov kontextu.
 >
 > Zdroj pravdy: `open-sse/mcp-server/server.ts` počíta odlišné názvy nástrojov so `countUniqueMcpTools()`. Spája kanonické definície v `schemas/tools.ts` s pamäťou, zručnosťami, zručnosťami agentov, zručnosťami GitHub, poolom, gamifikáciou, pluginom, Notion, Obsidian, lokálnym korpusom, kompresiou a modulmi Rosebud. Nástroj definovaný vo viac ako jednom module sa počíta raz. Pre aktuálne číslo spustite `npm run facts -- --key=code.mcpTools` zo zdroja.
 
@@ -434,7 +434,7 @@ Registry nástrojov, výziev a zdrojov MCP môžu komprimovať popisy v čase re
 
 Kompresia popisu zmenšuje metadáta každého nástroja; **redukcia kardinality nástrojov** ide o krok ďalej tým, že znižuje _počet_ oznamovaných nástrojov. Inzerovanie menšieho počtu nástrojov v manifeste `tools/list` znižuje náklady na tokeny na požiadavku, ktoré model klienta platí za katalóg nástrojov (kompresia "vrstvy 5"). Implementácia je čistý, bezstavový filter v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), zapojený do registračnej slučky v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Voliteľné, predvolene vypnuté.** Filter sa spustí len vtedy, ak je nastavená aspoň jedna z dvoch premenných prostredia; ak nie je nastavená žiadna, všetkých 129 nástrojov sa oznámi nezmenených.
+**Voliteľné, predvolene vypnuté.** Filter sa spustí len vtedy, ak je nastavená aspoň jedna z dvoch premenných prostredia; ak nie je nastavená žiadna, všetkých 133 nástrojov sa oznámi nezmenených.
 
 | Premenná         | Režim                                                                                          |
 | :--------------- | :--------------------------------------------------------------------------------------------- |

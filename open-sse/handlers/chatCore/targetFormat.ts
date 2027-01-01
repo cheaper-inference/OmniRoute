@@ -46,7 +46,7 @@ export function applyClientProtocolAlternate<T>(opts: {
   if (sourceFormat !== FORMATS.CLAUDE || customModelTargetFormat) return providerSpecificData;
   const existing = (providerSpecificData ?? {}) as { targetFormat?: unknown; baseUrl?: unknown };
   const isSet = (value: unknown) => typeof value === "string" && value !== "";
-  // The executors always keep a manual base URL, so only the body and the auth header would switch.
+  // A connection with its own address keeps its format: that server may not speak Anthropic.
   if (isSet(existing.targetFormat) || isSet(existing.baseUrl)) return providerSpecificData;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
   if (getModelTargetFormat(alias, resolvedModel)) return providerSpecificData;

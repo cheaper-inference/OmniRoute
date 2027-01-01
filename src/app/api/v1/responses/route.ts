@@ -129,7 +129,7 @@ type ChatAdmissionLease = Parameters<typeof releaseChatAdmissionAfterHandler>[1]
 /**
  * The request did not ask for the route's own SSE transport. When the handler will answer
  * with JSON, no byte reaches the client until the answer is complete, so a proxy with an
- * idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep that
+ * idle-read timeout (Cloudflare 524 after 125 s) cuts slow reasoning answers. Keep that
  * connection open with leading whitespace; the admission lease is held until the handler
  * settles, not just until the keepalive response opens.
  */

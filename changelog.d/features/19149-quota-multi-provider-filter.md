@@ -1,1 +1,0 @@
-- **feat(dashboard):** the provider filter on the Provider Quota page accepts several providers at once. The choice is still saved in the browser, a filter saved before keeps working, and the page address lists the chosen providers, as in `?provider=codex,claude` ([#19149](https://github.com/cheaper-inference/OmniRoute/pull/19149)) — thanks @JxnLexn

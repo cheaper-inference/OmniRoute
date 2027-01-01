@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol-server med 129 værktøjer på tværs af routing, cache, komprimering, hukommelse, færdigheder, proxy, pool, Radar og kontekstkildehandlinger.
+> Model Context Protocol-server med 133 værktøjer på tværs af routing, cache, komprimering, hukommelse, færdigheder, proxy, pool, Radar og kontekstkildehandlinger.
 >
 > Sandhedens kilde: `open-sse/mcp-server/server.ts` tæller forskellige værktøjsnavne med `countUniqueMcpTools()`. Det forbinder de kanoniske definitioner i `schemas/tools.ts` med modulerne hukommelse, færdigheder, agentfærdigheder, GitHub færdigheder, pool, gamification, plugin, Notion, Obsidian, lokalkorpus, komprimering og Rosebud. Et værktøj defineret i mere end ét modul tæller én gang. For det aktuelle nummer skal du køre `npm run facts -- --key=code.mcpTools` fra en kildecheck.
 
@@ -434,7 +434,7 @@ MCP-registre for værktøjer, prompts og ressourcer kan komprimere beskrivelser 
 
 Beskrivelseskomprimering reducerer metadataene for hvert værktøj; **reduktion af antal værktøjer** går et skridt videre ved at reducere, _hvor mange_ værktøjer der overhovedet annonceres. Annoncering af færre værktøjer i `tools/list`-manifestet reducerer den tokenomkostning pr. anmodning, som klientens model betaler for værktøjskataloget ("lag 5"-komprimering). Implementeringen er et rent, tilstandsløst filter i `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), som er integreret i registreringsløkken i `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Valgfrit, deaktiveret som standard.** Filteret kører kun, når mindst én af to miljøvariabler er angivet. Hvis ingen af dem er angivet, annonceres alle 129 værktøjer uændret.
+**Valgfrit, deaktiveret som standard.** Filteret kører kun, når mindst én af to miljøvariabler er angivet. Hvis ingen af dem er angivet, annonceres alle 133 værktøjer uændret.
 
 | Variabel         | Tilstand                                                                               |
 | :--------------- | :------------------------------------------------------------------------------------- |

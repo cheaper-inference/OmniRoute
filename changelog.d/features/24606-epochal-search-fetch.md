@@ -1,1 +1,0 @@
-- **feat(search):** add `epochal-search` as a combined Epochal Live Search and Live Fetch provider with `published_at` preservation and `final_url` mapping ([#24606](https://github.com/cheaper-inference/OmniRoute/pull/24606) — thanks @drewbitt)

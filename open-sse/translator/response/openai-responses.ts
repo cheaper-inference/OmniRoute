@@ -38,6 +38,7 @@ import {
 } from "../../utils/reasoningPlaceholder.ts";
 import { extractReplayableResponsesReasoningText } from "../../services/reasoningInputPolicy.ts";
 import {
+  asFunctionCallItem,
   normalizeToolName,
   stripEmptyOptionalToolArgs,
   normalizeOutputIndex,
@@ -46,6 +47,11 @@ import {
   resolveResponsesDoneEventType,
 } from "./openai-responses/pureHelpers.ts";
 import { createEventEmitter } from "./openai-responses/eventEmitter.ts";
+import {
+  holdsThinkTail,
+  splitThinkDelta,
+  takeThinkTail,
+} from "./openai-responses/thinkTagSplit.ts";
 import {
   buildResponsesToolCallItem,
   tryParseToolSearchArgumentsObject,
@@ -393,9 +399,10 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
   // through ordinary content (#8081). Only the text-content emission is
   // skipped when nothing meaningful remains; tool_calls / finish_reason
   // handling below must still run for this same chunk.
-  if (delta.content) {
-    const strippedContent = stripInternalReasoningPlaceholder(delta.content);
-    if (strippedContent) {
+  const heldThinkTail = Boolean(choice.finish_reason) && holdsThinkTail(state);
+  if (delta.content || heldThinkTail) {
+    const strippedContent = stripInternalReasoningPlaceholder(delta.content ?? "");
+    if (strippedContent || heldThinkTail) {
       if (
         state.reasoningId &&
         !state.reasoningDone &&
@@ -406,29 +413,17 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
       let content = strippedContent;
 
-      if (parseTextualReasoningTags) {
-        if (content.includes("<think>")) {
-          state.inThinking = true;
-          content = content.replaceAll("<think>", "");
-          openReasoning(state, emit, idx);
-        }
-
-        if (content.includes("</think>")) {
-          const parts = content.split("</think>");
-          const thinkPart = parts[0];
-          const textPart = parts.slice(1).join("</think>");
-          if (thinkPart) emitOrHoldReasoning(state, emit, thinkPart);
-          closeReasoning(state, emit);
-          state.inThinking = false;
-          content = textPart;
-        }
-
-        if (state.inThinking && content) {
-          emitOrHoldReasoning(state, emit, content);
-          // Keep processing this chunk: reasoning text can arrive in the same
-          // delta as a tool call and/or finish_reason.
-          content = "";
-        }
+      // A tag cut between deltas is held until it is whole. Reasoning goes out first; the
+      // rest of the chunk (a tool call, finish_reason) is still processed below.
+      const split = parseTextualReasoningTags
+        ? splitThinkDelta(state, content, Boolean(choice.finish_reason))
+        : null;
+      if (split) {
+        content = split.text;
+        state.inThinking = split.insideThink;
+        if (split.opened) openReasoning(state, emit, idx);
+        if (split.reasoning) emitOrHoldReasoning(state, emit, split.reasoning);
+        if (split.closed) closeReasoning(state, emit);
       }
 
       // #23658: textual tool-call markup becomes function_call items at finish, not text.
@@ -1281,6 +1276,15 @@ function flushEvents(state) {
 
   // An early EOF never promotes a textual call: it reaches the client as text.
   flushTextualToolCalls(state, emit, 0, false);
+  const tail = takeThinkTail(state);
+  if (tail.reasoningDelta) {
+    startReasoning(state, emit, 0);
+    emitReasoningDelta(state, emit, tail.reasoningDelta);
+  }
+  if (tail.contentDelta) {
+    const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : 0;
+    emitTextContent(state, emit, msgIdx, tail.contentDelta);
+  }
   for (const i in state.msgItemAdded) closeMessage(state, emit, i);
   closeReasoning(state, emit);
   for (const i in state.funcNames) closeToolCall(state, emit, i);
@@ -1433,15 +1437,6 @@ function buildResponsesReasoningDeltaChunk(state, text) {
       },
     ],
   };
-}
-
-// A Responses custom tool call (Codex apply_patch) holds raw text in `input`. Chat has no such call, so
-// it goes out as a function call with the arguments {"input": <raw text>}, the shape the request side
-// already uses to replay it. Any other item stays as it is.
-function asFunctionCallItem(item) {
-  if (item?.type !== "custom_tool_call") return item;
-  const input = typeof item.input === "string" ? item.input : "";
-  return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
 }
 
 function consumeAnonymousReasoningSnapshot(state, text: string): boolean {

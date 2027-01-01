@@ -18,9 +18,13 @@ import { inheritLocalProcessPressureResponse } from "../../utils/localPressureRe
 import { inheritNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { inheritProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { inheritTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
-import { inheritLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
+import {
+  inheritLocalModelPolicyResponse,
+  isLocalModelPolicyResponse,
+} from "../resolvedModelAccess.ts";
 import { readAttemptFailure } from "./attemptFailure.ts";
 import {
+  allComboFailuresLocalPolicy,
   classifyComboOutcome,
   formatComboOutcomes,
   isFreeTierRefusalOutcome,
@@ -122,12 +126,16 @@ export async function recordRuntimeUnitFailure(
     error,
     kind: skippedUnitResponses.has(response)
       ? "skipped"
-      : classifyComboOutcome(response.status, failure.errorText),
+      : classifyComboOutcome(response.status, failure.errorText, response),
     ...(failure.structuredError?.code ? { code: failure.structuredError.code } : {}),
   });
 }
 
-function inheritResponseMarkers(source: Response, target: Response): Response {
+function inheritResponseMarkers(
+  source: Response,
+  target: Response,
+  inheritLocalPolicy = true
+): Response {
   return inheritTrustedLocalRateLimitResponse(
     source,
     inheritLocalProcessPressureResponse(
@@ -136,7 +144,10 @@ function inheritResponseMarkers(source: Response, target: Response): Response {
         source,
         inheritEmptyTurnPolicy(
           source,
-          inheritProviderProbeResponse(source, inheritLocalModelPolicyResponse(source, target))
+          inheritProviderProbeResponse(
+            source,
+            inheritLocalPolicy ? inheritLocalModelPolicyResponse(source, target) : target
+          )
         )
       )
     )
@@ -173,6 +184,23 @@ export async function withRuntimeUnitOutcomes(
   response: Response,
   outcomes: RuntimeUnitOutcomes
 ): Promise<Response> {
+  // A mixed aggregate must not inherit the last unit's local 503 classification.
+  // Keep every other process-local marker and all response metadata intact.
+  if (
+    response.status === 503 &&
+    isLocalModelPolicyResponse(response) &&
+    !allComboFailuresLocalPolicy(outcomes.entries)
+  ) {
+    response = inheritResponseMarkers(
+      response,
+      new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      }),
+      false
+    );
+  }
   if (outcomes.failedUnitKeys.size < 2 || outcomes.entries.length < 2) return response;
   if (await isSafetyRejection(response)) return response;
   const terminal = await readTerminalErrorMessage(response);

@@ -35,6 +35,7 @@ import {
   RETAINED_BUDGET_EXCEEDED_MESSAGE,
 } from "../../utils/streamRetainedBudget.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
+import { refusalText } from "../../utils/refusalText.ts";
 import { resolveStreamErrorFrameStatus } from "../../utils/streamErrorFormat.ts";
 import { geminiCallReference } from "../helpers/geminiToolCallIds.ts";
 import {
@@ -189,15 +190,6 @@ interface GeminiStreamChunk {
   candidates: GeminiCandidate[];
   usageMetadata?: GeminiUsageMetadata;
   modelVersion?: string;
-}
-
-/**
- * The refusal text of an OpenAI delta or message, or "". A refusal has no `content` by design
- * (structured outputs, safety): it is literal output the client must see, like Claude's text block.
- */
-export function refusalText(value: unknown): string {
-  const refusal = (value as { refusal?: unknown } | null | undefined)?.refusal;
-  return typeof refusal === "string" ? refusal : "";
 }
 
 /** The refusal of an OpenAI message as Gemini text parts: none, or one. */

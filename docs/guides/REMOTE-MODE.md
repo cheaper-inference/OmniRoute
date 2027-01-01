@@ -105,7 +105,8 @@ Three levels, hierarchical (`admin ⊃ write ⊃ read`):
 
 The server infers the scope each route requires from the HTTP method
 (`GET`→read, mutations→write) plus an admin allowlist for sensitive surfaces
-(`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …).
+(`/api/cli/tokens`, `/api/providers` and `/api/provider-nodes` mutations, `/api/oauth`,
+`/api/services`, …). See [Management Authentication](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_).
 A token with insufficient scope gets `403` with a clear message.
 
 > Routes that spawn processes (`/api/services/*`, `/api/mcp/*`, …) stay

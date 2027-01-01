@@ -1,1 +1,0 @@
-- **fix(routing):** resolve `-{effort}` suffixes on the canonical `kimi` provider (former `moonshot`) again; they were sent upstream verbatim and answered 404.

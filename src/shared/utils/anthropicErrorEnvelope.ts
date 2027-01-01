@@ -10,6 +10,10 @@
 
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { toAnthropicErrorType } from "@omniroute/open-sse/utils/streamErrorFormat.ts";
+import {
+  inheritLocalModelPolicyResponse,
+  isLocalModelPolicyResponse,
+} from "@omniroute/open-sse/services/resolvedModelAccess.ts";
 
 /** Anthropic's documented `error.type` values. */
 export type AnthropicErrorType =
@@ -102,11 +106,14 @@ export async function withAnthropicErrorType(response: Response): Promise<Respon
   // The body grew: copy the headers and drop the original Content-Length.
   const headers = new Headers(response.headers);
   headers.delete("Content-Length");
-  return new Response(JSON.stringify({ type: "error", ...record }), {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  return inheritLocalModelPolicyResponse(
+    response,
+    new Response(JSON.stringify({ type: "error", ...record }), {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    })
+  );
 }
 
 // ── Every error status on /v1/messages ─────────────────────────────────────────────────
@@ -187,6 +194,24 @@ function envelopeFor(raw: unknown, text: string, status: number): object {
   return buildAnthropicErrorBody(anthropicTypeForStatus(status), pickMessage(raw, text, status));
 }
 
+/** A trusted aggregate of Budget Rules refusals is still an Anthropic API failure,
+ * not the OpenAI server_error label. Never trust an upstream code alone. */
+function normalizeBudgetUnavailableEnvelope(response: Response, raw: unknown): Response | null {
+  if (
+    response.status !== 503 ||
+    !isLocalModelPolicyResponse(response) ||
+    !isRecord(raw) ||
+    !isRecord(raw.error) ||
+    raw.error.code !== "budget_unavailable" ||
+    raw.error.type === "api_error"
+  )
+    return null;
+  return inheritLocalModelPolicyResponse(
+    response,
+    jsonResponse(response, { ...raw, type: "error", error: { ...raw.error, type: "api_error" } })
+  );
+}
+
 /**
  * Every error status that leaves `/v1/messages` carries the Anthropic envelope: the
  * OmniRoute JSON error through withAnthropicErrorType, and the bodies it leaves alone
@@ -202,6 +227,8 @@ export async function toAnthropicErrorResponse(response: Response): Promise<Resp
   const wrapped = await withAnthropicErrorType(response);
   const text = wrapped.body ? await wrapped.clone().text() : "";
   const raw = parseJson(text);
+  const budgetUnavailable = normalizeBudgetUnavailableEnvelope(wrapped, raw);
+  if (budgetUnavailable) return budgetUnavailable;
   if (isCompleteEnvelope(raw)) return wrapped;
   return jsonResponse(wrapped, envelopeFor(raw, text, wrapped.status));
 }

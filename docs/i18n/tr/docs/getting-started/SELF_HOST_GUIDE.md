@@ -39,7 +39,7 @@ OmniRoute profillere (`base`, `web`, `cli`, `host`, `cliproxyapi`, `memory`, `bi
 
 - Compose v2 eklentisi ile Docker Engine 24 + (veya Docker Desktop 4.30 +).
 - ~ 2 GB RAM ücretsiz (bkz. [Boyutlandırma](#sizing-the-container) ).
-- Desteklenen herhangi bir sağlayıcıdan (OpenAI, Anthropic, Google veya [ücretsiz erişime sahip 78 sağlayıcıdan](./FREE-TIERS-GUIDE.md) birinden) sağlayıcı API anahtarı.
+- Desteklenen herhangi bir sağlayıcıdan (OpenAI, Anthropic, Google veya [ücretsiz erişime sahip 79 sağlayıcıdan](./FREE-TIERS-GUIDE.md) birinden) sağlayıcı API anahtarı.
 
 Derleme araç zinciri yok, Düğüm yok, git klonu gerekmiyor: iki dosya indirirsiniz (oluşturma dosyası ve env şablonu, Adım 1) ve görüntü çekilir.
 
@@ -128,7 +128,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-Sağlayıcı seçimi için [Ücretsiz Katmanlar Kılavuzu'na](./FREE-TIERS-GUIDE.md) bakın — OmniRoute 78 sağlayıcıyı tek bir uç noktanın arkasına ücretsiz erişimle yerleştirir, böylece istek başına en iyi ücretsiz seçeneği seçmek için `model: "auto"` çalıştırabilirsiniz.
+Sağlayıcı seçimi için [Ücretsiz Katmanlar Kılavuzu'na](./FREE-TIERS-GUIDE.md) bakın — OmniRoute 79 sağlayıcıyı tek bir uç noktanın arkasına ücretsiz erişimle yerleştirir, böylece istek başına en iyi ücretsiz seçeneği seçmek için `model: "auto"` çalıştırabilirsiniz.
 
 ---
 
@@ -313,6 +313,6 @@ Tam tedarik zinciri / imaj / bağımlılık denetimi boyutu için bkz. [SECURITY
 
 - [Docker Kılavuzu](../guides/DOCKER_GUIDE.md) — profilleri, Caddy HTTPS, tüneller, resim etiketleri
 - İlk kez kullananlar için [Hızlı Başlangıç](./QUICK-START.md) — 3 dakikalık yol
-- [Ücretsiz Seviyeler Kılavuzu](./FREE-TIERS-GUIDE.md) — 78 sağlayıcıları ücretsiz erişime sahip
+- [Ücretsiz Seviyeler Kılavuzu](./FREE-TIERS-GUIDE.md) — 79 sağlayıcıları ücretsiz erişime sahip
 - [Sağlayıcılar Kılavuzu](./PROVIDERS-GUIDE.md) — sağlayıcıları bağlama ve yapılandırma
 - — sorunlarını [giderme](../guides/TROUBLESHOOTING.md) daha derin sorun çözümü

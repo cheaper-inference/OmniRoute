@@ -3,6 +3,7 @@ import {
   findToolCallSchema,
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
+import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { refusalParts } from "../translator/response/openai-to-gemini-sse.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
@@ -34,7 +35,10 @@ import { restoreDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { extractReplayableResponsesReasoningText } from "../services/reasoningInputPolicy.ts";
 import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
-import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
+import {
+  asFunctionCallItem,
+  stripEmptyOptionalToolArgs,
+} from "../translator/response/openai-responses/pureHelpers.ts";
 import { toNumber as toFiniteNumber } from "../utils/numeric.ts";
 import {
   geminiCandidatesTokenCount,
@@ -185,6 +189,7 @@ function findBestMessageText(output: unknown[]): {
 /** Connection+family scoped namespace so stored Gemini signatures match the request-side lookup (#17912). */
 export interface TranslateNonStreamingOptions {
   signatureNamespace?: string | null;
+  textualToolGate?: TextualToolGate | null;
 }
 
 /**
@@ -256,7 +261,10 @@ export function translateNonStreamingResponse(
 
     for (const item of output) {
       if (!item || typeof item !== "object") continue;
-      const itemObj = toRecord(item);
+      // A cut or token-limited reply can hold a custom call with half of its input. Once wrapped in
+      // JSON it would look complete, so only a finished item becomes a call.
+      const finished = !item.status || item.status === "completed";
+      const itemObj = toRecord(finished ? asFunctionCallItem(item) : item);
 
       if (itemObj.type === "message" && Array.isArray(itemObj.content)) {
         for (const part of itemObj.content) {
@@ -497,7 +505,8 @@ export function translateNonStreamingResponse(
 
                   if (typeof partObj.text === "string") {
                     const textualToolCall = parseTextualToolCall(partObj.text);
-                    if (textualToolCall) {
+                    const gate = options?.textualToolGate;
+                    if (textualToolCall && (!gate || gate.may(textualToolCall.name))) {
                       const toolCallId = `call_${toString(textualToolCall.name, "unknown")}_${Date.now()}_${toolCalls.length}`;
                       toolCalls.push({
                         id: toolCallId,
@@ -507,7 +516,11 @@ export function translateNonStreamingResponse(
                           arguments: JSON.stringify(textualToolCall.args || {}),
                         },
                       });
-                    } else if (!containsTextualToolCallMarker(partObj.text)) {
+                    } else if (
+                      gate?.off ||
+                      textualToolCall ||
+                      !containsTextualToolCallMarker(partObj.text)
+                    ) {
                       textContent += partObj.text;
                       contentParts.push({ type: "text", text: partObj.text });
                     }
@@ -873,6 +886,11 @@ function parseToolUseInput(
   return JSON.parse(applyToolCallShimToBuffer(name, JSON.stringify(parsed), schema));
 }
 
+/** A block the client can read or run. Thinking alone is neither. */
+function isTextOrToolUse(block: JsonRecord): boolean {
+  return block.type === "tool_use" || (block.type === "text" && toString(block.text).trim() !== "");
+}
+
 /**
  * Helper to convert an OpenAI chat.completion JSON object to Claude format for non-streaming.
  *
@@ -960,6 +978,11 @@ function convertOpenAINonStreamingToClaude(
     });
   }
 
+  // A reply cut by the token limit or the content filter can end inside a tool call. That call is
+  // dropped only when the stop reason tells the client about the cut; otherwise it is an error.
+  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
+  const cutByLimit = mappedStopReason === "max_tokens" || mappedStopReason === "refusal";
+  let cutCall: MalformedToolCallArgumentsError | null = null;
   if (Array.isArray(messageObj.tool_calls)) {
     for (const tool of messageObj.tool_calls) {
       const toolObj = toRecord(tool);
@@ -968,16 +991,20 @@ function convertOpenAINonStreamingToClaude(
       const rawId = toString(toolObj.id) || undefined;
       const name = restoreDeclaredToolName(toString(fn.name), toolNameMap ?? null, clientTools);
       const schema = findToolCallSchema(name, toolSchemas);
-      content.push({
-        type: "tool_use",
-        id: sanitizeToolId(rawId),
-        name,
-        input: parseToolUseInput(name, fn.arguments, schema),
-      });
+      let input: Record<string, unknown>;
+      try {
+        input = parseToolUseInput(name, fn.arguments, schema);
+      } catch (error) {
+        if (!cutByLimit || !(error instanceof MalformedToolCallArgumentsError)) throw error;
+        cutCall = error;
+        continue;
+      }
+      content.push({ type: "tool_use", id: sanitizeToolId(rawId), name, input });
     }
   }
+  // Nothing to read and nothing to run: still an error, so a combo can try its next model.
+  if (cutCall && !content.some(isTextOrToolUse)) throw cutCall;
 
-  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
   // #18270: some OpenAI-compatible upstreams report finish_reason "stop" together
   // with tool_calls. Claude requires stop_reason "tool_use" whenever tool_use
   // blocks are present, otherwise the agent loop stops after a single turn.

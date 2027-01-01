@@ -1,1 +1,0 @@
-- **fix(cursor):** a compressed (gzip) reply frame or error that arrives just before the stream ends is no longer lost. A quota error now reaches you as a 429, and the last part of an answer is kept. ([#24898](https://github.com/cheaper-inference/OmniRoute/pull/24898) — thanks @serenity-X)

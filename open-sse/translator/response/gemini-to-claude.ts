@@ -1,4 +1,4 @@
-import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
+import { extractPermittedToolCalls } from "../helpers/textualToolGate.ts";
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import {
@@ -328,7 +328,7 @@ export function geminiToClaudeResponse(chunk, state) {
         !part.functionCall;
 
       if (isRegularText || isTextAfterThinking) {
-        const { cleaned, toolCalls: textToolCalls } = extractXmlInvokeBlocks(part.text, state);
+        const { cleaned, toolCalls: textToolCalls } = extractPermittedToolCalls(part.text, state);
 
         // Process any extracted text-format tool calls (<tool_call>, TOOL_CALL, <invoke>)
         if (textToolCalls.length > 0) {

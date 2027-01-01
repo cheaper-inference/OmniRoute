@@ -231,6 +231,54 @@ export function saveBudget(apiKeyId: string, config: Partial<BudgetConfigRecord>
   );
 }
 
+type BudgetRuntime = Pick<
+  BudgetConfigRecord,
+  "budgetResetAt" | "lastBudgetResetAt" | "warningEmittedAt" | "warningPeriodStart"
+>;
+
+/** Update bookkeeping only if another writer has not changed the observed budget. */
+export function updateBudgetRuntime(
+  apiKeyId: string,
+  before: BudgetConfigRecord,
+  after: BudgetRuntime
+): boolean {
+  ensureBudgetSchema();
+  // JSON imports can preserve zero timestamps, which the loaders expose as null.
+  const result = getDbInstance()
+    .prepare(
+      `UPDATE domain_budgets
+         SET budget_reset_at = ?, last_budget_reset_at = ?, warning_emitted_at = ?, warning_period_start = ?
+       WHERE api_key_id = ?
+         AND daily_limit_usd = ? AND COALESCE(weekly_limit_usd, 0) = ?
+         AND COALESCE(monthly_limit_usd, 0) = ? AND COALESCE(warning_threshold, 0.8) = ?
+         AND COALESCE(reset_interval, 'daily') = ? AND COALESCE(reset_time, '00:00') = ?
+         AND NULLIF(budget_reset_at, 0) IS ? AND NULLIF(last_budget_reset_at, 0) IS ?
+         AND NULLIF(warning_emitted_at, 0) IS ? AND NULLIF(warning_period_start, 0) IS ?`
+    )
+    .run(
+      after.budgetResetAt,
+      after.lastBudgetResetAt,
+      after.warningEmittedAt,
+      after.warningPeriodStart,
+      apiKeyId,
+      before.dailyLimitUsd,
+      before.weeklyLimitUsd,
+      before.monthlyLimitUsd,
+      before.warningThreshold,
+      before.resetInterval,
+      before.resetTime,
+      before.budgetResetAt,
+      before.lastBudgetResetAt,
+      before.warningEmittedAt,
+      before.warningPeriodStart
+    );
+  return result.changes > 0;
+}
+
+// Cache the prepared lookup, not its result: every read sees the committed row on this handle.
+type BudgetLookup = ReturnType<ReturnType<typeof getDbInstance>["prepare"]>;
+const budgetLookups = new WeakMap<object, BudgetLookup>();
+
 /**
  * Load a budget config.
  * @param {string} apiKeyId
@@ -239,7 +287,12 @@ export function saveBudget(apiKeyId: string, config: Partial<BudgetConfigRecord>
 export function loadBudget(apiKeyId: string): BudgetConfigRecord | null {
   ensureBudgetSchema();
   const db = getDbInstance();
-  const row = db.prepare("SELECT * FROM domain_budgets WHERE api_key_id = ?").get(apiKeyId);
+  let lookup = budgetLookups.get(db);
+  if (!lookup) {
+    lookup = db.prepare("SELECT * FROM domain_budgets WHERE api_key_id = ?");
+    budgetLookups.set(db, lookup);
+  }
+  const row = lookup.get(apiKeyId);
   const record = asRecord(row);
   if (!row) return null;
   return {

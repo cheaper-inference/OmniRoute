@@ -1,1 +1,0 @@
-- **fix(proxy):** the two proxy test routes (`/api/proxy-fallback/test` and `/api/settings/proxy/test`) share one host check, which also looks at the addresses a name resolves to; a proxy on the local network stays allowed ([#25242](https://github.com/cheaper-inference/OmniRoute/pull/25242))

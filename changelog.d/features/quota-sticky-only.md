@@ -1,1 +1,0 @@
-- **feat(routing):** Opt-in `OMNIROUTE_QUOTA_STICKY_ONLY_USED_PERCENT` keeps an account near its quota limit for sessions already pinned to it, so they finish on a warm cache while new sessions route to other accounts. ([#20100](https://github.com/cheaper-inference/OmniRoute/pull/20100)) — thanks @serenity-X

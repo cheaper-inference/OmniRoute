@@ -1,1 +1,0 @@
-- **Antigravity / agy:** a 403 `MODEL_NOT_AVAILABLE_FOR_ACCOUNT` or `..._FOR_LICENSE` is now sent once, with no token refresh and no try of other effort tiers; only that model rests on the account. ([#24867](https://github.com/cheaper-inference/OmniRoute/pull/24867)) — thanks @serenity-X.

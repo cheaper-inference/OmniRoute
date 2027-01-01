@@ -4,7 +4,7 @@
 
 ---
 
-> Seva ya Itifaki ya Muktadha wa Muundo yenye zana 129 kwenye uelekezaji, akiba, mbano, kumbukumbu, ujuzi, proksi, bwawa, Rada na shughuli za chanzo cha muktadha.
+> Seva ya Itifaki ya Muktadha wa Muundo yenye zana 133 kwenye uelekezaji, akiba, mbano, kumbukumbu, ujuzi, proksi, bwawa, Rada na shughuli za chanzo cha muktadha.
 >
 > Chanzo cha ukweli: `open-sse/mcp-server/server.ts` huhesabu majina tofauti ya zana na `countUniqueMcpTools()`. Inaunganisha ufafanuzi wa kisheria katika `schemas/tools.ts` na kumbukumbu, ujuzi, ujuzi wa wakala, ujuzi wa GitHub, bwawa, uboreshaji, programu-jalizi, Notion, Obsidian, moduli za ndani, mbano na moduli za Rosebud. Zana iliyofafanuliwa katika zaidi ya moduli moja huhesabiwa mara moja. Kwa nambari ya sasa, endesha `npm run facts -- --key=code.mcpTools` kutoka kwa chanzo cha malipo.
 
@@ -426,7 +426,7 @@ Zana ya MCP, haraka na sajili za rasilimali zinaweza kubana maelezo kwa wakati w
 
 Mfinyazo wa maelezo hupunguza metadata ya kila chombo;** kupunguzwa kwa kardinali ya zana** huenda hatua moja zaidi kwa kupunguza _zana ngapi_ zinatangazwa hata kidogo. Kutangaza zana chache katika faili ya maelezo `tools/list` hupunguza gharama ya tokeni ya kila ombi ambalo muundo wa mteja hulipa kwa katalogi ya zana (minyano ya "safu 5"). Utekelezaji ni kichujio safi, kisicho na uraia katika `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kilichounganishwa kwenye kitanzi cha usajili katika `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Jijumuishe, imezimwa kwa chaguomsingi.** Kichujio hufanya kazi tu wakati angalau moja ya vigezo viwili vya mazingira imewekwa; bila seti yoyote, zana zote 129 zinatangazwa bila kubadilika.
+**Jijumuishe, imezimwa kwa chaguomsingi.** Kichujio hufanya kazi tu wakati angalau moja ya vigezo viwili vya mazingira imewekwa; bila seti yoyote, zana zote 133 zinatangazwa bila kubadilika.
 
 | Inaweza kubadilika | Hali                                                                                                              |
 | :----------------- | :---------------------------------------------------------------------------------------------------------------- |

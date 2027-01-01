@@ -342,7 +342,7 @@ v1/
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/`에는 버전이 지정된 `.sql` 파일 281개가 있으며(멱등적이고 트랜잭션 방식), 부팅 시
+`migrations/`에는 버전이 지정된 `.sql` 파일 291개가 있으며(멱등적이고 트랜잭션 방식), 부팅 시
 `migrationRunner.ts`가 이를 실행합니다.
 
 마이그레이션 전반에 걸쳐 생성되는 테이블(총 123개):
@@ -479,7 +479,7 @@ open-sse/
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, 플러스 `claudeIdentity.ts` ( 공유 신원 도우미 ) 및 `index.ts` (레지스트리).
 
 > 참고: 여기에 나열되지 않은 공급자는 일반 서비스를 사용하여 `default.ts` 에서 서비스를 제공합니다.
-> OpenAI 호환 실행기. 전체 공급자 카탈로그(541개 공급자)는 다음 위치에 있습니다.
+> OpenAI 호환 실행기. 전체 공급자 카탈로그(590개 공급자)는 다음 위치에 있습니다.
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

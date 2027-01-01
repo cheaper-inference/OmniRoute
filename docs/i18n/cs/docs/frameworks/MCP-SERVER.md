@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol server se 129 nástroji pro operace směrování, mezipaměti, komprese, paměti, dovedností, proxy, fondu, radaru a zdroje kontextu.
+> Model Context Protocol server se 133 nástroji pro operace směrování, mezipaměti, komprese, paměti, dovedností, proxy, fondu, radaru a zdroje kontextu.
 >
 > Zdroj pravdy: `open-sse/mcp-server/server.ts` počítá odlišné názvy nástrojů s `countUniqueMcpTools()`. Spojuje kanonické definice v `schemas/tools.ts` s pamětí, dovednostmi, dovednostmi agentů, dovednostmi GitHub, poolem, gamifikace, pluginem, Notion, Obsidian, lokálním korpusem, kompresí a moduly Rosebud. Nástroj definovaný ve více než jednom modulu se počítá jednou. Pro aktuální číslo spusťte `npm run facts -- --key=code.mcpTools` ze zdroje.
 
@@ -426,7 +426,7 @@ Registry nástrojů, výzev a zdrojů MCP mohou komprimovat popisy v čase regis
 
 Komprese popisu zmenší metadata každého nástroje;** snížení kardinality nástroje** jde ještě o krok dále tím, že snižuje _počet_ nástrojů, které jsou vůbec oznámeny. Inzerce menšího počtu nástrojů v manifestu `tools/list` snižuje náklady na token za požadavek, které klientský model platí za katalog nástrojů (komprese „vrstvy 5“). Implementace je čistý, bezstavový filtr v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), zapojený do registrační smyčky v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Přihlásit se, ve výchozím nastavení vypnuto.** Filtr se spustí pouze v případě, že je nastavena alespoň jedna ze dvou proměnných prostředí; u žádné sady je všech 129 nástrojů oznámeno beze změny.
+**Přihlásit se, ve výchozím nastavení vypnuto.** Filtr se spustí pouze v případě, že je nastavena alespoň jedna ze dvou proměnných prostředí; u žádné sady je všech 133 nástrojů oznámeno beze změny.
 
 | Variabilní       | Režim                                                                                          |
 | :--------------- | :--------------------------------------------------------------------------------------------- |
