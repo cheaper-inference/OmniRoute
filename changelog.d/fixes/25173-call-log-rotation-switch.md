@@ -1,0 +1,1 @@
+- **fix(retention):** with automatic clean-up switched off (`false`, `null` or `0`), the call-log rotation that runs after requests no longer deletes logs by age. The row-count and size limits still apply. ([#25173](https://github.com/cheaper-inference/OmniRoute/pull/25173)) — thanks @serenity-X
