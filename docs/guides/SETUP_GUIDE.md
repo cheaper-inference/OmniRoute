@@ -474,7 +474,9 @@ These steps update a global npm install (`npm install -g omniroute`). The `omnir
    omniroute restart
    ```
 
-If an update fails, `omniroute update --rollback-on-failure` puts the previous version and its data back. It works for a global npm install on Linux with a daemon service. See [Recovering from a failed update](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+   If you started the server with `--port`, give the same `--port` here. If systemd or pm2 runs the server, restart it with that tool.
+
+To get automatic recovery, add the flag to the update itself: `omniroute update --apply --rollback-on-failure`. If the new version does not start, the updater puts the previous version and its data back. The flag does not repair an update that already failed without it. It works for a global npm install on Linux with a daemon service. See [Recovering from a failed update](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
 
 To restore a data backup, stop the server first. `omniroute restore` refuses to run while the server is up.
 
