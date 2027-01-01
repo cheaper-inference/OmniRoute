@@ -245,3 +245,32 @@ test("combo test helper returns empty string when no text content exists", () =>
 
   assert.equal(text, "");
 });
+
+test("combo probe respects choice order and only falls back to output after all choices", () => {
+  const body = {
+    choices: [
+      { message: { reasoning_content: " early " }, text: " legacy " },
+      { message: { content: "later" } },
+    ],
+    output: [{ content: "output" }],
+    content: "root",
+  };
+  assert.equal(extractComboTestResponseText(body), "early");
+  assert.equal(extractComboTestResponseText(body, false), "legacy");
+  assert.equal(extractComboTestResponseText({ ...body, choices: [] }, false), "output");
+});
+
+test("combo probe retains the last stream error alongside visible text", () => {
+  const events = [
+    { error: { message: "first" } },
+    { choices: [{ delta: { reasoning_content: "hidden" } }] },
+    { error: { message: "last", status: "429" } },
+    { choices: [{ delta: { content: "visible" } }] },
+  ];
+  assert.deepEqual(
+    extractComboTestStreamResult(
+      events.map((event) => "data: " + JSON.stringify(event)).join("\r\n")
+    ),
+    { text: "visible", error: { message: "last", statusCode: 429 } }
+  );
+});

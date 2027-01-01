@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Translator link keeps the mode on screen. Opening the pipeline or another panel in Preview used to write `mode=send` to the address, and a reload opened the page in Send. ([#25189](https://github.com/cheaper-inference/OmniRoute/pull/25189))

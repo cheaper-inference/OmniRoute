@@ -17,6 +17,9 @@ const { isContextOverflowText, checkFallbackError } =
 const { isRequestScoped400 } =
   await import("../../open-sse/services/accountFallback/requestScoped400.ts");
 const { isContextOverflow400 } = await import("../../open-sse/services/combo/comboPredicates.ts");
+const { isContextOverflowError } = await import("../../open-sse/services/modelFamilyFallback.ts");
+const { classifyProviderError, PROVIDER_ERROR_TYPES } =
+  await import("../../open-sse/services/errorClassifier.ts");
 
 // Wordings that were not read as overflow before ...
 const NEW_WORDINGS = [
@@ -82,4 +85,22 @@ test("an overflow 400 is a zero-cooldown model-capacity fallback and request-sco
     assert.equal(decision.cooldownMs, 0, text);
     assert.equal(isRequestScoped400(400, text), true, text);
   }
+});
+
+// The same 400 decides whether a sibling model with a larger window is tried. That check reads
+// errorClassifier.ts, so it must know Anthropic's wording too.
+test("Anthropic's 'prompt is too long' starts the larger-model fallback", () => {
+  const body = JSON.stringify({
+    type: "error",
+    error: {
+      type: "invalid_request_error",
+      message: "prompt is too long: 210724 tokens > 200000 maximum",
+    },
+  });
+  assert.equal(isContextOverflowError(400, body), true);
+  assert.equal(
+    classifyProviderError(400, body, "anthropic"),
+    PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW
+  );
+  assert.equal(isContextOverflowError(429, body), false, "only a 400 is an overflow");
 });

@@ -1,0 +1,1 @@
+- **fix(dashboard):** "Open provider details" at the end of the provider wizard now opens the provider page instead of "Provider not found" ([#25183](https://github.com/cheaper-inference/OmniRoute/pull/25183))

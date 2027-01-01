@@ -376,6 +376,7 @@ import {
 } from "../services/rateLimitManager.ts";
 import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
 import {
   isAnthropicCreditProvider,
@@ -435,7 +436,7 @@ import { applyStreamingPolicy } from "../utils/streamingPolicy.ts";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
-import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
+import { writeRefusedAccountStatus, writeTerminalStatus } from "@/shared/utils/terminalStatus";
 import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
@@ -3762,11 +3763,10 @@ async function handleChatCoreInner({
           return;
         if (errorType === PROVIDER_ERROR_TYPES.FORBIDDEN) {
           const probeIsolated = await shouldIsolateProbeFailures();
-          await writeTerminalStatus(
+          const switchedOff = await writeRefusedAccountStatus(
             errorConnectionId,
             {
               testStatus: "banned",
-              isActive: false,
               lastError: persistentMessage,
               lastErrorType: errorType,
               errorCode: String(statusCode),
@@ -3779,7 +3779,7 @@ async function handleChatCoreInner({
             );
           } else {
             console.warn(
-              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- disabling permanently`
+              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- ${switchedOff ? "disabling permanently" : "out of routing, left switched on"}`
             );
           }
         } else if (errorType === PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED) {
@@ -3800,11 +3800,10 @@ async function handleChatCoreInner({
             );
           } else {
             const probeIsolated2 = await shouldIsolateProbeFailures();
-            await writeTerminalStatus(
+            const switchedOff = await writeRefusedAccountStatus(
               errorConnectionId,
               {
                 testStatus: "deactivated",
-                isActive: false,
                 lastError: persistentMessage,
                 lastErrorType: errorType,
                 errorCode: String(statusCode),
@@ -3817,7 +3816,7 @@ async function handleChatCoreInner({
               );
             } else {
               console.warn(
-                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- disabling permanently`
+                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- ${switchedOff ? "disabling permanently" : "out of routing, left switched on"}`
               );
             }
           }
@@ -3851,14 +3850,15 @@ async function handleChatCoreInner({
             let quotaCooldownMs = kimiRateLimitResetAt
               ? Math.max(new Date(kimiRateLimitResetAt).getTime() - Date.now(), 0)
               : retryAfterMs || COOLDOWN_MS.rateLimit;
-            const deferAntigravityQuotaStateToCaller = shouldDeferAntigravityQuotaStateToCaller(
-              provider,
-              typeof onStreamFailure === "function"
-            );
             const isAntigravityQuotaFamily = shouldDeferAntigravityQuotaStateToCaller(
               provider,
               true
             );
+            // #23854: the caller pauses a spent ChatGPT account; a lock here would outlive that.
+            const deferAntigravityQuotaStateToCaller =
+              typeof onStreamFailure === "function" &&
+              (isAntigravityQuotaFamily ||
+                isChatGPTSubscriptionSharingQuota(provider, statusCode, message, upstreamErrorBody));
             let coreOwnedAntigravityLockout: {
               cooldownMs: number;
               failureCount: number;

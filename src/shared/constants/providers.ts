@@ -216,6 +216,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "laozhang",
   "vercel-ai-gateway",
   "unorouter",
+  "crowllm",
   "xkiro",
   "agentrouter",
   "thebai",
@@ -281,9 +282,12 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "hengpan",
   "iteracompute",
   "modapi",
+  "sidehop",
   "trustedrouter",
   "atlara",
   "flatkey",
+  "voight",
+  "nodehelix",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

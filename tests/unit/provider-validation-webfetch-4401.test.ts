@@ -66,7 +66,7 @@ test("#4401 webFetch validators map 401/403 to an invalid-key error, not 'not su
   assert.equal(jina.error, "Invalid API key");
 });
 
-test("#4401 firecrawl validator keeps a custom base URL on /v1/scrape", async () => {
+test("#4401 firecrawl validator keeps a custom base URL on /v2/scrape", async () => {
   const calls: { url: string }[] = [];
   globalThis.fetch = async (url) => {
     calls.push({ url: String(url) });
@@ -81,5 +81,5 @@ test("#4401 firecrawl validator keeps a custom base URL on /v1/scrape", async ()
 
   assert.equal(result.valid, true);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "http://127.0.0.1:3002/v1/scrape");
+  assert.equal(calls[0].url, "http://127.0.0.1:3002/v2/scrape");
 });

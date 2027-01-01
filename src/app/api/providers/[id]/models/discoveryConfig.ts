@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { INFERBASE_AUTO_MODEL } from "@omniroute/open-sse/config/providers/registry/inferbase/index.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { isNodeHelixChatModelId } from "@omniroute/open-sse/config/providers/registry/nodehelix/index.ts";
 import type { DiscoveryReconciliationRecorder } from "@/lib/providerModels/discoveryReconciliation";
 import { parseFlatkeyChatModels } from "./discovery/flatkey";
 import { asRecord, toNonEmptyString } from "./discovery/helpers";
@@ -18,6 +19,16 @@ function parseInferbaseModels(data: unknown, reconciliation?: DiscoveryReconcili
     if (inferbaseAutoModel.safeParse(model).success) return true;
     const id = toNonEmptyString(asRecord(model).id);
     if (id) reconciliation?.exclude("gateway-auto-only", id);
+    return false;
+  });
+}
+
+// NodeHelix lists image and video models next to the chat ones; only chat is routed.
+function parseNodeHelixModels(data: unknown, reconciliation?: DiscoveryReconciliationRecorder) {
+  return parseRegistryModelsResponse(data, reconciliation).filter((model) => {
+    const id = toNonEmptyString(asRecord(model).id);
+    if (isNodeHelixChatModelId(id)) return true;
+    if (id) reconciliation?.exclude("unsupported-api-surface", id);
     return false;
   });
 }
@@ -53,6 +64,7 @@ export function deriveConfigFromRegistryModelsUrl(
     if (entry.id === "flatkey") parseResponse = parseFlatkeyChatModels;
     // Inferbase lists paid and pinned models upstream, while the executor exposes Auto.
     if (entry.id === "inferbase") parseResponse = parseInferbaseModels;
+    if (entry.id === "nodehelix") parseResponse = parseNodeHelixModels;
     return {
       url: entry.modelsUrl,
       method: "GET",

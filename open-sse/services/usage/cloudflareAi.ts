@@ -57,9 +57,11 @@ function utcDayWindow() {
 }
 
 function graphqlErrorMessage(errors: unknown): string | undefined {
-  if (!Array.isArray(errors) || errors.length === 0) return;
+  if (!Array.isArray(errors)) return;
+  const entries: readonly unknown[] = errors;
+  if (entries.length === 0) return;
 
-  const first = sanitizeErrorMessage(String(toRecord(errors[0]).message ?? ""));
+  const first = sanitizeErrorMessage(String(toRecord(entries[0]).message ?? ""));
   const isAuthError = /not authori[sz]ed|unauthori[sz]ed|permission|forbidden|authentication/i.test(
     first
   );
@@ -145,7 +147,7 @@ export async function getCloudflareAiUsage(apiKey: string, providerSpecificData?
       resetDate: resetAt,
       quotas,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     return {
       message: `Cloudflare usage error: ${sanitizeErrorMessage(
         error instanceof Error ? error.message : String(error)

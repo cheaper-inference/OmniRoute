@@ -381,5 +381,6 @@ test("A2/G: settings uses IconChip, InlineCode, Progress and Notice for the smal
     "components/SidebarTab.tsx: mt-3 flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning-bg p-3 sm:flex-row sm:items-center",
     "components/systemStorageAuth.tsx: mb-4 rounded-xl border border-warning/30 bg-warning-bg px-5 py-4",
   ]);
-  assert.equal(elements(["Notice"]).length, 15);
+  // 17: the proxy form and the proxy bulk import each show their error inside the dialog.
+  assert.equal(elements(["Notice"]).length, 17);
 });
