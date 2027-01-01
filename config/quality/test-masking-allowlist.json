@@ -60,6 +60,10 @@
   "tests/unit/provider-free-flags-ended-offers.test.ts": "llamagate is retired in this PR because its API domain, llamagate.ai, is not registered anymore: the two asserts that it was marked as deprecated went with its catalog entry; the naga-ai and free-offer asserts are unchanged. tests/unit/llamagate-retirement.test.ts pins the retirement. Retired provider surface removed, not weakened.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/8676-monsterapi-deprecation.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/monsterapi/index.ts"],
+      "reason": "Monster API shut down on 2026-06-30 and its domain does not resolve, so the monsterapi provider is retired in this PR. The deleted file only checked that its catalog entry was marked as deprecated, and that entry is gone. tests/unit/monsterapi-retirement.test.ts and tests/unit/migration-retire-monsterapi.test.ts pin the retirement."
+    },
     "tests/unit/renderhour-media-provider.test.ts": {
       "sourceRemoved": [
         "open-sse/config/providers/registry/renderhour/mediaModels.ts",

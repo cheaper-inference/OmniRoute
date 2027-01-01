@@ -384,7 +384,8 @@ test("provider bundle retires exactly the 76 unresolved assets and keeps the gen
   // icons leave the bundle — 153 → 149.
   // NodeHelix: official team-supplied logomark with a provenance record (unresolved status,
   // non-blocking) ships in the bundle: 149 → 150.
-  assert.equal(distributedAssets.length, 150, "all 150 non-target assets must remain");
+  // MonsterAPI is retired and its icon leaves the bundle — 150 → 149.
+  assert.equal(distributedAssets.length, 149, "all 149 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 
