@@ -1,0 +1,1 @@
+- **fix(providers):** A Modal connection needs the Base URL of your own app. OmniRoute no longer has a default address for Modal: a request through a connection without a Base URL now answers 400 and says what to fill in, and a combo moves on to its next model. Connections that already have a Base URL work as before.
