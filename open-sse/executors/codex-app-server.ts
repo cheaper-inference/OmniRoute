@@ -486,7 +486,6 @@ export class CodexAppServerExecutor extends BaseExecutor {
           config,
           policy,
           hasTools,
-          isPersistent,
           dynamicTools: toolMaps.specs,
           state,
         });
@@ -668,11 +667,10 @@ async function initializeAndStartThread(params: {
   config: CodexAppServerConfig;
   policy: ReturnType<typeof resolveThreadStartPolicy>;
   hasTools: boolean;
-  isPersistent: boolean;
   dynamicTools: ReturnType<typeof buildAppServerToolMaps>["specs"];
   state: AppServerTurnRuntime;
 }): Promise<string | null> {
-  const { client, config, policy, hasTools, isPersistent, dynamicTools, state } = params;
+  const { client, config, policy, hasTools, dynamicTools, state } = params;
   client.threadId = "";
   await client.connect(config.url, config.token);
   if (state.terminated) return null;
@@ -682,14 +680,17 @@ async function initializeAndStartThread(params: {
       title: null,
       version: "1.0",
     },
-    capabilities:
-      hasTools || isPersistent ? { experimentalApi: true, requestAttestation: false } : null,
+    // `environments` in thread/start is experimental.
+    capabilities: { experimentalApi: true, requestAttestation: false },
   });
   if (state.terminated) return null;
   const threadResult = (await client.request("thread/start", {
     cwd: config.cwd,
     approvalPolicy: policy.approvalPolicy,
     sandbox: policy.sandbox,
+    // The harness runs the tools: no execution environment unless the operator allowed commands.
+    ...(policy.allowCommands ? {} : { environments: [] }),
+    ephemeral: true,
     ...(hasTools ? { dynamicTools } : {}),
   })) as { thread?: { id?: unknown }; threadId?: unknown };
   if (state.terminated) return null;

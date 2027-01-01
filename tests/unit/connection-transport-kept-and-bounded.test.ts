@@ -40,6 +40,7 @@ const appServerSettings = {
   codexAppServerApprovalPolicy: "never",
   codexAppServerSandbox: "read-only",
   codexAppServerAutoApprove: "false",
+  codexAppServerAllowCommands: "false",
 };
 
 function metadata(connection: unknown): Row {
