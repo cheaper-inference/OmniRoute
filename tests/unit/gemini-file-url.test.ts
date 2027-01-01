@@ -36,6 +36,47 @@ test("a file URL with no known extension is sent as application/pdf", () => {
   assert.deepEqual(older, [{ fileData: { fileUri: NO_EXTENSION_URL, mimeType: "image/jpeg" } }]);
 });
 
+test("a text document URL keeps its own type", () => {
+  const types = {
+    txt: "text/plain",
+    md: "text/plain",
+    csv: "text/csv",
+    html: "text/html",
+    htm: "text/html",
+    css: "text/css",
+    xml: "text/xml",
+    rtf: "text/rtf",
+    js: "text/javascript",
+    json: "application/json",
+  };
+  for (const [extension, mimeType] of Object.entries(types)) {
+    const url = `https://example.com/data.${extension}`;
+    for (const file of [{ file_url: url }, { url }]) {
+      const parts = convertOpenAIContentToParts([{ type: "file", file }]);
+      assert.deepEqual(parts, [{ fileData: { fileUri: url, mimeType } }]);
+    }
+  }
+});
+
+test("an image URL with a text extension is still sent as an image", () => {
+  for (const extension of ["json", "html", "js"]) {
+    const url = `https://example.com/render.${extension}`;
+    const image = { fileData: { fileUri: url, mimeType: "image/jpeg" } };
+    for (const part of [
+      { type: "image_url", image_url: { url } },
+      { type: "image_url", image_url: url },
+      { type: "image", image: url },
+    ]) {
+      assert.deepEqual(convertOpenAIContentToParts([part]), [image]);
+    }
+    const claude = translateRequest(FORMATS.CLAUDE, FORMATS.GEMINI, "gemini-3.5-flash", {
+      max_tokens: 20,
+      messages: [{ role: "user", content: [{ type: "image", source: { type: "url", url } }] }],
+    }) as GeminiOut;
+    assert.deepEqual(claude.contents.at(-1)?.parts, [image]);
+  }
+});
+
 test("a file URL in a tool result is sent as a file part, not as JSON text", () => {
   const out = translateRequest(
     FORMATS.OPENAI,

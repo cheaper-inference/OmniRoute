@@ -1,7 +1,7 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
-import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
+import { inferFileMimeTypeFromUrl, inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
 import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
@@ -396,10 +396,12 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
           // `file.file_url` is a document: with no known extension it is a PDF, not an image.
           const fallback = fileData === fileObj.file_url ? "application/pdf" : undefined;
+          const isImage = Boolean(rec.image_url || rec.image);
+          const inferType = isImage ? inferMediaMimeTypeFromUrl : inferFileMimeTypeFromUrl;
           parts.push({
             fileData: {
               fileUri: fileData,
-              mimeType: inferMediaMimeTypeFromUrl(fileData, fallback),
+              mimeType: inferType(fileData, fallback),
             },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
