@@ -73,13 +73,14 @@ async function runGate(root: string, { stopDuringPack = false } = {}) {
   const ended = new Promise<{ code: number | null }>((resolve) =>
     child.once("exit", (code) => resolve({ code }))
   );
+  const running = () => child.exitCode === null && child.signalCode === null;
   const deadline = setTimeout(() => process.kill(-child.pid!, "SIGKILL"), 60_000);
   try {
     if (stopDuringPack) {
-      while (!existsSync(record) && child.exitCode === null) {
+      while (!existsSync(record) && running()) {
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
-      process.kill(-child.pid!, "SIGTERM");
+      if (running()) process.kill(-child.pid!, "SIGTERM");
     }
     const { code } = await ended;
     return { code, pack: JSON.parse(readFileSync(record, "utf8")) };

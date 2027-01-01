@@ -16,7 +16,6 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { isolatedNpmEnv, runSmokeNpm } from "./check-pack-boot.mjs";
 
 const ATTEMPTS = 2;
@@ -187,6 +186,6 @@ function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   process.exitCode = main();
 }

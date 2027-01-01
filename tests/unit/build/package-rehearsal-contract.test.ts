@@ -173,6 +173,21 @@ test("the workflow rehearsals pack the tree themselves", () => {
   }
 });
 
+test("the preview uploads the commands that its boot check tests", () => {
+  const steps = workflowSteps("preview-artifact.yml", "build");
+  const pack = steps.findIndex((step) => /\bnpm pack\b/.test(step.run ?? ""));
+  const before = scriptFiles(
+    steps
+      .slice(0, pack)
+      .map((step) => step.run ?? "")
+      .join("\n")
+  );
+  assert.ok(
+    before.includes(CLI_COMMANDS_GENERATOR),
+    "the upload would hold the committed commands"
+  );
+});
+
 test("missingSteps reports a script that is absent or out of order", () => {
   assert.deepEqual(missingSteps(["a", "b"], ["a", "x", "b"]), []);
   assert.deepEqual(missingSteps(["a", "b"], ["b"]), ["a"]);
