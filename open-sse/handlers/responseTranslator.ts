@@ -258,7 +258,10 @@ export function translateNonStreamingResponse(
 
     for (const item of output) {
       if (!item || typeof item !== "object") continue;
-      const itemObj = toRecord(asFunctionCallItem(item));
+      // A cut or token-limited reply can hold a custom call with half of its input. Once wrapped in
+      // JSON it would look complete, so only a finished item becomes a call.
+      const finished = !item.status || item.status === "completed";
+      const itemObj = toRecord(finished ? asFunctionCallItem(item) : item);
 
       if (itemObj.type === "message" && Array.isArray(itemObj.content)) {
         for (const part of itemObj.content) {
