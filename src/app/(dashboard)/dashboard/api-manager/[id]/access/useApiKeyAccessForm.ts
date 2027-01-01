@@ -1,9 +1,16 @@
+import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
+import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
 import { useState, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
+import type { ApiKeyBanReason } from "@/shared/constants/apiKeyBanReasons";
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { SELF_ACCOUNT_QUOTA_SCOPE, SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { hasProviderQuotaBypassScope } from "@/shared/constants/apiKeyPolicyScopes";
-import { mergeApiKeyPermissionScopes } from "@/app/(dashboard)/dashboard/api-manager/apiManagerScopes";
+import {
+  canonicalMcpToolScopes,
+  mergeApiKeyPermissionScopes,
+  toggleMcpToolScope,
+} from "@/app/(dashboard)/dashboard/api-manager/apiManagerScopes";
 import { buildModelAccessSavePayload } from "@/app/(dashboard)/dashboard/api-manager/apiManagerPageUtils";
 import type { CatalogScope } from "@/app/(dashboard)/dashboard/api-manager/components/ApiKeyCatalogScopeSelect";
 
@@ -158,6 +165,7 @@ export interface ApiKeyAccessFormState {
   isActive: boolean;
   throttleDelayMs: number;
   isBanned: boolean;
+  banReason?: ApiKeyBanReason | null;
   expiresAt: string;
   maxSessions: number;
   scheduleEnabled: boolean;
@@ -167,6 +175,9 @@ export interface ApiKeyAccessFormState {
   scheduleTz: string;
   rateLimits: RateLimitEntry[];
   manageEnabled: boolean;
+  mcpConnectEnabled: boolean;
+  compressionReadEnabled: boolean;
+  mcpToolScopes: string[];
   selfUsageEnabled: boolean;
   selfAccountQuotaEnabled: boolean;
   bypassProviderQuotaPolicyEnabled: boolean;
@@ -304,6 +315,9 @@ function initialScheduleState(apiKey: StoredApiKey) {
 function initialScopeState(apiKey: StoredApiKey) {
   return {
     manageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes("manage"),
+    mcpConnectEnabled: apiKey?.scopes?.includes(MCP_CONNECT_SCOPE) === true,
+    compressionReadEnabled: apiKey?.scopes?.includes(COMPRESSION_READ_SCOPE) === true,
+    mcpToolScopes: canonicalMcpToolScopes(apiKey?.scopes ?? []),
     selfUsageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_USAGE_SCOPE),
     selfAccountQuotaEnabled:
       Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_ACCOUNT_QUOTA_SCOPE),
@@ -414,13 +428,21 @@ function buildValidBlockedModels(
   return blockedModels.filter((id) => typeof id === "string" && id.length > 0 && id.length < 200);
 }
 
+function isValidComboName(name: unknown): name is string {
+  return typeof name === "string" && name.trim().length > 0 && name.length < 200;
+}
+
+/**
+ * "All" saves combo/* plus the combos the key names. A named combo is what lets its
+ * targets skip the key's blockedModels (comboTargetKeyPolicy.ts), so dropping the
+ * names on an unrelated save would break those combos.
+ */
 function buildValidCombos(formState: ApiKeyAccessFormState): string[] {
-  const allowedCombos = formState.allowAllCombos
-    ? [ALL_COMBOS_ACCESS_RULE]
-    : formState.selectedCombos;
-  return allowedCombos.filter(
-    (name) => typeof name === "string" && name.trim().length > 0 && name.length < 200
+  if (!formState.allowAllCombos) return formState.selectedCombos.filter(isValidComboName);
+  const named = formState.selectedCombos.filter(
+    (name) => isValidComboName(name) && name !== ALL_COMBOS_ACCESS_RULE
   );
+  return [ALL_COMBOS_ACCESS_RULE, ...new Set(named)];
 }
 
 function isConnectionId(id: unknown): id is string {
@@ -503,6 +525,9 @@ export function buildApiKeyAccessPayload(
   // Scopes
   const scopes = mergeApiKeyPermissionScopes(originalKey.scopes, {
     manageEnabled: formState.manageEnabled,
+    mcpConnectEnabled: formState.mcpConnectEnabled,
+    compressionReadEnabled: formState.compressionReadEnabled,
+    mcpToolScopes: formState.mcpToolScopes,
     selfUsageEnabled: formState.selfUsageEnabled,
     selfAccountQuotaEnabled: formState.selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled: formState.bypassProviderQuotaPolicyEnabled,
@@ -530,6 +555,7 @@ export function buildApiKeyAccessPayload(
     isActive: formState.isActive,
     throttleDelayMs: normalizedThrottleDelayMs,
     isBanned: formState.isBanned,
+    ...(formState.isBanned && formState.banReason ? { banReason: formState.banReason } : {}),
     expiresAt: formState.expiresAt || null,
     maxSessions: normalizedMaxSessions,
     accessSchedule: schedule,
@@ -626,7 +652,7 @@ function useGeneralSetters(setFormState: FormStateSetter) {
 
   const setIsBanned = useCallback(
     (isBanned: boolean) => {
-      setFormState((prev) => ({ ...prev, isBanned }));
+      setFormState((prev) => ({ ...prev, isBanned, banReason: isBanned ? prev.banReason : null }));
     },
     [setFormState]
   );
@@ -638,11 +664,33 @@ function useGeneralSetters(setFormState: FormStateSetter) {
     [setFormState]
   );
 
-  return { setName, setIsActive, setIsBanned, setExpiresAt };
+  const setBanReason = useCallback(
+    (banReason: ApiKeyBanReason | null) => {
+      setFormState((prev) => ({ ...prev, banReason }));
+    },
+    [setFormState]
+  );
+
+  return { setName, setIsActive, setIsBanned, setBanReason, setExpiresAt };
 }
 
 /** Management scope, self-service scopes and endpoint setters (General tab). */
 function useScopeAndEndpointSetters(setFormState: FormStateSetter) {
+  const setMcpPermission = useCallback(
+    (field: "mcpConnectEnabled" | "compressionReadEnabled", enabled: boolean) => {
+      setFormState((prev) => ({ ...prev, [field]: enabled }));
+    },
+    [setFormState]
+  );
+  const setMcpToolScope = useCallback(
+    (scope: string, enabled: boolean) => {
+      setFormState((prev) => ({
+        ...prev,
+        mcpToolScopes: toggleMcpToolScope(prev.mcpToolScopes, scope, enabled),
+      }));
+    },
+    [setFormState]
+  );
   const setManageEnabled = useCallback(
     (manageEnabled: boolean) => {
       setFormState((prev) => ({ ...prev, manageEnabled }));
@@ -695,6 +743,8 @@ function useScopeAndEndpointSetters(setFormState: FormStateSetter) {
 
   return {
     setManageEnabled,
+    setMcpPermission,
+    setMcpToolScope,
     setSelfUsageEnabled,
     setSelfAccountQuotaEnabled,
     setAllowAllEndpoints,

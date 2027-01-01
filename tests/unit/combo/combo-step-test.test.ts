@@ -172,3 +172,33 @@ test("runComboStepTest ignores a second click while the probe is running", async
   await first;
   assert.equal(calls, 1);
 });
+
+test("refreshing a step at capacity protects it from the next eviction", async (t) => {
+  resetComboStepTests();
+  t.after(resetComboStepTests);
+  const target = (id: number) => ({ providerId: "local", modelId: String(id) });
+  const snapshot = (id: number) => getComboStepTestSnapshot(getComboStepTestKey(target(id)));
+  const probe = (id: number) =>
+    runComboStepTest(target(id), async () => ({
+      status: 200,
+      json: async () => ({ status: "ok" }),
+    }));
+
+  for (let i = 0; i < 200; i++) await probe(i);
+  await probe(0);
+  assert.equal(snapshot(1)?.state, "ok");
+  await probe(200);
+  assert.equal(snapshot(0)?.state, "ok");
+  assert.equal(snapshot(1), undefined);
+  assert.equal(snapshot(2)?.state, "ok");
+  assert.equal(snapshot(200)?.state, "ok");
+});
+
+test("array responses cannot supply probe status or latency", () => {
+  const body = Object.assign([], { status: "ok", latencyMs: 42 });
+  assert.deepEqual(mapComboStepTestResponse(200, body), {
+    state: "error",
+    latencyMs: null,
+    error: "Model test failed (HTTP 200)",
+  });
+});

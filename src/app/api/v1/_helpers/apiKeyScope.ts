@@ -1,11 +1,22 @@
+import { decodeJwt } from "jose";
 import { NextResponse } from "next/server";
-import { getApiKeyMetadata, validateApiKey } from "@/lib/db/apiKeys";
-import { extractApiKey } from "@/sse/services/auth";
-import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
-import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getApiKeyMetadata, validateApiKey } from "@/lib/db/apiKeys";
+import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
+import { classifyRoute } from "@/server/authz/classify";
+import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
+import { getOidcInferenceConfig } from "@/server/authz/oidcInference/config";
+import { looksLikeOidcJwt } from "@/server/authz/oidcInference/evaluate";
+import { clientApiPolicy } from "@/server/authz/policies/clientApi";
+import type { AuthRejection } from "@/server/authz/context";
 import { ANONYMOUS_OWNER_ID } from "@/shared/constants/anonymousOwner";
 import { hasManageScope } from "@/shared/constants/managementScopes";
+import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
+import { isKeylessLoopbackCaller } from "@/shared/utils/keylessLoopback";
+import { extractApiKey } from "@/sse/services/auth";
+import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 
 /**
  * Why `apiKeyId` is null — the lifecycle outcome `getApiKeyRequestScope` already
@@ -32,9 +43,147 @@ export interface ApiKeyRequestScope {
   isSessionAuth: boolean;
 }
 
+function rejectedSsoScope(
+  presentedKey: string | null,
+  isSessionAuth: boolean,
+  status: number,
+  message: string,
+  request: Request
+): ApiKeyRequestScope {
+  return {
+    apiKey: presentedKey,
+    apiKeyId: null,
+    apiKeyMetadata: null,
+    keyState: "invalid",
+    rejection: NextResponse.json(buildErrorBody(status, message), {
+      status,
+      headers: credentialRejectionHeaders(request),
+    }),
+    isSessionAuth,
+  };
+}
+
+type ScopedCredential = { apiKey: string | null; rejection: ApiKeyRequestScope | null };
+
+async function resolveSsoShadowCredential(
+  request: Request,
+  presentedKey: string | null,
+  isSessionAuth: boolean,
+  oid: string,
+  stampedSso: boolean
+): Promise<ScopedCredential> {
+  const stampedOid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
+  if (stampedSso && stampedOid !== oid) {
+    return {
+      apiKey: null,
+      rejection: rejectedSsoScope(presentedKey, isSessionAuth, 401, "Invalid API key", request),
+    };
+  }
+  // Re-stamp only after verifying the bearer; client headers are not proof.
+  if (!stampedSso) {
+    request.headers.set(AUTHZ_HEADER_AUTH_KIND, "sso_user");
+    request.headers.set(AUTHZ_HEADER_AUTH_ID, oid);
+  }
+  const rejection = await enforceClientApiRouteAuth(request);
+  if (rejection) {
+    return {
+      apiKey: null,
+      rejection: {
+        apiKey: presentedKey,
+        apiKeyId: null,
+        apiKeyMetadata: null,
+        keyState: "invalid",
+        rejection,
+        isSessionAuth,
+      },
+    };
+  }
+  const apiKey = getSsoShadowSecret(oid);
+  return apiKey
+    ? { apiKey, rejection: null }
+    : {
+        apiKey: null,
+        rejection: rejectedSsoScope(presentedKey, isSessionAuth, 401, "Invalid API key", request),
+      };
+}
+
+async function bearerClaimsConfiguredIssuer(token: string): Promise<boolean> {
+  let claimedIssuer: string | undefined;
+  try {
+    claimedIssuer = decodeJwt(token).iss;
+  } catch {
+    return false;
+  }
+  const config = await getOidcInferenceConfig();
+  return Boolean(config.enabled && config.issuer && claimedIssuer === config.issuer);
+}
+
+async function resolveNonSsoCredential(
+  request: Request,
+  presentedKey: string | null,
+  isSessionAuth: boolean,
+  subjectKind: string
+): Promise<ScopedCredential> {
+  if (subjectKind === "client_api_key") {
+    // Bind ownership to the validated x-api-key, not an unrelated Bearer.
+    const resolved = await resolveClientApiKey(request);
+    return { apiKey: resolved.valid ? resolved.apiKey : presentedKey, rejection: null };
+  }
+  if (presentedKey && (await bearerClaimsConfiguredIssuer(presentedKey))) {
+    return {
+      apiKey: null,
+      rejection: rejectedSsoScope(presentedKey, isSessionAuth, 401, "Invalid API key", request),
+    };
+  }
+  return { apiKey: presentedKey, rejection: null };
+}
+
+async function resolveScopedCredential(
+  request: Request,
+  presentedKey: string | null,
+  isSessionAuth: boolean
+): Promise<ScopedCredential> {
+  // Re-evaluate the bearer at the handler boundary: proxy headers can be forged.
+  const stampedSso = request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user";
+  if (!stampedSso && (!presentedKey || !looksLikeOidcJwt(presentedKey))) {
+    return { apiKey: presentedKey, rejection: null };
+  }
+  const outcome = await clientApiPolicy.evaluate({
+    request,
+    classification: classifyRoute(new URL(request.url).pathname, request.method),
+    requestId: request.headers.get("x-request-id") ?? "route-owned-scope",
+  });
+  if (outcome.allow && outcome.subject.kind === "sso_user") {
+    return resolveSsoShadowCredential(
+      request,
+      presentedKey,
+      isSessionAuth,
+      outcome.subject.id,
+      stampedSso
+    );
+  }
+  if (stampedSso || !outcome.allow) {
+    // A claimed SSO token must not degrade to anonymous or another identity.
+    const denied = outcome.allow ? null : (outcome as AuthRejection);
+    return {
+      apiKey: null,
+      rejection: rejectedSsoScope(
+        presentedKey,
+        isSessionAuth,
+        denied?.status ?? 401,
+        denied?.message ?? "Invalid API key",
+        request
+      ),
+    };
+  }
+  return resolveNonSsoCredential(request, presentedKey, isSessionAuth, outcome.subject.kind);
+}
+
 export async function getApiKeyRequestScope(request: Request): Promise<ApiKeyRequestScope> {
   const isSessionAuth = await isDashboardSessionAuthenticated(request);
-  const apiKey = extractApiKey(request);
+  const credential = await resolveScopedCredential(request, extractApiKey(request), isSessionAuth);
+  if (credential.rejection) return credential.rejection;
+  const apiKey = credential.apiKey;
   if (!apiKey) {
     return {
       apiKey: null,
@@ -115,11 +264,55 @@ export async function getApiKeyRequestScope(request: Request): Promise<ApiKeyReq
  * itself (#13881) — do not reintroduce a path that trusts `apiKeyId` without
  * that lifecycle gate.
  */
+interface KeyLifecycleMetadata {
+  isActive?: boolean;
+  isBanned?: boolean;
+  revokedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+type PolicyFallbackMetadata = KeyLifecycleMetadata & {
+  id: string;
+  scopes?: string[];
+};
+
+type PolicyFallbackArg = {
+  apiKey: string | null;
+  apiKeyInfo: PolicyFallbackMetadata | null;
+};
+
+function isExpiredTimestamp(expiresAt: string | null | undefined): boolean {
+  if (typeof expiresAt !== "string" || expiresAt.trim() === "") return false;
+  const expiresMs = Date.parse(expiresAt);
+  return Number.isFinite(expiresMs) && expiresMs <= Date.now();
+}
+
+function isLifecycleValidMetadata(
+  metadata: KeyLifecycleMetadata | null | undefined
+): metadata is KeyLifecycleMetadata {
+  if (!metadata) return false;
+  if (metadata.isActive === false || metadata.isBanned === true) return false;
+  if (typeof metadata.revokedAt === "string" && metadata.revokedAt.trim() !== "") return false;
+  return !isExpiredTimestamp(metadata.expiresAt);
+}
+
+function resolveValidPolicyFallback(policy?: PolicyFallbackArg): PolicyFallbackMetadata | null {
+  const info = policy?.apiKeyInfo;
+  return info && isLifecycleValidMetadata(info) ? info : null;
+}
+
 export function canAccessOwnedRecord(
-  scope: Pick<ApiKeyRequestScope, "isSessionAuth" | "apiKeyId" | "apiKeyMetadata">,
+  scope: Pick<ApiKeyRequestScope, "isSessionAuth" | "apiKeyId"> & {
+    apiKeyMetadata?: (KeyLifecycleMetadata & { scopes?: string[] }) | null;
+  },
   recordApiKeyId: string | null | undefined
 ): boolean {
-  if (hasManageScope(scope.apiKeyMetadata?.scopes ?? [])) return true;
+  if (
+    isLifecycleValidMetadata(scope.apiKeyMetadata) &&
+    hasManageScope(scope.apiKeyMetadata.scopes ?? [])
+  ) {
+    return true;
+  }
   if (scope.apiKeyId) return recordApiKeyId === scope.apiKeyId;
   if (scope.isSessionAuth) return true;
   return false;
@@ -142,26 +335,124 @@ export function canAccessOwnedRecord(
  *
  * A genuinely anonymous, non-session caller (no key resolved by either path,
  * no dashboard session either — `REQUIRE_API_KEY=false`) resolves to the
- * shared {@link ANONYMOUS_OWNER_ID} sentinel instead of `null` — #14332
- * option (b): the row it creates is then readable/deletable/usable by that
- * SAME anonymous caller later, because `canAccessOwnedRecord()`'s
- * `recordApiKeyId === scope.apiKeyId` comparison succeeds against the
- * sentinel. See the doc comment on {@link ANONYMOUS_OWNER_ID} for the
- * (shared-across-anonymous-callers, not per-caller) threat model this
- * implies. A dashboard-session caller with no key still resolves to `null`
- * unchanged — it does not need an owner id, since `canAccessOwnedRecord()`
- * already grants a session every record unconditionally, and folding it
- * into the anonymous sentinel would make a session-created row readable by
- * any anonymous caller too.
+ * shared {@link ANONYMOUS_OWNER_ID} sentinel instead of `null`. State-mutating
+ * `/v1/files` and `/v1/batches` routes no longer call this helper (#21012 —
+ * they fail closed via {@link resolveAuthenticatedMutationScope}); this helper
+ * remains for ephemeral keyless video-generation output caching (`mediaSink.ts`
+ * and `GET /v1/media/[id]`). A dashboard-session caller with no key still
+ * resolves to `null` unchanged, since `canAccessOwnedRecord()` already grants a
+ * session every record unconditionally.
  */
 export function resolveEffectiveApiKeyId(
   scope: Pick<ApiKeyRequestScope, "apiKeyId" | "isSessionAuth">,
-  policyApiKeyInfo: { id: string } | null
+  policyApiKeyInfo: (KeyLifecycleMetadata & { id: string }) | null
 ): string | null {
   if (scope.apiKeyId) return scope.apiKeyId;
-  if (policyApiKeyInfo?.id) return policyApiKeyInfo.id;
+  if (policyApiKeyInfo?.id && isLifecycleValidMetadata(policyApiKeyInfo)) {
+    return policyApiKeyInfo.id;
+  }
   if (scope.isSessionAuth) return null;
   return ANONYMOUS_OWNER_ID;
+}
+
+export type AuthenticatedMutationScope =
+  | {
+      ok: true;
+      apiKeyId: string | null;
+      apiKeyMetadata: (KeyLifecycleMetadata & { id?: string; scopes?: string[] }) | null;
+      isSessionAuth: boolean;
+    }
+  | { ok: false; response: Response };
+
+/**
+ * Resolve the authenticated caller scope for state-mutating `/v1/*` resource
+ * routes (`POST/DELETE /v1/files`, `POST/DELETE /v1/batches`,
+ * `POST /v1/batches/[id]/cancel`, `DELETE /v1/batches/delete-completed`, etc.).
+ *
+ * State mutations fail closed with 401 for unauthenticated callers even when
+ * `REQUIRE_API_KEY=false` (#21012), and never fall back to `ANONYMOUS_OWNER_ID`:
+ *   - a presented key (Bearer, `x-api-key`, `x-goog-api-key`) that did not
+ *     resolve to a lifecycle-valid key → 401 "Invalid API key" (even
+ *     alongside a dashboard session cookie);
+ *   - a valid API key → `{ ok: true, apiKeyId, apiKeyMetadata, isSessionAuth }`;
+ *   - an authenticated dashboard session without a key →
+ *     `{ ok: true, apiKeyId: null, apiKeyMetadata: null, isSessionAuth: true }`;
+ *   - anything else (anonymous under `REQUIRE_API_KEY=false`) →
+ *     401 "Authentication required".
+ */
+export function resolveAuthenticatedMutationScope(
+  scope: ApiKeyRequestScope,
+  policy?: PolicyFallbackArg,
+  request?: Request
+): AuthenticatedMutationScope {
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
+  const apiKey = scope.apiKey ?? policy?.apiKey;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id ?? null;
+  const apiKeyMetadata = scope.apiKeyMetadata ?? validPolicyInfo ?? null;
+  if (apiKey && !apiKeyId) {
+    return { ok: false, response: unauthorized("Invalid API key", request) };
+  }
+  if (apiKeyId) {
+    return {
+      ok: true,
+      apiKeyId,
+      apiKeyMetadata,
+      isSessionAuth: scope.isSessionAuth,
+    };
+  }
+  if (scope.isSessionAuth) {
+    return {
+      ok: true,
+      apiKeyId: null,
+      apiKeyMetadata: null,
+      isSessionAuth: true,
+    };
+  }
+  // #22363: a keyless direct-loopback caller keeps the shared anonymous owner it had before.
+  if (isKeylessLoopbackCaller(request)) {
+    return { ok: true, apiKeyId: ANONYMOUS_OWNER_ID, apiKeyMetadata: null, isSessionAuth: false };
+  }
+  return { ok: false, response: unauthorized("Authentication required") };
+}
+
+export type AuthenticatedItemScope =
+  | {
+      ok: true;
+      apiKeyId: string | null;
+      apiKeyMetadata: (KeyLifecycleMetadata & { id?: string; scopes?: string[] }) | null;
+      isSessionAuth: boolean;
+    }
+  | { ok: false; response: Response };
+
+/**
+ * Resolve the caller scope for single-item `/v1/files/[id]` and
+ * `/v1/batches/[id]` reads without falling back to `ANONYMOUS_OWNER_ID`
+ * (#21012). An unresolvable or lifecycle-invalid presented key (including bare
+ * `x-api-key`) fails closed with 401; an anonymous caller resolves to
+ * `{ apiKeyId: null, isSessionAuth: false }` so `canAccessOwnedRecord()` denies
+ * every record (including legacy `ANONYMOUS_OWNER_ID` rows) with the uniform
+ * 404 anti-probing response (GHSA-2jm2-mpx8-6523).
+ */
+export function resolveAuthenticatedItemScope(
+  scope: ApiKeyRequestScope,
+  policy?: PolicyFallbackArg,
+  request?: Request
+): AuthenticatedItemScope {
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
+  const apiKey = scope.apiKey ?? policy?.apiKey;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id ?? null;
+  const apiKeyMetadata = scope.apiKeyMetadata ?? validPolicyInfo ?? null;
+  if (apiKey && !apiKeyId) {
+    return { ok: false, response: unauthorized("Invalid API key", request) };
+  }
+  // #22363: a keyless direct-loopback caller still reads the records it created anonymously.
+  const anonymousLoopback = !apiKeyId && !scope.isSessionAuth && isKeylessLoopbackCaller(request);
+  return {
+    ok: true,
+    apiKeyId: anonymousLoopback ? ANONYMOUS_OWNER_ID : apiKeyId,
+    apiKeyMetadata,
+    isSessionAuth: scope.isSessionAuth,
+  };
 }
 
 /**
@@ -207,18 +498,16 @@ function unauthorized(message: string, request?: Request): Response {
  */
 export function resolveListScope(
   scope: ApiKeyRequestScope,
-  policy?: {
-    apiKey: string | null;
-    apiKeyInfo: { id: string; scopes?: string[] } | null;
-  },
+  policy?: PolicyFallbackArg,
   request?: Request
 ): OwnedListScope {
   // Call only after policy.rejection has been handled. Bare x-api-key is
   // resolved by policy even when the legacy extractor cannot see it (#14481).
-  // Preserve the presented key so an unknown key cannot fall back to a session.
+  // Preserve the presented key so an unknown or revoked key cannot fall back to a session.
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
   const apiKey = scope.apiKey ?? policy?.apiKey;
-  const apiKeyId = scope.apiKeyId ?? policy?.apiKeyInfo?.id;
-  const metadata = scope.apiKeyMetadata ?? policy?.apiKeyInfo;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id;
+  const metadata = scope.apiKeyMetadata ?? validPolicyInfo;
   if (apiKey && !apiKeyId) {
     return { mode: "rejected", response: unauthorized("Invalid API key", request) };
   }

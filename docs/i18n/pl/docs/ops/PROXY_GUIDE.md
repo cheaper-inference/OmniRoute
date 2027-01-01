@@ -135,32 +135,32 @@ Obowiązuje pierwsze dopasowanie. Oznacza to, że można ustawić globalne proxy
 
 ## Rejestr proxy (CRUD)
 
-Rejestr proxy to tabela SQLite (`proxy_registry`), w której przechowywane są wszystkie proxy. Każde proxy ma następujące pola:
+Rejestr proxy to tabela SQLite (`proxy_registry`), w której przechowywane są wszystkie Twoje proxy. Każdy serwer proxy posiada:
 
 | Pole       | Typ              | Opis                                                             |
 | ---------- | ---------------- | ---------------------------------------------------------------- |
-| `id`       | UUID             | Unikatowy identyfikator                                          |
-| `name`     | Ciąg znaków      | Etykieta czytelna dla człowieka                                  |
-| `type`     | Ciąg znaków      | Protokół: `http`, `https`, `socks5`                              |
-| `host`     | Ciąg znaków      | Nazwa hosta lub adres IP proxy                                   |
+| `id`       | UUID             | Unikalny identyfikator                                           |
+| `name`     | Smyczkowy        | Etykieta czytelna dla człowieka                                  |
+| `type`     | Smyczkowy        | Protokół: `http`, `https`, `socks5`                              |
+| `host`     | Smyczkowy        | Nazwa hosta proxy lub IP                                         |
 | `port`     | Liczba całkowita | Numer portu                                                      |
-| `username` | Ciąg znaków      | Nazwa użytkownika do uwierzytelniania (zaszyfrowana w spoczynku) |
-| `password` | Ciąg znaków      | Hasło do uwierzytelniania (zaszyfrowane w spoczynku)             |
-| `region`   | Ciąg znaków      | Etykieta regionu geograficznego                                  |
-| `notes`    | Ciąg znaków      | Notatki w dowolnej formie                                        |
-| `status`   | Ciąg znaków      | `active` lub `inactive`                                          |
-| `source`   | Ciąg znaków      | `manual` lub `oneproxy`                                          |
+| `username` | Smyczkowy        | Autoryzowana nazwa użytkownika (zaszyfrowana w stanie spoczynku) |
+| `password` | Smyczkowy        | Hasło uwierzytelniające (zaszyfrowane w stanie spoczynku)        |
+| `region`   | Smyczkowy        | Etykieta regionu geograficznego                                  |
+| `notes`    | Smyczkowy        | Notatki tekstowe                                                 |
+| `status`   | Smyczkowy        | `active` lub `inactive`                                          |
+| `source`   | Smyczkowy        | `manual` lub `oneproxy`                                          |
 
 ### Tworzenie proxy
 
 **Za pośrednictwem panelu:**
 
-1. Przejdź do **Ustawienia → Proxy**
-2. Kliknij **Dodaj proxy**
-3. Wprowadź typ, host, port oraz opcjonalne dane uwierzytelniające
-4. Zapisz
+1. Idź do** Ustawienia → Proxy**
+2. Trzask** Dodaj serwer proxy**
+3. Wpisz typ, host, port i opcjonalne poświadczenia uwierzytelniania
+4. Ratować
 
-**Za pośrednictwem API:**
+**Przez API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Aktualizowanie proxy
+### Aktualizowanie serwera proxy
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,19 +188,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Uwaga:** Dane uwierzytelniające są zachowywane, chyba że jawnie prześlesz niepuste wartości zastępcze. Przesłanie pustych ciągów znaków w polach `username`/`password` spowoduje zachowanie przechowywanych wartości.
+W przypadku HTTP, HTTPS i SOCKS5 pomiń `username` i `password`, aby zachować zapisane poświadczenia. Jawny pusty ciąg czyści to pole.
 
-### Usuwanie proxy
+### Edycja przekaźnika
+
+W przypadku Cloudflare, Vercel i Deno zmień hosta tylko na zaufany punkt końcowy dla tego samego przekaźnika. OmniRoute wysyła dane uwierzytelniające tego przekaźnika do skonfigurowanego hosta. Zwykłe edycje zachowują go, łącznie z jego zaszyfrowaną reprezentacją. Pulpit nawigacyjny osobno edytuje notatki operatora. Puste lub zerowe notatki usuwają tylko ten tekst. Limit 1000 znaków obejmuje wszelkie prywatne metadane. Aby przełączyć backendy, utwórz osobny wpis.
+
+### Usuwanie serwera proxy
 
 ```bash
-# Zakończy się niepowodzeniem, jeśli proxy jest przypisane do dowolnego zakresu
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Wymusza usunięcie (usuwa również przypisania)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Wyświetlanie listy proxy
+### Lista serwerów proxy
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -209,33 +213,33 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### Przypisywanie proxy do zakresów
 
 ```bash
-# Przypisz do zakresu globalnego
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Przypisz do określonego dostawcy
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Przypisz do określonego połączenia/klucza
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Rozstrzyganie efektywnego proxy
+### Rozwiązywanie problemu skutecznego serwera proxy
 
-Sprawdź, które proxy zostałoby użyte dla danego połączenia:
+Sprawdź, który serwer proxy będzie używany dla danego połączenia:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Zwraca rozstrzygnięte proxy wraz z jego poziomem (`account`, `provider` lub `global`) oraz źródłem.
+Zwraca rozwiązany serwer proxy z jego poziomem (`account`, `provider` lub `global`) i źródłem.
 
-### Przypisywanie zbiorcze
+### Przypisanie zbiorcze
 
 Przypisz jedno proxy do wielu dostawców lub połączeń jednocześnie:
 
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/eksport
+### Import/Export
 
-Proxy są uwzględniane w systemie **Kopii zapasowej/przywracania**. Podczas eksportowania konfiguracji OmniRoute:
+Serwery proxy są zawarte w**Backup/Restore** system. Kiedy eksportujesz konfigurację OmniRoute :
 
-1. Przejdź do **Panel → Ustawienia → Kopia zapasowa**
-2. Kliknij **Eksportuj** — rejestr proxy i przypisania zostaną uwzględnione
-3. Aby przywrócić konfigurację, kliknij **Importuj** i prześlij plik kopii zapasowej
+1. Idź do** Pulpit nawigacyjny → Ustawienia → Kopia zapasowa**
+2. Trzask** Eksport** Rejestr proxy — i przypisania są uwzględnione
+3. Aby przywrócić, kliknij** Import** i prześlij plik kopii zapasowej
 
-Rejestr proxy obsługuje również operację **upsert według hosta i portu** — jeśli zaimportujesz proxy, które już istnieje (ten sam host i port), zostanie ono zaktualizowane zamiast utworzenia duplikatu.
+Rejestr proxy również obsługuje** upsert przez port + hosta** — jeśli zaimportujesz serwer proxy, który już istnieje (ten sam host i port), zostanie on zaktualizowany, zamiast tworzyć duplikat.
 
-### Migracja ze starszej wersji
+### Migracja starszego typu
 
-Jeśli skonfigurowano serwery proxy w starszej wersji (sprzed wprowadzenia rejestru), OmniRoute automatycznie je zmigruje:
+Jeśli skonfigurowałeś proxy w starszej wersji (rejestracja wstępna), OmniRoute automatycznie je migruje:
 
 ```
-Starszy magazyn key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dzieje się to jednorazowo przy pierwszym uruchomieniu po aktualizacji. Użyj `migrateLegacyProxyConfigToRegistry({ force: true })`, aby ponownie przeprowadzić migrację.
+Dzieje się tak raz przy pierwszym uruchomieniu po aktualizacji. Użyj `migrateLegacyProxyConfigToRegistry({ force: true })`, aby uruchomić ponownie.
 
 ---
 

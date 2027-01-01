@@ -49,7 +49,7 @@ Mỗi bản triển khai cung cấp bản sao riêng của đặc tả tại `/o
 
 ---
 
-## Chat Completions
+## Hoàn thành cuộc trò chuyện
 
 ```bash
 POST /v1/chat/completions
@@ -65,40 +65,51 @@ Content-Type: application/json
 }
 ```
 
-Khi quá trình phân giải model báo cáo một model không xác định, OmniRoute trả về HTTP `404` với
-`error.code` được đặt thành `model_not_found` trước khi liên hệ với nhà cung cấp upstream.
-Điều này cũng áp dụng cho `/v1/messages` và `/v1/responses`.
+Khi độ phân giải mô hình báo cáo một mô hình không xác định, OmniRoute trả về HTTP `404` với `error.code` được đặt thành `model_not_found` trước khi liên hệ với nhà cung cấp cấp trên. Điều này cũng áp dụng cho `/v1/messages` và `/v1/responses`.
 
-### Header tùy chỉnh
+### Tiêu đề tùy chỉnh
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Yêu cầu   | Đặt thành `true` để bỏ qua bộ nhớ đệm                                                                                                                                                                                                                                                                                                                                     |
-| `x-omniroute-no-memory`  | Yêu cầu   | Đặt thành `true` để bỏ qua việc chèn memory + skills cho yêu cầu này (phản ánh no-cache; tránh chi phí token/chi phí cho mỗi lần gọi)                                                                                                                                                                                                                                     |
-| `x-omniroute-no-log`     | Yêu cầu   | Đặt thành `true` để loại payload yêu cầu/phản hồi khỏi nhật ký cuộc gọi cho yêu cầu suy luận này (tất cả các route thuộc nhóm chat: Chat Completions, Responses, Messages, Completions, Gemini). Dấu thời gian, model, trạng thái, thời lượng và số lượng token vẫn được ghi lại. Kết hợp với `x-omniroute-no-memory` và `x-omniroute-no-cache` để tắt hoàn toàn nội dung |
-| `X-OmniRoute-Progress`   | Yêu cầu   | Đặt thành `true` để nhận các sự kiện tiến trình                                                                                                                                                                                                                                                                                                                           |
-| `X-Session-Id`           | Yêu cầu   | Khóa phiên cố định cho cơ chế liên kết phiên bên ngoài                                                                                                                                                                                                                                                                                                                    |
-| `x_session_id`           | Yêu cầu   | Biến thể sử dụng dấu gạch dưới cũng được chấp nhận (HTTP trực tiếp)                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | Yêu cầu   | Thẻ phiên/cuộc hội thoại do bên gọi cung cấp (cũng được đưa vào memory). Khi có mặt, giá trị được lưu nguyên văn vào `call_logs.session_tag` để phân bổ chi phí theo từng phiên (#8249) — không bao giờ được tự tạo khi không có                                                                                                                                          |
-| `Idempotency-Key`        | Yêu cầu   | Khóa loại bỏ trùng lặp (cửa sổ 5 giây)                                                                                                                                                                                                                                                                                                                                    |
-| `X-Request-Id`           | Yêu cầu   | Khóa loại bỏ trùng lặp thay thế                                                                                                                                                                                                                                                                                                                                           |
-| `x-omniroute-connection` | Yêu cầu   | Ghim một yêu cầu single-model vào một kết nối provider (tài khoản) theo ID của kết nối đó — xem [Ghim tài khoản cho từng yêu cầu](#account-pinning-per-request)                                                                                                                                                                                                           |
-| `X-OmniRoute-Cache`      | Phản hồi  | `HIT` hoặc `MISS` (không streaming)                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Idempotent` | Phản hồi  | `true` nếu đã loại bỏ trùng lặp                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Progress`   | Phản hồi  | `enabled` nếu tính năng theo dõi tiến trình đang bật                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | Response  | ID phiên hiệu lực được OmniRoute sử dụng                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Request-Id` | Response  | ID tương quan của yêu cầu (khi đã biết)                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Version`    | Response  | Phiên bản bản dựng của OmniRoute (luôn hiện diện)                                                                                                                                                                                                                                                                                                                         |
-| `X-OmniRoute-Cost-Saved` | Response  | USD mà bộ nhớ đệm đã giúp tránh được khi HIT (chỉ các lượt truy cập bộ nhớ đệm)                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Decision`   | Response  | Dấu vết định tuyến: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` là chiến lược kết hợp hoặc `single` đối với yêu cầu không kết hợp) — luôn hiện diện trong các phản hồi hoàn tất                                                                                                                                                                         |
+| tiêu đề                  | Phương hướng | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | Lời yêu cầu  | Đặt thành `true` để bỏ qua bộ đệm                                                                                                                                                                                                                                                                                                                                                                                  |
+| `x-omniroute-no-memory`  | Lời yêu cầu  | Đặt thành `true` để bỏ qua việc chèn kỹ năng + bộ nhớ cho yêu cầu này (nhân bản không có bộ đệm; tránh chi phí token/cost cho mỗi cuộc gọi)                                                                                                                                                                                                                                                                        |
+| `x-omniroute-no-log`     | Lời yêu cầu  | Đặt thành `true` để bỏ qua tải trọng request/response khỏi nhật ký cuộc gọi cho yêu cầu suy luận này (tất cả các tuyến trò chuyện trong gia đình: Hoàn thành trò chuyện, Phản hồi, Tin nhắn, Hoàn thành, Gemini). Dấu thời gian, kiểu máy, trạng thái, thời lượng và số lượng mã thông báo vẫn được ghi lại. Kết hợp với `x-omniroute-no-memory` và `x-omniroute-no-cache` để chọn không tham gia toàn bộ nội dung |
+| `X-OmniRoute-Progress`   | Lời yêu cầu  | Đặt thành `true` cho các sự kiện tiến triển                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-Session-Id`           | Lời yêu cầu  | Khóa phiên cố định cho mối quan hệ phiên bên ngoài                                                                                                                                                                                                                                                                                                                                                                 |
+| `x_session_id`           | Lời yêu cầu  | Biến thể gạch dưới cũng được chấp nhận (trực tiếp HTTP)                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Session-Id` | Lời yêu cầu  | Thẻ session/conversation do người gọi cung cấp (cũng cung cấp bộ nhớ). Khi có mặt, nguyên văn vẫn tồn tại đến `call_logs.session_tag` để phân bổ chi phí mỗi phiên (#8249) — không bao giờ được tổng hợp khi vắng mặt                                                                                                                                                                                              |
+| `Idempotency-Key`        | Lời yêu cầu  | Khóa khấu trừ (cửa sổ 5s)                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-Request-Id`           | Lời yêu cầu  | Khóa khấu trừ thay thế                                                                                                                                                                                                                                                                                                                                                                                             |
+| `x-omniroute-connection` | Lời yêu cầu  | Ghim một yêu cầu một mô hình vào một kết nối (tài khoản) của nhà cung cấp theo id — của nó, xem [Ghim tài khoản theo yêu cầu](#account-pinning-per-request)                                                                                                                                                                                                                                                        |
+| `x-omniroute-priority`   | Lời yêu cầu  | Đặt thành `background` (không phân biệt chữ hoa chữ thường) cho công việc có thể bị trì hoãn dưới áp lực tài nguyên cục bộ. Tiêu đề bị bỏ qua hoặc bất kỳ giá trị nào khác sử dụng mức độ ưu tiên tương tác.                                                                                                                                                                                                       |
+| `X-OmniRoute-Cache`      | Phản ứng     | `HIT` hoặc `MISS` (không phát trực tuyến)                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Idempotent` | Phản ứng     | `true` nếu bị trùng lặp                                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Progress`   | Phản ứng     | `enabled` nếu bật tính năng theo dõi tiến trình                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Session-Id` | Phản ứng     | Phiên hiệu quả ID được sử dụng bởi OmniRoute                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Request-Id` | Phản ứng     | Yêu cầu id tương quan (khi biết)                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Version`    | Phản ứng     | phiên bản xây dựng OmniRoute, dựa trên câu trả lời cho mọi yêu cầu API của khách hàng được ủy quyền bằng thông tin xác thực hợp lệ hoặc được thừa nhận trên một phiên bản không yêu cầu khóa API. Một yêu cầu bị từ chối trước khi đến được tuyến đường của nó sẽ không nhận được yêu cầu đó. Cả đèn chiếu trước CORS, kết nối WebSocket hoặc lỗi từ chính cầu API đều không                                       |
+| `X-OmniRoute-Cost-Saved` | Phản ứng     | USD bộ đệm đã tránh trên HIT (chỉ các lần truy cập bộ đệm)                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Decision`   | Phản ứng     | Dấu vết định tuyến: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` là chiến lược kết hợp hoặc `single` cho yêu cầu không kết hợp). Được gửi khi có phản hồi hoàn thành, trừ khi phản hồi mở ra trước các câu trả lời ngược dòng (xem ghi chú bên dưới)                                                                                                                                              |
 
-> Lưu ý về Nginx: nếu bạn dựa vào các header có dấu gạch dưới (ví dụ `x_session_id`), hãy bật `underscores_in_headers on;`.
+> **Khi thiếu `X-OmniRoute-Decision` :** một yêu cầu phát trực tuyến không có câu trả lời sau 1 giây (15 giây đối với một số nhà cung cấp chậm hơn và đối với Mã Claude trên `/v1/messages`) sẽ nhận được các khung `200` và khung giữ nguyên trước các câu trả lời ngược dòng, do đó các tiêu đề mô tả tuyến đường không thể được gửi nữa. Điều tương tự cũng áp dụng cho yêu cầu không phát trực tuyến chờ lâu hơn `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, yêu cầu này bị tắt theo mặc định. `X-OmniRoute-Version` được gửi trong cả hai trường hợp.
 
-#### Ghim tài khoản theo từng yêu cầu
+> **Bản đồ lại nỗ lực:** khi OmniRoute hạ `reasoning_effort` cho mục tiêu Claude (`max` hoặc `xhigh` thành `high` trên mô hình không có nó, `minimal` thành `none`, nghĩa là không suy nghĩ), phản hồi sẽ mang `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Tiêu đề vắng mặt khi nỗ lực được giữ nguyên như yêu cầu.
 
-Khi một nhà cung cấp có nhiều kết nối (tài khoản hoặc khóa), OmniRoute thường chọn một kết nối
-thông qua chiến lược lựa chọn tài khoản. Thay vào đó, một yêu cầu có thể ghim vào một kết nối cụ thể
-bằng header `x-omniroute-connection`:
+> Lưu ý Nginx: nếu bạn dựa vào tiêu đề gạch dưới (ví dụ `x_session_id`), hãy bật `underscores_in_headers on;`.
+
+Dưới áp lực tài nguyên cao, cổng loại bỏ các yêu cầu nền và các yêu cầu tương tác tuân theo các quy tắc tiếp nhận thông thường. Dưới áp lực quan trọng, các yêu cầu nền sẽ bị từ chối mà không cần chờ dung lượng. Phản hồi áp suất nền trả về HTTP `503` với `error.code` được đặt thành `resource_pressure`, `error.reason` được đặt thành `background_shed` và tiêu đề `Retry-After`.
+
+#### Gemini lần thử lại luồng tin nhắn web
+
+Đối với yêu cầu `POST /v1/messages` phát trực tuyến đã được xác thực được định tuyến trực tiếp tới Web Gemini, hãy gửi `Idempotency-Key` rõ ràng và `x-claude-code-session-id` ổn định. Phiên mã Claude thông thường ID trong `metadata.user_id` cũng hoạt động. Lặp lại cả hai mã định danh, cùng một nội dung yêu cầu và bất kỳ chỉ thị nén nào để thử lại. Gửi chìa khóa mới cho một ngã rẽ mới có chủ ý.
+
+OmniRoute lưu vào bộ đệm một câu trả lời hoàn chỉnh trước khi phát hành các khung sự kiện Anthropic của nó. Thử lại trong cửa sổ idempotency được định cấu hình có thể phát lại các khung giống nhau, công cụ IDs và lý do dừng bằng `X-OmniRoute-Idempotent: true` mà không cần tạo mô hình khác. Quá trình nhận trong bộ nhớ nằm trong phạm vi khóa, phiên, mô hình và yêu cầu API đã xác thực, kéo dài 5 giây theo mặc định (tối đa một phút) và có giới hạn 1 MiB cho mỗi phản hồi. Mỗi quá trình lưu trữ tối đa 64 câu trả lời gần đây. Tổng ngân sách 8 MiB cũng bao gồm các khoản đặt chỗ đang hoạt động và các biên lai được giữ bởi những người phục vụ hiện tại sau khi hết thời gian. Một câu trả lời bị hủy bỏ hoặc không đầy đủ có thể được thử lại. Khi ngân sách biên nhận đã đầy, lượt vẫn chạy và phát trực tuyến bình thường, nhưng OmniRoute không lưu trữ biên nhận nào cho lượt đó, do đó, việc thử lại sẽ tạo ra một phản hồi mới. Phản hồi vượt quá giới hạn kích thước sẽ đóng lại kèm theo lỗi trước khi bất kỳ đầu ra dao nào được gửi. Việc vận chuyển có thể gửi ping cố định của riêng nó.
+
+Việc phát lại này áp dụng cho các luồng Web Gemini trực tiếp đủ điều kiện. Các yêu cầu không ghi nhật ký, không bộ đệm, không lưu trữ, theo dõi tiến trình và che giấu phản hồi nhạy cảm sẽ bỏ qua việc phát lại này. Máy khách đang gọi vẫn quyết định cuộc gọi công cụ nào sẽ được thực thi.
+
+#### Ghim tài khoản theo yêu cầu
+
+Khi nhà cung cấp có nhiều kết nối (tài khoản hoặc khóa), OmniRoute thường chọn một kết nối thông qua chiến lược chọn tài khoản của mình. Thay vào đó, một yêu cầu có thể ghim một kết nối cụ thể bằng tiêu đề `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -108,25 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Tìm id ở đâu.** Mở trang nhà cung cấp trong dashboard
-  (**Dashboard → Providers → <provider>**) và nhấp vào chip id `xxxxxxxx…` trên một hàng kết nối
-  — thao tác này sẽ sao chép toàn bộ id kết nối.
-- **Những yêu cầu nào tuân theo thiết lập này.** Các yêu cầu một mô hình (`provider/model`) trên
-  `/v1/chat/completions`, `/v1/messages` và `/v1/responses`. Các yêu cầu kết hợp sẽ bỏ qua header này:
-  hãy ghim một tài khoản cho từng bước kết hợp thông qua kết nối riêng của bước đó.
-- **Việc ghim là bắt buộc, không phải tùy chọn.** Kết nối được ghim sẽ được sử dụng độc quyền. Một
-  lỗi xảy ra trong yêu cầu sẽ ghi nhận thời gian chờ của tài khoản nhưng **không** chuyển sang một
-  tài khoản cùng cấp khác của cùng nhà cung cấp.
-- **Thời gian chờ và hạn ngạch sẽ giải phóng thiết lập ghim.** Trong khi kết nối được ghim đang
-  trong thời gian chờ, đã hết hạn ngạch hoặc bị chặn bởi chính sách hạn ngạch, các yêu cầu tiếp theo
-  sẽ chuyển sang các kết nối khác của nhà cung cấp, giống hệt lưu lượng không được ghim.
-- **Id không xác định hoặc bị vô hiệu hóa sẽ gây lỗi.** Một id không nằm trong nhóm đang hoạt động của
-  nhà cung cấp (đã bị xóa, vô hiệu hóa hoặc thuộc về nhà cung cấp khác) sẽ không để lại tài khoản nào
-  đủ điều kiện, vì vậy yêu cầu sẽ thất bại thay vì âm thầm định tuyến sang nơi khác.
+- **Tìm id ở đâu.** Mở trang nhà cung cấp trong bảng điều khiển (** Bảng điều khiển → Nhà cung cấp → <provider>** ) và nhấp vào chip `xxxxxxxx…` id trên hàng kết nối — nó sao chép id kết nối đầy đủ.
+- **Những yêu cầu tôn vinh nó.** Yêu cầu mô hình đơn (`provider/model`) trên `/v1/chat/completions`, `/v1/messages` và `/v1/responses`. Combo bỏ qua tiêu đề: thay vào đó, hãy ghim một tài khoản cho mỗi bước kết hợp thông qua kết nối của chính bước đó.
+- **Pin là nghiêm ngặt, không phải là một ưu tiên.** Kết nối được ghim được sử dụng riêng. Lỗi bên trong yêu cầu sẽ ghi lại thời gian hồi chiêu của tài khoản nhưng lại ghi lại** không** xoay sang tài khoản anh chị em của cùng một nhà cung cấp.
+- **Thời gian hồi chiêu và hạn ngạch giải phóng chốt.** Trong khi kết nối được ghim đang nguội đi, hết hạn ngạch hoặc bị chặn bởi chính sách hạn ngạch, các yêu cầu sau đó sẽ quay trở lại các kết nối khác của nhà cung cấp, giống hệt như lưu lượng truy cập đã được bỏ ghim.
+- **Id không xác định hoặc bị vô hiệu hóa không thành công.** Id không nằm trong nhóm hoạt động của nhà cung cấp (đã bị xóa, vô hiệu hóa hoặc thuộc về nhà cung cấp khác) sẽ không có tài khoản đủ điều kiện, do đó yêu cầu không thành công thay vì âm thầm định tuyến ở nơi khác.
 
-Claude Code gửi các header tùy chỉnh thông qua `ANTHROPIC_CUSTOM_HEADERS`. Đặt biến này trong khối `env`
-của `~/.claude/settings.json`, hoặc trong `.claude/settings.json` ở cấp dự án để ghim một tài khoản
-khác cho từng dự án:
+Mã Claude gửi tiêu đề tùy chỉnh thông qua `ANTHROPIC_CUSTOM_HEADERS`. Đặt nó vào khối `env` của `~/.claude/settings.json` hoặc trong `.claude/settings.json` cấp dự án để ghim một tài khoản khác cho mỗi dự án:
 
 ```jsonc
 {
@@ -138,12 +137,13 @@ khác cho từng dự án:
 }
 ```
 
-Nguồn: `src/sse/handlers/chat.ts` (đọc header), `src/sse/services/auth.ts` và
-`src/sse/services/sessionAffinityPin.ts` (giải phóng thiết lập ghim và kiểm tra mục không có trong nhóm).
+Nguồn: `src/sse/handlers/chat.ts` (đọc tiêu đề), `src/sse/services/auth.ts` và `src/sse/services/sessionAffinityPin.ts` (giải phóng pin và kiểm tra thiếu từ nhóm).
 
-> **Header đo lường chi phí:** các phản hồi thành công không truyền theo luồng cũng mang theo bộ đo lường chi phí `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, cố định 10 chữ số thập phân; `0.0000000000` đối với miễn phí/không định giá), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` và `X-OmniRoute-Fallback-Attempts` (chỉ khi > 0), cùng với `X-OmniRoute-Request-Id` và `X-OmniRoute-Version`. Các header này được phát ra bởi chat completions, `/v1/responses`, `/v1/messages`, **và các endpoint media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` và `/v1/moderations` (luôn có chi phí `0`). Chi phí media được tính theo từng loại dữ liệu (mỗi hình ảnh, mỗi giây, mỗi ký tự, mỗi đơn vị tìm kiếm) khi có thông tin định giá; nếu không thì là `0` (fail-open).
+> **Các trường yêu cầu bị loại bỏ:** khi 400/422 ngược dòng từ chối các trường yêu cầu và OmniRoute thử lại mà không có chúng, phản hồi sẽ mang `X-OmniRoute-Dropped-Fields` với các tên trường bị loại bỏ, được phân tách bằng dấu phẩy và được sắp xếp (ví dụ: `seed, service_tier`; các trường trên mỗi tin nhắn đọc `messages.*.<name>`). Nó chỉ liệt kê tên, không bao giờ có giá trị và vắng mặt khi không có gì bị bỏ đi. Phản hồi truyền phát và không phát trực tuyến đều mang nó.
 
-> **Ngữ nghĩa chi phí khi cache hit:** trong một HIT của bộ nhớ đệm ngữ nghĩa (`X-OmniRoute-Cache-Hit: true`), không có lệnh gọi upstream nào được thực hiện, vì vậy `X-OmniRoute-Response-Cost` là `0.0000000000` (chi phí **gia tăng** để phục vụ lượt truy cập đó). Chi phí ban đầu/lẽ ra phải phát sinh được báo cáo riêng trong `X-OmniRoute-Cost-Saved`. Các hệ thống tiêu thụ dữ liệu thanh toán nên cộng `X-OmniRoute-Response-Cost` (các lượt hit không tốn chi phí); hoạt động phân tích bộ nhớ đệm có thể tổng hợp `X-OmniRoute-Cost-Saved`.
+> **Tiêu đề đo lường chi phí từ xa:** Các phản hồi thành công không phát trực tuyến cũng mang bộ đo từ xa chi phí `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, cố định 10 số thập phân; `0.0000000000` cho free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` và `X-OmniRoute-Fallback-Attempts` (chỉ khi > 0), cộng với `X-OmniRoute-Request-Id` và `X-OmniRoute-Version`. Chúng được phát ra khi hoàn thành trò chuyện, `/v1/responses`, `/v1/messages`,** và các điểm cuối truyền thông** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` và `/v1/moderations` (luôn có giá `0`). Chi phí phương tiện được tính theo phương thức (mỗi hình ảnh, mỗi giây, mỗi ký tự, mỗi đơn vị tìm kiếm) khi có sẵn giá, nếu không thì `0` (mở không thành công).
+
+> **Ngữ nghĩa chi phí truy cập bộ đệm:** trên bộ đệm ngữ nghĩa HIT (`X-OmniRoute-Cache-Hit: true`) không có lệnh gọi ngược dòng nào được thực hiện, vì vậy `X-OmniRoute-Response-Cost` là `0.0000000000` (** tăng dần** chi phí thực hiện cú đánh). Chi phí original/would-have-been được báo cáo riêng trong `X-OmniRoute-Cost-Saved`. Người tiêu dùng thanh toán phải tính tổng `X-OmniRoute-Response-Cost` (lượt truy cập không mất phí); phân tích bộ đệm có thể tổng hợp `X-OmniRoute-Cost-Saved`.
 
 ## Lease phiên được quản lý độc quyền
 
@@ -386,59 +386,32 @@ Content-Type: application/json
 }
 ```
 
-Các nhà cung cấp khả dụng bao gồm OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (cục bộ), ComfyUI (cục bộ).
+Các nhà cung cấp có sẵn bao gồm OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (cục bộ), ComfyUI (cục bộ).
 
-`n` trả về `n` hình ảnh trong `data[]`. Các nhà cung cấp có API upstream trả về một hình ảnh cho mỗi lần gọi
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) sẽ thực hiện `n` lần gọi upstream riêng biệt, với tối đa 4 lần gọi
-đồng thời. `seed` cố định sẽ được tăng theo chỉ số lần gọi (`seed`, `seed + 1`, …), vì vậy các hình ảnh
-sẽ khác nhau nhưng vẫn có thể tái tạo. `n` bị giới hạn ở 10. Toàn bộ yêu cầu sẽ thất bại nếu bất kỳ
-lần gọi nào thất bại. Danh sách các định dạng fan-out là `SINGLE_IMAGE_FANOUT_FORMATS` trong
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` trả về hình ảnh `n` trong `data[]`. Các nhà cung cấp có API ngược dòng trả về một hình ảnh cho mỗi cuộc gọi (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) nhận được các cuộc gọi ngược dòng riêng biệt `n`, tối đa là 4 cuộc gọi trong chuyến bay. Một `seed` cố định được bù bằng chỉ mục cuộc gọi (`seed`, `seed + 1`, …), do đó các hình ảnh khác nhau nhưng vẫn có thể tái tạo. `n` được giới hạn ở mức 10. Toàn bộ yêu cầu sẽ thất bại nếu bất kỳ cuộc gọi nào không thành công. Danh sách các định dạng phân xuất là `SINGLE_IMAGE_FANOUT_FORMATS` trong `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-Các mô hình Codex GPT Image (`codex/gpt-image-*`) chỉ trả về PNG: upstream phản hồi `200` kèm
-các byte PNG ngay cả khi yêu cầu `jpeg` hoặc `webp`. Yêu cầu có bất kỳ `output_format` nào khác
-(`webp`, `jpeg`, ...) sẽ bị từ chối với HTTP 400 thay vì bị bỏ qua một cách âm thầm; hãy bỏ qua tùy chọn
-này hoặc gửi `png`. `output_compression` không được chuyển tiếp.
+Codex GPT Các mô hình hình ảnh (`codex/gpt-image-*`) chỉ trả về PNG : luồng ngược dòng trả lời `200` với PNG byte ngay cả khi `jpeg` hoặc `webp` được yêu cầu. Một yêu cầu với bất kỳ `output_format` nào khác (`webp`, `jpeg`, ...) đều bị từ chối với HTTP 400 thay vì bị âm thầm bỏ qua; bỏ qua nó hoặc gửi `png`. `output_compression` không được chuyển tiếp. Khi luồng lên báo cáo việc sử dụng mã thông báo cho công cụ hình ảnh (`tool_usage.image_gen`), mã thông báo đầu vào và đầu ra sẽ được ghi lại trong nhật ký cuộc gọi. Chúng không được thêm vào phản hồi hình ảnh hoặc tính toán sử dụng.
 
-ZenMux sử dụng lại kết nối khóa API hiện có và chấp nhận các tiền tố `zenmux/` hoặc `zm/`:
+ZenMux sử dụng lại kết nối khóa API hiện có và chấp nhận tiền tố `zenmux/` hoặc `zm/` :
 
-- `zenmux/openai/gpt-image-2` sử dụng Images API của OpenAI trên ZenMux. Các tùy chọn bao gồm `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, và `response_format`.
-- Các publisher khác, chẳng hạn như `zm/meta/muse-image-1.0`, sử dụng endpoint Vertex AI `:predict`
-  của ZenMux. `n` ánh xạ tới `sampleCount`, `aspect_ratio` ánh xạ tới `aspectRatio`, và `image_size`
-  (`1K`, `2K`, `4K`) ánh xạ tới `sampleImageSize`. `size` theo pixel chỉ cung cấp tỷ lệ khung hình,
-  không đảm bảo kích thước pixel. Các tỷ lệ, độ phân giải và số lượng được hỗ trợ thay đổi tùy theo mô hình.
-- `zm/inclusionai/ming-image-0.1-design` tự chọn kích thước. Hãy bỏ qua `size`,
-  `aspect_ratio`, và `image_size`; các giá trị được chỉ định sẽ trả về HTTP 400. Có thể yêu cầu PNG,
-  JPEG và WebP bằng `output_format`.
+- `zenmux/openai/gpt-image-2` sử dụng Hình ảnh OpenAI của ZenMuxAPI. Các tùy chọn bao gồm `size`, `quality`, `n`, `output_format`, `output_compression`, `background` và `response_format`.
+- Các nhà xuất bản khác, chẳng hạn như `zm/meta/muse-image-1.0`, sử dụng điểm cuối Vertex AI `:predict` của ZenMux. `n` ánh xạ tới `sampleCount`, `aspect_ratio` tới `aspectRatio` và `image_size` (`1K`, `2K`, `4K`) tới `sampleImageSize`. Pixel `size` chỉ cung cấp tỷ lệ khung hình, không đảm bảo kích thước pixel. Tỷ lệ, độ phân giải và số lượng được hỗ trợ sẽ khác nhau tùy theo kiểu máy.
+- `zm/inclusionai/ming-image-0.1-design` chọn kích thước riêng của nó. Bỏ qua `size`, `aspect_ratio` và `image_size`; các giá trị rõ ràng trả về HTTP 400. PNG, JPEG và WebP có thể được yêu cầu với `output_format`.
 
-Tích hợp này hỗ trợ tạo hình ảnh từ văn bản, không hỗ trợ chỉnh sửa hình ảnh tham chiếu. Đầu ra Vertex
-được chuẩn hóa thành `data[].b64_json`; `response_format: "url"` trả về URL HTTPS upstream hoặc URL
-dữ liệu base64 khi chỉ có các byte hình ảnh. Đầu ra trống/bị lọc sẽ trả về lỗi thay vì thành công với dữ liệu
-trống. Quyền truy cập mô hình phụ thuộc vào tài khoản ZenMux. Xem [Vertex API của ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) và
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+This integration supports text-to-image generation, not reference-image editing. Vertex output is normalized to `data[].b64_json`; `response_format: "url"` returns an upstream HTTPS URL or a base64 data URL when only image bytes are available. Empty/filtered outputs return an error rather than an empty success. Model access depends on the ZenMux account. See [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) and [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Kết nối đăng nhập Microsoft 365 Copilot cung cấp `copilot-m365-web/m365-copilot-image`
-thông qua công cụ hình ảnh tích hợp của Copilot: một lượt Copilot cho mỗi hình ảnh (`n` từ 1–4), `size` chỉ
-định hướng, và hình ảnh được trả về nội tuyến (`b64_json`, hoặc URL dữ liệu cho
-`response_format: "url"`). Xem [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Kết nối đăng nhập Microsoft 365 Copilot phục vụ `copilot-m365-web/m365-copilot-image` thông qua công cụ hình ảnh tích hợp của Copilot: một lượt Copilot cho mỗi hình ảnh (`n` 1–4), `size` chỉ điều khiển hướng và hình ảnh được trả về nội tuyến (`b64_json` hoặc URL dữ liệu cho `response_format: "url"`). Xem [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
-Kết nối Qoder PAT cung cấp `qoder/imagegen` (`if/imagegen`) thông qua một tác nhân đám mây Qoder, với
-tối đa 3 hình ảnh tham chiếu, mỗi hình ảnh có dung lượng 5 MiB. Prompt của bên gọi được chuyển tới tác nhân
-đó làm chỉ dẫn, và tác nhân chạy bằng Qoder PAT của người vận hành. Do đó, bất kỳ ai có khóa API có thể truy cập
-mô hình này đều có thể điều khiển một tác nhân trên tài khoản Qoder của người vận hành (prompt injection). Chỉ
-cung cấp mô hình này cho các khóa đáng tin cậy: giới hạn các khóa khác bằng `allowedConnections` để chúng không
-thể truy cập kết nối Qoder.
+Kết nối Qoder PAT phục vụ `qoder/imagegen` (`if/imagegen`) thông qua tác nhân đám mây Qoder, với tối đa 3 hình ảnh tham chiếu, mỗi hình ảnh có 5 MiB. Lời nhắc của người gọi được chuyển đến tác nhân đó dưới dạng hướng dẫn của nó và tác nhân chạy theo Qoder PAT của người vận hành. Do đó, bất kỳ ai có khóa API có thể tiếp cận mô hình này đều có thể điều khiển một đại lý trên tài khoản Qoder của nhà điều hành (nhắc nhở). Chỉ hiển thị nó với các khóa đáng tin cậy: hạn chế các khóa khác bằng `allowedConnections` để chúng không thể truy cập kết nối Qoder.
 
 ```bash
-# Liệt kê tất cả mô hình hình ảnh
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR tài liệu
+## Tài liệu OCR
 
 ```bash
 POST /v1/ocr
@@ -454,17 +427,22 @@ Content-Type: application/json
 }
 ```
 
-`model` chọn nhà cung cấp OCR thông qua tiền tố `provider/model`; mã model không kèm tiền tố (ví dụ:
-`mistral-ocr-latest`) sẽ được ánh xạ đến nhà cung cấp đã đăng ký tương ứng, còn nếu bỏ qua
-`model` thì mặc định là Mistral (`mistral-ocr-latest`). Các nhà cung cấp đã đăng ký (`open-sse/config/ocrRegistry.ts`):
+`model` chọn nhà cung cấp OCR thông qua tiền tố `provider/model` ; id mô hình trần (ví dụ `mistral-ocr-latest`) phân giải thành nhà cung cấp đã đăng ký và `model` bị bỏ qua mặc định là Mistral (`mistral-ocr-latest`). Nhà cung cấp đã đăng ký (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id                                    | `model` value                                            | Ghi chú                                                                                                                                                                                                                        |
-| ----------------------------- | ------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest`                        | `mistral/mistral-ocr-latest` (hoặc `mistral-ocr-latest`) | Đồng bộ — phản hồi được trả về trực tiếp từ một lệnh gọi upstream duy nhất.                                                                                                                                                    |
-| `azure-document-intelligence` | `prebuilt-read`                             | `azure-document-intelligence/prebuilt-read`              | Upstream bất đồng bộ (`analyze` + poll) — xem bên dưới.                                                                                                                                                                        |
-| `vertex-deepseek-ocr`         | tự triển khai (không có model tích hợp sẵn) | `vertex-deepseek-ocr/<your-deployed-model-id>`           | Đồng bộ, thông qua endpoint DeepSeek-OCR Vertex AI Model Garden của riêng bạn (dạng `openapi/chat/completions`); Google đã ngừng dịch vụ `deepseek-ocr-maas` được quản lý vào 2026-10-21 (#20423), vì vậy id đó sẽ trả về 400. |
+| Id nhà cung cấp               | Mã mẫu                                               | giá trị `model`                                               | Ghi chú                                                                                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (hoặc `mistral-ocr-latest` trần) | — đồng bộ, phản hồi được trả về trực tiếp từ cuộc gọi ngược dòng duy nhất.                                                                                                                                                  |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                   | Ngược dòng không đồng bộ (`analyze` + poll) — xem bên dưới.                                                                                                                                                                 |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                            | Đồng bộ. Chỉ chấp nhận `data:` URLs.                                                                                                                                                                                        |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                        | Đồng bộ hoặc gửi cuộc thăm dò + khi luồng ngược dòng trả lời `202`. Chỉ chấp nhận `data:` URLs.                                                                                                                             |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                          | Ngược dòng không đồng bộ (gửi cuộc thăm dò + ). Chỉ chấp nhận `data:` URLs.                                                                                                                                                 |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                             | Ngược dòng không đồng bộ (gửi cuộc thăm dò + ). Chỉ chấp nhận `data:` URLs.                                                                                                                                                 |
+| `ocr-space`                   | `1`, `2`, `3` ( động cơ OCR )                        | `ocr-space/<engine>`                                          | Đồng bộ. Chấp nhận `http(s)` và `data:` URLs.                                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | tự triển khai (không có mô hình tích hợp)            | `vertex-deepseek-ocr/<your-deployed-model-id>`                | Đồng bộ, thông qua điểm cuối Vertex AI Model Garden DeepSeek-OCR của riêng bạn (hình dạng `openapi/chat/completions` ); Google đã gỡ bỏ `deepseek-ocr-maas` được quản lý vào ngày 21-10-2026 (#20423), do đó id trả về 400. |
 
-Cả ba nhà cung cấp đều phản hồi với cùng một phần thân có cấu trúc kiểu Mistral:
+Mỗi chất dinh dưỡng, không có cấu trúc, LlamaParse, Datalab và OCR.space đều sử dụng kết nối khóa API. Một tài liệu đầu vào mà nhà cung cấp không chấp nhận trả về 400 trước bất kỳ lệnh gọi ngược dòng nào.
+
+Mọi nhà cung cấp đều phản hồi trong cùng một cơ thể hình Mistral (`usage_info` phụ thuộc vào nội dung báo cáo ngược dòng):
 
 ```json
 {
@@ -474,46 +452,32 @@ Cả ba nhà cung cấp đều phản hồi với cùng một phần thân có c
 }
 ```
 
-### Luồng polling Azure Document Intelligence
+### Luồng thăm dò ý kiến thông minh tài liệu Azure
 
-API `analyze` của Azure Document Intelligence là bất đồng bộ: yêu cầu ban đầu trả về một
-header `Operation-Location` thay vì phần thân, và phải polling để lấy kết quả. Handler
-(`open-sse/handlers/ocr.ts`) polling URL đó mỗi giây trong tối đa 30 lần thử, dừng ngay khi
-phản hồi polling không có trạng thái `ok` hoặc trạng thái là `"failed"` (không tiếp tục polling),
-và trả về `504` nếu thao tác vẫn đang chạy sau khi hết số lần thử cho phép. Phản hồi Azure cuối cùng được
-chuẩn hóa thành cùng cấu trúc `pages`/`markdown` được Mistral sử dụng trước khi trả về
-cho bên gọi, vì vậy mã phía client không cần xử lý riêng theo từng nhà cung cấp.
+`analyze` API của Azure Document Intelligence không đồng bộ: yêu cầu ban đầu trả về tiêu đề `Operation-Location` thay vì nội dung và kết quả phải được thăm dò ý kiến. Trình xử lý (`open-sse/handlers/ocr.ts`) thăm dò ý kiến URL mỗi giây trong tối đa 30 lần thử, không thành công nhanh (không tiếp tục thăm dò) đối với phản hồi thăm dò không phải `ok` hoặc trạng thái `"failed"` và trả về `504` nếu hoạt động vẫn chạy sau khi hết ngân sách lần thử. Phản hồi Azure cuối cùng được chuẩn hóa thành cùng hình dạng `pages`/`markdown` được Mistral sử dụng trước khi được trả về cho người gọi, vì vậy mã máy khách không cần phải phân biệt trường hợp đặc biệt với nhà cung cấp.
 
-### Xác thực và phân giải endpoint Vertex AI DeepSeek OCR
+### luồng thăm dò LlamaParse và Datalab
 
-`vertex-deepseek-ocr` tái sử dụng cơ chế xác thực Vertex AI mà OmniRoute đã hỗ trợ cho
-lưu lượng chat/image (`open-sse/executors/vertex.ts`): API key của connection là thông tin xác thực
-Service Account dạng JSON (được trao đổi để lấy OAuth access token ngắn hạn thông qua luồng
-JWT-bearer) hoặc OAuth access token đã được cấp sẵn và được sử dụng nguyên trạng. URL endpoint upstream là
-endpoint partner chung `openapi/chat/completions` của Vertex, được xây dựng từ project và
-region của connection — `providerSpecificData.project`/`providerSpecificData.region` rõ ràng luôn được ưu tiên;
-nếu không, project được lấy từ `project_id` của Service Account JSON và region mặc định là
-`us-central1`. Cả hai quá trình phân giải đều diễn ra trong `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), và được sử dụng bởi
-`src/app/api/v1/ocr/route.ts` trước khi phân phối đến `handleOcr`.
+LlamaParse và Datalab cũng xử lý tài liệu không đồng bộ nhưng trả về công việc trong nội dung phản hồi thay vì tiêu đề. Trình xử lý thăm dò LlamaParse cứ sau 2 giây với tối đa 30 lần thử và Datalab mỗi giây với tối đa 300 lần thử. Một công việc thất bại trả về `502` và một công việc vẫn đang chạy sau lần thử cuối cùng trả về `504`. Vì bỏ phiếu mang khóa nhà cung cấp nên OmniRoute chỉ tuân theo thăm dò và kết quả URLs trên cùng một nguồn đã nhận tài liệu. Bất kỳ nguồn gốc nào khác đều trả về `502`.
+
+### Độ phân giải xác thực và điểm cuối của Vertex AI DeepSeek OCR
+
+`vertex-deepseek-ocr` sử dụng lại cùng một xác thực Vertex AI OmniRoute đã hỗ trợ cho lưu lượng truy cập chat/image (`open-sse/executors/vertex.ts`): khóa API của kết nối là thông tin xác thực JSON của Tài khoản dịch vụ (được trao đổi lấy mã thông báo truy cập OAuth tồn tại trong thời gian ngắn thông qua luồng mang JWT) hoặc mã thông báo truy cập OAuth đã được tạo sẵn được sử dụng nguyên trạng. Điểm cuối ngược dòng URL là điểm cuối đối tác `openapi/chat/completions` chung của Vertex, được xây dựng từ dự án và vùng — của kết nối, một `providerSpecificData.project`/`providerSpecificData.region` rõ ràng luôn thắng; nếu không thì dự án được lấy từ `project_id` của Tài khoản dịch vụ JSON và vùng mặc định là `us-central1`. Cả hai độ phân giải đều xảy ra ở `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), được sử dụng bởi `src/app/api/v1/ocr/route.ts` trước khi gửi tới `handleOcr`.
 
 ---
 
-## Liệt kê các mô hình
+## Danh sách mô hình
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Trả về tất cả mô hình trò chuyện, embedding và hình ảnh + các tổ hợp ở định dạng OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### Giá mô hình (`pricing`)
+### Giá mẫu (`pricing`)
 
-Một mục chứa đối tượng `pricing` khi OmniRoute biết giá của mô hình. Giá được lấy từ bảng
-giá mà hệ thống hạch toán chi phí sử dụng: giá mặc định tích hợp sẵn, giá được đồng bộ và
-các giá ghi đè được thiết lập thông qua `/api/pricing`. Đây là giá niêm yết, vì vậy các nhà
-cung cấp gói thuê bao cũng hiển thị giá theo mỗi token.
+Một mục mang đối tượng `pricing` khi OmniRoute biết giá của mô hình. Giá đến từ bảng định giá mà kế toán chi phí sử dụng: giá trị mặc định tích hợp, giá được đồng bộ hóa và giá trị ghi đè được đặt thông qua `/api/pricing`. Đây là giá niêm yết nên các nhà cung cấp dịch vụ đăng ký cũng hiển thị giá cho mỗi mã thông báo.
 
 ```json
 "pricing": {
@@ -528,82 +492,62 @@ cung cấp gói thuê bao cũng hiển thị giá theo mỗi token.
 }
 ```
 
-| Trường                                                          | Đơn vị                              | Ghi chú                                                                                                                                                        |
-| --------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD trên mỗi token, chuỗi thập phân | Tương thích với OpenRouter, không bao giờ ở dạng ký hiệu số mũ. Hai trường bộ nhớ đệm chỉ xuất hiện khi có giá bộ nhớ đệm.                                     |
-| `input`, `output`, `cached`, `cache_creation`                   | USD trên mỗi 1M token, số           | Các trường từ những phiên bản danh mục trước, được giữ lại cho các ứng dụng khách hiện có. `reasoning` và `long_context` cũng xuất hiện khi dòng giá có chúng. |
+| Trường                                                          | Đơn vị                                | Ghi chú                                                                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD mỗi mã thông báo, chuỗi thập phân | Tương thích với OpenRouter, không bao giờ ở dạng ký hiệu số mũ. Hai trường bộ đệm chỉ xuất hiện khi có giá bộ đệm.                                            |
+| `input`, `output`, `cached`, `cache_creation`                   | USD trên 1M token, số                 | Các trường từ các phiên bản danh mục trước đó, được lưu giữ cho khách hàng hiện tại. `reasoning` và `long_context` cũng xuất hiện khi hàng định giá có chúng. |
 
-- **Các tổ hợp** mang giá của đích hiển thị đầu tiên. Các tổ hợp `auto/*` tích hợp sẵn chọn
-  đích tại thời điểm yêu cầu, vì vậy chúng không có `pricing`.
-- **Mô hình miễn phí** hiển thị `"0"` (và `0`) khi giá của chúng bằng không. Một mô hình
-  không có dòng giá cũng hiển thị `"0"` khi danh mục đánh dấu mô hình đó là miễn phí
-  (`free: true`) hoặc danh mục mô hình miễn phí tích hợp sẵn liệt kê mô hình đó.
-- **Giá không xác định:** mục không có khóa `pricing`.
-- **Nhà cung cấp tính phí theo tín dụng** (chẳng hạn như Kiro) tính phí theo mỗi yêu cầu
-  thay vì theo token. Các mục của họ vẫn giữ các trường số trên mỗi 1M như trước đây và
-  không có các trường chuỗi trên mỗi token.
-- **Biến thể** (id cho mức độ suy luận, bí danh không suy nghĩ, các bản sao khám phá và
-  gateway) sao chép giá của mô hình mà chúng định tuyến đến.
-- Các trường chỉ chứa mức giá cơ sở. Các mức giá theo ngữ cảnh dài (trường số
-  `long_context`) và hệ số nhân theo cấp dịch vụ (ví dụ Codex fast hoặc flex) không thay
-  đổi `prompt` hoặc `completion`.
-- Đối tượng này giống nhau đối với mọi kiểu xác thực, bao gồm yêu cầu theo kiểu Anthropic
-  với `x-api-key` và `anthropic-version` (phản hồi vẫn là `{ "object": "list",
-"data": [...] }`). Triển khai: `src/app/api/v1/models/catalogPricing.ts`.
+- **Combo** mang theo giá của mục tiêu nhìn thấy đầu tiên của họ. Các combo `auto/*` tích hợp sẽ chọn mục tiêu theo thời gian yêu cầu, vì vậy chúng không có `pricing`.
+- **Mô hình miễn phí** hiển thị `"0"` (và `0`) khi giá của chúng bằng 0. Một mô hình không có hàng giá cũng hiển thị `"0"` khi danh mục đánh dấu nó là miễn phí (`free: true`) hoặc danh mục mô hình miễn phí tích hợp liệt kê nó.
+- **Giá chưa biết:** mục nhập không có khóa `pricing`.
+- **Nhà cung cấp đồng hồ đo tín dụng** (chẳng hạn như Kiro) hóa đơn cho mỗi yêu cầu thay vì mỗi mã thông báo. Các mục nhập của họ giữ các trường per-1M số mà họ có trước đó và không mang các trường chuỗi trên mỗi mã thông báo.
+- **Biến thể** (id nỗ lực lý luận, bí danh không cần suy nghĩ, gương khám phá và cổng) sao chép giá của mô hình mà họ định hướng tới.
+- Các trường chỉ mang tỷ lệ cơ sở. Các bậc ngữ cảnh dài (trường `long_context` số) và hệ số nhân cấp dịch vụ (ví dụ Codex fast hoặc flex) không thay đổi `prompt` hoặc `completion`.
+- Đối tượng giống nhau đối với mọi kiểu xác thực, bao gồm yêu cầu kiểu Anthropic với `x-api-key` và `anthropic-version` (phản hồi vẫn giữ nguyên `{ "object": "list", "data": [...] }`). Thực hiện: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Tiền tố id mô hình (`?prefix=`)
+### Tiền tố id mẫu (`?prefix=`)
 
-Hầu hết mô hình được quảng bá dưới một **tiền tố nhà cung cấp**. Tiền tố bạn nhận được
-được kiểm soát bởi feature flag `MODELS_CATALOG_PREFIX_MODE` và có thể được ghi đè **cho
-từng yêu cầu** bằng tham số truy vấn — hữu ích cho ứng dụng khách muốn có danh sách gọn
-gàng mà không thay đổi cài đặt trên toàn máy chủ cho những người khác:
+Hầu hết các mô hình được quảng cáo dưới một** tiền tố nhà cung cấp** . Tiền tố nào bạn nhận được được kiểm soát bởi cờ tính năng `MODELS_CATALOG_PREFIX_MODE` và có thể bị ghi đè** mỗi yêu cầu** với tham số truy vấn — hữu ích cho khách hàng muốn có danh sách rõ ràng mà không thay đổi cài đặt trên toàn máy chủ cho những người khác:
 
 ```bash
-GET /v1/models?prefix=alias        # một id cho mỗi mô hình — tiền tố bí danh ngắn
-GET /v1/models?prefix=dual         # cả hai dạng (mặc định của máy chủ)
-GET /v1/models?prefix=canonical    # chỉ tiền tố provider-id đầy đủ
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Chế độ      | Phát ra                                                  | Ghi chú                                                                                                                                                                                                 |
-| ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **và** `claude/claude-sonnet-4-6` | **Mặc định.** Cả hai id đều định tuyến đến cùng một mô hình; được giữ lại để các cấu hình ứng dụng khách đã cố định một trong hai dạng tiếp tục hoạt động. Danh mục tăng gần gấp đôi.                   |
-| `alias`     | `cc/claude-sonnet-4-6`                                   | Một mục cho mỗi mô hình. Các nhà cung cấp không có bí danh riêng biệt vẫn phát ra mục của họ, nên không có gì bị mất.                                                                                   |
-| `canonical` | `claude/claude-sonnet-4-6`                               | Một mục cho mỗi mô hình dưới tiền tố provider-id đầy đủ. Các nhà cung cấp không có bí danh riêng biệt (ví dụ `antigravity/…`, `agy/…`) cũng phát ra id duy nhất của họ tại đây, nên không có gì bị mất. |
+| Cách thức   | phát ra                                                  | Ghi chú                                                                                                                                                                                                           |
+| ----------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** Và** `claude/claude-sonnet-4-6` | **Mặc định.** Cả hai id đều định tuyến đến cùng một mô hình; được giữ lại để các cấu hình máy khách được mã hóa cứng ở một trong hai dạng tiếp tục hoạt động. Gấp đôi danh mục.                                   |
+| `alias`     | `cc/claude-sonnet-4-6`                                   | Một mục nhập cho mỗi mô hình. Các nhà cung cấp không có bí danh riêng biệt vẫn đưa ra mục nhập của họ nên không bị mất gì.                                                                                        |
+| `canonical` | `claude/claude-sonnet-4-6`                               | Một mục nhập cho mỗi mô hình dưới tiền tố id nhà cung cấp đầy đủ. Các nhà cung cấp không có bí danh riêng biệt (ví dụ `antigravity/…`, `agy/…`) cũng phát ra id duy nhất của họ ở đây, vì vậy không có gì bị mất. |
 
-Một bản sao ở chế độ `dual` cũng có thể được nhận diện mà không cần tham số truy vấn: bản
-sao đó chứa trường `parent` trỏ đến id chính.
+Một bản sao `dual` -mode cũng có thể được nhận dạng mà không cần tham số truy vấn: nó mang trường `parent` trỏ vào id chính. Siêu dữ liệu do nhà điều hành xác định trên mô hình hiện có (ví dụ: tên hiển thị hoặc giới hạn mã thông báo) áp dụng cho cả hai hàng khi cả hai biểu mẫu đều được quảng cáo. Nó không thay đổi id đã xuất bản hoặc quy tắc hiển thị của danh mục. Phản hồi vẫn có thể thêm tiền tố vào tên hiển thị trùng lặp để phân biệt các hàng.
 
-Các ứng dụng khách hiển thị bộ chọn mô hình nên yêu cầu `?prefix=alias` — đây là cách tiện
-ích mở rộng [OmniCopilot VS Code](../guides/VSCODE-COPILOT.md) thực hiện.
+Các khách hàng kết xuất bộ chọn mô hình nên yêu cầu `?prefix=alias` — đây là những gì tiện [ích mở rộng Mã OmniCopilot VS](../guides/VSCODE-COPILOT.md) thực hiện.
 
 ### Bộ lọc khám phá (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` chấp nhận các bộ lọc khám phá tùy chọn. Nếu không có bộ lọc nào, phản hồi
-không thay đổi. Các bộ lọc này thu hẹp danh mục mà bên gọi vốn đã thấy (quyền của API-key
-được áp dụng trước), và chúng chạy trước phân trang `limit` / `after` theo kiểu OpenAI:
+`GET /v1/models` chấp nhận các bộ lọc khám phá chọn tham gia. Không có bất kỳ trong số họ, phản ứng là không thay đổi. Chúng thu hẹp danh mục mà người gọi đã thấy (các quyền của khóa API được áp dụng trước) và chúng chạy trước phân trang `limit` / `after` kiểu OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # mọi capability được liệt kê phải là true
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # `type` của danh mục; các dòng không có trường này là `chat`
-GET /v1/models?q=sonnet&limit=10                           # khớp không phân biệt hoa thường trên id hoặc tên
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Tham số       | Giá trị                                                                                             |
+| Thông số      | Giá trị                                                                                             |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | số nguyên không âm, được so sánh với `context_length`                                               |
+| `min_context` | số nguyên không âm, so với `context_length`                                                         |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
 | `q`           | 1–200 ký tự                                                                                         |
 
-Giá trị không xác định hoặc `min_context` không phải là số nguyên không âm (ví dụ `1.5`)
-sẽ trả về HTTP `400` và thông báo liệt kê các giá trị hợp lệ. Triển khai:
-`src/app/api/v1/models/catalogFilters.ts`.
+Một giá trị không xác định hoặc `min_context` không phải là số nguyên không âm (ví dụ `1.5`), trả về HTTP `400` và thông báo liệt kê các giá trị hợp lệ. Thực hiện: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Danh sách mô hình rút gọn (`POST /v1/models/query`)
+### Danh sách rút gọn mô hình (`POST /v1/models/query`)
 
-`POST /v1/models/query` trả về một danh sách ngắn, xác định từ cùng danh mục, với cùng
-cơ chế xác thực và khả năng hiển thị theo từng khóa như `GET /v1/models`:
+`POST /v1/models/query` trả về một danh sách ngắn, xác định từ cùng một danh mục, với cùng khả năng hiển thị xác thực và mỗi khóa như `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -616,43 +560,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Mọi trường đều là tùy chọn. `capabilities` và `exclude` nhận một mảng hoặc chuỗi được phân tách
-bằng dấu phẩy; `max_output` được so sánh với `max_output_tokens`. Kết quả được sắp xếp theo
-`owned_by`, sau đó theo `id`. `limit` mặc định là `20` và các giá trị lớn hơn `100` sẽ được
-giới hạn ở `100`. JSON không hợp lệ, trường không xác định hoặc giá trị không hợp lệ sẽ trả về
-HTTP `400`.
+Mỗi trường là tùy chọn. `capabilities` và `exclude` lấy một mảng hoặc một chuỗi được phân tách bằng dấu phẩy; `max_output` so sánh với `max_output_tokens`. Kết quả được sắp xếp theo `owned_by`, sau đó là `id`. `limit` mặc định là `20` và các giá trị trên `100` được giới hạn ở `100`. JSON không hợp lệ, trường không xác định hoặc giá trị không hợp lệ trả về HTTP `400`.
 
-### Các mô hình chat bị ẩn riêng lẻ
+### Các mô hình trò chuyện ẩn riêng lẻ
 
-Một mô hình được đánh dấu **Ẩn** trên trang của nhà cung cấp sẽ bị loại khỏi danh mục và bị từ chối
-với HTTP `404` / `model_not_found` khi được yêu cầu rõ ràng. Việc kiểm tra sử dụng nhà cung cấp và
-mô hình đã được phân giải, bao gồm bí danh nhà cung cấp, tiền tố nút của nhà cung cấp tương thích
-và các giá trị mặc định của kết nối. Một tổ hợp sẽ bỏ qua các đích bị ẩn và có thể sử dụng một
-mô hình cùng nhóm đang hiển thị; khi không còn đích nào có thể thực thi, tổ hợp sẽ trả về cùng mã
-lỗi. Việc bỏ ẩn có hiệu lực từ yêu cầu tiếp theo. Các ghi đè khả năng hiển thị chỉ dành cho hình ảnh
-không ẩn mô hình chat có cùng ID.
+Một mô hình được đánh dấu** Ẩn giấu** trên trang nhà cung cấp của nó bị loại khỏi danh mục và bị từ chối bằng HTTP `404` / `model_not_found` khi được yêu cầu rõ ràng. Việc kiểm tra sử dụng mô hình và nhà cung cấp đã được giải quyết, bao gồm bí danh của nhà cung cấp, tiền tố nút của nhà cung cấp tương thích và mặc định kết nối. Một combo bỏ qua các mục tiêu ẩn và có thể sử dụng một mục tiêu có thể nhìn thấy được; khi không còn mục tiêu thực thi nào, nó sẽ trả về cùng một mã lỗi. Việc bỏ ẩn có hiệu lực ở yêu cầu tiếp theo. Phần ghi đè hiển thị chỉ bằng hình ảnh không ẩn mô hình trò chuyện có cùng ID.
 
-Thiết lập mô hình riêng lẻ này tách biệt với
-[danh sách cho phép/từ chối hiển thị mô hình](../routing/MODEL_EXPOSURE_LIST.md), vốn lọc quảng cáo
-danh mục và các ứng viên định tuyến tự động nhưng vẫn giữ khả năng điều phối rõ ràng. Quyền mô hình
-của khóa API vẫn được áp dụng độc lập. Chế độ tiền tố danh mục mặc định vẫn là `dual`.
+Cài đặt mô hình riêng lẻ này tách biệt với [danh sách allow/deny hiển thị mô hình](../routing/MODEL_EXPOSURE_LIST.md), danh sách này lọc quảng cáo danh mục và tự động định tuyến các ứng cử viên trong khi vẫn giữ lại công văn rõ ràng. Các quyền của mô hình khóa API tiếp tục được áp dụng độc lập. Chế độ tiền tố danh mục mặc định vẫn là `dual`.
 
-### Các biến thể mô hình không suy luận
+### Các biến thể của mô hình không suy nghĩ
 
-Đối với các mô hình Claude có khả năng suy luận, `/v1/models` cũng quảng cáo một biến thể
-**không suy luận** có id được thêm tiền tố `claude-3-omniroute-no-thinking/`:
+Đối với các mô hình Claude có khả năng tư duy, `/v1/models` cũng quảng cáo** không suy nghĩ** biến thể có id bắt đầu bằng `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-Việc chọn id này (ví dụ trong cấu hình Claude Code luôn đính kèm một khối `thinking`) sẽ phân giải
-ngược về `<provider>/<model>` thực với tính năng suy luận bị tắt — `thinking:{type:"disabled"}` trên
-đường dẫn `/v1/messages`, hoặc các trường `reasoning`/`reasoning_effort` bị loại bỏ trên đường dẫn
-`/v1/chat/completions`. Biến thể này chỉ được liệt kê cho các mô hình thuộc dòng Claude hỗ trợ
-suy luận **và** tuân thủ `disabled` (vì vậy, chẳng hạn, các mô hình chỉ hỗ trợ chế độ thích ứng
-nhưng từ chối `disabled` sẽ bị loại trừ). Nhà vận hành có thể bật hoặc tắt biến thể này cho từng
-mô hình thông qua `ModelSpec.noThinkingAlias`.
+Việc chọn id này (ví dụ: trong cấu hình Mã Claude luôn gắn khối `thinking` ) sẽ phân giải trở lại `<provider>/<model>` thực với lý do bị loại bỏ — `thinking:{type:"disabled"}` trên đường dẫn `/v1/messages` hoặc các trường `reasoning`/`reasoning_effort` bị loại bỏ trên đường dẫn `/v1/chat/completions`. Biến thể này chỉ được liệt kê cho các mô hình thuộc họ Claude hỗ trợ tư duy** Và** vinh danh `disabled` (vì vậy, ví dụ: các mô hình chỉ thích ứng từ chối `disabled` sẽ bị loại trừ). Người vận hành có thể buộc bật hoặc tắt biến thể trên mỗi kiểu máy thông qua `ModelSpec.noThinkingAlias`.
 
 ---
 
@@ -749,114 +673,101 @@ Hợp đồng upstream: [hiệu ứng âm thanh](https://elevenlabs.io/docs/api-
 
 ---
 
-## Các endpoint tương thích
+## Điểm cuối tương thích
 
-| Phương thức | Đường dẫn                                 | Định dạng                              |
-| ----------- | ----------------------------------------- | -------------------------------------- |
-| POST        | `/v1/chat/completions`                    | OpenAI                                 |
-| POST        | `/v1/messages`                            | Anthropic                              |
-| POST        | `/v1/responses`                           | OpenAI Responses                       |
-| POST        | `/v1/embeddings`                          | OpenAI                                 |
-| POST        | `/v1/images/generations`                  | OpenAI Images                          |
-| POST        | `/v1/images/edits`                        | OpenAI Images (chỉnh sửa/inpaint)      |
-| POST        | `/v1/videos/generations`                  | Tạo video kiểu OpenAI                  |
-| POST        | `/v1/music/generations`                   | Tạo nhạc kiểu OpenAI                   |
-| POST        | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                     |
-| POST        | `/v1/audio/speech`                        | OpenAI TTS (trả về phần thân âm thanh) |
-| POST        | `/v1/rerank`                              | Rerank kiểu Cohere/Voyage              |
-| POST        | `/v1/classify`                            | Phân loại Jina (`api.jina.ai`)         |
-| POST        | `/v1/segment`                             | Segmenter Jina (`segment.jina.ai`)     |
-| POST        | `/v1/moderations`                         | OpenAI Moderations                     |
-| POST        | `/v1/systemone`                           | Quyết định có kiểu System One          |
-| POST        | `/v1/decisions`                           | OpenAI Decisions (gốc)                 |
-| GET         | `/v1/systemone/models`                    | Danh mục mô hình quyết định            |
-| GET         | `/v1/models`                              | OpenAI                                 |
-| POST        | `/v1/models/query`                        | Danh sách rút gọn mô hình đã lọc       |
-| POST        | `/v1/messages/count_tokens`               | Anthropic                              |
-| GET         | `/v1beta/models`                          | Gemini                                 |
-| POST        | `/v1beta/models/{...path}`                | Gemini generateContent                 |
-| POST        | `/v1/api/chat`                            | Ollama                                 |
-| GET         | `/api/v1/vscode/{token}/`                 | Bí danh danh mục OpenAI                |
-| GET         | `/api/v1/vscode/{token}/models`           | Bí danh mô hình OpenAI                 |
-| POST        | `/api/v1/vscode/{token}/chat/completions` | Bí danh OpenAI có token                |
-| POST        | `/api/v1/vscode/{token}/responses`        | Bí danh OpenAI Responses có token      |
-| POST        | `/api/v1/vscode/{token}/api/chat`         | Bí danh Ollama có token                |
-| GET         | `/api/v1/vscode/{token}/api/tags`         | Bí danh thẻ Ollama có token            |
+| Phương pháp | Con đường                                 | Định dạng                               |
+| ----------- | ----------------------------------------- | --------------------------------------- |
+| POST        | `/v1/chat/completions`                    | OpenAI                                  |
+| POST        | `/v1/messages`                            | Anthropic                               |
+| POST        | `/v1/responses`                           | OpenAI các phản hồi                     |
+| GET         | `/v1/responses/{id}`                      | Trạng thái phản hồi nền                 |
+| POST        | `/v1/responses/{id}/cancel`               | Hủy phản hồi ở chế độ nền               |
+| POST        | `/v1/responses/{id}/steer`                | Chỉ đạo lượt máy chủ ứng dụng Codex     |
+| POST        | `/v1/embeddings`                          | OpenAI                                  |
+| POST        | `/v1/images/generations`                  | hình ảnh OpenAI                         |
+| POST        | `/v1/images/edits`                        | Hình ảnh OpenAI (edit/inpaint)          |
+| POST        | `/v1/videos/generations`                  | Tạo video theo phong cách OpenAI        |
+| POST        | `/v1/music/generations`                   | Thế hệ âm nhạc theo phong cách OpenAI   |
+| POST        | `/v1/audio/transcriptions`                | Âm thanh OpenAI (STT)                   |
+| POST        | `/v1/audio/speech`                        | OpenAI TTS (trả về nội dung âm thanh)   |
+| POST        | `/v1/rerank`                              | Cohere/Voyage-style sắp xếp lại         |
+| POST        | `/v1/classify`                            | Jina phân loại (`api.jina.ai`)          |
+| POST        | `/v1/segment`                             | Máy phân đoạn Jina (`segment.jina.ai`)  |
+| POST        | `/v1/moderations`                         | kiểm duyệt OpenAI                       |
+| POST        | `/v1/systemone`                           | Các quyết định được gõ bởi Hệ thống Một |
+| POST        | `/v1/decisions`                           | Quyết định OpenAI (bản địa)             |
+| GET         | `/v1/systemone/models`                    | Danh mục mô hình quyết định             |
+| GET         | `/v1/models`                              | OpenAI                                  |
+| POST        | `/v1/models/query`                        | Danh sách rút gọn mô hình đã lọc        |
+| POST        | `/v1/messages/count_tokens`               | Anthropic                               |
+| GET         | `/v1beta/models`                          | Gemini                                  |
+| POST        | `/v1beta/models/{...path}`                | Gemini generateContent                  |
+| POST        | `/v1/api/chat`                            | Ollama                                  |
+| GET         | `/api/v1/vscode/{token}/`                 | bí danh danh mục OpenAI                 |
+| GET         | `/api/v1/vscode/{token}/models`           | bí danh mô hình OpenAI                  |
+| POST        | `/api/v1/vscode/{token}/chat/completions` | bí danh được mã hóa OpenAI              |
+| POST        | `/api/v1/vscode/{token}/responses`        | bí danh được mã hóa của phản hồi OpenAI |
+| POST        | `/api/v1/vscode/{token}/api/chat`         | bí danh được mã hóa Ollama              |
+| GET         | `/api/v1/vscode/{token}/api/tags`         | thẻ Ollama bí danh được mã hóa          |
 
-Tất cả route POST đều tuân theo cùng một cấu trúc: `Bearer your-api-key` + phần thân JSON được xác thực bằng Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, v.v., xem `src/shared/validation/schemas.ts`). Trả về 4xx khi schema không hợp lệ.
+Tất cả các tuyến đường POST đều có hình dạng giống nhau: `Bearer your-api-key` + Phần thân JSON được Zod xác thực (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, v.v., xem `src/shared/validation/schemas.ts`). 4xx được trả về khi lược đồ bị lỗi.
 
-Đối với các client không thể đính kèm `Authorization: Bearer ...`, OmniRoute cũng chấp nhận API key trong URL thông qua query string tương thích (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) hoặc các endpoint chuyên dụng `/api/v1/vscode/{token}/...` được mô tả bên dưới.
+Đối với các máy khách không thể đính kèm `Authorization: Bearer ...`, OmniRoute cũng chấp nhận các khóa API trong URL thông qua khả năng tương thích chuỗi truy vấn (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) hoặc các điểm cuối `/api/v1/vscode/{token}/...` chuyên dụng được ghi lại bên dưới.
 
 ```bash
-# Rerank (nhà cung cấp trong cloud registry hoặc một node của nhà cung cấp tương thích với OpenAI dưới dạng "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Phân loại Jina (thông tin xác thực Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Segmenter Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Tìm kiếm Jina (s.jina.ai; bí danh nhà cung cấp: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — trả về phần thân audio/mpeg (hoặc định dạng được yêu cầu)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS yêu cầu ngôn ngữ và giọng nói: `language` mặc định là "en"; nếu thiếu
-# giọng nói hoặc sử dụng tên giọng có sẵn của OpenAI (alloy, nova, …), giá trị sẽ trở thành "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Chỉnh sửa hình ảnh (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Tạo video / nhạc (ID mô hình có tiền tố nhà cung cấp)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Các node của nhà cung cấp rerank:** `POST /v1/rerank` cũng định tuyến đến các node của nhà cung cấp tương thích với OpenAI
-> (oMLX, vLLM, Infinity, TEI phía sau gateway, …) được định địa chỉ dưới dạng `<node-prefix>/<model>`. Các node loopback
-> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) luôn đủ điều kiện, cũng như các hostname mà
-> operator liệt kê trong `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (ví dụ: tên dịch vụ Docker/Compose như
-> `http://reranker:8080/v1`; các node này được gọi trực tiếp, không bao giờ thông qua `HTTP(S)_PROXY` hoặc proxy
-> được ghim của một connection). Các node trên bất kỳ
-> host nào khác — một máy trong LAN hoặc peer Tailscale — chỉ đủ điều kiện khi operator bật
-> feature flag `RERANK_REMOTE_PROVIDER_NODES` **và** base URL của node vượt qua chính sách URL outbound của provider
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Bước rerank của memory engine gọi route này qua
-> loopback, vì vậy cùng quy tắc này chi phối `rerankProviderModel` trong phần cài đặt Memory.
+> **Xếp hạng lại các nút nhà cung cấp:** `POST /v1/rerank` cũng định tuyến đến các nút nhà cung cấp tương thích với OpenAI (oMLX, vLLM, Infinity, TEI đằng sau một cổng, …) có địa chỉ là `<node-prefix>/<model>`. Các nút vòng lặp (`localhost`, `127.0.0.1`, `172.16.0.0/12`) luôn đủ điều kiện và tên máy chủ mà nhà điều hành liệt kê trong `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (ví dụ: tên dịch vụ Docker/Compose chẳng hạn như `http://reranker:8080/v1`; chúng được gọi trực tiếp, không bao giờ thông qua `HTTP(S)_PROXY` hoặc proxy được ghim của kết nối). Các nút trên bất kỳ máy chủ — a LAN box hoặc Tailscale ngang hàng — nào khác chỉ đủ điều kiện khi nhà điều hành kích hoạt cờ tính năng `RERANK_REMOTE_PROVIDER_NODES`** Và** URL cơ sở của nút vượt qua chính sách URL gửi đi của nhà cung cấp (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Bước sắp xếp lại của công cụ bộ nhớ gọi tuyến đường này qua vòng lặp ngược, do đó, quy tắc tương tự sẽ chi phối `rerankProviderModel` trong cài đặt Bộ nhớ.
 >
-> **Các dạng server local:** node được gọi tại `<base>/v1/rerank` và, khi nhận 404, tại `<base>/rerank`
-> (Infinity, TEI). Body gửi đến upstream chứa cả cách ghi của Cohere/OpenAI (`documents`,
-> `return_documents`) và cách ghi của TEI (`texts`, `return_text`), còn response từ upstream
-> được chuẩn hóa thành envelope của Cohere: TEI dạng mảng thuần `[{index, score, text}]`, `{results: [{index, score}]}`
-> từ các gateway mỏng và `{data: [...]}` theo kiểu Voyage đều được trả về cho client dưới dạng
-> `{results: [{index, relevance_score, document?}]}`, được sắp xếp theo score và giới hạn ở `top_n`.
+> **Hình dạng máy chủ cục bộ:** nút được gọi tại `<base>/v1/rerank` và, trên 404, tại `<base>/rerank` (Vô cực, TEI). Phần thân ngược dòng mang cả cách viết Cohere/OpenAI (`documents`, `return_documents`) và cách viết TEI (`texts`, `return_text`) và phản hồi ngược dòng được chuẩn hóa cho đường bao Cohere : `[{index, score, text}]` trần của TEI, `{results: [{index, score}]}` từ các cổng mỏng và `{data: [...]}` kiểu Voyage đều quay trở lại máy khách dưới dạng `{results: [{index, relevance_score, document?}]}`, được sắp xếp theo điểm số và giới hạn ở `top_n`.
 
-> **Phát hiện node của nhà cung cấp:** các model trên node của nhà cung cấp tương thích với OpenAI xuất hiện trong `GET /v1/models`
-> dưới tiền tố của node. Các hàng không có metadata endpoint (điển hình trong các danh sách `/v1/models` local)
-> sẽ kế thừa `apiType` của node, vì vậy các model của node `embeddings` có `type: "embedding"` và
-> các model của node `rerank` có `type: "rerank"` thay vì mặc định là chat; `supportedEndpoints` rõ ràng
-> trên một hàng được đồng bộ hoặc thêm thủ công vẫn được ưu tiên.
+> **Khám phá nút nhà cung cấp:** các mô hình trên nút nhà cung cấp tương thích với OpenAI xuất hiện trong `GET /v1/models` dưới tiền tố nút. Các hàng không chứa siêu dữ liệu điểm cuối (điển hình cho danh sách `/v1/models` cục bộ) kế thừa `apiType` của nút, do đó, mô hình của nút `embeddings` là `type: "embedding"` và mô hình của nút `rerank` là `type: "rerank"` thay vì mặc định là trò chuyện; `supportedEndpoints` rõ ràng trên hàng được đồng bộ hóa hoặc được thêm thủ công vẫn được ưu tiên.
 
-### Các quyết định có kiểu
+### Quyết định đánh máy
 
-Các model quyết định trả lời những câu hỏi có kiểu bằng xác suất đã được hiệu chuẩn thay vì tạo
-văn bản. Chúng không bao giờ là model chat, và hai định dạng wire không bao giờ được chuyển đổi
-lẫn nhau:
+Mô hình quyết định trả lời các câu hỏi đã đánh máy với xác suất được hiệu chỉnh thay vì tạo ra văn bản. Chúng không bao giờ là mô hình trò chuyện và hai định dạng dây không bao giờ được dịch sang nhau:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  các quyết định OpenRouter, Cloudflare Workers AI, Ollama local).
-- `POST /v1/decisions` — Decisions native của OpenAI `{ model, input, questions: [...] }`, được phục vụ bởi
-  một connection `openai`. Model là `openai/gpt-6-luna` (dạng `gpt-6-luna` không có tiền tố cũng hoạt động).
-  Các câu trả lời được trả về theo thứ tự câu hỏi, không thay đổi.
-- `GET /v1/systemone/models` — một catalog gồm cả hai loại; mỗi hàng nêu `api_format`
-  của nó (`systemone` hoặc `decisions`). `limit` / `after` phân trang danh sách cuối cùng.
-  Header `X-OmniRoute-Catalog-Status` có giá trị `complete`, `partial` hoặc `unavailable` (503).
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter quyết định, Cloudflare Công nhân AI, Ollama cục bộ, Nace, AI lỏng, LunaRoute). Nace phục vụ `nace/drex-max-v1.2` và `nace/drex-max-finance`. Các mô hình quyết định AI lỏng sử dụng tiền tố `liquid/` (ví dụ `liquid/d1.2`) và LunaRoute phục vụ `lunaroute/clef-flash` và `lunaroute/djev` (`lr/` cũng hoạt động). Mỗi cái sử dụng khóa API của kết nối riêng.
+- `POST /v1/decisions` — gốc OpenAI Quyết định `{ model, input, questions: [...] }`, được cung cấp bởi kết nối `openai`. Mô hình là `openai/gpt-6-luna` ( `gpt-6-luna` trần cũng hoạt động). Các câu trả lời sẽ quay lại theo thứ tự câu hỏi, không bị ảnh hưởng.
+- `GET /v1/systemone/models` — một danh mục của cả hai loại; mỗi hàng đặt tên cho `api_format` của nó (`systemone` hoặc `decisions`). trang `limit` / `after` danh sách cuối cùng. Tiêu đề `X-OmniRoute-Catalog-Status` đọc `complete`, `partial` hoặc `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -870,17 +781,32 @@ POST /v1/decisions {
 }
 ```
 
-Trên `/v1/decisions`, allowlist model của API key, danh mục endpoint `decisions`, ngân sách và
-phạm vi connection được kiểm tra trước khi đọc bất kỳ credential nào. Credential là connection
-`openai` được lưu trữ bên trong phạm vi của key (không bao giờ là key từ environment); base URL của
-connection chỉ được sử dụng khi đó là URL `http(s)` không có credential, query hoặc fragment và
-không trỏ đến chính OmniRoute này. Lời gọi đi qua cùng transport được bảo vệ như auto-router
-`decision` ([AUTO-COMBO](../routing/AUTO-COMBO.md)): bộ bảo vệ outbound của provider, không retry, không
-redirect, timeout 5 giây và giới hạn answer 64 KB (answer lớn hơn sẽ trả về 502). Body request bị
-giới hạn ở 4 MiB. Mỗi lời gọi gửi một `Idempotency-Key` mới. Các lỗi chỉ chứa status của upstream,
-không bao giờ chứa body, URL, key hoặc prompt của upstream.
+Trên `/v1/decisions`, danh sách cho phép mô hình của khóa API, danh mục điểm cuối `decisions`, ngân sách và phạm vi kết nối đều được kiểm tra trước khi đọc bất kỳ thông tin xác thực nào. Thông tin xác thực là kết nối `openai` được lưu trữ bên trong phạm vi của khóa (không bao giờ là khóa môi trường); cơ sở kết nối URL chỉ được vinh danh khi nó là `http(s)` URL không có thông tin xác thực, truy vấn hoặc đoạn không trỏ đến OmniRoute này. Cuộc gọi rời khỏi cùng một phương thức vận chuyển được bảo vệ như bộ định tuyến tự động `decision` ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): bảo vệ gửi đi của nhà cung cấp, không thử lại, không chuyển hướng, thời gian chờ 5 giây và giới hạn câu trả lời 64 KB (câu trả lời lớn hơn là 502). Nội dung yêu cầu được giới hạn ở mức 4 MiB. Mỗi cuộc gọi sẽ gửi một `Idempotency-Key` mới. Các lỗi chỉ mang trạng thái ngược dòng, không bao giờ có nội dung, URL, khóa hoặc dấu nhắc.
 
-### Các route dành riêng cho nhà cung cấp
+### Phản hồi cơ bản và liên tục
+
+Chế độ liên tục cho phép mô hình được hỗ trợ tiếp tục lý luận về một yêu cầu Phản hồi trong tối đa 24 giờ. Nó bị tắt trừ khi có yêu cầu và nó có thể tăng mức sử dụng. Nó hoạt động trên các kết nối `openai` và trên [nhà cung cấp máy chủ ứng dụng Codex](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+Đối với kết nối OpenAI, OmniRoute biến `persistent_mode: true` thành `reasoning.experimental.persistent.deadline: "24h"` và thêm công cụ `clock` khi thiếu. Bạn cũng có thể tự gửi `reasoning.experimental.persistent`. `"24h"` là thời hạn duy nhất được chấp nhận. `reasoning.effort: "persistent"` chỉ hoạt động trên máy chủ ứng dụng Codex. Một `reasoning.effort`, `truncation` hoặc `conversation` cố định trong cùng một yêu cầu sẽ trả về 400 và nhà cung cấp không hỗ trợ chế độ này cũng vậy.
+
+Để theo dõi phản hồi theo id của nó, hãy tạo phản hồi bằng `background: true` và không phát trực tuyến. Trên máy chủ ứng dụng Codex điều này cũng yêu cầu chế độ Liên tục. Các phản hồi được truyền trực tiếp không được theo dõi, vì vậy các tuyến này trả về 404 cho chúng. Trên OpenAI, hãy sử dụng kết nối với cơ sở URL mặc định và mô hình danh mục hỗ trợ Phản hồi API: yêu cầu mà OmniRoute phải gửi qua Hoàn thành trò chuyện sẽ mất `background` và hoàn thành trong cuộc gọi ban đầu.
+
+- `GET /v1/responses/{id}` trả về trạng thái hiện tại của nó. Đầu ra của lượt máy chủ ứng dụng Codex chỉ khả dụng trong khi quá trình OmniRoute đã bắt đầu lượt này vẫn giữ lượt đó trong tối đa 24 giờ sau khi kết thúc; sau khi khởi động lại, trạng thái trở lại với đầu ra trống. Nếu việc ghi nhật ký yêu cầu bị tắt đối với khóa API, `output` luôn trống.
+- `POST /v1/responses/{id}/cancel` hủy nó.
+- `POST /v1/responses/{id}/steer` với `{ "input": "..." }` sẽ gửi hướng dẫn mới tới lượt máy chủ ứng dụng Codex đang chạy. kết nối OpenAI trả về 400 (`persistent_steering_unsupported`).
+
+Khóa API chỉ có thể đọc, hủy hoặc điều khiển các phản hồi mà nó đã tạo; bất kỳ id nào khác đều trả về 404. Các cuộc gọi sẽ chuyển đến kết nối đã tạo phản hồi và không bao giờ chuyển sang tài khoản khác. OmniRoute lưu trữ siêu dữ liệu định tuyến cho những phản hồi này, không phải lời nhắc, đầu ra hoặc thông tin xác thực.
+
+### Tuyến đường dành riêng cho nhà cung cấp
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -888,7 +814,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Tiền tố provider được tự động thêm nếu bị thiếu. Model không khớp sẽ trả về `400`.
+Tiền tố nhà cung cấp được tự động thêm vào nếu thiếu. Các mô hình không khớp trả về `400`.
 
 ---
 
@@ -932,38 +858,32 @@ caller không phải phiên (lấy, xóa, hủy và kiểm tra `input_file_id` k
 
 ---
 
-## API Tìm kiếm
+## Tìm kiếm API
 
-Lớp trừu tượng hóa nhà cung cấp web/tìm kiếm (Tavily, Brave, Exa, Serper, v.v.).
+sự trừu tượng của nhà cung cấp Web/search (Tavily, Brave, Exa, Serper, v.v.).
 
-| Phương thức | Đường dẫn              | Mô tả                                                                                                    |
-| ----------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| GET         | `/v1/search`           | Liệt kê các nhà cung cấp tìm kiếm đã cấu hình + các khả năng                                             |
-| POST        | `/v1/search`           | Thực hiện truy vấn tìm kiếm — nội dung được xác thực bởi `v1SearchSchema`, hỗ trợ bộ nhớ đệm/gộp yêu cầu |
-| GET         | `/v1/search/analytics` | Thống kê lượt truy cập/độ trễ/bộ nhớ đệm theo từng nhà cung cấp                                          |
+| Phương pháp | Con đường              | Sự miêu tả                                                                                      |
+| ----------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| GET         | `/v1/search`           | Liệt kê các khả năng + của nhà cung cấp dịch vụ tìm kiếm được định cấu hình                     |
+| POST        | `/v1/search`           | Chạy truy vấn tìm kiếm nội dung — được xác thực bởi `v1SearchSchema`, hỗ trợ caching/coalescing |
+| GET         | `/v1/search/analytics` | Số liệu thống kê hit/latency/cache của mỗi nhà cung cấp                                         |
 
-**Xác thực:** Khóa API Bearer (`extractApiKey` + `isValidApiKey`). Chính sách tìm kiếm được thực thi qua `enforceApiKeyPolicy`.
+**Xác thực:** Khóa API mang (`extractApiKey` + `isValidApiKey`). Chính sách tìm kiếm được thực thi thông qua `enforceApiKeyPolicy`.
 
-### Các tổ hợp tìm kiếm/tải nội dung có tên
+### Các kết hợp search/fetch được đặt tên
 
-Cả `POST /v1/search` và `POST /v1/web/fetch` đều chấp nhận `model` dưới dạng tên tổ hợp đã lưu.
-Sử dụng `model` hoặc `provider` rõ ràng; gửi cả hai sẽ trả về `400`.
-Nếu không có trường nào trong hai trường này, cơ chế tự động chọn nhà cung cấp hiện tại vẫn không thay đổi.
+Cả `POST /v1/search` và `POST /v1/web/fetch` đều chấp nhận `model` làm tên kết hợp đã lưu. Sử dụng `model` hoặc `provider` rõ ràng; gửi cả hai trả về `400`. Nếu không có trường nào, lựa chọn nhà cung cấp tự động hiện tại vẫn không thay đổi.
 
-Cả Combo Builder và danh mục Add Model của nó đều hiển thị các mục thao tác web gốc
-cho các nhà cung cấp đã kết nối, ngay cả khi chúng không có danh sách mô hình LLM. Serper hiển thị **Tìm kiếm web**;
-Tavily hiển thị **Tìm kiếm web / Trích xuất trang**, còn các nhà cung cấp chỉ hỗ trợ tải nội dung hiển thị **Trích xuất trang**.
-Chọn mục và tài khoản như bình thường. Một mục Tavily duy nhất phục vụ cả hai endpoint web;
-các mục thao tác này không được thêm vào các bộ chọn chỉ dành cho chat hoặc các lần thăm dò mô hình chat.
+Cả Combo Builder và danh mục Thêm mô hình của nó đều hiển thị các mục nhập hoạt động web gốc cho các nhà cung cấp được kết nối, ngay cả khi họ không có danh sách mô hình LLM. chương trình Serper** Tìm kiếm trên web** ; Tavily show diễn** Tìm kiếm trên web / Trích xuất trang** và các nhà cung cấp chỉ tìm nạp hiển thị** Trích xuất trang** . Chọn mục nhập và tài khoản như bình thường. Một mục Tavily duy nhất phục vụ cả hai điểm cuối web; các mục hoạt động này không được thêm vào bộ chọn ứng dụng khách chỉ trò chuyện hoặc thăm dò mô hình trò chuyện.
 
-Ví dụ: tạo một tổ hợp **ưu tiên** có tên `shared-free` với các mục tiêu theo thứ tự sau:
+Ví dụ: tạo một** sự ưu tiên** combo có tên `shared-free` với các mục tiêu được sắp xếp theo thứ tự sau:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
 3. `serper-search/web`
 4. `jina-reader/fetch`
 
-Sau đó sử dụng cùng tên này trên mỗi giao diện:
+Sau đó sử dụng cùng tên trên mỗi bề mặt:
 
 ```json
 { "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
@@ -973,104 +893,46 @@ Sau đó sử dụng cùng tên này trên mỗi giao diện:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Tìm kiếm sẽ xét Tavily rồi đến Serper; tải nội dung sẽ xét Tavily rồi đến Jina Reader;
-chat bỏ qua các nhà cung cấp tìm kiếm/tải nội dung chuyên dụng và xét OpenAI. Tính tương thích
-đến từ các registry thực thi tìm kiếm/tải nội dung, không phải từ các từ trong tên mô hình.
-Việc lọc được thực hiện trước khi chọn thông tin xác thực và phân phối, đồng thời không bao giờ chỉnh sửa tổ hợp đã lưu.
+Tìm kiếm xem xét Tavily rồi đến Serper; tìm nạp xem xét Tavily rồi Jina Reader; trò chuyện bỏ qua các nhà cung cấp search/fetch chuyên dụng và xem xét OpenAI. Khả năng tương thích đến từ các cơ quan đăng ký thực thi search/fetch, không phải từ các từ trong tên mô hình. Việc lọc đi trước việc lựa chọn và gửi thông tin xác thực và không bao giờ chỉnh sửa kết hợp đã lưu.
 
-Các route khả năng không dành cho chat hỗ trợ `priority`, `fill-first`, `round-robin`, `weighted`,
-`random`, `strict-random`, `least-used` và `p2c`. Các chiến lược tổng hợp chỉ dành cho chat như
-`fusion`, `pipeline` và `context-relay` sẽ bị từ chối trên các route không dành cho chat thay vì
-âm thầm được áp dụng cho tìm kiếm hoặc phương tiện được tạo.
-Công cụ tổ hợp hiện tại xử lý cơ chế chuyển dự phòng theo thứ tự, bao gồm cả các lỗi hạn ngạch từ upstream,
-đồng thời giữ lại ID bước, ghim tài khoản, danh sách cho phép tài khoản theo từng bước, tham chiếu lồng nhau,
-phạm vi kết nối/hạn ngạch của bên gọi và chính sách truy cập tổ hợp. Kết quả giữ nguyên
-lược đồ tìm kiếm/tải nội dung gốc, bao gồm nhà cung cấp thực tế; `X-OmniRoute-Combo-Trace` xác định
-quyết định định tuyến. Tổ hợp không xác định trả về `404`; các tổ hợp không hoạt động và các tổ hợp
-không có mục tiêu tương thích trả về `400`.
+Các tuyến khả năng không trò chuyện hỗ trợ `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` và `p2c`. Các chiến lược tổng hợp chỉ dành cho trò chuyện như `fusion`, `pipeline` và `context-relay` bị từ chối trên các tuyến không trò chuyện thay vì được áp dụng âm thầm cho tìm kiếm hoặc phương tiện được tạo. Công cụ kết hợp hiện có xử lý dự phòng theo thứ tự, bao gồm lỗi hạn ngạch ngược dòng và giữ lại bước IDs, ghim tài khoản, danh sách cho phép tài khoản theo từng bước, tham chiếu lồng nhau, phạm vi connection/quota của người gọi và chính sách truy cập kết hợp. Các kết quả giữ lại lược đồ search/fetch gốc của chúng, bao gồm cả nhà cung cấp thực tế; `X-OmniRoute-Combo-Trace` xác định quyết định định tuyến. Các combo không xác định trả về `404`; các combo và sự kết hợp không hoạt động không có mục tiêu tương thích sẽ trả về `400`.
 
-Mỗi lần thử tổ hợp sử dụng một nhà cung cấp rõ ràng. Tổ hợp không thể tự ý gọi vào nhóm nhà cung cấp
-tự động gốc phía sau nó. Các yêu cầu chỉ định nhà cung cấp rõ ràng vẫn giữ nguyên hành vi một nhà cung cấp.
-Các yêu cầu chat trực tiếp nhắm đến các nhà cung cấp tìm kiếm/tải nội dung chuyên dụng sẽ trả về JSON `400`
-có hướng dẫn xử lý, thay vì chuyển tiếp đến trình thực thi kiểu OpenAI.
+Mỗi lần thử kết hợp sử dụng một nhà cung cấp rõ ràng. Nó không thể gọi nhóm nhà cung cấp tự động gốc đằng sau tổ hợp. Các yêu cầu của nhà cung cấp rõ ràng vẫn giữ nguyên hành vi của nhà cung cấp duy nhất hiện có. Các yêu cầu trò chuyện trực tiếp nhắm mục tiêu đến các nhà cung cấp search/fetch chuyên dụng sẽ trả về một JSON `400` có thể thực hiện được thay vì chuyển sang trình thực thi kiểu OpenAI.
 
-### Các route tổ hợp theo khả năng
+### Các tuyến kết hợp dành riêng cho khả năng
 
-Các tổ hợp đã lưu có thể chứa một đối tượng `routes` với các khóa là các khả năng API. Mỗi route sở hữu
-danh sách mục tiêu, chiến lược và cấu hình thời gian chạy riêng. `models`, `strategy` và `config` cấp cao nhất
-vẫn là kế hoạch Chat tương thích với phiên bản cũ; các tổ hợp cũ không có `routes` tiếp tục hoạt động không thay đổi.
+Các tổ hợp đã lưu có thể chứa một đối tượng `routes` có khóa là khả năng API. Mỗi tuyến đều sở hữu danh sách mục tiêu, chiến lược và cấu hình thời gian chạy. `models`, `strategy` và `config` cấp cao nhất vẫn là gói Chat tương thích cũ; combo cũ không có `routes` tiếp tục hoạt động không thay đổi.
 
-Các khóa route được hỗ trợ là `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
-`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
-`audio-translations` và `audio-generation`. Việc ánh xạ endpoint được thực hiện trước khi chọn thông tin xác thực,
-tính điểm hoặc phân phối. Các tham chiếu tổ hợp lồng nhau sẽ chọn route của tổ hợp con cho cùng một khả năng.
+Các khóa tuyến được hỗ trợ là `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations` và `audio-generation`. Phép chiếu điểm cuối diễn ra trước khi lựa chọn, ghi điểm hoặc gửi thông tin xác thực. Các tham chiếu tổ hợp lồng nhau chọn lộ trình của tổ hợp con cho cùng khả năng.
 
-`POST /v1/music/generations` và `POST /v1/ocr` chấp nhận tên tổ hợp trong `model`. Endpoint gốc
-tương thích với ElevenLabs `POST /v1/music` cũng chấp nhận tên tổ hợp trong `model_id`, nhưng mọi
-mục tiêu có thể sử dụng trên endpoint gốc đó phải là mô hình nhạc ElevenLabs để giữ nguyên hợp đồng phản hồi
-nhị phân. `POST /v1/sound-generation` chấp nhận tổ hợp `audio-generation` trong `model_id` theo
-cùng ràng buộc nhị phân gốc. Sử dụng `/v1/music/generations` cho các nhà cung cấp nhạc không đồng nhất.
+`POST /v1/music/generations` và `POST /v1/ocr` chấp nhận tên kết hợp trong `model`. `POST /v1/music` tương thích với ElevenLabs gốc cũng chấp nhận tên kết hợp trong `model_id`, nhưng mọi mục tiêu có thể sử dụng trên điểm cuối gốc đó phải là mô hình âm nhạc ElevenLabs để hợp đồng phản hồi nhị phân của nó được giữ nguyên. `POST /v1/sound-generation` chấp nhận kết hợp `audio-generation` trong `model_id` dưới cùng một ràng buộc nhị phân gốc. Sử dụng `/v1/music/generations` cho các nhà cung cấp âm nhạc không đồng nhất.
 
-**Tự động chọn:** nếu không có `provider`, nhà cung cấp rẻ nhất có kết nối được cấu hình sẽ chạy
-đầu tiên và nhà cung cấp rẻ tiếp theo sẽ là phương án chuyển dự phòng. Các nhà cung cấp miễn phí dùng làm
-phương án cuối (`duckduckgo-free`) chỉ được sử dụng khi không có cấu hình nào khác. SearXNG tự lưu trữ
-được tính là đã cấu hình khi kết nối của nó lưu một `baseUrl` thực (không phải giá trị mặc định của danh mục
-`http://localhost:8888/search`): khi đó nó được xếp hạng là nhà cung cấp $0 trước các nhà cung cấp yêu cầu khóa,
-với nhà cung cấp có khóa rẻ nhất làm phương án chuyển dự phòng, kể cả khi SearXNG trả về 400, 401, 403 hoặc 404.
-`baseUrl` không phải URL `http(s)` hợp lệ hoặc trỏ đến địa chỉ siêu dữ liệu đám mây sẽ không được tính.
-Kết nối SearXNG lưu token chỉ được xếp hạng theo cách này khi sử dụng `https://` hoặc `http://` loopback.
-Với `http://` từ xa không mã hóa, nó không bao giờ là phương án chuyển dự phòng và vẫn là phương án cuối,
-chỉ được sử dụng khi không có nhà cung cấp nào khác được cấu hình hoặc khi được yêu cầu theo tên; do đó
-token sẽ được gửi dưới dạng văn bản thuần trong hai trường hợp này.
+**Tự động chọn:** không có `provider`, nhà cung cấp rẻ nhất có kết nối được định cấu hình sẽ chạy trước và rẻ nhất tiếp theo là chuyển đổi dự phòng. Các nhà cung cấp giải pháp cuối cùng miễn phí (`duckduckgo-free`) chỉ được sử dụng khi không có gì khác được định cấu hình. SearXNG tự lưu trữ được tính là đã định cấu hình sau khi kết nối của nó lưu trữ `baseUrl` thực (không phải `http://localhost:8888/search` mặc định trong danh mục): sau đó, nó được xếp hạng là nhà cung cấp $0 trước các nhà cung cấp có khóa, với nhà cung cấp có khóa rẻ nhất là chuyển đổi dự phòng, kể cả khi SearXNG trả lời 400, 401, 403 hoặc 404. `baseUrl` không phải là `http(s)` URL hợp lệ hoặc trỏ đến địa chỉ siêu dữ liệu đám mây sẽ không được tính. Kết nối SearXNG lưu trữ mã thông báo chỉ xếp hạng theo cách này trên `https://` hoặc loopback `http://`. Trên `http://` đơn giản từ xa, nó không bao giờ là chuyển đổi dự phòng và là giải pháp cuối cùng, chỉ được sử dụng khi không có nhà cung cấp nào khác được định cấu hình hoặc khi được tên yêu cầu, do đó, nó sẽ gửi mã thông báo ở dạng văn bản rõ ràng trong hai trường hợp đó.
 
-### `provider_options` của Exa và Tavily
+### Exa và Tavily `provider_options`
 
-Exa và Tavily đọc các trường dành riêng cho từng nhà cung cấp từ một túi có namespace:
-`provider_options.exa` (hoặc `provider_options["exa-search"]`) và `provider_options.tavily`
-(hoặc `provider_options["tavily-search"]`). Chỉ các khóa bên dưới được chuyển tiếp. Mỗi khóa được
-kiểm tra theo schema Zod riêng trong `open-sse/handlers/search/providerOptionsPassthrough.ts`,
-và khóa có kiểu không đúng sẽ bị loại bỏ. Mọi khóa khác đều bị bỏ qua, bao gồm thông tin xác thực,
-base URL, `stream` và `outputSchema`. Các khóa phẳng được những nhà cung cấp khác sử dụng (`cx`,
-`depth`, ...) vẫn hoạt động như trước.
+Exa và Tavily đọc các trường dành riêng cho nhà cung cấp từ một túi được đặt tên: `provider_options.exa` (hoặc `provider_options["exa-search"]`) và `provider_options.tavily` (hoặc `provider_options["tavily-search"]`). Chỉ các phím bên dưới được chuyển tiếp. Mỗi cái được kiểm tra dựa trên lược đồ Zod của chính nó trong `open-sse/handlers/search/providerOptionsPassthrough.ts` và một khóa có loại sai sẽ bị loại bỏ. Bất kỳ khóa nào khác đều bị bỏ qua, bao gồm auth, base URL, `stream` và `outputSchema`. Các phím phẳng được các nhà cung cấp khác sử dụng (`cx`, `depth`, ...) vẫn hoạt động như trước.
 
-| Nhà cung cấp | Trường cấp cao nhất                                                                                                                                                                                                                                                                                                                                                       | Lồng nhau                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa          | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (các giá trị nguyên thủy dạng phẳng), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                           | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` được hợp nhất trên giá trị mặc định `{ text: true, highlights: true }` |
-| Tavily       | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                    |
+| nhà cung cấp | Các trường cấp cao nhất                                                                                                                                                                                                                                                                                                                                                   | Lồng nhau                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa          | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (nguyên thủy phẳng), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                            | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` được hợp nhất trên `{ text: true, highlights: true }` mặc định |
+| Tavily       | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                            |
 
-Các trường chung luôn được ưu tiên: `query`, `max_results`, `filters` (tên miền), `country` và
-chủ đề được suy ra từ `search_type`. Với Exa, `search_type: "news"` giữ nguyên
-`category: "news"`. Tavily cũng chấp nhận `search_type: "finance"` (`topic: "finance"`).
+Các trường chung luôn thắng: `query`, `max_results`, `filters` (tên miền), `country` và chủ đề bắt nguồn từ `search_type`. Trên Exa, `search_type: "news"` giữ `category: "news"`. Tavily cũng chấp nhận `search_type: "finance"` (`topic: "finance"`).
 
-Chi phí tìm kiếm Firecrawl được ghi nhận theo mỗi khối 10 kết quả được trả về, ở mức $0.002 (2
-tín dụng) mỗi khối và tối thiểu một khối cho mỗi lần gọi
-([Thanh toán Firecrawl](https://docs.firecrawl.dev/billing)): 11 kết quả có chi phí $0.004.
+Chi phí tìm kiếm Firecrawl được ghi lại cho mỗi khối bắt đầu gồm 10 kết quả được trả về, ở mức 0,002 USD (2 tín dụng) một khối và ít nhất một khối cho mỗi cuộc gọi ( [Thanh toán Firecrawl](https://docs.firecrawl.dev/billing) ): 11 kết quả có giá 0,004 USD.
 
-`time_range` chung hiện được chuyển đến cả hai nhà cung cấp: Exa nhận `startPublishedDate` (dấu
-thời gian ISO) và Tavily nhận `start_date` (`YYYY-MM-DD`). Ngày tháng cụ thể trong
-`provider_options` sẽ ghi đè ngày được ánh xạ.
+`time_range` chung hiện đến tay cả hai nhà cung cấp: Exa nhận được `startPublishedDate` (ISO dấu thời gian) và Tavily nhận được `start_date` (`YYYY-MM-DD`). Ngày rõ ràng trong `provider_options` sẽ ghi đè ngày được ánh xạ.
 
-Kết quả Exa giữ lại `id`, `highlights` (mọi nội dung làm nổi bật, không chỉ nội dung đầu tiên được
-dùng làm `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` và `extras` trong
-`provider_raw`. Kết quả Tavily giữ lại `images` và `favicon`.
+Kết quả Exa giữ `id`, `highlights` (mọi điểm nổi bật, không chỉ điểm nổi bật đầu tiên được sử dụng làm `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` và `extras` trong `provider_raw`. Kết quả rõ ràng giữ `images` và `favicon`.
 
-Chi phí tìm kiếm Linkup được ghi nhận ở mức $0.005 cho `depth` `fast` và `standard`, và $0.05 cho
-`deep` ([Bảng giá Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-bất kể `depth` đến từ `provider_options` hay từ cài đặt của kết nối.
+Chi phí tìm kiếm liên kết được ghi nhận ở mức 0,005 USD cho `depth` `fast` và `standard` và 0,05 USD cho `deep` ( [Giá liên kết](https://docs.linkup.so/pages/documentation/development/pricing) ), cho dù `depth` đến từ `provider_options` hay cài đặt của kết nối.
 
-Exa `type: "lite"` (Exa 3.0) chấp nhận một tập trường nhỏ hơn và từ chối toàn bộ yêu cầu khi có
-bất kỳ trường nào khác được thiết lập. Đối với lite, `additionalQueries`, `systemPrompt` và mọi khóa
-`contents` ngoại trừ `text` và `highlights` sẽ bị loại bỏ trước khi gọi. Các trường không còn được
-khuyến nghị `subpages`, `subpageTarget`, `highlights.numSentences` và
-`highlights.highlightsPerUrl` không còn được chuyển tiếp.
+Exa `type: "lite"` (Exa 3.0) chấp nhận một nhóm trường nhỏ hơn và từ chối toàn bộ yêu cầu khi bất kỳ trường nào khác được đặt. Đối với lite, `additionalQueries`, `systemPrompt` và mọi khóa `contents` ngoại trừ `text` và `highlights` đều bị loại bỏ trước cuộc gọi. `subpages`, `subpageTarget`, `highlights.numSentences` và `highlights.highlightsPerUrl` không được dùng nữa không còn được chuyển tiếp nữa.
 
-Việc hạch toán chi phí sử dụng registry phẳng `costPerQuery`, ngoại trừ Exa, được tính theo bảng
-giá riêng của Exa: $0.007 mỗi lần gọi cho `auto` (và `fast` cũ) hoặc $0.004 cho `lite` (và
-`instant` cũ), bao gồm 10 kết quả; $0.001 cho mỗi kết quả bổ sung; và $0.001 cho mỗi kết quả
-được trả về khi đặt `contents.summary`. Tavily được ghi nhận ở mức 1 tín dụng ($0.008) cho
-`search_depth` `basic`, `fast` và `ultra-fast`, và 2 tín dụng ($0.016) cho `advanced`
-([Tín dụng API Tavily](https://docs.tavily.com/documentation/api-credits)). Một lần gọi có
-`auto_parameters: true` mà Tavily nâng cấp lên advanced vẫn được ghi nhận ở mức 1 tín dụng.
+Keenable đọc một trường tùy chọn, `objective`, từ `provider_options.keenable` hoặc `provider_options["keenable-search"]`. Nó được cắt bớt và loại bỏ khi trống hoặc dài hơn 1.000 ký tự; khi trường vắng mặt, nội dung yêu cầu không thay đổi. Xem [tài liệu API của Keenable Search](https://docs.keenable.ai/api-reference/search) để biết cách viết nó.
+
+Kế toán chi phí là sổ đăng ký cố định `costPerQuery`, ngoại trừ Exa, tuân theo giá riêng của Exa: 0,007 USD mỗi lệnh gọi cho `auto` (và `fast` cũ) hoặc 0,004 USD cho `lite` (và `instant` cũ), bao gồm 10 kết quả; 0,001 USD cho mỗi kết quả tiếp theo; và 0,001 USD cho mỗi kết quả trả về khi `contents.summary` được đặt. Tavily được ghi ở mức 1 tín dụng ($0,008) cho `search_depth` `basic`, `fast` và `ultra-fast` và 2 tín dụng ($0,016) cho `advanced` ( [tín dụng Tavily API](https://docs.tavily.com/documentation/api-credits) ). Cuộc gọi với `auto_parameters: true` mà Tavily nâng cấp lên nâng cao vẫn được ghi ở mức 1 tín dụng.
 
 ---
 
@@ -1389,50 +1251,40 @@ https://api.anthropic.com/api/oauth/usage` và Codex `GET https://chatgpt.com/ba
 
 ## Bảng điều khiển & Quản lý
 
-Các route quản lý (`/api/*` ngoại trừ xác thực/đăng nhập công khai) **không** được ủy quyền bằng các khóa API suy luận thông thường. Các nhóm thông tin xác thực, phạm vi và ví dụ curl:
-[Xác thực quản lý](../guides/MANAGEMENT-AUTH.md).
+Các tuyến quản lý (`/api/*` ngoại trừ auth/login công cộng ) là** không** được ủy quyền bởi các khóa API suy luận thông thường. Các nhóm thông tin xác thực, phạm vi và ví dụ thu gọn: [Xác thực quản lý](../guides/MANAGEMENT-AUTH.md).
 
 ### Xác thực
 
-| Endpoint                      | Method   | Mô tả                                                                                                                                                                                                                                                                                                     |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Đăng nhập                                                                                                                                                                                                                                                                                                 |
-| `/api/auth/logout`            | POST     | Đăng xuất                                                                                                                                                                                                                                                                                                 |
-| `/api/settings/require-login` | GET/POST | Trạng thái đăng nhập (GET, công khai). POST thiết lập mật khẩu / bật tắt đăng nhập: chỉ operator được phép sau khi đã tồn tại mật khẩu (phiên bảng điều khiển, CLI cục bộ hoặc khi tắt đăng nhập — khóa API và token `oma_` nhận `403`); phiên bảng điều khiển gửi `currentPassword` để thay thế mật khẩu |
+| Điểm cuối                     | Phương pháp | Sự miêu tả                                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST        | Đăng nhập                                                                                                                                                                                                                                                                                                      |
+| `/api/auth/logout`            | POST        | Đăng xuất                                                                                                                                                                                                                                                                                                      |
+| `/api/settings/require-login` | GET/POST    | Trạng thái đăng nhập (GET, công khai). POST đặt mật khẩu / bật tắt thông tin đăng nhập: chỉ dành cho nhà điều hành khi mật khẩu tồn tại (phiên bảng điều khiển, CLI cục bộ hoặc khóa — API bị vô hiệu hóa và mã thông báo `oma_` nhận `403`); phiên bảng điều khiển gửi `currentPassword` để thay thế mật khẩu |
 
 ### Quản lý nhà cung cấp
 
-| Endpoint                                | Method                    | Mô tả                                                                                                                                                 |
-| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Liệt kê / tạo nhà cung cấp                                                                                                                            |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Quản lý nhà cung cấp                                                                                                                                  |
-| `/api/providers/[id]/test`              | POST                      | Kiểm tra kết nối nhà cung cấp                                                                                                                         |
-| `/api/providers/[id]/models`            | GET                       | Liệt kê các model của nhà cung cấp                                                                                                                    |
-| `/api/providers/validate`               | POST                      | Xác thực cấu hình nhà cung cấp                                                                                                                        |
-| `/api/providers/bulk`                   | POST                      | Thêm hàng loạt khóa API cho MỘT nhà cung cấp                                                                                                          |
-| `/api/providers/import`                 | POST                      | Nhập DANH SÁCH nhà cung cấp không đồng nhất từ tệp CSV/JSON đã phân tích (#6836); kết quả lỗi một phần theo từng hàng                                 |
-| `/api/provider-nodes*`                  | Various                   | Quản lý node nhà cung cấp                                                                                                                             |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Model tùy chỉnh và các ghi đè theo từng model (thêm, cập nhật, ẩn/hiện, xóa)                                                                          |
-| `/api/provider-models/validate-and-add` | POST                      | Xác thực kết nối nghiêm ngặt, tùy chọn, có xác thực quản lý và đăng ký model tùy chỉnh nguyên tử; xem [Xác thực model](../guides/MODEL-VALIDATION.md) |
+| Điểm cuối                               | Phương pháp               | Sự miêu tả                                                                                                                                                 |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Liệt kê/tạo nhà cung cấp                                                                                                                                   |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Quản lý nhà cung cấp                                                                                                                                       |
+| `/api/providers/[id]/test`              | POST                      | Kiểm tra kết nối nhà cung cấp                                                                                                                              |
+| `/api/providers/[id]/models`            | GET                       | Liệt kê mô hình nhà cung cấp                                                                                                                               |
+| `/api/providers/validate`               | POST                      | Xác thực cấu hình nhà cung cấp                                                                                                                             |
+| `/api/providers/bulk`                   | POST                      | Thêm hàng loạt khóa API cho nhà cung cấp ONE                                                                                                               |
+| `/api/providers/import`                 | POST                      | Nhập LIST nhà cung cấp không đồng nhất từ tệp CSV/JSON được phân tích cú pháp (#6836); kết quả lỗi một phần trên mỗi hàng                                  |
+| `/api/provider-nodes*`                  | Nhiều                     | Quản lý nút nhà cung cấp                                                                                                                                   |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Mô hình tùy chỉnh và ghi đè theo mô hình (thêm, cập nhật, hide/show, xóa)                                                                                  |
+| `/api/provider-models/validate-and-add` | POST                      | Xác thực quản lý, xác thực kết nối nghiêm ngặt chọn tham gia và đăng ký mô hình tùy chỉnh nguyên tử; xem [Xác thực mô hình](../guides/MODEL-VALIDATION.md) |
 
-Đối với Google AI Studio (`gemini`), tên model tùy chỉnh được nhập thủ công chỉ thay đổi nhãn hiển thị của model tương ứng trong
-`GET /v1/models` khi catalog discovery đang hoạt động đã cung cấp model đó.
-Việc thêm nhãn không công bố model còn thiếu và cũng không thay đổi các endpoint khả dụng hoặc giới hạn token của model.
+Đối với Google AI Studio (`gemini`), tên mẫu tùy chỉnh thủ công sẽ chỉ thay đổi nhãn hiển thị trên mẫu phù hợp trong `GET /v1/models` khi danh mục khám phá đang hoạt động đã quảng cáo nó. Việc thêm nhãn không xuất bản mô hình bị thiếu hoặc thay đổi các điểm cuối hoặc giới hạn mã thông báo có sẵn của nó.
 
-Đối với các model được đồng bộ/nhập, `PUT /api/provider-models` chấp nhận `provider`, `modelId` và `maxOutputTokenOverride`: một số nguyên dương sẽ thiết lập giới hạn token đầu ra thủ công, còn `null` sẽ xóa giới hạn này để khôi phục giá trị mặc định. `GET /api/provider-models?provider=<provider>` trả về các giá trị này trong `modelOutputOverrides`, bao gồm cả những model không có hàng model tùy chỉnh. Ghi đè này sử dụng khả năng `max_output_tokens` trong runtime và được giữ nguyên sau khi đồng bộ lại model. Trang nhà cung cấp tương thích với OpenAI cung cấp các tùy chọn chỉnh sửa/xóa tương tự và đánh dấu những model có hỗ trợ vision rõ ràng.
+Đối với các mô hình synced/imported, `PUT /api/provider-models` chấp nhận `provider`, `modelId` và `maxOutputTokenOverride`: một số nguyên dương đặt giới hạn mã thông báo đầu ra thủ công và `null` xóa nó để khôi phục mặc định. `GET /api/provider-models?provider=<provider>` trả về các giá trị này trong `modelOutputOverrides`, bao gồm các mô hình không có hàng mô hình tùy chỉnh. Ghi đè sử dụng khả năng `max_output_tokens` thời gian chạy và tồn tại sau khi đồng bộ hóa lại mô hình. Trang nhà cung cấp tương thích với OpenAI cung cấp các mô hình đánh dấu và điều khiển edit/clear tương tự với sự hỗ trợ thị giác rõ ràng.
 
-Trên node nhà cung cấp tương thích, các đường dẫn ghi (`POST`, `PUT`, `PATCH`, `DELETE` và
-`/api/provider-models/validate-and-add`) lưu id model dưới dạng id upstream thuần: một id được dán từ danh sách có tiền tố sẽ bị loại bỏ chuỗi tiền tố liên tiếp ở đầu theo tiền tố riêng của node, và các phản hồi sẽ trả về id đã lưu. Các id có dấu gạch chéo của nhà cung cấp chuẩn (ví dụ: `nvidia/nemotron-…`) được lưu nguyên văn. `/v1/models` không bao giờ phát ra id dạng `<prefix>/<prefix>/<model>` có tiền tố lặp.
+Trên nút nhà cung cấp tương thích, các đường dẫn ghi (`POST`, `PUT`, `PATCH`, `DELETE` và `/api/provider-models/validate-and-add`) lưu trữ id mô hình dưới dạng id ngược dòng trần: id được dán từ danh sách tiền tố có bất kỳ ngăn xếp hàng đầu nào của tiền tố riêng của nút được thu gọn và phản hồi lặp lại id được lưu trữ. Các id bị cắt của nhà cung cấp Canonical (ví dụ `nvidia/nemotron-…`) được lưu trữ nguyên văn. `/v1/models` không bao giờ phát ra id `<prefix>/<prefix>/<model>` xếp chồng lên nhau.
 
-Các node Custom Chat Completions điều chỉnh các lựa chọn không sử dụng reasoning tường minh cho backend upstream. Một
-bài kiểm tra kết nối thành công sẽ tự động chọn các tùy chọn điều khiển chat-template cho từng model ID chính xác
-mà mục nhập `/models` tương ứng xác nhận giá trị `owned_by` được nhận diện: `vllm`, `sglang` hoặc `llamacpp`.
-Các wrapper tương thích với OpenAI có tính minh bạch có thể giữ lại mục nhập model ban đầu bên trong một đối tượng
-`openai` lồng nhau; quá trình phát hiện sẽ theo dõi tối đa ba envelope như vậy. Các model thiếu thông tin sở hữu,
-có thông tin không xác định hoặc thông tin sở hữu xung đột sẽ giữ hành vi OpenAI thông thường. Quá trình phát hiện
-tái sử dụng request catalog hiện có, không tạo token completion nào và bị vô hiệu hóa khi endpoint kết nối thay đổi.
+Các nút Hoàn thành cuộc trò chuyện tùy chỉnh điều chỉnh việc chọn không tham gia lý do rõ ràng cho phần phụ trợ ngược dòng. Kiểm tra kết nối thành công sẽ tự động chọn các điều khiển mẫu trò chuyện cho từng mô hình ID chính xác có mục nhập `/models` chứng minh giá trị `owned_by` được công nhận: `vllm`, `sglang` hoặc `llamacpp`. Các trình bao bọc tương thích với OpenAI trong suốt có thể bảo toàn mục nhập mô hình ban đầu bên trong một đối tượng `openai` lồng nhau; phát hiện theo sau tối đa ba phong bì như vậy. Các mô hình có quyền sở hữu bị thiếu, không xác định hoặc xung đột vẫn giữ hành vi OpenAI bình thường. Tính năng phát hiện sẽ sử dụng lại yêu cầu danh mục hiện có, không tạo ra mã thông báo hoàn thành và bị vô hiệu khi điểm cuối kết nối thay đổi.
 
-Để cố định hành vi cho backend không cung cấp metadata đó, hãy sử dụng API cập nhật provider từng phần hiện có:
+Để ghim hành vi cho phần phụ trợ không hiển thị siêu dữ liệu đó, hãy sử dụng bản cập nhật một phần của nhà cung cấp API:
 
 ```json
 {
@@ -1442,108 +1294,91 @@ tái sử dụng request catalog hiện có, không tạo token completion nào 
 }
 ```
 
-Gửi body đó với `PUT /api/providers/<connection-id>`. Trên connection đó, effort reasoning tường minh là `none`
-sẽ được gửi dưới dạng `chat_template_kwargs.thinking=false` và
-`chat_template_kwargs.enable_thinking=false`. Các giá trị template gốc tường minh vẫn được ưu tiên,
-trừ khi một quy tắc reasoning phía server buộc phải sử dụng một effort. Thiết lập này chỉ được áp dụng khi một
-connection tương thích OpenAI tùy chỉnh dispatch body Chat Completions; các request Responses và provider thông
-thường vẫn giữ nguyên request shape gốc. Đặt `reasoningControl` thành `openai` để buộc passthrough
-`reasoning_effort` OpenAI thông thường, hoặc bỏ qua/đặt thành `null` để sử dụng tính năng tự động phát hiện.
+Gửi cơ thể đó bằng `PUT /api/providers/<connection-id>`. Trên kết nối đó, nỗ lực suy luận rõ ràng của `none` được gửi dưới dạng `chat_template_kwargs.thinking=false` và `chat_template_kwargs.enable_thinking=false`. Các giá trị mẫu gốc rõ ràng vẫn có hiệu lực trừ khi quy tắc suy luận phía máy chủ buộc phải nỗ lực. Cài đặt này chỉ áp dụng khi kết nối tương thích với OpenAI tùy chỉnh gửi phần nội dung Hoàn thành trò chuyện; Yêu cầu phản hồi và nhà cung cấp thông thường giữ nguyên hình dạng yêu cầu gốc của họ. Đặt `reasoningControl` thành `openai` để buộc chuyển OpenAI `reasoning_effort` thông thường hoặc bỏ it/set thành `null` để sử dụng tính năng phát hiện tự động.
 
-Các request classifier ở chế độ tự động của Claude Code mặc định tắt native thinking khi không chứa tùy chọn
-reasoning tường minh nào. Quá trình phát hiện sử dụng system marker của classifier trong các request định dạng
-Claude, không sử dụng tên model hoặc giới hạn completion. Các tùy chọn body tường minh, header effort/thinking
-được hỗ trợ, quy tắc routing và effort của model đã được phân giải vẫn giữ nguyên thứ tự ưu tiên hiện có. Cả hai
-giai đoạn classifier đều giữ nguyên prompt, giới hạn completion, chuỗi dừng và verdict quyền thực tế từ upstream;
-giai đoạn thứ hai vẫn có thể tạo reasoning hiển thị được yêu cầu dưới dạng văn bản thông thường.
+Trình phân loại chế độ tự động mã Claude yêu cầu tắt suy nghĩ gốc mặc định khi chúng không chứa các biện pháp kiểm soát lý luận rõ ràng. Việc phát hiện sử dụng điểm đánh dấu hệ thống của trình phân loại trong các yêu cầu định dạng Claude, không phải tên mô hình hoặc giới hạn hoàn thành. Các điều khiển nội dung rõ ràng, tiêu đề effort/thinking được hỗ trợ, quy tắc định tuyến và nỗ lực mô hình đã giải quyết vẫn giữ nguyên mức độ ưu tiên hiện có của chúng. Cả hai giai đoạn phân loại đều giữ lại lời nhắc, giới hạn hoàn thành, trình tự dừng và các phán quyết cấp phép ngược dòng thực sự; giai đoạn thứ hai vẫn có thể đưa ra lý luận trực quan được yêu cầu như văn bản thông thường.
 
-### Luồng OAuth
+### dòng chảy OAuth
 
-| Endpoint                         | Method  | Description             |
-| -------------------------------- | ------- | ----------------------- |
-| `/api/oauth/[provider]/[action]` | Various | Provider-specific OAuth |
+| Điểm cuối                        | Phương pháp | Sự miêu tả                        |
+| -------------------------------- | ----------- | --------------------------------- |
+| `/api/oauth/[provider]/[action]` | Nhiều       | OAuth dành riêng cho nhà cung cấp |
 
-### Routing & Cấu hình
+### Định tuyến & Cấu hình
 
-| Endpoint              | Method   | Description                       |
-| --------------------- | -------- | --------------------------------- |
-| `/api/models`         | GET/PUT  | Danh sách model / cập nhật alias  |
-| `/api/models/alias`   | GET/POST | Các alias của model               |
-| `/api/models/catalog` | GET      | Tất cả model theo provider + type |
-| `/api/combos*`        | Various  | Quản lý combo                     |
-| `/api/keys*`          | Various  | Quản lý khóa API                  |
-| `/api/pricing`        | GET      | Giá model                         |
+| Điểm cuối             | Phương pháp | Sự miêu tả                                      |
+| --------------------- | ----------- | ----------------------------------------------- |
+| `/api/models`         | GET/PUT     | Danh sách mô hình/cập nhật bí danh              |
+| `/api/models/alias`   | GET/POST    | Bí danh mẫu                                     |
+| `/api/models/catalog` | GET         | Tất cả các mô hình theo loại + của nhà cung cấp |
+| `/api/combos*`        | Nhiều       | Quản lý kết hợp                                 |
+| `/api/keys*`          | Nhiều       | quản lý khóa API                                |
+| `/api/pricing`        | GET         | Giá mẫu                                         |
 
-#### Nguồn gốc giới hạn model
+#### Xuất xứ giới hạn mô hình
 
-`GET /api/models?withLimits=1` (đồng thời chấp nhận `true`; `0`/`false` hoặc bỏ qua tham số này sẽ giữ nguyên
-payload mặc định) bổ sung `contextWindow`, `maxInputTokens`, `maxOutputTokens` và một đối tượng `capsSource`
-vào mỗi dòng model. `capsSource` cho biết quy tắc đã cung cấp từng giới hạn, nhờ đó có thể truy nguyên nguồn gốc
-của một giới hạn bất ngờ (ví dụ 128k trên một model 1M). Các giá trị đã phân giải chính là những giá trị routing
-sử dụng; flag này chỉ bổ sung các trường và không bao giờ thay đổi giá trị. Mọi giá trị `withLimits` khác đều bị
-từ chối với `400`.
+`GET /api/models?withLimits=1` (cũng là `true`; `0`/`false` hoặc bỏ qua nó sẽ giữ nguyên tải trọng mặc định) thêm `contextWindow`, `maxInputTokens`, `maxOutputTokens` và một đối tượng `capsSource` vào mỗi hàng mô hình. `capsSource` đặt tên cho quy tắc cung cấp từng giới hạn, do đó, một giới hạn đáng ngạc nhiên (ví dụ: 128k trên mẫu 1M) có thể được truy tìm nguồn gốc của nó. Các giá trị được giải quyết giống với các giá trị mà định tuyến sử dụng; cờ chỉ thêm trường và không bao giờ thay đổi giá trị. Mọi giá trị `withLimits` khác đều bị từ chối bằng `400`.
 
-| Giá trị `capsSource`                         | Nguồn                                                                   |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| `override:context`                           | Ghi đè context window được lưu trữ (`model_context_overrides`)          |
-| `override:max_input` / `override:max_output` | Ghi đè capability `max_input_tokens` / `max_output_tokens` được lưu trữ |
-| `static-authoritative:<provider>/<model>`    | Bảng context window tĩnh có tính thẩm quyền                             |
-| `synced:<provider>/<model>`                  | Dòng capability được đồng bộ từ models.dev                              |
-| `registry:<provider>/<model>`                | Mục nhập registry của provider                                          |
-| `spec:<model>`                               | Đặc tả model tĩnh                                                       |
-| Tiền tố `effort-base:`                       | Dòng được mượn từ model cơ sở của một biến thể có hậu tố effort         |
-| `none`                                       | Không có nguồn nào khai báo giới hạn (giá trị là `null`)                |
+| giá trị `capsSource`                         | Nguồn gốc                                                         |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| `override:context`                           | Ghi đè cửa sổ ngữ cảnh liên tục (`model_context_overrides`)       |
+| `override:max_input` / `override:max_output` | Ghi đè khả năng `max_input_tokens` / `max_output_tokens` liên tục |
+| `static-authoritative:<provider>/<model>`    | Bảng cửa sổ ngữ cảnh có thẩm quyền tĩnh                           |
+| `synced:<provider>/<model>`                  | hàng khả năng được đồng bộ hóa models.dev                         |
+| `registry:<provider>/<model>`                | Mục đăng ký nhà cung cấp                                          |
+| `spec:<model>`                               | Thông số mô hình tĩnh                                             |
+| tiền tố `effort-base:`                       | Hàng mượn từ mô hình cơ sở của một biến thể có hậu tố nỗ lực      |
+| `none`                                       | Không có nguồn nào khai báo giới hạn (giá trị là `null`)          |
 
-Triển khai: `getResolvedModelCapabilitiesWithLimitSources()` trong `src/lib/modelCapabilities.ts`
-và các chuỗi ưu tiên trong `src/lib/modelCapabilityLimits.ts`.
+Triển khai: `getResolvedModelCapabilitiesWithLimitSources()` trong `src/lib/modelCapabilities.ts` và chuỗi ưu tiên trong `src/lib/modelCapabilityLimits.ts`.
 
-### Sử dụng & Phân tích
+### Cách sử dụng & phân tích
 
-| Endpoint                         | Method          | Mô tả                                                                                                                                                                                                                                                                                                                                     |
-| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Lịch sử sử dụng                                                                                                                                                                                                                                                                                                                           |
-| `/api/usage/logs`                | GET             | Nhật ký sử dụng                                                                                                                                                                                                                                                                                                                           |
-| `/api/usage/request-logs`        | GET             | Nhật ký cấp yêu cầu                                                                                                                                                                                                                                                                                                                       |
-| `/api/usage/[connectionId]`      | GET             | Mức sử dụng theo từng kết nối                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Hạn mức ngân sách token theo từng khóa API                                                                                                                                                                                                                                                                                                |
-| `/api/usage/model-latency-stats` | GET             | Tổng hợp độ trễ luân phiên theo nhà cung cấp/mô hình (trung bình/p50/p95/p99, tỷ lệ thành công); bộ lọc: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                  |
-| `/api/usage/cache-health`        | GET             | Bản tóm tắt tình trạng bộ nhớ đệm prompt trên `call_logs` — tỷ lệ ghi/đọc, phân phối kích thước ghi p50/p90/p99, mức độ tập trung của các lần ghi lớn, phân tách theo mô hình và kết luận `healthy`/`degraded`/`thrash`/`no-data`; các tham số truy vấn `range` (`1h`\|`24h`\|`7d`\|`30d`, mặc định là `24h`) và `model` tùy chọn (#8827) |
+| Điểm cuối                        | Phương pháp     | Sự miêu tả                                                                                                                                                                                                                                                                                                          |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Lịch sử sử dụng                                                                                                                                                                                                                                                                                                     |
+| `/api/usage/logs`                | GET             | Nhật ký sử dụng                                                                                                                                                                                                                                                                                                     |
+| `/api/usage/request-logs`        | GET             | Nhật ký cấp độ yêu cầu                                                                                                                                                                                                                                                                                              |
+| `/api/usage/[connectionId]`      | GET             | Mức sử dụng trên mỗi kết nối                                                                                                                                                                                                                                                                                        |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Ngân sách giới hạn mã thông báo cho mỗi khóa API                                                                                                                                                                                                                                                                    |
+| `/api/usage/model-latency-stats` | GET             | Tổng hợp độ trễ cuộn per-provider/model (avg/p50/p95/p99, tỷ lệ thành công); bộ lọc: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                |
+| `/api/usage/cache-health`        | GET             | Tóm tắt tình trạng bộ đệm nhắc nhở theo tỷ lệ `call_logs` — write/read, phân bổ kích thước ghi p50/p90/p99, tập trung ghi nhiều, phân chia theo mô hình và phán quyết `healthy`/`degraded`/`thrash`/`no-data` ; tham số truy vấn `range` (`1h`\| `24h`\| `7d`\| `30d`, `24h` mặc định ) và `model` tùy chọn (#8827) |
 
-### Quyền của khóa API
+### quyền khóa API
 
-`PATCH /api/keys/{id}` cập nhật quyền của một khóa hiện có. Giống như mọi tuyến `/api/keys*`, tuyến này cần quyền xác thực quản lý (xem [Xác thực quản lý](../guides/MANAGEMENT-AUTH.md)), không phải khóa suy luận. Chỉ gửi các trường bạn muốn thay đổi; yêu cầu không chứa trường nào trong số đó sẽ bị từ chối với `No valid fields to update`. Các trường được chấp nhận được định nghĩa bởi `updateKeyPermissionsSchema` trong `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` cập nhật quyền của khóa hiện có. Giống như mọi tuyến `/api/keys*` nó cần có ủy quyền quản lý (xem [Xác thực quản lý](../guides/MANAGEMENT-AUTH.md) ), không phải khóa suy luận. Chỉ gửi các trường bạn muốn thay đổi; một yêu cầu không có yêu cầu nào trong số đó sẽ bị từ chối với `No valid fields to update`. Các trường được chấp nhận được xác định bởi `updateKeyPermissionsSchema` trong `src/shared/validation/schemas/keys.ts`.
 
-| Trường                                      | Kiểu                                                                 | Ghi chú                                                                                                                                                                                                                                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | chuỗi, 1-200 ký tự                                                   |                                                                                                                                                                                                                                                                                   |
-| `isActive`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `isBanned`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `expiresAt`                                 | ngày giờ ISO 8601 hoặc `null`                                        | `null` xóa thời hạn                                                                                                                                                                                                                                                               |
-| `modelAccessMode`                           | `all` \| `restricted`                                                | `allowedModels` phải rỗng khi chế độ là `all`                                                                                                                                                                                                                                     |
-| `allowedModels`, `blockedModels`            | mảng chuỗi, tối đa 1000                                              |                                                                                                                                                                                                                                                                                   |
-| `allowedCombos`                             | mảng chuỗi, tối đa 500                                               | Xác định các combo mà khóa có thể gọi; các model trực tiếp được kiểm soát bởi `modelAccessMode` / `allowedModels`                                                                                                                                                                 |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                | `allowedConnections` phải không rỗng khi là `restricted` và phải rỗng khi là `all`                                                                                                                                                                                                |
-| `allowedConnections`                        | mảng UUID, tối đa 100                                                |                                                                                                                                                                                                                                                                                   |
-| `allowAutoCombos`                           | boolean                                                              | `false` từ chối các yêu cầu đối với model `auto/*` bằng khóa này; các khóa chưa từng thiết lập giá trị này sẽ được phép                                                                                                                                                           |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                        | Nội dung mà `GET /v1/models` liệt kê cho khóa này (chỉ combo, chỉ model hoặc cả hai); điều này không thay đổi những gì khóa có thể gọi                                                                                                                                            |
-| `forcedModel`                               | chuỗi tối đa 300 ký tự hoặc `null`                                   | Định tuyến các yêu cầu trò chuyện đến model/combo này, ưu tiên hơn `X-Route-Model` và `body.model`; các giới hạn của khóa vẫn được áp dụng                                                                                                                                        |
-| `noLog`, `autoResolve`                      | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `throttleDelayMs`                           | số nguyên, 0-300000                                                  |                                                                                                                                                                                                                                                                                   |
-| `maxSessions`                               | integer, 0-10000                                                     |                                                                                                                                                                                                                                                                                   |
-| `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` clears the limits                                                                                                                                                                                                                                                          |
-| `accessSchedule`                            | schedule object or `null`                                            | `null` clears the schedule                                                                                                                                                                                                                                                        |
-| `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                                                                                   |
-| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                                                                                   |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                                                                                   |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | Xem [Bỏ qua bộ nhớ đệm theo từng khóa](#per-key-cache-bypass)                                                                                                                                                                                                                     |
-| `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `codexServiceMode`                          | one of the Codex service modes                                       |                                                                                                                                                                                                                                                                                   |
-| `disableNonPublicModels`                    | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `allowUsageCommand`                         | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `usageLimitEnabled`                         | boolean                                                              |                                                                                                                                                                                                                                                                                   |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                |                                                                                                                                                                                                                                                                                   |
-| `fiveHourUsageLimitUsd`                     | number >= 0 or `null`                                                | Ngân sách USD luân phiên trong 5 giờ, được áp dụng như các giới hạn hằng ngày và hằng tuần (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` là thời điểm khoản chi tiêu cũ nhất trong cửa sổ hết hạn, nên một khóa vẫn có thể bị chặn dù đã vượt xa giới hạn. |
-| `chaosModeEnabled`                          | boolean                                                              |                                                                                                                                                                                                                                                                                   |
+| Cánh đồng                                   | Kiểu                                                              | Ghi chú                                                                                                                                                                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                      | chuỗi, 1-200 ký tự                                                |                                                                                                                                                                                                                                                                                |
+| `isActive`                                  | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `isBanned`                                  | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `expiresAt`                                 | ngày giờ ISO 8601 hoặc `null`                                     | `null` xóa hết hạn                                                                                                                                                                                                                                                             |
+| `modelAccessMode`                           | `all` \| `restricted`                                             | `allowedModels` phải trống khi chế độ là `all`                                                                                                                                                                                                                                 |
+| `allowedModels`, `blockedModels`            | mảng chuỗi, lên tới 1000                                          |                                                                                                                                                                                                                                                                                |
+| `allowedCombos`                             | mảng chuỗi, lên tới 500                                           | Cổng mà phím kết hợp có thể gọi; mô hình trực tiếp được điều chỉnh bởi `modelAccessMode` / `allowedModels`. Bên ngoài các điểm cuối trò chuyện, ánh xạ từ mô hình đến kết hợp không loại trừ mô hình khỏi `allowedModels`                                                      |
+| `connectionAccessMode`                      | `all` \| `restricted`                                             | `allowedConnections` phải không trống khi `restricted` và trống khi `all`                                                                                                                                                                                                      |
+| `allowedConnections`                        | mảng UUIDs, lên tới 100                                           |                                                                                                                                                                                                                                                                                |
+| `allowAutoCombos`                           | boolean                                                           | `false` từ chối các yêu cầu đối với mô hình `auto/*` bằng khóa này; các phím không bao giờ đặt nó được phép                                                                                                                                                                    |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                     | Danh sách `GET /v1/models` nào cho khóa này (chỉ tổ hợp, chỉ kiểu máy hoặc cả hai); nó không thay đổi tên khóa có thể gọi                                                                                                                                                      |
+| `forcedModel`                               | chuỗi tối đa 300 ký tự hoặc `null`                                | Định tuyến các yêu cầu trò chuyện tới model/combo này, qua `X-Route-Model` và `body.model`; giới hạn của khóa vẫn được áp dụng                                                                                                                                                 |
+| `noLog`, `autoResolve`                      | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `throttleDelayMs`                           | số nguyên, 0-300000                                               |                                                                                                                                                                                                                                                                                |
+| `maxSessions`                               | số nguyên, 0-10000                                                |                                                                                                                                                                                                                                                                                |
+| `rateLimits`                                | mảng `{ limit, window }` (số nguyên dương, tối đa 50) hoặc `null` | `null` xóa bỏ mọi giới hạn                                                                                                                                                                                                                                                     |
+| `accessSchedule`                            | đối tượng lịch trình hoặc `null`                                  | `null` xóa lịch trình                                                                                                                                                                                                                                                          |
+| `scopes`                                    | mảng chuỗi, lên tới 32                                            |                                                                                                                                                                                                                                                                                |
+| `allowedEndpoints`                          | mảng chuỗi, lên tới 20                                            |                                                                                                                                                                                                                                                                                |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                |                                                                                                                                                                                                                                                                                |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                              | Xem Bỏ [qua bộ nhớ đệm trên mỗi phím](#per-key-cache-bypass)                                                                                                                                                                                                                   |
+| `compressionEnabled`                        | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `codexServiceMode`                          | một trong những chế độ dịch vụ Codex                              |                                                                                                                                                                                                                                                                                |
+| `disableNonPublicModels`                    | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `allowUsageCommand`                         | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `usageLimitEnabled`                         | boolean                                                           |                                                                                                                                                                                                                                                                                |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | số >= 0 hoặc `null`                                               |                                                                                                                                                                                                                                                                                |
+| `fiveHourUsageLimitUsd`                     | số >= 0 hoặc `null`                                               | Ngân sách USD luân phiên trong 5 giờ, được thực thi như giới hạn hàng ngày và hàng tuần (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` là khi khoản chi tiêu cũ nhất trong cửa sổ hết hạn, điều này có thể khiến một khóa vượt quá giới hạn vẫn bị chặn. |
+| `chaosModeEnabled`                          | boolean                                                           |                                                                                                                                                                                                                                                                                |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1554,202 +1389,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Cài đặt
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                       |
+| Điểm cuối                             | Phương pháp   | Sự miêu tả                                                                                                                                                                                                                                                                                        |
 | ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Cài đặt chung. Các khóa chính sách bảo mật (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) yêu cầu `currentPassword` và thông tin xác thực của người vận hành — khóa API và mã thông báo `oma_` nhận `403`; mọi thay đổi đều yêu cầu phạm vi access-token `admin` |
+| `/api/settings`                       | GET/PUT/PATCH | Cài đặt chung. Các khóa chính sách bảo mật (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) cần `currentPassword` và khóa API — thông tin xác thực của nhà điều hành và mã thông báo `oma_` nhận `403`; mọi đột biến đều cần phạm vi mã thông báo truy cập `admin` |
 | `/api/settings/proxy`                 | GET/PUT       | Cấu hình proxy mạng                                                                                                                                                                                                                                                                               |
 | `/api/settings/proxy/test`            | POST          | Kiểm tra kết nối proxy                                                                                                                                                                                                                                                                            |
-| `/api/settings/ip-filter`             | GET/PUT       | Allowlist/blocklist IP                                                                                                                                                                                                                                                                            |
-| `/api/settings/thinking-budget`       | GET/PUT       | Chế độ viết lại **request** suy nghĩ/lập luận (passthrough / auto-strip / custom / adaptive). Độc lập với tính năng nén. Xem [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                  |
-| `/api/settings/system-prompt`         | GET/PUT       | System prompt toàn cục                                                                                                                                                                                                                                                                            |
-| `/api/settings/compression`           | GET/PUT       | Cấu hình nén toàn cục                                                                                                                                                                                                                                                                             |
-| `/api/settings/purge-request-history` | POST          | Xóa các dòng nhật ký request và các thành phần nhật ký cuộc gọi cục bộ                                                                                                                                                                                                                            |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                            |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** lời yêu cầu** chế độ viết lại (chuyển qua/tự động dải/tùy chỉnh/thích ứng). Độc lập với việc nén. Xem [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                    |
+| `/api/settings/system-prompt`         | GET/PUT       | Lời nhắc hệ thống toàn cầu                                                                                                                                                                                                                                                                        |
+| `/api/settings/compression`           | GET/PUT       | Cấu hình nén toàn cầu                                                                                                                                                                                                                                                                             |
+| `/api/settings/purge-request-history` | POST          | Xóa các hàng nhật ký yêu cầu và các tạo phẩm trong nhật ký cuộc gọi cục bộ                                                                                                                                                                                                                        |
 
-### Ngữ cảnh & Nén
+### Ngữ cảnh & nén
 
-| Endpoint                               | Method         | Description                                                                    |
+| Điểm cuối                              | Phương pháp    | Sự miêu tả                                                                     |
 | -------------------------------------- | -------------- | ------------------------------------------------------------------------------ |
-| `/api/compression/preview`             | POST           | Xem trước tính năng nén off/lite/standard/aggressive/ultra/RTK/stacked         |
-| `/api/compression/language-packs`      | GET            | Liệt kê các gói ngôn ngữ Caveman hiện có                                       |
+| `/api/compression/preview`             | POST           | Xem trước off/lite/standard/aggressive/ultra/RTK/stacked                       |
+| `/api/compression/language-packs`      | GET            | Liệt kê các gói ngôn ngữ Caveman có sẵn                                        |
 | `/api/compression/rules`               | GET            | Liệt kê siêu dữ liệu quy tắc Caveman                                           |
-| `/api/context/caveman/config`          | GET/PUT        | Bí danh cài đặt dành riêng cho Caveman                                         |
+| `/api/context/caveman/config`          | GET/PUT        | Bí danh cài đặt dành riêng cho người thượng cổ                                 |
 | `/api/context/rtk/config`              | GET/PUT        | Cài đặt dành riêng cho RTK, bao gồm các bộ lọc tùy chỉnh và lưu giữ đầu ra thô |
 | `/api/context/rtk/filters`             | GET            | Danh mục bộ lọc RTK và chẩn đoán bộ lọc tùy chỉnh                              |
-| `/api/context/rtk/test`                | POST           | Chạy bản xem trước/kiểm thử RTK trên một payload văn bản                       |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Đọc đầu ra thô đã biên tập được lưu giữ theo ID con trỏ                        |
-| `/api/context/combos`                  | GET/POST       | Liệt kê/tạo tổ hợp nén                                                         |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Xem chi tiết/cập nhật/xóa tổ hợp nén                                           |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Gán các tổ hợp nén cho các tổ hợp định tuyến                                   |
+| `/api/context/rtk/test`                | POST           | Chạy RTK preview/test với tải trọng văn bản                                    |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Đọc đầu ra thô được xử lý lại được giữ lại bằng id con trỏ                     |
+| `/api/context/combos`                  | GET/POST       | Combo nén list/create                                                          |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Combo nén detail/update/delete                                                 |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Gán các combo nén cho các combo định tuyến                                     |
 | `/api/context/analytics`               | GET            | Bí danh phân tích nén                                                          |
 
 ### Giám sát
 
-| Endpoint                             | Method     | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Theo dõi phiên đang hoạt động                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/rate-limits`                   | GET        | Giới hạn tốc độ theo từng tài khoản                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/monitoring/health`             | GET        | Kiểm tra tình trạng hoạt động + bản tóm tắt nhà cung cấp (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Chế độ xem quản lý bao gồm `credentialHealth`: các giá trị vô hướng của bộ nhớ đệm kiểm tra, `failedConnections` khi `failed>0`, và `staleDbNonOkCount` (`test_status` cố định trong SQLite, không phải gauge). Xem [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Thống kê bộ nhớ đệm / xóa bộ nhớ đệm                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/modality-bridge/stats`         | GET        | `attempts` trong bộ nhớ, số lần thành công/`bridged`, số lần thất bại, số lần truy cập bộ nhớ đệm, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` tính theo mẫu, và thời điểm sử dụng gần nhất (được đặt lại khi khởi động lại; yêu cầu xác thực quản lý)                                                                                                                                                                                        |
-| `/api/modality-bridge/video/runtime` | GET        | Kiểm tra nghiêm ngặt loopback đáng tin cậy trước khi xác thực quản lý/thăm dò; thông tin khả dụng và phiên bản FFmpeg/ffprobe đã được làm sạch (không lưu trữ)                                                                                                                                                                                                                                                                                           |
-| `/api/modality-bridge/video/extract` | POST       | Broker byte nội bộ đã xác thực qua loopback đáng tin cậy; đầu vào 50 MiB, hàng đợi giới hạn/đầu ra 32 MiB; khả năng chứa `503`, ngắt kết nối `499`, thời hạn `504`; không phải API tải lên công khai                                                                                                                                                                                                                                                     |
+| Điểm cuối                            | Phương pháp | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET         | Theo dõi phiên hoạt động                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/rate-limits`                   | GET         | Giới hạn lãi suất cho mỗi tài khoản                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/monitoring/health`             | GET         | Tóm tắt nhà cung cấp dịch vụ kiểm tra sức khỏe + (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Chế độ xem quản lý bao gồm `credentialHealth`: vô hướng bộ đệm thăm dò, `failedConnections` khi `failed>0` và `staleDbNonOkCount` (SQLite cố định `test_status`, không phải thước đo). Xem [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE  | Thống kê bộ nhớ đệm/xóa                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/modality-bridge/stats`         | GET         | Trong bộ nhớ `attempts`, thành công/`bridged`, thất bại, lần truy cập bộ đệm, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` có tên mẫu và thời gian sử dụng lần cuối (đặt lại khi khởi động lại; xác thực quản lý)                                                                                                                                                                                             |
+| `/api/modality-bridge/video/runtime` | GET         | Kiểm tra vòng lặp đáng tin cậy nghiêm ngặt trước khi quản lý auth/probe; tính sẵn có và các phiên bản FFmpeg/ffprobe đã được vệ sinh (không có cửa hàng)                                                                                                                                                                                                                                                                |
+| `/api/modality-bridge/video/extract` | POST        | Nhà môi giới byte vòng lặp đáng tin cậy được xác thực nội bộ; Đầu vào 50 MiB, đầu ra queue/32 MiB giới hạn, dung lượng `503`, ngắt kết nối `499`, thời hạn `504` ; không phải là tải lên công khai API                                                                                                                                                                                                                  |
 
-### Phân tích chi tiết khung hình video
+Phản hồi tình trạng quản lý bao gồm `resourcePressure` với mức độ nghiêm trọng và lý do của người bảo vệ, tỷ lệ bộ nhớ được lấy mẫu mới nhất và giá trị PSI `avg10`, số lượng mẫu được duy trì và ngưỡng hiệu quả.
 
-`GET /api/v1/video-bridge/drilldown` đọc một handle không trong suốt gắn với tenant được trả về
-trong `x-omniroute-video-drilldown` sau một yêu cầu Video Bridge đã được đồng ý rõ ràng.
-Cả thao tác đọc và `DELETE` luôn yêu cầu một API key hợp lệ cùng với quyền độc lập
-`modalityBridgeVideoDrilldownRemoteEnabled` của người vận hành.
-Việc lưu giữ trong môi trường production ngoài ra còn yêu cầu `modalityBridgeVideoDrilldownEnabled`
-và `drilldown: true` nghiêm ngặt cho từng phần.
-Nếu key có danh sách cho phép endpoint không rỗng, danh sách đó phải bao gồm `video` cho cả
-GET và DELETE, bất kể bên gọi sử dụng `/v1` hay `/api/v1`.
+### Xem chi tiết khung video
 
-Truy vấn GET: bắt buộc có `handle`; tùy chọn `variant` (`preview`, `standard`, `detail`),
-`limit` (1–8; `frames` cũ vẫn được chấp nhận nhưng không thể kết hợp với `limit`),
-`page` bắt đầu từ 0, và thời gian tính bằng giây `start`/`end`. Khi cung cấp cả hai giới hạn
-tiêu điểm, `end` phải lớn hơn `start`. Các khóa truy vấn trùng lặp/không xác định
-sẽ bị từ chối. Phản hồi thành công chứa `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant` và `focusWindow` tùy chọn; JSON không lưu trữ được giới hạn ở
-32 MiB, bao gồm cả Base64. Đầu ra vượt quá kích thước trả về 413; hãy yêu cầu ít khung hình hơn.
+`GET /api/v1/video-bridge/drilldown` đọc một tay cầm mờ đục ràng buộc đối tượng thuê được trả về trong `x-omniroute-video-drilldown` sau một yêu cầu Cầu Video được đồng ý rõ ràng. Cả lần đọc và `DELETE` luôn yêu cầu khóa API hợp lệ và quyền `modalityBridgeVideoDrilldownRemoteEnabled` độc lập của người vận hành. Ngoài ra, việc duy trì sản xuất còn yêu cầu `modalityBridgeVideoDrilldownEnabled` và `drilldown: true` nghiêm ngặt trên mỗi bộ phận. Nếu khóa có danh sách cho phép điểm cuối không trống thì khóa đó phải bao gồm `video` cho cả GET và DELETE, cho dù người gọi sử dụng `/v1` hay `/api/v1`.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` trả về `{ "removed": 0|1 }`.
-Các GET không xác định, đã hết hạn và khác key không thể phân biệt được với phản hồi 404;
-DELETE khác key không thể xóa mục nhập của chủ sở hữu. Truy cập bị vô hiệu hóa trả về 403,
-thiếu/không xác thực hợp lệ trả về 401, truy vấn không hợp lệ trả về 400, hủy trả về 499
-và lỗi tạm thời trả về 503.
-Handle chỉ tồn tại trong tiến trình, hết hạn sau mười phút và không tồn tại sau khi khởi động lại.
-Handle mới sử dụng `v1.` cùng với token Base64URL ngẫu nhiên dài 32 byte; chỉ các giá trị băm
-của token được lưu giữ. Các token 64 ký tự hex cũ vẫn có thể được đọc về mặt cú pháp để tương thích.
-Xem [các rào chắn Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-để biết chi tiết về sự đồng ý, hạn ngạch và cách dẫn xuất biến thể.
+truy vấn GET : `handle` bắt buộc; tùy chọn `variant` (`preview`, `standard`, `detail`), `limit` (1–8; `frames` kế thừa được chấp nhận nhưng không thể kết hợp với `limit`), `page` dựa trên 0 và `start`/`end` giây. Khi cả hai giới hạn tiêu điểm được cung cấp, `end` phải lớn hơn `start`. khóa truy vấn Duplicate/unknown bị từ chối. Các phản hồi thành công chứa `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` và `focusWindow` tùy chọn; JSON không lưu trữ được giới hạn ở mức 32 MiB bao gồm Base64. Sản lượng quá khổ trả về 413; yêu cầu ít khung hình hơn.
 
-### Sao lưu & Xuất/Nhập
+`DELETE /api/v1/video-bridge/drilldown?handle=...` trả về `{ "removed": 0|1 }`. GETs không xác định, đã hết hạn và khóa chéo là những phản hồi 404 không thể phân biệt được; DELETE phím chéo không thể xóa mục nhập của chủ sở hữu. Quyền truy cập bị vô hiệu hóa trả về 403, xác thực missing/invalid 401, truy vấn không hợp lệ 400, hủy 499 và lỗi tạm thời 503. Các trình xử lý mang tính quy trình cục bộ, hết hạn sau mười phút và không tồn tại khi khởi động lại. Các thẻ điều khiển mới sử dụng `v1.` cộng với mã thông báo Base64URL ngẫu nhiên 32 byte; chỉ băm mã thông báo được giữ lại. Mã thông báo 64-hex kế thừa vẫn có thể đọc được về mặt cú pháp để tương thích. Xem [các biện pháp bảo vệ của Cầu Video](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) để biết thông tin chi tiết về sự đồng ý, hạn ngạch và nguồn gốc biến thể.
 
-| Endpoint                    | Method | Description                                                                           |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Liệt kê các bản sao lưu hiện có                                                       |
-| `/api/db-backups`           | PUT    | Tạo bản sao lưu thủ công                                                              |
-| `/api/db-backups`           | POST   | Khôi phục từ một bản sao lưu cụ thể                                                   |
-| `/api/db-backups`           | PATCH  | Lưu cài đặt thời gian lưu giữ bản sao lưu (chỉ dành cho operator)                     |
-| `/api/db-backups`           | DELETE | Dọn dẹp các bản sao lưu đã lưu theo cài đặt thời gian lưu giữ (chỉ dành cho operator) |
-| `/api/db-backups/export`    | GET    | Tải cơ sở dữ liệu xuống dưới dạng tệp .sqlite                                         |
-| `/api/db-backups/import`    | POST   | Tải tệp .sqlite lên để thay thế cơ sở dữ liệu (`?dryRun=true` chỉ xác thực)           |
-| `/api/db-backups/exportAll` | GET    | Tải bản sao lưu đầy đủ xuống dưới dạng tệp lưu trữ .tar.gz                            |
+### Sao lưu & Export/Import
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` và `/api/settings/export-json` cung cấp
-mọi thông tin xác thực đã lưu, vì vậy chúng yêu cầu phiên dashboard hoặc CLI cục bộ (hoặc
-tắt đăng nhập). Các khóa API thuộc bất kỳ phạm vi nào và các token truy cập `oma_` đều nhận
-`403`. Các thao tác khôi phục cũng tuân theo cùng ranh giới này: `POST /api/db-backups/import`
-(có bao gồm `dryRun=true`), `POST /api/db-backups` (khôi phục theo id) và
-`POST /api/settings/import-json` thay thế cơ sở dữ liệu hoặc cài đặt đang hoạt động, vì vậy
-thông tin xác thực của máy cũng nhận `403` tại đó; `omniroute sync import` gửi thông tin xác thực
-của CLI cục bộ. Tương tự với `DELETE /api/db-backups` (dọn dẹp các bản sao lưu đã lưu) và
-`PATCH /api/db-backups` (cài đặt thời gian lưu giữ: các giá trị đã lưu được dùng để điều khiển
-việc dọn dẹp tự động sau mỗi lần sao lưu). Việc liệt kê (`GET`) và tạo bản sao lưu thủ công
-(`PUT`) vẫn sử dụng cơ chế xác thực quản lý thông thường.
+| Điểm cuối                   | Phương pháp | Sự miêu tả                                                                           |
+| --------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `/api/db-backups`           | GET         | Liệt kê các bản sao lưu có sẵn                                                       |
+| `/api/db-backups`           | PUT         | Tạo bản sao lưu thủ công                                                             |
+| `/api/db-backups`           | POST        | Khôi phục từ một bản sao lưu cụ thể                                                  |
+| `/api/db-backups`           | PATCH       | Lưu cài đặt lưu giữ bản sao lưu (chỉ dành cho nhà điều hành)                         |
+| `/api/db-backups`           | DELETE      | Cắt bớt các bản sao lưu được lưu trữ về cài đặt lưu giữ (chỉ dành cho nhà điều hành) |
+| `/api/db-backups/export`    | GET         | Tải xuống cơ sở dữ liệu dưới dạng tệp .sqlite                                        |
+| `/api/db-backups/import`    | POST        | Tải lên tệp .sqlite để thay thế cơ sở dữ liệu ( chỉ xác thực `?dryRun=true` )        |
+| `/api/db-backups/exportAll` | GET         | Tải xuống bản sao lưu đầy đủ dưới dạng kho lưu trữ .tar.gz                           |
 
-Ngoại lệ duy nhất đối với "mọi thông tin xác thực đã lưu" là bí mật của khóa API do hệ thống sở hữu
-(`source = "system"`): hai thao tác tải cơ sở dữ liệu xuống sẽ thay thế khóa này bằng một
-dấu hiệu không chứa bí mật, còn thao tác xuất JSON cài đặt sẽ loại bỏ khóa đó. Do đó, việc khôi phục
-một tệp đã tải xuống sẽ khiến các khóa hệ thống không thể sử dụng; việc khôi phục bản sao lưu
-trên máy chủ theo id (`POST /api/db-backups`) sẽ giữ nguyên chúng.
+`/api/db-backups/export`, `/api/db-backups/exportAll` và `/api/settings/export-json` cung cấp mọi thông tin xác thực được lưu trữ, vì vậy chúng yêu cầu phiên bảng điều khiển hoặc CLI cục bộ (hoặc vô hiệu hóa đăng nhập). khóa API của bất kỳ phạm vi nào và mã thông báo truy cập `oma_` nhận được `403`. Việc khôi phục có cùng ranh giới: `POST /api/db-backups/import` ( bao gồm `dryRun=true` ), `POST /api/db-backups` (khôi phục theo id) và `POST /api/settings/import-json` thay thế cơ sở dữ liệu hoặc cài đặt trực tiếp, do đó, thông tin xác thực của máy cũng có `403` ở đó; `omniroute sync import` gửi thông tin xác thực CLI cục bộ. `DELETE /api/db-backups` (cắt bớt các bản sao lưu được lưu trữ) và `PATCH /api/db-backups` (cài đặt lưu giữ: các giá trị được duy trì sẽ điều khiển việc cắt bớt tự động sau mỗi lần sao lưu). Liệt kê (`GET`) và tạo bản sao lưu thủ công (`PUT`) giữ nguyên quyền quản lý thông thường.
+
+Máy chủ chuẩn bị xuất một cơ sở dữ liệu mỗi lần. Trong khi một bản sao đang được chuẩn bị cho `/api/db-backups/export` hoặc `/api/db-backups/exportAll`, một yêu cầu gửi tới một trong hai sẽ nhận được `429` với `Retry-After: 60` và phần thân `{ "error": "Another database export is already running" }`. Giới hạn kết thúc khi tệp đã sẵn sàng để gửi chứ không phải khi quá trình tải xuống kết thúc. `/api/settings/export-json` không có giới hạn như vậy.
+
+Một ngoại lệ đối với "mọi thông tin xác thực được lưu trữ" là bí mật của khóa API do hệ thống sở hữu (`source = "system"`): hai lần tải xuống cơ sở dữ liệu thay thế nó bằng một điểm đánh dấu không bí mật và cài đặt xuất JSON sẽ loại bỏ khóa. Do đó, việc khôi phục tệp đã tải xuống khiến các khóa hệ thống không thể sử dụng được; khôi phục bản sao lưu máy chủ theo id (`POST /api/db-backups`) sẽ giữ chúng.
 
 ### Đồng bộ đám mây
 
-| Endpoint               | Method  | Description                  |
-| ---------------------- | ------- | ---------------------------- |
-| `/api/sync/cloud`      | Various | Các thao tác đồng bộ đám mây |
-| `/api/sync/initialize` | POST    | Khởi tạo đồng bộ             |
-| `/api/cloud/*`         | Various | Quản lý đám mây              |
+| Điểm cuối              | Phương pháp | Sự miêu tả                    |
+| ---------------------- | ----------- | ----------------------------- |
+| `/api/sync/cloud`      | Nhiều       | Hoạt động đồng bộ hóa đám mây |
+| `/api/sync/initialize` | POST        | Khởi tạo đồng bộ hóa          |
+| `/api/cloud/*`         | Nhiều       | Quản lý đám mây               |
 
 ### Đường hầm
 
-| Endpoint                   | Method | Description                                                                 |
-| -------------------------- | ------ | --------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Đọc trạng thái cài đặt/thời gian chạy Cloudflare Quick Tunnel cho dashboard |
-| `/api/tunnels/cloudflared` | POST   | Bật hoặc tắt Cloudflare Quick Tunnel (`action=enable/disable`)              |
-| `/api/tunnels/ngrok`       | GET    | Đọc trạng thái thời gian chạy của ngrok Tunnel cho dashboard                |
-| `/api/tunnels/ngrok`       | POST   | Bật hoặc tắt ngrok Tunnel (`action=enable/disable`)                         |
+| Điểm cuối                  | Phương pháp | Sự miêu tả                                                                    |
+| -------------------------- | ----------- | ----------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET         | Đọc trạng thái install/runtime Đường hầm nhanh Cloudflare cho bảng điều khiển |
+| `/api/tunnels/cloudflared` | POST        | Bật hoặc tắt Đường hầm nhanh Cloudflare (`action=enable/disable`)             |
+| `/api/tunnels/ngrok`       | GET         | Đọc trạng thái thời gian chạy Đường hầm ngrok cho bảng điều khiển             |
+| `/api/tunnels/ngrok`       | POST        | Bật hoặc tắt Đường hầm ngrok (`action=enable/disable`)                        |
 
 ### Công cụ CLI
 
-| Endpoint                           | Method | Description              |
-| ---------------------------------- | ------ | ------------------------ |
-| `/api/cli-tools/claude-settings`   | GET    | Trạng thái Claude CLI    |
-| `/api/cli-tools/codex-settings`    | GET    | Trạng thái Codex CLI     |
-| `/api/cli-tools/droid-settings`    | GET    | Trạng thái Droid CLI     |
-| `/api/cli-tools/openclaw-settings` | GET    | Trạng thái OpenClaw CLI  |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Thời gian chạy CLI chung |
+| Điểm cuối                          | Phương pháp | Sự miêu tả               |
+| ---------------------------------- | ----------- | ------------------------ |
+| `/api/cli-tools/claude-settings`   | GET         | trạng thái Claude CLI    |
+| `/api/cli-tools/codex-settings`    | GET         | trạng thái Codex CLI     |
+| `/api/cli-tools/droid-settings`    | GET         | Trạng thái CLI của Droid |
+| `/api/cli-tools/openclaw-settings` | GET         | trạng thái OpenClaw CLI  |
+| `/api/cli-tools/runtime/[toolId]`  | GET         | Thời gian chạy CLI chung |
 
-Phản hồi CLI bao gồm: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+Các phản hồi CLI bao gồm: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### Tác nhân ACP
+### ACP
 
-| Endpoint          | Method | Description                                                                       |
-| ----------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Liệt kê tất cả tác nhân được phát hiện (tích hợp sẵn + tùy chỉnh) cùng trạng thái |
-| `/api/acp/agents` | POST   | Thêm tác nhân tùy chỉnh hoặc làm mới bộ nhớ đệm phát hiện                         |
-| `/api/acp/agents` | DELETE | Xóa tác nhân tùy chỉnh theo tham số truy vấn `id`                                 |
+| Điểm cuối         | Phương pháp | Sự miêu tả                                                                      |
+| ----------------- | ----------- | ------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET         | Liệt kê tất cả các tác nhân được phát hiện (tùy chỉnh + tích hợp) có trạng thái |
+| `/api/acp/agents` | POST        | Thêm tác nhân tùy chỉnh hoặc làm mới bộ đệm phát hiện                           |
+| `/api/acp/agents` | DELETE      | Xóa tác nhân tùy chỉnh bằng thông số truy vấn `id`                              |
 
-Phản hồi GET bao gồm `agents[]` (id, name, binary, version, installed, protocol, isCustom) và
-`summary` (total, installed, notFound, builtIn, custom).
+Phản hồi GET bao gồm `agents[]` (id, tên, nhị phân, phiên bản, đã cài đặt, giao thức, isCustom) và `summary` (tổng cộng, đã cài đặt, notFound, builtIn, tùy chỉnh).
 
-### Khả năng phục hồi & giới hạn tốc độ
+### Khả năng phục hồi và giới hạn tỷ lệ
 
-| Endpoint                          | Phương thức | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH   | Lấy/cập nhật hàng đợi yêu cầu, thời gian hạ nhiệt kết nối, bộ ngắt mạch của nhà cung cấp và các cài đặt chờ                                                                                                                                                                                                                                                                                                                                                |
-| `/api/resilience/reset`           | POST        | Đặt lại các bộ ngắt mạch của nhà cung cấp                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | GET         | Liệt kê các khóa tạm thời đang hoạt động theo từng (nhà cung cấp, kết nối, mô hình), được sắp xếp theo thời gian còn lại                                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/model-cooldowns` | DELETE      | Xóa khóa tạm thời của mô hình — phần thân `{provider, model}` hoặc `{all: true}` để xóa tất cả                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/rate-limits`                | GET/POST    | Trạng thái giới hạn tốc độ theo từng tài khoản (GET) hoặc bật/tắt tính năng bảo vệ giới hạn tốc độ cho một kết nối (POST `{connectionId, enabled}`). Đường dẫn ghi được hỗ trợ cho `rateLimitProtection` (không bao giờ được sửa đổi qua `PUT /api/providers/[id]`). Lưu ý: `enabled: false` vô hiệu hóa tính năng bảo vệ rõ ràng nhưng không loại một kết nối API key đang hoạt động khỏi lớp an toàn tự động bật toàn cục (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET         | Cấu hình giới hạn tốc độ toàn cục (đã lỗi thời; bí danh của `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                            |
+| Điểm cuối                         | Phương pháp | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH   | hàng đợi yêu cầu Get/update, thời gian hồi chiêu kết nối, trình ngắt nhà cung cấp và cài đặt chờ                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience/reset`           | POST        | Đặt lại bộ ngắt mạch của nhà cung cấp                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/resilience/model-cooldowns` | GET         | Liệt kê các lần khóa đang hoạt động trên mỗi (nhà cung cấp, kết nối, kiểu máy), được sắp xếp theo thời gian còn lại                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | DELETE      | Xóa mô hình khóa — body `{provider, model}` hoặc `{all: true}` để xóa sạch mọi thứ                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                | GET/POST    | Trạng thái giới hạn tốc độ trên mỗi tài khoản (GET) hoặc chuyển đổi bảo vệ giới hạn tốc độ cho một kết nối (POST `{connectionId, enabled}`). Đường dẫn ghi được hỗ trợ cho `rateLimitProtection` (không bao giờ được sửa đổi qua `PUT /api/providers/[id]`). Lưu ý: `enabled: false` vô hiệu hóa tính năng bảo vệ rõ ràng nhưng không chọn kết nối khóa API đang hoạt động ngoài mạng an toàn tự động kích hoạt toàn cầu (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET         | Cấu hình giới hạn tốc độ toàn cầu (không được dùng nữa; bí danh là `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                  |
 
-> Tất cả bốn route `/api/resilience/*` đều yêu cầu **xác thực quản trị** (`requireManagementAuth`). Xem [Khả năng chống chịu (mở rộng)](#resilience-extended) để biết phân tích đầy đủ về bộ ngắt mạch của nhà cung cấp, thời gian hạ nhiệt kết nối và khóa tạm thời của mô hình.
+> Tất cả bốn tuyến `/api/resilience/*` đều yêu cầu** xác thực quản lý** (`requireManagementAuth`). Xem [Khả năng phục hồi (mở rộng)](#resilience-extended) để biết thông tin chi tiết đầy đủ về bộ ngắt nhà cung cấp, thời gian hồi kết nối và khóa mô hình.
 
 ### Đánh giá
 
-| Endpoint     | Phương thức | Mô tả                                   |
-| ------------ | ----------- | --------------------------------------- |
-| `/api/evals` | GET/POST    | Liệt kê các bộ đánh giá / chạy đánh giá |
+| Điểm cuối    | Phương pháp | Sự miêu tả                            |
+| ------------ | ----------- | ------------------------------------- |
+| `/api/evals` | GET/POST    | Liệt kê các bộ đánh giá/đánh giá chạy |
 
 ### Chính sách
 
-| Endpoint        | Phương thức     | Mô tả                             |
-| --------------- | --------------- | --------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Quản lý các chính sách định tuyến |
+| Điểm cuối       | Phương pháp     | Sự miêu tả                    |
+| --------------- | --------------- | ----------------------------- |
+| `/api/policies` | GET/POST/DELETE | Quản lý chính sách định tuyến |
 
-### Tuân thủ
+### Sự tuân thủ
 
-| Endpoint                    | Phương thức | Mô tả                                          |
-| --------------------------- | ----------- | ---------------------------------------------- |
-| `/api/compliance/audit-log` | GET         | Nhật ký kiểm tra tuân thủ (N bản ghi gần nhất) |
+| Điểm cuối                   | Phương pháp | Sự miêu tả                              |
+| --------------------------- | ----------- | --------------------------------------- |
+| `/api/compliance/audit-log` | GET         | Nhật ký kiểm tra tuân thủ (N cuối cùng) |
 
-### v1beta (Tương thích với Gemini)
+### v1beta (Tương thích với Song Tử)
 
-| Endpoint                   | Phương thức | Mô tả                                  |
+| Điểm cuối                  | Phương pháp | Sự miêu tả                             |
 | -------------------------- | ----------- | -------------------------------------- |
 | `/v1beta/models`           | GET         | Liệt kê các mô hình ở định dạng Gemini |
-| `/v1beta/models/{...path}` | POST        | Endpoint `generateContent` của Gemini  |
+| `/v1beta/models/{...path}` | POST        | điểm cuối Gemini `generateContent`     |
 
-Các endpoint này mô phỏng định dạng API của Gemini dành cho các ứng dụng cần khả năng tương thích gốc với SDK Gemini.
+Các điểm cuối này phản ánh định dạng API của Gemini dành cho các máy khách mong đợi khả năng tương thích Gemini SDK gốc.
 
-### API nội bộ / hệ thống
+### APIs nội bộ / hệ thống
 
-| Endpoint                 | Phương thức | Mô tả                                                                     |
-| ------------------------ | ----------- | ------------------------------------------------------------------------- |
-| `/api/init`              | GET         | Khởi động các dịch vụ đồng bộ nền (xác thực quản trị)                     |
-| `/api/tags`              | GET         | Thẻ mô hình tương thích với Ollama (dành cho ứng dụng Ollama)             |
-| `/api/restart`           | POST        | Kích hoạt khởi động lại máy chủ một cách êm                               |
-| `/api/shutdown`          | POST        | Kích hoạt tắt máy chủ một cách êm                                         |
-| `/api/system/env/repair` | POST        | Sửa các biến môi trường của nhà cung cấp OAuth                            |
-| `/api/system/version`    | GET         | Phiên bản hiện tại/mới nhất, trạng thái cập nhật, kênh phát hành          |
-| `/api/system/version`    | POST        | Bắt đầu cập nhật có nhận biết quá trình triển khai lên phiên bản mới nhất |
+| Điểm cuối                | Phương pháp | Sự miêu tả                                                    |
+| ------------------------ | ----------- | ------------------------------------------------------------- |
+| `/api/init`              | GET         | Bắt đầu dịch vụ đồng bộ hóa nền (xác thực quản lý)            |
+| `/api/tags`              | GET         | Danh sách thẻ Ollama cố định cũ; sử dụng `/v1/api/tags`       |
+| `/api/restart`           | POST        | Kích hoạt khởi động lại máy chủ duyên dáng                    |
+| `/api/shutdown`          | POST        | Kích hoạt tắt máy chủ duyên dáng                              |
+| `/api/system/env/repair` | POST        | Sửa chữa các biến môi trường của nhà cung cấp OAuth           |
+| `/api/system/version`    | GET         | phiên bản Current/latest, trạng thái cập nhật, kênh phát hành |
+| `/api/system/version`    | POST        | Bắt đầu cập nhật nhận thức triển khai lên phiên bản mới nhất  |
 
-> **Lưu ý:** Các endpoint này được hệ thống sử dụng nội bộ hoặc nhằm đảm bảo khả năng tương thích với ứng dụng Ollama. Thông thường, người dùng cuối không gọi chúng.
+> **Ghi chú:** Các điểm cuối này được hệ thống sử dụng nội bộ hoặc để tương thích với máy khách Ollama. Chúng thường không được người dùng cuối gọi.
 
-### Sửa môi trường OAuth _(v3.6.1+)_
+### Sửa chữa môi trường OAuth _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1760,7 +1562,7 @@ Content-Type: application/json
 }
 ```
 
-Sửa chữa các biến môi trường OAuth bị thiếu hoặc hỏng cho một nhà cung cấp cụ thể. Kết quả trả về:
+Sửa chữa các biến môi trường OAuth bị thiếu hoặc bị hỏng cho một nhà cung cấp cụ thể. Trả về:
 
 ```json
 {
@@ -1770,16 +1572,13 @@ Sửa chữa các biến môi trường OAuth bị thiếu hoặc hỏng cho m�
 }
 ```
 
-### Phiên bản và Kênh phát hành
+### Phiên bản và kênh phát hành
 
 ```bash
 GET /api/system/version
 ```
 
-Route quản lý chỉ dành cho loopback (xác thực quản trị). Kết quả trả về phiên bản đang chạy, phiên bản mới nhất
-đã phát hành và trạng thái tự động cập nhật. `releaseChannel` và `channels` là các trường bổ sung (rail 3.8.54);
-`channel` vẫn giữ nguyên ý nghĩa — chế độ triển khai mà trình cập nhật của dashboard sử dụng
-(`npm`, `source` hoặc `docker-compose`).
+Tuyến quản lý chỉ lặp lại (quản trị viên xác thực). Trả về phiên bản đang chạy, phiên bản được xuất bản mới nhất và trạng thái tự động cập nhật. `releaseChannel` và `channels` là các trường phụ gia (rail 3.8.54); `channel` giữ nguyên ý nghĩa của nó — chế độ triển khai mà trình cập nhật bảng điều khiển sử dụng (`npm`, `source` hoặc `docker-compose`).
 
 ```json
 {
@@ -1795,25 +1594,12 @@ Route quản lý chỉ dành cho loopback (xác thực quản trị). Kết qu�
 }
 ```
 
-- `releaseChannel` — kênh npm của bản dựng đang chạy: `nightly` cho các phiên bản `-nightly.*`,
-  `next` cho các bản phát hành trước khác (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` cho phiên bản ổn định thuộc
-  major cũ hơn `channels.latest`, nếu không thì là `latest`. Các quy tắc giống với
-  `scripts/release/dist-tag.mjs`, nơi chọn dist-tag npm tại thời điểm phát hành.
-- `channels` — phiên bản đầu của từng dist-tag đã phát hành, lấy từ `npm view omniroute dist-tags` (dự phòng HTTP
-  registry), được lưu trong bộ nhớ đệm với cùng TTL 10 phút như `latest`. `latest` luôn hiện diện
-  (dự phòng lần lượt về trường `latest`, rồi `"unavailable"`); `next`, `nightly` và `lts` chỉ xuất hiện
-  khi dist-tag đó tồn tại. Một yêu cầu `Cache-Control: no-cache` sẽ làm mới cả hai lần tra cứu.
+- kênh `releaseChannel` — npm của bản dựng đang chạy: `nightly` cho các phiên bản `-nightly.*`, `next` cho các bản phát hành trước khác (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` cho phiên bản ổn định của một chuyên ngành cũ hơn `channels.latest`, nếu không thì `latest`. Các quy tắc tương tự như `scripts/release/dist-tag.mjs`, chọn thẻ dist npm tại thời điểm xuất bản.
+- `channels` — đã xuất bản phần đầu của mỗi thẻ dist, từ `npm view omniroute dist-tags` (dự phòng HTTP đăng ký), được lưu trong bộ nhớ đệm với cùng một TTL 10 phút như `latest`. `latest` luôn hiện diện (quay trở lại trường `latest`, sau đó là `"unavailable"`); `next`, `nightly` và `lts` chỉ xuất hiện khi thẻ dist đó tồn tại. Yêu cầu `Cache-Control: no-cache` làm mới cả hai lần tra cứu.
 
-Khi bật `MANAGED_UPDATE_ROLLBACK_ENABLED`, `GET /api/system/version?operationId=<uuid>` sẽ trả về
-kết luận lâu bền của một lần cập nhật được quản lý thay thế (xác thực quản lý, `Cache-Control: no-store`;
-400 cho id không đúng định dạng, 404 cho id không xác định). `status` có thể là `running`, `updated`, `rolled-back`,
-`manual-recovery` hoặc `unsupported`, cùng với `phase`, hai phiên bản, `runningVersion` và, đối với
-`manual-recovery`, `snapshotPath` và `recovery.steps`. Yêu cầu `POST` tương ứng trả về `202` cùng với `operationId`
-khi máy chủ thuộc phạm vi áp dụng (cài đặt npm toàn cục trên Linux trong dịch vụ do CLI quản lý);
-nếu không, nó hoạt động như trước. Xem `docs/guides/CLI-INTEGRATIONS.md` để biết quy trình và các giới hạn.
+Thay vào đó, khi bật `MANAGED_UPDATE_ROLLBACK_ENABLED`, `GET /api/system/version?operationId=<uuid>` sẽ trả về kết quả lâu dài của một bản cập nhật được quản lý (xác thực quản lý, `Cache-Control: no-store`; 400 đối với id không đúng định dạng, 404 đối với id không xác định). `status` là `running`, `updated`, `rolled-back`, `manual-recovery` hoặc `unsupported`, với `phase`, hai phiên bản, `runningVersion`, và, đối với `manual-recovery`, `snapshotPath` và `recovery.steps`. `POST` phù hợp trả lời `202` với `operationId` đó khi máy chủ nằm trong phạm vi (cài đặt npm toàn cầu trên Linux trong dịch vụ do CLI quản lý); nếu không nó sẽ hoạt động như trước đây. Xem `docs/guides/CLI-INTEGRATIONS.md` để biết luồng và giới hạn của nó.
 
-Mô hình kênh (`latest` = v3 cho đến khi 4.0 GA, `next` = rc, `nightly` = các bản dựng `develop`,
-`lts` = các bản vá v3 sau 4.0 GA) được mô tả trong `docs/ops/RELEASE_STRATEGY.md`.
+Mô hình kênh (`latest` = v3 cho đến các bản dựng 4.0 GA, `next` = rc, `nightly` = `develop`, các bản vá `lts` = v3 sau 4.0 GA) được mô tả trong `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1877,34 +1663,41 @@ header `x-goog-api-key`, không bao giờ được đưa vào URL WebSocket.
 
 ---
 
-## Tương thích với Ollama
+## Khả năng tương thích Ollama
 
-Đối với các ứng dụng sử dụng định dạng API của Ollama:
+Đối với khách hàng sử dụng định dạng API của Ollama:
 
 ```bash
-# Điểm cuối chat (định dạng Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Liệt kê mô hình (định dạng Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-Các yêu cầu được tự động chuyển đổi giữa định dạng Ollama và định dạng nội bộ.
+`GET /api/tags` ở gốc là di sản. Nó trả về một danh sách mẫu cố định (`open-sse/config/ollamaModels.ts`), không phải danh mục mô hình và nó nằm trong tầng tuyến quản lý, do đó khóa API suy luận không cho phép nó. khách hàng Ollama nên sử dụng `/v1/api/tags`.
 
-## Bí danh VS Code có mã thông báo / không có tiêu đề
+Đặt cơ sở Ollama URL thành `https://your-host.example/v1` và gửi `Authorization: Bearer YOUR_API_KEY` để liệt kê các mẫu từ cùng danh mục với `/v1/models`.
 
-Sử dụng các bí danh này khi một tích hợp không thể chèn tiêu đề `Authorization` và cần nhúng khóa API vào URL cơ sở.
+Yêu cầu được dịch tự động giữa Ollama và các định dạng nội bộ.
+
+## Mã VS được mã hóa / Bí danh không tiêu đề
+
+Sử dụng các bí danh này khi tiện ích tích hợp không thể thêm tiêu đề `Authorization` và cần khóa API được nhúng trong cơ sở URL.
 
 ```bash
-# Bí danh danh mục kiểu OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# Các bí danh chat kiểu OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Các bí danh kiểu Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
@@ -1918,11 +1711,11 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
   -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-Lưu ý:
+Ghi chú:
 
-- Các bí danh có mã thông báo sử dụng lại cùng các trình xử lý như `/v1/*` và `/api/tags`; cấu trúc phản hồi vẫn giống hệt nhau.
-- Ưu tiên `Authorization: Bearer ...` bất cứ khi nào ứng dụng hỗ trợ tiêu đề tùy chỉnh.
-- Mã thông báo dựa trên URL có thể xuất hiện trong nhật ký reverse proxy, lịch sử trình duyệt và dữ liệu đo từ xa bên ngoài OmniRoute. Hãy xem đây là một tùy chọn tương thích, không phải chế độ xác thực mặc định.
+- Bí danh thẻ Ollama được mã hóa và `/v1/api/tags` sử dụng cùng một danh mục mô hình.
+- Ưu tiên `Authorization: Bearer ...` bất cứ khi nào máy khách hỗ trợ các tiêu đề tùy chỉnh.
+- Mã thông báo dựa trên URL có thể xuất hiện trong nhật ký proxy ngược, lịch sử trình duyệt và dữ liệu đo từ xa bên ngoài OmniRoute. Hãy coi chúng như một tùy chọn tương thích chứ không phải chế độ xác thực mặc định.
 
 ---
 
@@ -1949,10 +1742,10 @@ GET /api/telemetry/summary
 ## Ngân sách
 
 ```bash
-# Lấy trạng thái ngân sách cho tất cả khóa API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Đặt hoặc cập nhật ngân sách
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1966,7 +1759,9 @@ Content-Type: application/json
 }
 ```
 
-> **Lưu ý về schema** (`setBudgetSchema`): `apiKeyId` là bắt buộc; ít nhất một trong các trường `dailyLimitUsd`, `weeklyLimitUsd` hoặc `monthlyLimitUsd` phải lớn hơn 0. Các trường tùy chọn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Cấu trúc cũ `{keyId, limit, period}` trả về `400 Bad Request`.
+> **Ghi chú lược đồ** (`setBudgetSchema`): `apiKeyId` là bắt buộc; ít nhất một trong số `dailyLimitUsd`, `weeklyLimitUsd` hoặc `monthlyLimitUsd` phải lớn hơn 0. Các trường tùy chọn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Hình dạng `{keyId, limit, period}` kế thừa trả về `400 Bad Request`.
+
+> Mỗi giới hạn trên 0 được thực thi trong khoảng thời gian riêng của nó (ngày, tuần bắt đầu từ thứ Hai, tháng dương lịch; UTC, được dịch chuyển bởi `resetTime`). `resetInterval` chọn khoảng thời gian để báo cáo tóm tắt và cảnh báo. Một quy tắc cũ hơn vẫn được áp dụng hàng đầu: khi `resetInterval` là `weekly` hoặc `monthly` và giới hạn của khoảng thời gian đó bằng 0, `dailyLimitUsd` cũng được kiểm tra đối với chi tiêu của cả kỳ. `Retry-After` của yêu cầu bị từ chối là việc đặt lại giới hạn từ chối yêu cầu đó; khi một số làm, mới nhất.
 
 ## Giới hạn token
 
@@ -2570,18 +2365,18 @@ Shadow / so sánh A-B giữa các nhà cung cấp **không phải là một REST
 
 ---
 
-## Guardrail
+## Lan can
 
-Kiểm tra các guardrail trong thời gian chạy (phát hiện PII, phát hiện prompt injection, kết nối vision). Guardrail chạy trên mọi yêu cầu; việc tắt theo từng lần gọi được thực hiện thông qua request header `x-omniroute-disabled-guardrails` — không có surface bật/tắt được lưu lại.
+Kiểm tra các rào cản thời gian chạy (phát hiện PII, phát hiện tiêm nhanh chóng, bắc cầu tầm nhìn). Lan can chạy theo mọi yêu cầu; việc từ chối mỗi cuộc gọi là thông qua tiêu đề yêu cầu `x-omniroute-disabled-guardrails` (nó không tắt `prompt-injection` ở chế độ `block` ) — không có bề mặt enable/disable nào tồn tại.
 
-| Method | Path                   | Description                                                                                 |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------- |
-| GET    | `/api/guardrails`      | Liệt kê các guardrail đã đăng ký và trạng thái của chúng (tên / đã bật / mức ưu tiên)       |
-| POST   | `/api/guardrails/test` | Chạy thử pipeline trước khi gọi trên một đầu vào mẫu — body: `{input, disabledGuardrails?}` |
+| Phương pháp | Con đường              | Sự miêu tả                                                                               |
+| ----------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| GET         | `/api/guardrails`      | Liệt kê các lan can đã đăng ký và trạng thái của chúng (tên/đã bật/ưu tiên)              |
+| POST        | `/api/guardrails/test` | Chạy thử quy trình gọi trước trên nội dung — đầu vào mẫu: `{input, disabledGuardrails?}` |
 
 **Xác thực:** Yêu cầu phiên quản lý.
 
-Xem [Bảo mật > Guardrail](../security/GUARDRAILS.md) để biết đầy đủ thông tin chi tiết.
+Xem [Lan can bảo mật >](../security/GUARDRAILS.md) để biết chi tiết đầy đủ.
 
 ---
 

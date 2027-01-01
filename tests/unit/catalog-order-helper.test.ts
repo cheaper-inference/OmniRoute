@@ -111,7 +111,7 @@ test("non-mutation: input array and elements untouched", () => {
     { id: "openai/gpt-4", owned_by: "openai" },
     { id: "anthropic/claude", owned_by: "anthropic" },
   ];
-  const snapshot = JSON.parse(JSON.stringify(input));
+  const snapshot = structuredClone(input);
   const out = sortCatalogModelsProviderGrouped(input);
   assert.deepEqual(input, snapshot);
   assert.notEqual(out, input);

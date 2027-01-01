@@ -20,12 +20,16 @@ export async function fetchProviderContextOverrides(
   try {
     const res = await fetch(`/api/provider-models?provider=${encodeURIComponent(providerId)}`);
     if (!res.ok) return null;
-    const data = await res.json();
-    const rows = Array.isArray(data?.modelContextOverrides) ? data.modelContextOverrides : [];
+    const data: unknown = await res.json();
+    if (!data || typeof data !== "object" || !("modelContextOverrides" in data)) return {};
+    const rows = data.modelContextOverrides;
+    if (!Array.isArray(rows)) return {};
     const next: Record<string, number> = {};
-    for (const row of rows) {
-      const id = typeof row?.modelId === "string" ? row.modelId : null;
-      const value = row?.contextWindowOverride;
+    const overrides: unknown[] = rows;
+    for (const row of overrides) {
+      if (!row || typeof row !== "object") continue;
+      const id = "modelId" in row && typeof row.modelId === "string" ? row.modelId : null;
+      const value = "contextWindowOverride" in row ? row.contextWindowOverride : undefined;
       if (id && typeof value === "number") next[id] = value;
     }
     return next;
@@ -94,7 +98,7 @@ export function useProviderContextOverrides(
         notify.success(
           providerText(t, "savedModelEndpointSettings", "Saved model endpoint settings")
         );
-      } catch (e) {
+      } catch (e: unknown) {
         console.error("Failed to save context window override:", e);
         notify.error(
           e instanceof Error && e.message

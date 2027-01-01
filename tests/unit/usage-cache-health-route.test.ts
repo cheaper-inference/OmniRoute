@@ -123,7 +123,7 @@ test("GET responde 200 com o resumo", async () => {
   assert.ok(["healthy", "degraded", "thrash", "no-data"].includes(body.verdict));
 });
 
-test("GET returns null for incomplete ratios and orders measured models first", async () => {
+test("GET measures the ratio over complete calls and orders measured models first", async () => {
   const db = getDbInstance();
   db.prepare("DELETE FROM call_logs").run();
   const insert = db.prepare(
@@ -139,7 +139,7 @@ test("GET returns null for incomplete ratios and orders measured models first", 
   const res = await GET(new Request("http://localhost/api/usage/cache-health?range=1h"));
   assert.equal(res.status, 200);
   const body: ReturnType<typeof buildCacheHealthResponse> = await res.json();
-  assert.equal(body.writeReadRatio, null);
+  assert.equal(body.writeReadRatio, 2);
   assert.equal(body.cacheReadTotal, 40);
   assert.equal(body.cacheWriteTotal, 120);
   assert.equal(body.cacheReadUnreportedCalls, 1);

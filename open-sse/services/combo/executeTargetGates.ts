@@ -6,31 +6,43 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
-import {
-  getRuntimeProviderProfile,
-  isAccountSemaphoreFull,
-  isModelLocked,
-} from "../accountFallback.ts";
+import { getRuntimeProviderProfile, isModelLocked } from "../accountFallback.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { checkCredentialGate, logCredentialSkip } from "../credentialGate.ts";
 import { stopProtectedPriorityTarget as stopPriorityTarget } from "./executeTargetClassify.ts";
+import { isRefusedByQuotaShare } from "./quotaShareRefusal.ts";
 import { errorResponse } from "../../utils/error.ts";
 import {
   getCircuitBreaker,
   type CircuitBreakerStatus,
 } from "../../../src/shared/utils/circuitBreaker";
 import { connectionCircuitBreakerName } from "../connectionCircuitBreaker.ts";
+import { isConnectionCoolingDisabled } from "../coolingOptOut.ts";
 import { parseModel } from "../model.ts";
 import { canAffordRequest } from "../../../src/lib/quota/quotaScheduler.ts";
-import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
+import {
+  getCachedProviderConnectionById,
+  readConnectionForCooldownGate,
+} from "../providerConnectionPool.ts";
+export { readConnectionForCooldownGate };
 import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliproxyManagementPreflight.ts";
+import { getAccountSemaphoreFullReason } from "../accountSemaphore.ts";
+import { hasAccountQueue } from "../accountQueuePolicy.ts";
+import { resolveOrderedComboQueueDepth } from "../comboConfig.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
+import { isCrashStorming } from "../crashStormBreaker.ts";
 import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
-import { resolveAndRecordPersistedCooldown } from "./persistedConnectionCooldown.ts";
+import {
+  resolveAndRecordPersistedCooldown,
+  resolvePersistedRetryCooldown,
+} from "./persistedConnectionCooldown.ts";
 import { resolveQuotaExhaustionCutoffForTarget } from "./quotaExhaustionCutoff.ts";
-import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
+import {
+  isCrashStormBreakerEnabled,
+  type ProtectedPriorityStopCause,
+} from "./protectedPriorityStopStatus.ts";
 import type { AttemptLoopDeps, AttemptLoopState, GateDecision } from "./attemptLoopTypes.ts";
 import { modelAvailabilitySkipReason, type ResolvedComboTarget } from "./types.ts";
 import { recordSkippedConnectionCooldown } from "./skippedConnectionCooldown.ts";
@@ -48,7 +60,8 @@ export function findOpenCircuitBreaker(
 ): { scope: "provider" | "connection"; status: CircuitBreakerStatus } | null {
   const providerStatus = getCircuitBreaker(provider).getStatus();
   if (providerStatus.state === "OPEN") return { scope: "provider", status: providerStatus };
-  if (!connectionId) return null;
+  // #2997: the connection-scoped breaker never parks an opted-out connection.
+  if (!connectionId || isConnectionCoolingDisabled(connectionId)) return null;
   const connectionStatus = getCircuitBreaker(
     connectionCircuitBreakerName(provider, connectionId)
   ).getStatus();
@@ -83,23 +96,6 @@ export function collectCircuitOpenExclusions(
 }
 
 /**
- * Cached vs fresh connection read for the persisted-cooldown gate.
- * `fresh: false` (first attempt) uses the 5s readCache. `fresh: true`
- * (every retry) goes straight to SQLite.
- *
- * Task 2 call sites pass `false` — same as combo.ts executeTarget today.
- * Retry-path `fresh: true` is Task 4 wiring, not this extract.
- */
-export async function readConnectionForCooldownGate(
-  connectionId: string,
-  fresh: boolean
-): Promise<Record<string, unknown> | null | undefined> {
-  if (!fresh) return getCachedProviderConnectionById(connectionId);
-  const { getProviderConnectionById } = await import("@/lib/db/providers");
-  return (await getProviderConnectionById(connectionId)) as Record<string, unknown> | null;
-}
-
-/**
  * An agent guard refusal is a policy refusal of this request. The target is skipped without a
  * provider failure, without a protected-priority stop, and the last known good stays.
  */
@@ -123,8 +119,14 @@ export async function evaluateExecuteTargetGates(opts: {
   index: number;
   state: AttemptLoopState;
   deps: AttemptLoopDeps;
+  /**
+   * Bounded cached-quota recovery: every gate still runs in order; only the
+   * credential selection may ignore a cached quota-exhaustion snapshot.
+   */
+  ignoreCachedQuotaExhaustion?: boolean;
 }): Promise<GateDecision> {
   const { index: i, state, deps } = opts;
+  const recovery = opts.ignoreCachedQuotaExhaustion === true;
   const target = state.orderedTargets[i];
   const modelStr = target.modelStr;
   const rawModel = parseModel(modelStr).model || modelStr;
@@ -186,6 +188,32 @@ export async function evaluateExecuteTargetGates(opts: {
     };
   }
 
+  // Crash-storm gate (opt-in, CRASH_STORM_BREAKER_ENABLED): the breaker above
+  // deliberately ignores local execution errors and client aborts so a gateway-side
+  // fault never blacklists an innocent upstream — which means a self-inflicted
+  // failure storm has no backpressure anywhere. When the same provider hits the same
+  // normalized failure signature often enough inside the storm window, skip its
+  // targets here (healthy providers unaffected; decay self-heals). Dispatch-skip
+  // only: never writes a provider cooldown or lock, so upstream reputation
+  // stays untouched by design.
+  if (isCrashStormBreakerEnabled() && isCrashStorming(provider)) {
+    deps.log.info(
+      "COMBO",
+      `Skipping ${modelStr} — crash storm on ${provider} (same normalized failure signature repeated within the storm window)`
+    );
+    recordComboDecision(deps.traceInvocationId, {
+      step: target.executionKey,
+      target: modelStr,
+      decision: "skipped_before_dispatch",
+      reason: "crash_storm",
+    });
+    bumpFallback();
+    return {
+      kind: "skip",
+      result: stopProtectedPriorityTarget(`Provider ${provider} is in a crash storm`),
+    };
+  }
+
   if (
     deps.resilienceSettings.providerCooldown.enabled &&
     Boolean(provider && provider !== "unknown") &&
@@ -221,14 +249,25 @@ export async function evaluateExecuteTargetGates(opts: {
         fallbackAttempts: i,
       }
     : { ...target, modelAbortSignal: abortSignal, fallbackAttempts: i };
+  if (recovery) targetForAttempt.ignoreCachedQuotaExhaustion = true;
 
   if (target.connectionId) {
-    const persistedSkip = await resolveAndRecordPersistedCooldown(
-      state,
-      target,
-      (id) => readConnectionForCooldownGate(id, false),
-      allowRateLimitedConnection
-    );
+    const persistedSkip =
+      state.accountQueueTarget === target.executionKey
+        ? (
+            await resolvePersistedRetryCooldown(
+              target,
+              (id) => readConnectionForCooldownGate(id, true),
+              true
+            )
+          ).skipReason
+        : await resolveAndRecordPersistedCooldown(
+            state,
+            target,
+            // Recovery re-reads the row so a cooldown recorded since the first pass is seen.
+            (id) => readConnectionForCooldownGate(id, recovery),
+            allowRateLimitedConnection
+          );
     if (persistedSkip) {
       // Lift-as-is: combo.ts skips without observeFailure / stopProtectedPriorityTarget.
       deps.log.info("COMBO", persistedSkip);
@@ -264,7 +303,8 @@ export async function evaluateExecuteTargetGates(opts: {
     i,
     state.orderedTargets,
     state.exhaustedProviders,
-    state.exhaustedConnections
+    state.exhaustedConnections,
+    state.opencodeGoPlanLimitedConnections
   );
   if (exhaustedSkip) {
     deps.log.info("COMBO", exhaustedSkip);
@@ -279,6 +319,19 @@ export async function evaluateExecuteTargetGates(opts: {
       kind: "skip",
       result: stopProtectedPriorityTarget(`Target ${modelStr} is unavailable`),
     };
+  }
+
+  // A protected target is still asked: its own refusal decides whether the combo may go on.
+  if (!protectedPriorityTarget && isRefusedByQuotaShare(target, state.quotaShareRefusals)) {
+    deps.log.info("COMBO", `Skipping ${modelStr}: Quota Share refused its connection`);
+    recordComboDecision(deps.traceInvocationId, {
+      step: target.executionKey,
+      target: modelStr,
+      decision: "skipped_before_dispatch",
+      reason: "request_exhaustion",
+    });
+    bumpFallback();
+    return { kind: "skip", result: null };
   }
 
   if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {
@@ -376,7 +429,27 @@ export async function evaluateExecuteTargetGates(opts: {
       return skipAgentGuardRefusal(deps, target, bumpFallback);
     const skipReason = modelAvailabilitySkipReason(available);
     if (skipReason) {
+      if (!recovery && typeof available === "object" && available.cachedQuotaExhausted === true) {
+        (state.cachedQuotaFallbackCandidates ??= new Set()).add(i);
+      }
       recordSkippedConnectionCooldown(state, available);
+      if (
+        protectedPriorityTarget &&
+        typeof available === "object" &&
+        available.reason === "quota_exhausted"
+      ) {
+        state.observeFailure(true, target.executionKey);
+        if (state.targetFailureTrust.get(target.executionKey)?.allObservedFailuresQuota) {
+          recordComboDecision(deps.traceInvocationId, {
+            step: target.executionKey,
+            target: modelStr,
+            decision: "skipped_before_dispatch",
+            reason: "quota_cutoff",
+          });
+          bumpFallback();
+          return { kind: "skip", result: null };
+        }
+      }
       deps.log.debug?.(
         "COMBO",
         skipReason === "model_not_in_catalog"
@@ -485,7 +558,31 @@ export async function evaluateExecuteTargetGates(opts: {
     }
 
     const maxConcurrentCap = await lookupPositiveCap(connectionId);
-    if (maxConcurrentCap && isAccountSemaphoreFull(provider, connectionId, maxConcurrentCap)) {
+    const fullReason =
+      maxConcurrentCap && getAccountSemaphoreFullReason(provider, connectionId, maxConcurrentCap);
+    // #22421: when the operator explicitly configured a positive queueDepth on an
+    // ordered combo (for a non-account-queue provider), do not pre-skip an occupied
+    // target here — let comboAttemptLoop's concurrency spillover acquire wait in the
+    // bounded queue up to queueTimeoutMs before cascading to the next target.
+    const allowBoundedQueue =
+      fullReason === "occupied" &&
+      !hasAccountQueue(provider) &&
+      !strategyTraits.quotaShareConcurrencySlot &&
+      state.saturatedPinnedModel !== target.modelStr &&
+      resolveOrderedComboQueueDepth(deps.config) > 0;
+    if (
+      fullReason &&
+      !allowBoundedQueue &&
+      !(fullReason === "occupied" && state.accountQueueTarget === target.executionKey)
+    ) {
+      const queueableBusy =
+        fullReason === "occupied" &&
+        hasAccountQueue(provider) &&
+        state.saturatedPinnedModel !== target.modelStr;
+      if (queueableBusy)
+        (state.accountQueueSkips ??= new Map()).set(target.executionKey, maxConcurrentCap);
+      else if (fullReason === "occupied")
+        state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
       deps.log.info(
         "COMBO",
         `Skipping ${modelStr} — connection ${connectionId} is at max concurrency cap (${maxConcurrentCap})`
@@ -497,10 +594,9 @@ export async function evaluateExecuteTargetGates(opts: {
         reason: "concurrency_cap",
       });
       bumpFallback();
-      return {
-        kind: "skip",
-        result: stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`),
-      };
+      const result = stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`);
+      if (queueableBusy && result?.response) state.accountQueueCapacityStop = result.response;
+      return { kind: "skip", result };
     }
   }
 

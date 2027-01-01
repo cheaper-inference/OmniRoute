@@ -91,7 +91,7 @@ export function registerServe(program) {
     .option("--daemon", t("serve.daemon"))
     .option("--log", t("serve.log"))
     .option("--no-recovery", t("serve.no_recovery"))
-    .option("--max-restarts <n>", t("serve.max_restarts"), parseInt, 2)
+    .option("--max-restarts <n>", t("serve.max_restarts"), (v) => parseInt(v, 10), 2)
     .option("--headless", t("serve.headless"))
     .option("--tray", t("serve.tray") || "Start in the system tray (desktop only)")
     .option("--no-tray", t("serve.no_tray") || "Disable system tray icon")
@@ -630,7 +630,7 @@ async function runWithSupervisor(
         }
         onReady(dashboardPort, apiPort, noOpen, startedAt);
       } else {
-        reportReadinessTimeout(dashboardPort, supervisor, lastProbeOutcome);
+        reportReadinessTimeout(dashboardPort, supervisor, lastProbeOutcome, readyTimeoutMs);
       }
     });
   }
@@ -642,9 +642,13 @@ async function runWithSupervisor(
 // stuck (issue reports show the server sometimes actually comes up later, or is
 // reachable directly while the CLI still looks hung). Surface a clear diagnostic
 // plus whatever stdout/stderr the child buffered instead of going silent.
-export function reportReadinessTimeout(dashboardPort, supervisor, lastProbeOutcome = null) {
-  const readyTimeoutMs = resolveReadyTimeoutMs();
-  const seconds = Math.round(readyTimeoutMs / 1000);
+export function reportReadinessTimeout(
+  dashboardPort,
+  supervisor,
+  lastProbeOutcome = null,
+  readyTimeoutMs = resolveReadyTimeoutMs()
+) {
+  const seconds = readyTimeoutMs / 1000;
   console.error(
     `\n\x1b[33m⚠ Server did not respond within ${seconds}s.\x1b[0m It may still be starting, or may` +
       ` have failed silently.`

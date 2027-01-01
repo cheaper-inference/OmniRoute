@@ -7,6 +7,9 @@
 
 // ============ Scope Definitions ============
 
+/** Canonical read permission shared by MCP tool policy and the API-key editor. */
+export const COMPRESSION_READ_SCOPE = "read:compression";
+
 /** All available MCP scopes */
 export const MCP_SCOPE_LIST = [
   "read:health",
@@ -18,12 +21,13 @@ export const MCP_SCOPE_LIST = [
   "read:radar",
   "execute:completions",
   "execute:search",
+  "generate:images",
   "write:budget",
   "write:resilience",
   "pricing:write",
   "read:cache",
   "write:cache",
-  "read:compression",
+  COMPRESSION_READ_SCOPE,
   "write:compression",
   "read:proxies",
 ] as const;
@@ -44,6 +48,10 @@ export const MCP_TOOL_SCOPES: Record<string, readonly McpScope[]> = {
   omniroute_web_search: ["execute:search"],
   omniroute_x_search: ["execute:search"],
   omniroute_web_fetch: ["execute:search"],
+  omniroute_web_map: ["execute:search"],
+  omniroute_generate_image: ["generate:images"],
+  omniroute_edit_image: ["generate:images"],
+  omniroute_list_image_models: ["read:models"],
   omniroute_cost_report: ["read:usage"],
   omniroute_list_models_catalog: ["read:models"],
   omniroute_radar_catalog: ["read:radar"],

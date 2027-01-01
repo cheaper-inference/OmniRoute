@@ -7,6 +7,11 @@ import {
   VERTEX_DEEPSEEK_TRANSFORMATION,
 } from "../../open-sse/config/ocrRegistry.ts";
 
+function requestBody(init: RequestInit): unknown {
+  assert.ok(typeof init.body === "string", "expected a serialized JSON request body");
+  return JSON.parse(init.body);
+}
+
 test("mistral resolves the passthrough transformation by default", () => {
   const t = getOcrTransformation("mistral");
   assert.equal(t, MISTRAL_PASSTHROUGH);
@@ -18,9 +23,11 @@ test("mistral resolves the passthrough transformation by default", () => {
   });
   assert.equal(url, "https://api.mistral.ai/v1/ocr");
   assert.equal(init.method, "POST");
-  assert.equal((init.headers as Record<string, string>).Authorization, "Bearer sk-test");
-  const sent = JSON.parse(String(init.body));
-  assert.equal(sent.model, "mistral-ocr-latest");
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer sk-test");
+  assert.deepEqual(requestBody(init), {
+    model: "mistral-ocr-latest",
+    document: { type: "image_url", image_url: "https://x/y.png" },
+  });
 });
 
 test("passthrough parseResponse returns the body unchanged (Mistral is the canonical shape)", () => {
@@ -40,9 +47,8 @@ test("azure-document-intelligence builds the prebuilt-read:analyze request", () 
     url,
     "https://myres.cognitiveservices.azure.com/documentintelligence/documentModels/prebuilt-read:analyze?api-version=2024-11-30&outputContentFormat=markdown"
   );
-  assert.equal((init.headers as Record<string, string>)["Ocp-Apim-Subscription-Key"], "azkey");
-  const sent = JSON.parse(String(init.body));
-  assert.equal(sent.urlSource, "https://x/d.pdf");
+  assert.equal(new Headers(init.headers).get("Ocp-Apim-Subscription-Key"), "azkey");
+  assert.deepEqual(requestBody(init), { urlSource: "https://x/d.pdf" });
 });
 
 test("azure-document-intelligence extracts poll URL and parses analyzeResult into Mistral shape", () => {
@@ -70,8 +76,7 @@ test("azure DI maps base64/image_url documents to base64Source/urlSource", () =>
     body: { document: { type: "image_url", image_url: "data:image/png;base64,AAAA" } },
     modelId: "prebuilt-read",
   });
-  const sent = JSON.parse(String(init.body));
-  assert.equal(sent.base64Source, "AAAA");
+  assert.deepEqual(requestBody(init), { base64Source: "AAAA" });
 });
 
 // ── Vertex AI DeepSeek OCR ──────────────────────────────────────────────────
@@ -103,12 +108,11 @@ test("vertex-deepseek-ocr builds an OpenAI-chat-shaped request against the resol
     "https://aiplatform.googleapis.com/v1/projects/proj-1/locations/us-central1/endpoints/openapi/chat/completions"
   );
   assert.equal(init.method, "POST");
-  assert.equal((init.headers as Record<string, string>).Authorization, "Bearer ya29.mock");
-  const sent = JSON.parse(String(init.body));
-  assert.equal(sent.model, "my-deployed-ocr");
-  assert.deepEqual(sent.messages, [
-    { role: "user", content: [{ type: "image_url", image_url: "https://x/y.png" }] },
-  ]);
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer ya29.mock");
+  assert.deepEqual(requestBody(init), {
+    model: "my-deployed-ocr",
+    messages: [{ role: "user", content: [{ type: "image_url", image_url: "https://x/y.png" }] }],
+  });
 });
 
 test("vertex-deepseek-ocr maps a document_url document to the same image_url content shape", () => {
@@ -120,8 +124,10 @@ test("vertex-deepseek-ocr maps a document_url document to the same image_url con
     body: { document: { type: "document_url", document_url: "https://x/d.pdf" } },
     modelId: "my-deployed-ocr",
   });
-  const sent = JSON.parse(String(init.body));
-  assert.deepEqual(sent.messages[0].content, [{ type: "image_url", image_url: "https://x/d.pdf" }]);
+  assert.deepEqual(requestBody(init), {
+    model: "my-deployed-ocr",
+    messages: [{ role: "user", content: [{ type: "image_url", image_url: "https://x/d.pdf" }] }],
+  });
 });
 
 test("vertex-deepseek-ocr parseResponse extracts a JSON pages payload embedded in choices[0].message.content", () => {

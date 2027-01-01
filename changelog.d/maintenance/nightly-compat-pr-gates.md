@@ -1,0 +1,1 @@
+- **fix(ci):** The nightly Node compatibility run reports only failures that depend on the Node version: translations and generated files that wait for the release no longer fail it, and Node 24 now runs in eight parts, so it finishes within its time limit.

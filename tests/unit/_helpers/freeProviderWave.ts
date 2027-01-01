@@ -280,7 +280,7 @@ export function assertRegistryWave(expectations: readonly WaveRegistryExpectatio
     assert.equal(entry.alias, alias, `${id}: alias`);
     assert.equal(entry.format, "openai", `${id}: format`);
     assert.equal(entry.authType, noAuth ? "none" : "apikey", `${id}: auth type`);
-    assert.equal(entry.authHeader, "bearer", `${id}: auth header`);
+    assert.equal(entry.authHeader, noAuth ? "none" : "bearer", `${id}: auth header`);
     assert.equal(entry.executor, executor, `${id}: executor`);
     assert.equal(entry.baseUrl, chatUrl, `${id}: chat URL`);
     assert.equal(entry.modelsUrl, modelsUrl, `${id}: models URL`);

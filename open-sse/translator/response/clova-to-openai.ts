@@ -75,8 +75,10 @@ function mapFinishReason(reason: unknown): string {
  * Codes are 5-digit strings: `2xxxx` success, `4xxxx` client, `5xxxx` server.
  */
 function httpStatusFromClovaCode(code: unknown): number {
-  const first = String(code || "").charAt(0);
-  if (first === "4") return 400;
+  const text = String(code || "");
+  // 42900-42903 are the documented rate-limit codes (CLOVA Studio troubleshooting, 4xx).
+  if (text.startsWith("429")) return 429;
+  if (text.charAt(0) === "4") return 400;
   return 502;
 }
 
@@ -117,24 +119,15 @@ function baseChunk(state: ClovaStreamState): Record<string, unknown> {
   };
 }
 
-/**
- * Build one OpenAI delta chunk.
- *
- * `field` selects the delta key: `"content"` for the visible answer and
- * `"reasoning_content"` for CLOVA's `thinkingContent` (HCX-007).
- */
-function deltaChunk(
-  state: ClovaStreamState,
-  content: string,
-  field = "content"
-): Record<string, unknown> {
+/** Text, reasoning and tool starts carry the assistant role only on the first delta. */
+function deltaChunk(state: ClovaStreamState, delta: JsonRecord): JsonRecord {
   const chunk = baseChunk(state);
   chunk.choices = [
     {
       index: 0,
       delta: {
         ...((state.chunkIndex ?? 0) === 0 ? { role: "assistant" } : {}),
-        [field]: content,
+        ...delta,
       },
       finish_reason: null,
     },
@@ -149,26 +142,16 @@ function toolCallStartChunk(
   id: string,
   name: string
 ): Record<string, unknown> {
-  const chunk = baseChunk(state);
-  chunk.choices = [
-    {
-      index: 0,
-      delta: {
-        ...((state.chunkIndex ?? 0) === 0 ? { role: "assistant" } : {}),
-        tool_calls: [
-          {
-            index: 0,
-            id: id || `call_${state.responseId}`,
-            type: "function",
-            function: { name, arguments: "" },
-          },
-        ],
+  return deltaChunk(state, {
+    tool_calls: [
+      {
+        index: 0,
+        id: id || `call_${state.responseId}`,
+        type: "function",
+        function: { name, arguments: "" },
       },
-      finish_reason: null,
-    },
-  ];
-  state.chunkIndex = (state.chunkIndex ?? 0) + 1;
-  return chunk;
+    ],
+  });
 }
 
 /** Subsequent tool-call chunk: appends one `partialJson` fragment. */
@@ -297,19 +280,15 @@ function convertTokenEvent(
   const toolDeltas = toolCallDeltas(state, message);
   if (toolDeltas) return toolDeltas;
   const thinking = message.thinkingContent ?? data.thinkingContent;
-  if (thinking) return deltaChunk(state, String(thinking), "reasoning_content");
+  if (thinking) return deltaChunk(state, { reasoning_content: String(thinking) });
   const content = message.content ?? data.content;
-  return content ? deltaChunk(state, String(content)) : null;
+  return content ? deltaChunk(state, { content: String(content) }) : null;
 }
 
-function shouldEmitResultSnapshot(
-  state: ClovaStreamState,
-  isResultEvent: boolean,
-  snapshot: unknown
-): snapshot is string {
-  return (
-    !isResultEvent && (state.chunkIndex ?? 0) === 0 && typeof snapshot === "string" && !!snapshot
-  );
+// The snapshot is the whole answer. Emit it only when no token event came first, so a
+// stream with tokens never repeats its text, and a result-only stream is not empty.
+function shouldEmitResultSnapshot(state: ClovaStreamState, snapshot: unknown): snapshot is string {
+  return (state.chunkIndex ?? 0) === 0 && typeof snapshot === "string" && !!snapshot;
 }
 
 function convertResultEvent(
@@ -329,8 +308,8 @@ function convertResultEvent(
   state.finishReason = finishReason;
 
   const snapshot = message?.content ?? result.content;
-  if (shouldEmitResultSnapshot(state, isResultEvent, snapshot)) {
-    return [deltaChunk(state, snapshot), terminalChunk(state, finishReason)];
+  if (shouldEmitResultSnapshot(state, snapshot)) {
+    return [deltaChunk(state, { content: snapshot }), terminalChunk(state, finishReason)];
   }
   return terminalChunk(state, finishReason);
 }

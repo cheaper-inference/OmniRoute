@@ -70,9 +70,11 @@ const OPTIONAL_CONFIG_KEYS = [
   "inFlightSnapshot",
   "localConflictCheck",
   "preflight",
+  "approvalClasses",
 ];
 /** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
 const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
+const APPROVAL_CLASS_KEYS = ["enabled", "classes", "maxPerRun"];
 /** Longest age of a green verdict that `reuse.maxAgeMinutes` accepts: one day. */
 export const REUSE_MAX_AGE_LIMIT_MINUTES = 24 * 60;
 /**
@@ -385,6 +387,8 @@ function validateLanes(raw, errors) {
  *                                             that many minutes passed since the last full
  *                                             read (tick leanSnapshot), at least 1
  * @property {"shadow"|"live"} mode
+ * @property {{enabled: boolean, classes: ("L0"|"L1")[], maxPerRun: number}} [approvalClasses]
+ *                                             opt-in policy for CLI approve --class
  * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
@@ -449,6 +453,28 @@ function validateReuse(raw, errors) {
   positiveInt(raw.reuse.maxAgeMinutes, "reuse.maxAgeMinutes", errors, {
     max: REUSE_MAX_AGE_LIMIT_MINUTES,
   });
+}
+
+/** Optional CLI policy. An older engine must reject the unknown key, even when disabled. */
+function validateApprovalClasses(raw, errors) {
+  const block = raw.approvalClasses;
+  if (block === undefined) return;
+  if (!isRecord(block)) {
+    errors.push("approvalClasses: expected object");
+    return;
+  }
+  for (const key of Object.keys(block)) {
+    if (!APPROVAL_CLASS_KEYS.includes(key)) errors.push(`approvalClasses.${key}: unknown key`);
+  }
+  if (typeof block.enabled !== "boolean") errors.push("approvalClasses.enabled: expected boolean");
+  if (
+    !Array.isArray(block.classes) ||
+    block.classes.length === 0 ||
+    [...block.classes].some((tier) => tier !== "L0" && tier !== "L1")
+  ) {
+    errors.push("approvalClasses.classes: expected a non-empty list of L0 or L1");
+  }
+  positiveInt(block.maxPerRun, "approvalClasses.maxPerRun", errors, { max: 50 });
 }
 
 /**
@@ -754,6 +780,7 @@ export function validateConfig(raw) {
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
   validateReuse(raw, errors);
+  validateApprovalClasses(raw, errors);
   const preflight = validatePreflight(raw, errors);
   if (Object.hasOwn(raw, "dependsOn") && typeof raw.dependsOn !== "boolean") {
     errors.push("dependsOn: expected boolean");

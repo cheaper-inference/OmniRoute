@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 ග්‍රහණය කිරීම සිදු වන්නේ `open-sse/handlers/chatCore.ts` (අඩවි දෙකක්, `cacheReasoningFromAssistantMessage` ඇමතුම් අඩවි දෙකේදී). නැවත ධාවනය සිදුවන්නේ `open-sse/translator/index.ts` හි යෝජනා ක්‍රම බලකිරීමෙන් පසුව නමුත් යැවීමට පෙරය.
 
-මෙවලම්-ඇමතුම් ඇතුළත් කිරීම් `buildToolCallCacheKey()` යටතේ ගබඩා කර ඇත, ඉල්ලීම් විෂය පථයේ සහ මෙවලම් ඇමතුම් හැඳුනුම්පතෙහි සංග්‍රහයක්, එබැවින් වෙනත් API යතුරක් හෝ සැසියක් භාවිතා කරන එකම id ප්‍රවේශය තෝරා නොගනී. විෂය පථය පැමිණෙන්නේ `buildReasoningCacheScope()`: API යතුරු හැඳුනුම්පත සහ ඉල්ලීමට එකක් ඇති විට සැසි යතුර. `tool_call_id` තීරුව සහ උපකරණ පුවරුව එම ඇතුළත් කිරීම් සඳහා මෙම සංග්‍රහය පෙන්වයි.
+මෙවලම්-ඇමතුම් ඇතුළත් කිරීම් `buildToolCallCacheKey()` යටතේ ගබඩා කර ඇත, ඉල්ලීම විෂය පථය, සැපයුම්කරු සහ ආකෘතිය, සහ මෙවලම් ඇමතුම් හැඳුනුම්පත, එබැවින් වෙනත් API යතුරක්, සැසියක් හෝ ඉලක්කයක් භාවිතා කරන එකම id ප්‍රවේශය තේරීම හෝ උඩින් ලියන්නේ නැත. විෂය පථය පැමිණෙන්නේ `buildReasoningCacheScope()`: API යතුරු හැඳුනුම්පත සහ ඉල්ලීමට එකක් ඇති විට සැසි යතුර. `tool_call_id` තීරුව සහ උපකරණ පුවරුව එම ඇතුළත් කිරීම් සඳහා මෙම සංග්‍රහය පෙන්වයි. ග්‍රහණය කිරීම සහ නැවත ධාවනය යන දෙකම ඉල්ලුම් කරන ලද provider/model අනන්‍යතාවය භාවිතා කරයි, ජීවන චක්‍ර අන්වර්ථ හෝ ප්‍රයත්න-විචල්‍ය සාමාන්‍යකරණය උඩු ප්‍රවාහ ආකෘතිය වෙනස් කිරීමට පෙර, එබැවින් දෙපැත්තම යතුර සහ එකම ප්‍රවේශය වලංගු කරයි.
 
-සරල (මෙවලම්-ඇමතුම් නොවන) සහකාර හැරීම් වෙනස් ලෙස යතුරු කර ඇත: `buildAssistantMessageCacheKey()` එම වාරය දක්වා සැසි විෂය පථය සහ සාමාන්‍යකරණය කළ OpenAI-ආකෘති පිටපත දිරවයි, මන්ද DeepSeek `tools` පවතින විට _every_ පෙර හැරීමේ තර්කනය අවශ්‍ය වන බැවිනි. ප්‍රතිචාර-API ඉලක්ක සඳහා (උදාහරණයක් ලෙස `opencode-go/deepseek-v4-flash`, `/responses` වෙත යොමු කර ඇත ) උඩුගංගත සිරුර `messages` නොව `input` දරයි, එබැවින් `translateRequest()` (`open-sse/translator/index.ts`) එය ආපසු කැඳවීමේ විකල්පය හරහා දිරවන ලද විවර්තන පිටපත වාර්තා කරන අතර ග්‍රහණ අඩවි එම පිටපතම දිරවයි. ප්‍රතිචාර නැවත ධාවනය කිරීමේ අවසර පත්‍රය සෑම මූලාශ්‍ර ආකෘතියක් සඳහාම OpenAI විවර්තනය මත ක්‍රියාත්මක වේ, එබැවින් Anthropic පණිවිඩ සේවාලාභීන් (Claude → OpenAI → ප්‍රතිචාර) ද නැවත ධාවනය වේ.
+සරල (මෙවලම්-ඇමතුම් නොවන) සහකාර හැරීම් වෙනස් ලෙස යතුරු කර ඇත: `buildAssistantMessageCacheKey()` සැසි විෂය පථය, සැපයුම්කරු සහ ආකෘතිය සහ සාමාන්‍යකරණය කරන ලද OpenAI-ආකෘති පිටපත එම හැරීම දක්වා දිරවයි, මන්ද DeepSeek `tools` පවතින විට _every_ පෙර හැරීමේ තර්කනය අවශ්‍ය වන බැවිනි. ප්‍රතිචාර-API ඉලක්ක සඳහා (උදාහරණයක් ලෙස `opencode-go/deepseek-v4-flash`, `/responses` වෙත යොමු කර ඇත ) උඩුගංගත සිරුර `messages` නොව `input` දරයි, එබැවින් `translateRequest()` (`open-sse/translator/index.ts`) එය ආපසු කැඳවීමේ විකල්පය හරහා දිරවන ලද විවර්තන පිටපත වාර්තා කරන අතර ග්‍රහණ අඩවි එම පිටපතම දිරවයි. ප්‍රතිචාර නැවත ධාවනය කිරීමේ අවසර පත්‍රය සෑම මූලාශ්‍ර ආකෘතියක් සඳහාම OpenAI විවර්තනය මත ක්‍රියාත්මක වේ, එබැවින් Anthropic පණිවිඩ සේවාලාභීන් (Claude → OpenAI → ප්‍රතිචාර) ද නැවත ධාවනය වේ.
 
 ## ගබඩා — Hybrid Memory + SQLite
 
@@ -157,7 +157,8 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 ## මෙහෙයුම් සටහන්
 
 - **ඉවර කරන්න:** `cleanupReasoningCache()` කල් ඉකුත් වූ මතක සටහන් ඉවත් කර `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` ධාවනය කරයි. සෞඛ්‍ය පරීක්ෂක සේවකයින් මෙය වරින් වර කැඳවයි.
-- **බිඳ වැටීම් ප්‍රතිසාධනය:** නැවත ආරම්භ කිරීමෙන් පසුව, මතකය හිස් නමුත් DB තවමත් කල් ඉකුත් නොවූ ප්‍රවේශයන් දරයි. ලබා දී ඇති `tool_call_id` සඳහා පළමු සෙවීම DB පහරකි; පසුකාලීන සොයා බැලීම් මතක හිට්ස් වේ.
+- **බිඳ වැටීම් ප්‍රතිසාධනය:** නැවත ආරම්භ කිරීමෙන් පසුව, මතකය හිස් නමුත් DB තවමත් කල් ඉකුත් නොවූ ප්‍රවේශයන් දරයි. ලබා දී ඇති `tool_call_id` සඳහා පළමු සෙවීම DB පහරකි; පසු බැලීම් මතක හිට් වේ.
+- **උත්ශ්‍රේණි සටහන:** provider/model නාම අවකාශය වෙනස් කිරීමට පෙර පැවති ප්‍රවේශයන් පෙර සංග්‍රහය භාවිතා කරන අතර තවදුරටත් නොගැලපේ; ඔවුන්ගේ 2 h TTL කල් ඉකුත් වන තෙක් ඒවා SQLite හි පවතින අතර පසුව පිරිසිදු කරනු ලැබේ.
 - **තර්කයක් නැත, හැඹිලියක් නැත:** සහායක පණිවිඩයේ `reasoning_content` / `reasoning` ක්ෂේත්‍රයක් නොමැති විට `cacheReasoningFromAssistantMessage` `0` ආපසු ලබා දෙයි, එබැවින් නොසිතන ප්‍රතිචාර සඳහා කිසිවක් වැය නොවේ.
 - **ලියන්නත් ගේට්ටුයි:** `chatCore.ts` හි ඇමතුම් අඩවි දෙකම (ප්‍රවාහ නොවන සහ ප්‍රවාහය) `cacheReasoningFromAssistantMessage()` අමතන්න `requiresReasoningReplay(provider, model)` `true` — වන විට පමණක් කියවන්න පැති චෙක්පත් පුරෝකථනය කරයි. නැවත ධාවනය සපයන්නෙකු ස්පර්ශ නොකරන ස්ථාපනයන් සෑම තර්කනාත්මක ප්‍රතිචාරයක් සඳහාම ලිවීම, දර්ශක යාවත්කාලීන කිරීම සහ try/catch සඳහා ගෙවීම නතර කරයි.
 - **දැඩි නොවන සපයන්නන්:** `requiresReasoningReplay` `false` සහ ඉලක්ක ආකෘතිය OpenAI වන විට, පරිවර්තකයා** තීරු** පිටතට යන පණිවිඩ වලින් ඕනෑම `reasoning_content` ක්ෂේත්‍රයක් — OpenAI Chat Completions එය පිළිගන්නේ නැත.

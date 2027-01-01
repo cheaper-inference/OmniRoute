@@ -10,11 +10,15 @@
  * and merging live in `multiSource.ts`; the sync body in
  * `subscriptionService.ts` consumes both.
  */
-import type { ProxySubscriptionRecord } from "./subscriptionService";
+import type { ProxySubscriptionRecord } from "./subscriptionTypes";
 import { redactSubscriptionUrl } from "./url";
 
 /** Upper bound on extra feeds per subscription. */
 export const MAX_MIRROR_URLS = 5;
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
 
 /**
  * Parse the raw `mirror_urls` column into a clean list. Tolerates every
@@ -25,7 +29,7 @@ export function parseMirrorUrls(raw: unknown): string[] {
   if (typeof raw !== "string" || !raw.trim()) return [];
   try {
     const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value)) return [];
+    if (!isList(value)) return [];
     return value.filter((entry): entry is string => typeof entry === "string");
   } catch {
     return [];
@@ -40,7 +44,7 @@ export function parseMirrorUrls(raw: unknown): string[] {
  */
 export function coerceMirrorUrls(input: unknown, primaryUrl: string): string[] | null {
   if (input === undefined || input === null) return null;
-  if (!Array.isArray(input)) return null;
+  if (!isList(input)) return null;
   const primary = typeof primaryUrl === "string" ? primaryUrl.trim() : "";
   const seen = new Set<string>();
   const out: string[] = [];
@@ -62,7 +66,7 @@ export function coerceMirrorUrls(input: unknown, primaryUrl: string): string[] |
  * unchanged never strips the stored credentials. Never throws.
  */
 export function restoreRedactedMirrors(input: unknown, stored: string[]): unknown {
-  if (!Array.isArray(input)) return input;
+  if (!isList(input)) return input;
   return input.map((entry) => {
     if (typeof entry !== "string") return entry;
     const trimmed = entry.trim();

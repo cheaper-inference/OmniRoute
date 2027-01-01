@@ -87,6 +87,20 @@ export const LOCAL_PROVIDERS = {
     localDefault: "http://localhost:8000/v1",
     passthroughModels: true,
   },
+  "rapid-mlx": {
+    id: "rapid-mlx",
+    serviceKinds: ["llm"],
+    alias: "rapidmlx",
+    name: "Rapid-MLX",
+    icon: "bolt",
+    color: "#087E8B",
+    textIcon: "RX",
+    website: "https://github.com/raullenchai/Rapid-MLX",
+    authHint:
+      "API key optional. Configure the local Rapid-MLX OpenAI-compatible base URL (default: http://localhost:8000/v1).",
+    localDefault: "http://localhost:8000/v1",
+    passthroughModels: true,
+  },
   lemonade: {
     id: "lemonade",
     serviceKinds: ["llm", "embedding"],
@@ -302,5 +316,21 @@ export const LOCAL_PROVIDERS = {
     authHint:
       "No API key required. Configure the local ComfyUI base URL (default: http://localhost:8188).",
     localDefault: "http://localhost:8188",
+  },
+  laya: {
+    id: "laya",
+    serviceKinds: [],
+    alias: "laya",
+    name: "Laya",
+    icon: "psychology",
+    color: "#7C3AED",
+    textIcon: "LY",
+    website: "https://github.com/NandhaKishorM/laya",
+    hasFree: false,
+    freeNote:
+      "Local runtime: it runs on your own hardware, so there is no hosted free offer; the software license is free.",
+    authHint:
+      "Decisions only, on /v1/systemone. The key is needed only when the server sets LAYA_API_KEY. Default address: http://localhost:8000.",
+    localDefault: "http://localhost:8000",
   },
 };

@@ -31,6 +31,7 @@
  */
 import { getCodexWireEfforts } from "@/shared/reasoning/codexEfforts.ts";
 import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardization.ts";
+import { canonicalEffortSuffixStem } from "@/shared/reasoning/effortSuffixedId.ts";
 import { isDevinLiteralModelIdProvider } from "./devinLiteralModelIds.ts";
 
 // Re-exported so other open-sse modules reuse the canonical efforts without a new open-sse -> src edge.
@@ -65,19 +66,6 @@ function endsWithKnownEffortToken(id: string): boolean {
   return CANONICAL_EFFORT_VALUES.some((value) => id.endsWith(`-${value}`));
 }
 
-/** Longest first so `-xhigh` is not read as `-high`. */
-const CANONICAL_EFFORT_SUFFIXES_LONGEST_FIRST: readonly string[] = [
-  ...CANONICAL_EFFORT_VALUES,
-].sort((a, b) => b.length - a.length);
-
-function canonicalEffortSuffixStem(id: string): string | null {
-  for (const value of CANONICAL_EFFORT_SUFFIXES_LONGEST_FIRST) {
-    const suffix = `-${value}`;
-    if (id.endsWith(suffix) && id.length > suffix.length) return id.slice(0, -suffix.length);
-  }
-  return null;
-}
-
 /** True when this Codex id is an alias of a bare stem already present in the catalog. */
 function codexAliasHasSiblingStem(id: string, ids: ReadonlySet<unknown>): boolean {
   const stem = canonicalEffortSuffixStem(id);
@@ -92,7 +80,9 @@ function extractEffortTiers(model: CatalogModelEntry): string[] {
   const values = tiers.filter(
     (tier): tier is string => typeof tier === "string" && tier.length > 0
   );
-  return model.owned_by === "codex" ? getCodexWireEfforts(values) : values;
+  return model.owned_by === "codex"
+    ? getCodexWireEfforts(values, typeof model.id === "string" ? model.id : undefined)
+    : values;
 }
 
 /**

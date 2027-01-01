@@ -1,3 +1,4 @@
+import { configuredQueuedAccountCap, hasAccountQueue } from "../../services/accountQueuePolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import {
   buildAccountSemaphoreKey,
@@ -43,14 +44,20 @@ export function resolveAccountSemaphoreAccountKey(
 
 export function resolveAccountSemaphoreMaxConcurrency(
   credentials: Record<string, unknown> | null | undefined,
-  rateLimitProtectionEnabled = true
+  rateLimitProtectionEnabled = true,
+  provider?: string
 ): number | null {
   const rateLimitOverride = toFiniteNumberOrNull(credentials?.rateLimitMaxConcurrent);
-  if (toFiniteNumberOrNull(credentials?.maxConcurrent) === -1) return -1;
+  const storedCap = toFiniteNumberOrNull(credentials?.maxConcurrent);
+  const queued = hasAccountQueue(provider);
+  const accountCap = queued ? configuredQueuedAccountCap(String(provider), storedCap) : storedCap;
+  if (accountCap === -1) return -1;
   if (rateLimitProtectionEnabled && rateLimitOverride !== null && rateLimitOverride > 0) {
-    return rateLimitOverride;
+    return queued && accountCap !== null && accountCap > 0
+      ? Math.min(accountCap, rateLimitOverride)
+      : rateLimitOverride;
   }
-  return toFiniteNumberOrNull(credentials?.maxConcurrent);
+  return accountCap;
 }
 
 /** Keep opt-in unlimited accounts counted in the existing gate, not a second semaphore. */
@@ -199,7 +206,7 @@ export function buildClaudePromptCacheLogMeta(
     : [];
 
   const messageBreakpoints = Array.isArray(finalBody.messages)
-    ? finalBody.messages.flatMap((message, messageIndex) => {
+    ? finalBody.messages.flatMap((message: { role?: unknown; content?: unknown }, messageIndex) => {
         if (!message || typeof message !== "object" || !Array.isArray(message.content)) return [];
         const role =
           typeof message.role === "string" && message.role.trim() ? message.role.trim() : "unknown";

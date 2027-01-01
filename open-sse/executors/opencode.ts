@@ -32,12 +32,14 @@ import {
 import {
   clientSuppliedOpencodeSession,
   forwardOpencodeClientHeaders,
+  isOpencodeCaller,
   resolveOpencodeCliDefaults,
 } from "../utils/opencodeHeaders.ts";
 import { projectOpencodeSessionBody } from "../utils/opencodeSessionIdentity.ts";
 import { applyOpencodeClaudeBeta } from "./opencodeClaudeBeta.ts";
 import { listForRequest, releaseRequestList } from "./opencodeAccountScope.ts";
 import { applyOpencodeToolNameLengthAliases } from "./toolNameLengthAlias.ts";
+import { applyOpencodeMinimaxReasoning } from "./opencodeMinimaxReasoning.ts";
 import type { ScopedAccount, ScopedAccountHealth } from "./opencodeAccountScope.ts";
 import { guardRequiredAccountProxies } from "./opencodeRequiredProxy.ts";
 import {
@@ -229,6 +231,39 @@ export function sanitizeResponsesBody(body: Record<string, unknown>): void {
   if (Array.isArray(body.input)) {
     body.input = body.input.filter(shouldKeepResponsesInputItem);
   }
+}
+
+/**
+ * #22460: opencode-go's chat surface rejects a replayed assistant message that carries
+ * `reasoning_details` ("cannot preserve this message field across protocols"), including an
+ * empty array. `reasoning_content` is accepted and stays untouched.
+ *
+ * Copy-on-write: combo/account fallback replays the original body against another target, so
+ * never mutate the caller's messages array. Returns the input object when no assistant message
+ * carries the field.
+ */
+export function stripAssistantReasoningDetails<T>(body: T): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const record = body as Record<string, unknown>;
+  if (!Array.isArray(record.messages)) return body;
+
+  let changed = false;
+  const messages = record.messages.map((message) => {
+    if (!message || typeof message !== "object" || Array.isArray(message)) return message;
+    const entry = message as Record<string, unknown>;
+    if (
+      entry.role !== "assistant" ||
+      !Object.prototype.hasOwnProperty.call(entry, "reasoning_details")
+    ) {
+      return message;
+    }
+    changed = true;
+    const rest = { ...entry };
+    delete rest.reasoning_details;
+    return rest;
+  });
+
+  return changed ? ({ ...record, messages } as T) : body;
 }
 
 /**
@@ -882,6 +917,7 @@ export class OpencodeExecutor extends BaseExecutor {
       // — the bare-Response arm belongs to web/scraping executors only (base.ts:290).
       let lastResult: HttpExecuteResult | null = null;
       let lastSharedEgressError: unknown = null;
+      let lastProxyError: unknown = null; // network error of an account with its own proxy
       const sharedEgressGuardEnabled = isNetworkRotationSharedEgressGuardEnabled();
       // Set once a proxy-less account's network throw reveals the shared
       // egress is down (see NETWORK_ROTATION_SHARED_EGRESS_GUARD below) —
@@ -1175,6 +1211,7 @@ export class OpencodeExecutor extends BaseExecutor {
             egressPacing.throwPacedError(egressRelease, err);
           }
           markCooldown(account);
+          lastProxyError = err;
           log?.warn?.(
             "OPENCODE",
             `${cid}network error on account ${masked}, rotating to next… (${reason}) ${egress}`
@@ -1476,6 +1513,12 @@ export class OpencodeExecutor extends BaseExecutor {
         throw lastSharedEgressError;
       }
 
+      // Every account has its own proxy and none of them gave an answer. The call below runs
+      // outside the account proxies, so it would send the request without them.
+      if (!lastResult && accounts.every((a) => a.proxy !== null)) {
+        throw lastProxyError ?? new Error("No account proxy answered the request");
+      }
+
       // All accounts returned 429 (or errored) — surface the last response.
       if (attributionOn && skippedCooldown.size > 0) {
         this.logSkippedCooldownAccounts(log, cid, skippedCooldown);
@@ -1584,6 +1627,8 @@ export class OpencodeExecutor extends BaseExecutor {
     );
 
     this._clientSession = clientSuppliedOpencodeSession(clientHeaders, body);
+    const context = currentRequestContext();
+    if (context) context.callerIsOpencode = isOpencodeCaller(clientHeaders);
     if (clientHeaders || cliDefaults) {
       forwardOpencodeClientHeaders(headers, clientHeaders ?? {}, {
         synthesizeRequestId: true,
@@ -1693,9 +1738,18 @@ export class OpencodeExecutor extends BaseExecutor {
       model,
       this._clientSession,
       body as object,
-      isOpencodeV2ClientFingerprintEnabled()
+      isOpencodeV2ClientFingerprintEnabled(),
+      currentRequestContext()?.callerIsOpencode
     );
     modifiedBody = prepared.body;
+    // #22460: opencode-go's chat surface rejects replayed assistant `reasoning_details`
+    // (empty array included) with "cannot preserve this message field across protocols".
+    // `reasoning_content` is accepted, so only the rejected field is removed. Scope is the Go
+    // chat surface reported in the issue; the responses path keeps its own sanitizer.
+    const requestFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    if (this.provider === "opencode-go" && requestFormat === "openai") {
+      modifiedBody = stripAssistantReasoningDetails(modifiedBody);
+    }
     // OpenCode's upstream 400s a request when a single enum property carries
     // more than 250 values or 15000 combined characters (VSCode-shaped caller
     // tools hit this). Cap oversized enums on every surface before dispatch —
@@ -1771,6 +1825,7 @@ export class OpencodeExecutor extends BaseExecutor {
       modifiedBody = injectReasoningContentForThinkingModel(modifiedBody);
     }
     const toolFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    modifiedBody = applyOpencodeMinimaxReasoning(model, modifiedBody, toolFormat);
     applyOpencodeToolNameLengthAliases(this.provider, modifiedBody, toolFormat);
     return modifiedBody;
   }

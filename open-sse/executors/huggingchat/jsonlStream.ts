@@ -4,6 +4,9 @@ import { HUGGINGCHAT_MAX_BODY_BYTES } from "../../config/constants.ts";
 
 const MAX_BODY_EXCEEDED_MESSAGE =
   "HuggingChat response exceeded the maximum supported size before completing";
+// Every turn without an error closes with `finalAnswer` or `status: finished`, so a body that
+// stops before either one was cut and its text is partial.
+const STREAM_CUT_MESSAGE = "HuggingChat stream ended before the final answer";
 
 export class HuggingChatStreamError extends Error {
   constructor(message: string) {
@@ -40,11 +43,18 @@ export function sseChunk(data: unknown): string {
   return `data: ${JSON.stringify(data)}\n\n`;
 }
 
+/** The thinking text of a `{ type: "reasoning", subtype: "stream", token }` event, else "". */
+function reasoningToken(event: { type?: unknown; subtype?: unknown; token?: unknown }): string {
+  const isStream = event.type === "reasoning" && event.subtype === "stream";
+  return isStream && typeof event.token === "string" ? event.token.replace(/\0/g, "") : "";
+}
+
 export function parseJsonlLine(line: string): {
   token?: string;
   done?: boolean;
   error?: string;
   text?: string;
+  reasoning?: string;
 } {
   try {
     const event = JSON.parse(line);
@@ -53,6 +63,9 @@ export function parseJsonlLine(line: string): {
       const token = event.token.replace(/\0/g, "");
       if (token) return { token };
     }
+
+    const reasoning = reasoningToken(event);
+    if (reasoning) return { reasoning };
 
     if (event.type === "finalAnswer" && typeof event.text === "string") {
       return { text: event.text, done: true };
@@ -97,6 +110,16 @@ export async function* streamJsonlToOpenAi(
   let totalBytes = 0;
   let exceededCap = false;
 
+  function deltaChunk(delta: Record<string, string>, finishReason: "stop" | null = null) {
+    return sseChunk({
+      id,
+      object: "chat.completion.chunk",
+      created,
+      model,
+      choices: [{ index: 0, delta, finish_reason: finishReason }],
+    });
+  }
+
   try {
     while (true) {
       if (signal?.aborted) break;
@@ -127,26 +150,23 @@ export async function* streamJsonlToOpenAi(
           throw new HuggingChatStreamError(parsed.error);
         }
 
+        if (parsed.reasoning) {
+          if (!emittedRole) {
+            emittedRole = true;
+            yield deltaChunk({ role: "assistant" });
+          }
+
+          yield deltaChunk({ reasoning_content: parsed.reasoning });
+        }
+
         if (parsed.token) {
           if (!emittedRole) {
             emittedRole = true;
-            yield sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-            });
+            yield deltaChunk({ role: "assistant" });
           }
 
           fullText += parsed.token;
-          yield sseChunk({
-            id,
-            object: "chat.completion.chunk",
-            created,
-            model,
-            choices: [{ index: 0, delta: { content: parsed.token }, finish_reason: null }],
-          });
+          yield deltaChunk({ content: parsed.token });
         }
 
         if (parsed.text) {
@@ -154,21 +174,9 @@ export async function* streamJsonlToOpenAi(
           if (remaining) {
             if (!emittedRole) {
               emittedRole = true;
-              yield sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-              });
+              yield deltaChunk({ role: "assistant" });
             }
-            yield sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [{ index: 0, delta: { content: remaining }, finish_reason: null }],
-            });
+            yield deltaChunk({ content: remaining });
           }
           finished = true;
           break;
@@ -188,24 +196,14 @@ export async function* streamJsonlToOpenAi(
       if (parsed.error) {
         throw new HuggingChatStreamError(parsed.error);
       }
-      if (parsed.token && !signal?.aborted) {
+      finished = parsed.done === true;
+      const content = parsed.token || parsed.text?.slice(fullText.length);
+      if (content && !signal?.aborted) {
         if (!emittedRole) {
           emittedRole = true;
-          yield sseChunk({
-            id,
-            object: "chat.completion.chunk",
-            created,
-            model,
-            choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-          });
+          yield deltaChunk({ role: "assistant" });
         }
-        yield sseChunk({
-          id,
-          object: "chat.completion.chunk",
-          created,
-          model,
-          choices: [{ index: 0, delta: { content: parsed.token }, finish_reason: null }],
-        });
+        yield deltaChunk({ content });
       }
     }
   } finally {
@@ -231,13 +229,8 @@ export async function* streamJsonlToOpenAi(
   }
 
   if (!signal?.aborted && !cancellationSignal?.aborted) {
-    yield sseChunk({
-      id,
-      object: "chat.completion.chunk",
-      created,
-      model,
-      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
-    });
+    if (!finished) throw new HuggingChatStreamError(STREAM_CUT_MESSAGE);
+    yield deltaChunk({}, "stop");
     if (!signal?.aborted && !cancellationSignal?.aborted) {
       yield "data: [DONE]\n\n";
     }
@@ -247,7 +240,8 @@ export async function* streamJsonlToOpenAi(
 export async function readJsonlResponse(
   body: ReadableStream<Uint8Array>,
   signal?: AbortSignal | null,
-  maxBytes: number = HUGGINGCHAT_MAX_BODY_BYTES
+  maxBytes: number = HUGGINGCHAT_MAX_BODY_BYTES,
+  onReasoning?: (token: string) => void
 ): Promise<string> {
   const reader = body.getReader();
   // Bind the signal so an already-in-flight `reader.read()` unblocks the instant it
@@ -258,6 +252,7 @@ export async function readJsonlResponse(
   const decoder = new TextDecoder();
   let buffer = "";
   let fullText = "";
+  let finished = false;
   let totalBytes = 0;
 
   try {
@@ -283,8 +278,10 @@ export async function readJsonlResponse(
         if (!trimmed) continue;
 
         const parsed = parseJsonlLine(trimmed);
+        if (parsed.reasoning) onReasoning?.(parsed.reasoning);
         if (parsed.token) fullText += parsed.token;
         if (parsed.text) return parsed.text;
+        if (parsed.done) finished = true;
         if (parsed.error) {
           cancelReader(reader);
           throw new HuggingChatStreamError(parsed.error);
@@ -295,6 +292,7 @@ export async function readJsonlResponse(
     if (buffer.trim()) {
       const parsed = parseJsonlLine(buffer.trim());
       if (parsed.text) return parsed.text;
+      if (parsed.done) finished = true;
       if (parsed.token) fullText += parsed.token;
       if (parsed.error) throw new HuggingChatStreamError(parsed.error);
     }
@@ -303,5 +301,6 @@ export async function readJsonlResponse(
     reader.releaseLock();
   }
 
+  if (!finished && !signal?.aborted) throw new HuggingChatStreamError(STREAM_CUT_MESSAGE);
   return fullText;
 }

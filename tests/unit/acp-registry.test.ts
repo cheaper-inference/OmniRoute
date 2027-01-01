@@ -5,17 +5,23 @@ const { resolveVersionProbe, shouldUseShellForVersionProbe, isShellSafeCommand }
   await import("../../src/lib/acp/registry.ts");
 const { getAgentById } = await import("../../src/lib/acp/registry.ts");
 
-test("resolveVersionProbe parses quoted binary paths without shell semantics", () => {
+test("resolveVersionProbe parses quoted binary paths only for built-in (trusted) probes", () => {
   const probe = resolveVersionProbe(
     "/tmp/My Custom Agent",
     '"/tmp/My Custom Agent" --version',
-    true
+    false
   );
 
   assert.deepEqual(probe, {
     command: "/tmp/My Custom Agent",
     args: ["--version"],
   });
+
+  // Untrusted custom probes must reject path separators and non-allowlisted binaries (#21010).
+  assert.equal(
+    resolveVersionProbe("/tmp/My Custom Agent", '"/tmp/My Custom Agent" --version', true),
+    null
+  );
 });
 
 test("resolveVersionProbe rejects custom version commands that switch binaries", () => {
@@ -47,24 +53,23 @@ test("resolveVersionProbe rejects interpreter eval arguments on a matching binar
   assert.equal(resolveVersionProbe("node", "node --version --eval 1", true), null);
 });
 
-test("resolveVersionProbe still accepts legitimate version flags for custom agents", () => {
-  assert.deepEqual(resolveVersionProbe("node", "node --version", true), {
-    command: "node",
+test("resolveVersionProbe still accepts legitimate version flags for allowlisted custom agents", () => {
+  assert.deepEqual(resolveVersionProbe("codex", "codex --version", true), {
+    command: "codex",
     args: ["--version"],
   });
-  assert.deepEqual(resolveVersionProbe("my-agent", "my-agent -v", true), {
-    command: "my-agent",
+  assert.deepEqual(resolveVersionProbe("claude", "claude -v", true), {
+    command: "claude",
     args: ["-v"],
   });
-  assert.deepEqual(resolveVersionProbe("my-agent", "my-agent version", true), {
-    command: "my-agent",
+  assert.deepEqual(resolveVersionProbe("aider", "aider version", true), {
+    command: "aider",
     args: ["version"],
   });
-  // Bare binary with no arguments is a valid probe too.
-  assert.deepEqual(resolveVersionProbe("my-agent", "my-agent", true), {
-    command: "my-agent",
-    args: [],
-  });
+  // Unlisted binaries, interpreters, and bare 0-arg probes are refused (#21010).
+  assert.equal(resolveVersionProbe("node", "node --version", true), null);
+  assert.equal(resolveVersionProbe("my-agent", "my-agent -v", true), null);
+  assert.equal(resolveVersionProbe("codex", "codex", true), null);
 });
 
 test("shouldUseShellForVersionProbe preserves Windows npm wrapper detection", () => {

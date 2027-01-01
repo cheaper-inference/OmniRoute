@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Gumamit ng checkout na may sarili nitong dependency tree para sa pag-install. Upang tumugma sa npm na bersyon ng CI, gamitin ang pin sa [config/ci/toolchain.json](config/ci/toolchain.json).
+Gumamit ng checkout na may sarili nitong dependency tree para sa pag-install. Upang tumugma sa npm na bersyon ng CI, gamitin ang pin sa [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 Inihahanda `setup:dev` ang naka-lock Bun executable, bini-verify ang naka-install na native runtime, sini-sync `.env`, at nag-i-install ng Husky hooks. Ihanda ang OpenCode executable bago patakbuhin ang integration suite nang lokal.
 
@@ -43,13 +43,13 @@ Patakbuhin ang `npm run env:sync` upang lumikha ng `.env` mula sa template o mag
 
 Mga pangunahing variable para sa pag-unlad:
 
-| Variable               | Default ng Pag-unlad     | Paglalarawan                |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | Port ng server              |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL para sa frontend   |
-| `JWT_SECRET`           | (binuo sa startup)       | JWT signing secret          |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Unang password sa pag-login |
-| `APP_LOG_LEVEL`        | `info`                   | Mag-log verbosity level     |
+| Variable               | Default ng Pag-unlad     | Paglalarawan                                                                                                                                   |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Port ng server                                                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL para sa frontend                                                                                                                      |
+| `JWT_SECRET`           | (binuo sa startup)       | JWT signing secret                                                                                                                             |
+| `INITIAL_PASSWORD`     | _(unset)_                | Opsyonal na password sa unang boot; iwanang hindi nakatakda para sa onboarding wizard (isang beses na bootstrap token sa mga log off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Mag-log verbosity level                                                                                                                        |
 
 ### Mga Setting ng Dashboard
 
@@ -101,7 +101,7 @@ npm run build
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-Bukod dito, nililinis muna `npm run build:release` ang parehong mga direktoryo at isinulat `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) bilang isang deploy na integrity sentinel.
+Bukod pa rito, nililinis muna `npm run build:release` ang parehong mga direktoryo at isinusulat `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) bilang isang integrity sentinel sa pag-deploy.
 
 Ginagamit ng `npm run build:contributor` ang backend-only build profile. Pansamantala itong nag-stub ng mga file UI sa dashboard habang gumagawa, pinapanatili ang mga humahawak ng ruta API, at nire-restore ang mga orihinal na file pagkatapos ng build. Gamitin ang `npm run build` para sa mga pagbabagong nakakaapekto sa dashboard UI o para sa buong pagpapatunay ng release; ang profile ng contributor ay hindi isang kapalit para sa release build.
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Mga tala sa saklaw:
 
 - nililinis ng `npm run test:coverage` `coverage/` bago patakbuhin `c8`. Sinusukat nito ang source coverage para sa pangunahing unit test suite, hindi kasama `tests/**`, at may kasamang `open-sse/**`.
-- Ang mga kahilingan sa paghila ay dapat panatilihin ang gate ng saklaw sa** 60%+** statements/lines/functions/branches
+- Ang mga `--check-coverage` flag nito ay nagpapatupad ng 60% statements/lines/functions/branches. Iyon ang ganap na palapag ng Hard Rule 9 sa [`AGENTS.md`](../../../AGENTS.md), hindi ang bar na nagpapasya sa isang pull request.
+- Ang blocking bar ay ang coverage ratchet: ang `coverage.*` metrics sa [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), hinuhusgahan ng CI** Saklaw** suriin. Basahin ang kasalukuyang mga halaga mula sa file na iyon, hindi mula sa isang doc: ang release ay humihigpit sa mga ito gamit ang `npm run quality:ratchet -- --update`. Ang isang run na pumasa sa 60% floor ay maaari pa ring mabigo sa ratchet.
+- Sa isang tipikal na makina ng pag-unlad ang monolitikong `npm run test:coverage` ay maaaring hindi matapos. Nagsusulat ang buong suite ng sampu-sampung gigabytes ng raw V8 coverage, at tinitiklop `c8` ang lahat ng ito sa pagtatapos ng run. Hindi ito pinapatakbo CI sa ganoong paraan. Ang bawat unit shard ay nakatiklop ng sarili nitong saklaw, at ang Coverage job ay pinagsasama ang mga resulta ng shard sa isang ulat ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), mga seksyong "Unit coverage: merged per shard" at "The coverage ratchet runs in `test-coverage`").
+- Upang basahin ang resulta na nagpapasya sa isang pull request, buksan ito** Saklaw** suriin. Ang buod ng trabaho ay naglalaman ng ulat sa saklaw at ang resulta ng ratchet, at ang `coverage-report` artifact ay mayroong `coverage-summary.json` at `coverage-report.md`. Ang trabaho ay tumatakbo lamang kapag ang bawat unit shard ay tumakbo at pumasa. Sa isang draft na pull request, sa isang pull request ang CI ay inuuri bilang walang pagbabago sa code, o pagkatapos ng red shard,** Saklaw** mga palabas bilang nilaktawan, na walang buod o artifact. Sa isang non-draft pull request na nagbabago ng code at binuksan mula sa isang sangay ng repositoryong ito, ang**PR Komento sa Saklaw** Ipino-post ng trabaho ang ulat bilang komento. Kapag hindi tumakbo ang Coverage, sinasabi ng komentong iyon na hindi available ang coverage artifact.
 - Kung binago ng isang PR ang production code sa `src/`, `open-sse/`, `electron/`, o `bin/`, dapat itong magdagdag o mag-update ng mga awtomatikong pagsubok sa parehong PR
 - Ini-print ng `npm run coverage:report` ang detalyadong ulat ng file-by-file mula sa pinakabagong coverage run
 - Pinapanatili ng `npm run test:coverage:legacy` ang mas lumang sukatan para sa makasaysayang paghahambing
@@ -219,7 +222,7 @@ Mga tala sa saklaw:
 
 ### Pull Request Requirements
 
-Bago magbukas ng PR, gamitin ang [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para patakbuhin ang nakatutok na loop para sa binago mo. Ang buong unit suite (4 CI shards), Vitest, ang** 60%+** coverage gate, at ang production build ay responsibilidad ng CI— na patakbuhin ang mga ito nang lokal ay hindi nagdaragdag ng senyales na hindi na ibibigay sa iyo ng mga PR checks, at sa mas maliliit na makina maaari nitong mababad ang host (#8084):
+Bago magbukas ng PR, gamitin ang [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para patakbuhin ang nakatutok na loop para sa binago mo. Ang buong unit suite (sharded sa CI, tingnan [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ang coverage floor at ratchet (tingnan ang "Mga tala sa saklaw" sa itaas), at ang production build ay responsibilidad ng CI— na patakbuhin ang mga ito nang lokal ay hindi nagdaragdag ng signal na hindi na ibibigay sa iyo ng mga PR checks, at sa mas maliliit na makina maaari itong mababad sa host (#8084):
 
 - Patakbuhin ang mga test file na sumasaklaw sa iyong pagbabago: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - tumakbo `npm run lint`
@@ -420,7 +423,7 @@ Sumulat ng mga unit test sa `tests/unit/` na sumasaklaw, bilang minimum, sa:
 - [ ] Ang mga error response ay dumaraan sa `buildErrorBody()` / `sanitizeErrorMessage()` — walang mga raw stack trace sa mga response body (tingnan ang [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Ang mga shell command (`exec` / `spawn`) ay nagpapasa ng mga runtime value sa pamamagitan ng `env`, hindi sa pamamagitan ng string interpolation
 - [ ] Napatunayan ang bisa ng lahat ng input gamit ang mga Zod schema
-- [ ] Nagdagdag ng **fragment** ng changelog sa ilalim ng `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para sa mga pagbabagong nakikita ng user (tingnan ang [`changelog.d/README.md`](./changelog.d/README.md)) — **huwag** direktang i-edit ang `CHANGELOG.md`; pinagsasama-sama ang mga fragment sa oras ng release at hindi kailanman nagkakasalungatan sa pagitan ng mga PR
+- [ ] Nagdagdag ng **fragment** ng changelog sa ilalim ng `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para sa mga pagbabagong nakikita ng user (tingnan ang [`changelog.d/README.md`](../../../changelog.d/README.md)) — **huwag** direktang i-edit ang `CHANGELOG.md`; pinagsasama-sama ang mga fragment sa oras ng release at hindi kailanman nagkakasalungatan sa pagitan ng mga PR
 - [ ] Na-update ang dokumentasyon (kung naaangkop)
 - [ ] Walang bagong nabuksang alerto mula sa CodeQL / Secret-Scanning, o ang bawat isa ay na-dismiss nang may teknikal na katwiran na tumutukoy sa nauugnay na dokumento sa `docs/security/`
 - [ ] Ang mga route na naglulunsad ng mga child process (`/api/mcp/`, `/api/cli-tools/runtime/`) ay inuri bilang `isLocalOnlyPath()` sa `src/server/authz/routeGuard.ts` — tingnan ang [Mahigpit na Panuntunan #15](docs/security/ROUTE_GUARD_TIERS.md)

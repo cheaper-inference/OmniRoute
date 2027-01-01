@@ -26,21 +26,19 @@ Monitoring     ← QAYTA TASHKIL ETILGAN (B guruhi, 16-reja)
 
 ---
 
-## Xarajatlar bo‘limi (yangi, 1-daraja)
+## Xarajatlar bo'limi (yangi, 1-daraja)
 
-Yo‘l prefiksi: `/dashboard/costs/`
+Yo'l prefiksi: `/dashboard/costs/`
 
-| Element          | URL                                  | Tavsif                                               |
-| ---------------- | ------------------------------------ | ---------------------------------------------------- |
-| Umumiy ko‘rinish | `/dashboard/costs`                   | Jamlangan xarajatlar paneli (Tahlildan ko‘chirilgan) |
-| Narxlash         | `/dashboard/costs/pricing`           | Har bir model uchun narxlar jadvali                  |
-| Budjet           | `/dashboard/costs/budget`            | Budjet chegaralari + ogohlantirishlar                |
-| Kvotani ulashish | `/dashboard/costs/quota-share`       | Quota Share hovuzlari + foydalanish                  |
-| Reja sozlamalari | `/dashboard/costs/quota-share/plans` | Har bir provayder uchun reja o‘zgartirishlari        |
+| Element               | URL                                  | Tavsif                                                        |
+| --------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Umumiy koʻrinish      | `/dashboard/costs`                   | Yigʻilgan xarajat asboblar paneli (Analytics’dan koʻchirildi) |
+| Narxlash              | `/dashboard/costs/pricing`           | Har bir model uchun narxlar jadvali                           |
+| Byudjet               | `/dashboard/costs/budget`            | Byudjet chegaralari + ogohlantirishlari                       |
+| Kvota almashish       | `/dashboard/costs/quota-share`       | Kvota Share hovuzlar + foydalanish                            |
+| Reja konfiguratsiyasi | `/dashboard/costs/quota-share/plans` | Har bir provayder rejasini bekor qiladi                       |
 
-**Asos**: Narxlash, Budjet va Kvotani ulashish avval
-`Monitoring > Xarajatlar parametrlari` ostida edi. Ularni alohida yuqori darajali bo‘limga
-ko‘chirish kuzatuv vositalari bo‘ylab o‘tmasdan topish imkonini beradi.
+**Mantiqiy asos** : Narxlar, Byudjet va Kvota taqsimoti avval `Monitoring > Costs Parameters` ostida edi. Ularni yuqori darajadagi maxsus bo'limga ko'chirish ularni kuzatish vositalaridan foydalanmasdan topish mumkin bo'ladi.
 
 ---
 
@@ -74,44 +72,38 @@ Monitoring
 
 ---
 
-## Faollik va Audit jurnali
+## Faoliyat va audit jurnali
 
-Endi ular bir-biridan farq qiladi:
+Bu ikkisi endi ajralib turadi:
 
-| O‘lchov                       | Faollik (`/dashboard/activity`)                                            | Audit jurnali (`/dashboard/audit`)                  |
-| ----------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Maqsad**                    | Foydalanuvchiga mo‘ljallangan hodisalar tasmasi (“yaqinda nima yuz berdi”) | Muvofiqlik / xavfsizlik jurnali                     |
-| **Ma’lumotlar manbai**        | `GET /api/compliance/audit-log?level=high`                                 | `GET /api/compliance/audit-log?level=all`           |
-| **Format**                    | Kun bo‘yicha guruhlangan vaqt jadvali, tushunarli fe’llar + ikonalar       | Zich sahifalangan jadval, har sahifada 50 ta        |
-| **Filtrlar**                  | Hodisa turi toifasi                                                        | Amal, jiddiylik darajasi, bajaruvchi, sana oralig‘i |
-| **Eksport**                   | Mavjud emas                                                                | JSON eksporti                                       |
-| **Bajaruvchi filtri**         | Qo‘llanilmaydi                                                             | Bajaruvchi bo‘yicha filtrlash mumkin                |
-| **Ko‘rsatiladigan hodisalar** | Faqat yuqori darajali amallar (ruxsat etilganlar ro‘yxati)                 | Barcha audit hodisalari                             |
+| Hajmi                     | Faoliyat (`/dashboard/activity`)                                                 | Audit jurnali (`/dashboard/audit`)        |
+| ------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Maqsad**                | Foydalanuvchiga qaratilgan voqealar tasmasi ("yaqinda sodir bo'lgan voqea")      | Muvofiqlik / xavfsizlik jurnali           |
+| **Ma'lumotlar manbai**    | `GET /api/compliance/audit-log?level=high`                                       | `GET /api/compliance/audit-log?level=all` |
+| **Format**                | Vaqt jadvali, kun bo'yicha guruhlangan, odam o'qiy oladigan fe'llar + ikonkalari | Zich sahifalangan jadval, 50/page         |
+| **Filtrlar**              | Voqea turi toifasi                                                               | Harakat, jiddiylik, aktyor, sana oralig'i |
+| **Eksport**               | Mavjud emas                                                                      | JSON eksporti                             |
+| **Aktyor filtri**         | Qo'llanilmaydigan, qo'llab bo'lmaydigan                                          | Aktyor tomonidan filtrlanadi              |
+| **Ko'rsatilgan voqealar** | Faqat yuqori darajadagi harakatlar (ruxsat berilgan ro'yxat)                     | Barcha audit tadbirlari                   |
 
-### Yuqori darajali amallarning ruxsat etilganlar ro‘yxati
+### Yuqori darajadagi harakatlarga ruxsat berilgan roʻyxat
 
-`src/lib/audit/highLevelActions.ts` faylida belgilangan. Faollik tasmasida qaysi hodisalar
-ko‘rsatilishini boshqaradi. Ruxsat etilganlar ro‘yxatiga quyidagilar kiradi:
+`src/lib/audit/highLevelActions.ts` belgilangan. Faoliyat tasmasida qaysi hodisalar ko'rinishini boshqaradi. Ruxsat etilgan ro'yxatga quyidagilar kiradi:
 
-- Provayderni qo‘shish/o‘chirish/sinash hodisalari
-- Komboni yaratish/yangilash/o‘chirish
-- API kalitining hayot sikli (yaratish, bekor qilish, almashtirish)
-- Budjet chegarasiga yetish
-- Autentifikatsiyaga kirish/chiqish
-- Bulutli agent seansini yaratish
-- MCP vositasini ro‘yxatdan o‘tkazish
-- Webhukni yaratish/o‘chirish
-- Kvota hovuzi/rejasi o‘zgarishlari (`quota.*` amallari, B guruhi)
-- Platforma hodisalari (yangilash, joylashtirish)
-- Ko‘nikmani o‘rnatish/o‘chirish
+- Provayder hisob maʼlumotlari yaratilgan, qoʻllanilgan, yangilangan, bekor qilingan, import qilingan yoki eksport qilingan va bloklangan SSRF urinishlari
+- API kalitlari yaratilgan, qayta tiklangan, o'chirilgan, taqiqlangan, taqiqlangan, faollashtirilgan yoki o'chirilgan va ko'lamdagi o'zgarishlar
+- Model sinxronlash orqali topilgan provayder katalogini tark etgan modelni yo'qotgan yoki hali ham ishlatadigan kombinatsiyalar. Komboni yaratish, tahrirlash va o'chirish hech qanday hodisani qayd etmaydi
+- Parol bilan kirish, muvaffaqiyatsiz urinishlar va tizimdan chiqish. `auth.passkey.*`, `auth.mfa.*` va `cli.connect.*` hodisalari faqat Audit jurnalida
+- Sozlamalar yangilanishlari, shu jumladan muvaffaqiyatsiz bo'lganlar
+- Webhook create/update/delete
+- Kvota puli, reja va do'kon o'zgarishlari (`quota.*` harakatlari, B guruhi)
+- Yaratilgan yoki bekor qilingan sinxronlash tokenlari va API xizmat kalitini ochib beradi
 
-Bu ro‘yxatda bo‘lmagan hodisalar faqat Audit jurnalida ko‘rsatiladi.
+Ushbu ro'yxatda bo'lmagan voqealar faqat Audit jurnalida ko'rinadi.
 
-### Yangi yuqori darajali amal qo‘shish
+### Yangi yuqori darajadagi harakatni qo'shish
 
-`src/lib/audit/highLevelActions.ts` faylini tahrirlang va amal satrini
-`HIGH_LEVEL_ACTIONS` ro‘yxatiga qo‘shing. Buning uchun PR talab qilinadi (ro‘yxat kodda berilgan, uni DB orqali sozlab bo‘lmaydi).
-Tegishli ikonani `src/lib/audit/activityIcons.ts` fayliga qo‘shish mumkin.
+`src/lib/audit/highLevelActions.ts` tahrirlang va harakat qatorini `HIGH_LEVEL_ACTIONS` ga qo'shing. Buning uchun PR kerak bo'ladi (ro'yxat koddir, JB tomonidan sozlanishi mumkin emas). Tegishli belgi `src/lib/audit/activityIcons.ts` ga qo'shilishi mumkin.
 
 ---
 

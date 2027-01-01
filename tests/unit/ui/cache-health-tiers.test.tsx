@@ -87,6 +87,7 @@ it("keeps partial cache measurements visible without showing a missing read as z
         cacheWriteTotal: 25,
         cacheReadUnreportedCalls: 1,
         unclassifiedCalls: 1,
+        writeReadRatio: null,
         warmCalls: 0,
         coldCalls: 0,
         verdict: "no-data",
@@ -99,7 +100,7 @@ it("keeps partial cache measurements visible without showing a missing read as z
             cacheReadUnreportedCalls: 1,
             cacheWriteUnreportedCalls: 0,
             unclassifiedCalls: 1,
-            writeReadRatio: 25,
+            writeReadRatio: null,
             heavyWriteCalls: 0,
           },
         ],
@@ -134,6 +135,7 @@ it("shows unknown writes and their distribution without fabricated zero statisti
         cacheWriteTotal: 0,
         cacheWriteUnreportedCalls: 1,
         unclassifiedCalls: 1,
+        writeReadRatio: null,
         warmCalls: 0,
         coldCalls: 0,
         verdict: "no-data",
@@ -173,7 +175,7 @@ it("keeps reported zero cache totals and ratio visible", async () => {
   expect(within(screen.getByText("Write / read").parentElement!).getByText("0.00")).toBeTruthy();
 });
 
-it("labels partial totals and withholds ratios that combine incomplete measurements", async () => {
+it("keeps the ratio of the complete calls and says how many calls it leaves out", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
@@ -184,8 +186,10 @@ it("labels partial totals and withholds ratios that combine incomplete measureme
 
   const readLabel = await screen.findByText("Tokens read");
   expect(within(readLabel.parentElement!).getByText("500")).toBeTruthy();
-  expect(within(screen.getByText("Write / read").parentElement!).getByText("—")).toBeTruthy();
-  expect(screen.getByText(/Totals include reported counters only/)).toBeTruthy();
+  expect(within(screen.getByText("Write / read").parentElement!).getByText("0.30")).toBeTruthy();
+  expect(screen.getByText(/Calls with incomplete measurements/).textContent).toBe(
+    "Calls with incomplete measurements: 1. Totals include reported counters only. The ratio and the verdict leave these calls out."
+  );
 });
 
 it("shows measured ratios before null ratios and preserves the partial totals", async () => {
@@ -197,7 +201,9 @@ it("shows measured ratios before null ratios and preserves the partial totals", 
         totalCalls: 2,
         cacheReadTotal: 10,
         cacheWriteTotal: 120,
-        writeReadRatio: null,
+        cacheReadUnreportedCalls: 1,
+        unclassifiedCalls: 1,
+        writeReadRatio: 2,
         byModel: [
           {
             model: "measured",
@@ -232,7 +238,7 @@ it("shows measured ratios before null ratios and preserves the partial totals", 
   expect(partialCells[2].textContent).toBe("—");
   expect(partialCells[3].textContent).toBe("100");
   expect(partialCells[4].textContent).toBe("—");
-  expect(within(screen.getByText("Write / read").parentElement!).getByText("—")).toBeTruthy();
+  expect(within(screen.getByText("Write / read").parentElement!).getByText("2.00")).toBeTruthy();
 });
 
 it("shows loading, empty and error states without invented tier values", async () => {

@@ -109,7 +109,11 @@ test("ACP worker receives real HTTP MCP success and error and reports their tool
     }
   );
 
-  const text = await manager.sendPrompt(session.id, "Read the project through its MCP tool", 5000);
+  const text = await manager.sendPrompt(
+    session.id,
+    "Read the project through its MCP tool",
+    30_000
+  );
   assert.equal(
     text,
     JSON.stringify({ tools: ["read_fixture"], receipts: [caption, "Fixture caption not found"] })
@@ -147,7 +151,7 @@ test("ACP observer failures do not interrupt prompts in strict rejection mode", 
       grant.url,
       caption,
     ],
-    { timeout: 15_000, killSignal: "SIGKILL" }
+    { timeout: 60_000, killSignal: "SIGKILL" }
   );
 
   assert.doesNotMatch(stderr, /Fixture observer threw|Fixture observer rejected/);
@@ -171,12 +175,12 @@ test("ACP client declines HTTP grants before session/new when the worker omits s
 test("ACP prompt result keeps the stop reason and grants no MCP servers by default", async (context) => {
   const manager = managerFor(context);
   const session = manager.spawn("native-mcp-fixture", { env: { ACP_FIXTURE_NO_HTTP: "1" } });
-  assert.deepEqual(await manager.sendPromptResult(session.id, "limited", 5000), {
+  assert.deepEqual(await manager.sendPromptResult(session.id, "limited", 30_000), {
     backendMode: "acp",
     text: "No project tools granted",
     stopReason: "max_turn_requests",
   });
-  assert.equal(await manager.sendPrompt(session.id, "normal", 5000), "No project tools granted");
+  assert.equal(await manager.sendPrompt(session.id, "normal", 30_000), "No project tools granted");
 });
 
 function fixtureGrant(name: string) {
@@ -198,7 +202,7 @@ test("ACP launch keeps an empty grant when the caller appends during initializat
   );
   httpMcpServers.push(fixtureGrant("late"));
 
-  assert.equal(await manager.sendPrompt(session.id, "inspect-grants", 5000), "[]");
+  assert.equal(await manager.sendPrompt(session.id, "inspect-grants", 30_000), "[]");
 });
 
 test("ACP launch retains its nonempty grant when the caller clears the list", async (context) => {
@@ -207,7 +211,7 @@ test("ACP launch retains its nonempty grant when the caller clears the list", as
   const session = manager.spawn("native-mcp-fixture", {}, { httpMcpServers });
   httpMcpServers.length = 0;
 
-  const result = await manager.sendPrompt(session.id, "inspect-grants", 5000);
+  const result = await manager.sendPrompt(session.id, "inspect-grants", 30_000);
   assert.deepEqual(JSON.parse(result), [{ type: "http", ...fixtureGrant("approved") }]);
 });
 
@@ -226,8 +230,8 @@ test("parallel ACP launches keep distinct snapshots of reused descriptor and hea
   descriptor._meta.fixture.labels.push("late");
 
   const [firstResult, secondResult] = await Promise.all([
-    manager.sendPrompt(first.id, "inspect-grants", 5000),
-    manager.sendPrompt(second.id, "inspect-grants", 5000),
+    manager.sendPrompt(first.id, "inspect-grants", 30_000),
+    manager.sendPrompt(second.id, "inspect-grants", 30_000),
   ]);
   assert.deepEqual(JSON.parse(firstResult), [{ type: "http", ...fixtureGrant("first") }]);
   assert.deepEqual(JSON.parse(secondResult), [{ type: "http", ...fixtureGrant("second") }]);

@@ -3,7 +3,10 @@
 // byte-identical to the original inline defs.
 import { randomUUID } from "node:crypto";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
-import { buildCommandCodeCliHeaders } from "@omniroute/open-sse/executors/commandCode.ts";
+import {
+  buildCommandCodeCliHeaders,
+  normalizeCommandCodeApiKey,
+} from "@omniroute/open-sse/executors/commandCode.ts";
 import {
   COMMAND_CODE_ZDR_HEADER,
   applyCommandCodeZdrHeader,
@@ -22,6 +25,11 @@ import { addModelsSuffix, normalizeBaseUrl, resolveChatUrl } from "./urlHelpers"
 import { applyCustomUserAgent, buildBearerHeaders, mergeConnectionCustomHeaders } from "./headers";
 import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
 import { validateDirectChatProvider } from "./directChatProbe";
+import {
+  COMMAND_CODE_GO_PLAN_MESSAGE,
+  hasPlanHarnessEvidence,
+} from "@omniroute/open-sse/services/planHarnessRefusal.ts";
+import { readRefusalText } from "@omniroute/open-sse/utils/responseBodyCap.ts";
 import { extractCozeValidationError } from "./cozeError";
 
 export async function validateBedrockProvider({ apiKey, providerSpecificData = {} }: any) {
@@ -203,7 +211,13 @@ export async function validateOpenAILikeProvider({
   }
 }
 
+/** The Go plan refusal says nothing about the key, so it is not reported as an invalid one. */
+function explainGoPlanRefusal(text: string): string | null {
+  return hasPlanHarnessEvidence(text) ? COMMAND_CODE_GO_PLAN_MESSAGE : null;
+}
+
 export async function validateCommandCodeProvider({ apiKey, providerSpecificData = {} }: any) {
+  const cleanKey = normalizeCommandCodeApiKey(apiKey);
   const entry = getRegistryEntry("command-code");
   const baseUrl = normalizeBaseUrl(entry?.baseUrl || "https://api.commandcode.ai");
   const chatPath = entry?.chatPath || "/provider/v1/chat/completions";
@@ -218,7 +232,7 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     providerSpecificData,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cleanKey}`,
       Accept: "text/event-stream",
       ...(isCommandCodeZdrEnabled(providerSpecificData) ? { [COMMAND_CODE_ZDR_HEADER]: "1" } : {}),
     },
@@ -228,17 +242,19 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
       stream: true,
       max_tokens: 1,
     },
+    explainForbidden: explainGoPlanRefusal,
   });
 
-  if (result.valid) {
+  // The Go plan is refused on /alpha/generate too, so its refusal is final.
+  if (result.valid || result.error === COMMAND_CODE_GO_PLAN_MESSAGE) {
     return result;
   }
 
-  // Fallback: Accounts on the Go plan receive 403 on /provider/v1/chat/completions
-  // because API access is restricted to Provider tier. Fallback to probing /alpha/generate.
+  // Fallback: other plans without Provider API access receive 403 on
+  // /provider/v1/chat/completions. Fallback to probing /alpha/generate.
   try {
     const alphaUrl = `${baseUrl}/alpha/generate`;
-    const alphaHeaders = buildCommandCodeCliHeaders(apiKey, randomUUID());
+    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
     applyCustomUserAgent(alphaHeaders, providerSpecificData);
     applyCommandCodeZdrHeader(alphaHeaders, providerSpecificData);
 
@@ -265,7 +281,8 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     }
 
     if (alphaRes.status === 401 || alphaRes.status === 403) {
-      return { valid: false, error: "Invalid API key" };
+      const refusalText = await readRefusalText(alphaRes);
+      return { valid: false, error: explainGoPlanRefusal(refusalText) ?? "Invalid API key" };
     }
 
     // 400 (e.g. insufficient credits), 422, 429 indicates key is authentic and recognized

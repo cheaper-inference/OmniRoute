@@ -6,6 +6,9 @@ import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { v4 as uuidv4, v5 as uuidv5 } from "uuid";
 import { capMaxOutputTokens, capThinkingBudget } from "@/lib/modelCapabilities";
+import { fixedKiroProfileArn } from "../../services/kiroFixedProfile.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { KIRO_REPLAY_SENT_TURNS_FLAG, replayKiroSentTurns } from "./openai-to-kiro/replayStore.ts";
 import {
   parseToolInput,
   normalizeKiroToolSchema,
@@ -237,11 +240,10 @@ function convertMessages(messages, tools, model) {
   // whatever the newest turn happens to be.
   let toolDocsCarrier = null;
 
-  // Only Claude models support images in Kiro. Kiro also routes non-Claude
-  // models (deepseek, minimax, glm, qwen3-coder-next) that do not accept image
-  // attachments — gate image extraction behind a Claude check so we never
-  // attach images those models would reject.
-  const supportsImages = typeof model === "string" && model.toLowerCase().includes("claude");
+  // Claude and Kimi K3 accept images in Kiro. The other non-Claude models
+  // (deepseek, minimax, glm, qwen3-coder-next) answer 400 IMAGE_FORMAT_UNSUPPORTED,
+  // so image extraction is gated on this check and never attaches images there.
+  const supportsImages = typeof model === "string" && /claude|kimi-k3/.test(model.toLowerCase());
 
   const flushPending = () => {
     if (currentRole === "user") {
@@ -963,22 +965,28 @@ export function buildKiroPayload(model, body, stream, credentials) {
     normalizedModel
   );
 
-  const profileArn = credentials?.providerSpecificData?.profileArn || "";
+  // A stored profileArn wins. Builder ID and GitHub/Google logins have none of their own, and
+  // every Kiro host answers them 400 "profileArn is required for this request." without one
+  // (live 2026-11-16), so they send the Kiro IDE's fixed profile, as the IDE does.
+  const profileArn =
+    credentials?.providerSpecificData?.profileArn ||
+    fixedKiroProfileArn(credentials?.providerSpecificData) ||
+    "";
 
   let finalContent = currentMessage?.userInputMessage?.content || "";
   // Seed for the conversationId below: the user text BEFORE the clock line is prepended, so a
   // single-message request (no history yet) gets the same id on every call and on turn 2.
   const conversationSeedContent = finalContent;
   const timestamp = new Date().toISOString();
-  finalContent = `[Context: Current time is ${timestamp}]\n\n${finalContent}`;
+  const clockLine = `[Context: Current time is ${timestamp}]\n\n`;
+  finalContent = `${clockLine}${finalContent}`;
 
   // Prepend documentation for tools whose description was relocated out of
   // `toolSpecification` (see buildKiroToolSpecs). Driven by convertMessages'
   // return value, not the message object, so the docs survive the tool-bearing
   // turn being moved into `history` on a multi-turn request.
-  if (toolDocs) {
-    finalContent = `# Tool Documentation\n\n${toolDocs}\n\n---\n\n${finalContent}`;
-  }
+  const docsPrefix = toolDocs ? `# Tool Documentation\n\n${toolDocs}\n\n---\n\n` : "";
+  finalContent = `${docsPrefix}${finalContent}`;
 
   const payload: {
     conversationState: {
@@ -1102,6 +1110,7 @@ export function buildKiroPayload(model, body, stream, credentials) {
   const usesNativeReasoning = supportsKiroNativeReasoning(normalizedModel);
   const usesAdaptiveThinking = supportsKiroAdaptiveThinking(normalizedModel);
   const kiroEffort = usesNativeReasoning || usesAdaptiveThinking ? requestedEffort : "";
+  let directiveLine = "";
   if (kiroEffort) {
     const fields: {
       reasoning?: { effort: string };
@@ -1126,7 +1135,8 @@ export function buildKiroPayload(model, body, stream, credentials) {
       const directive =
         `<thinking_mode>enabled</thinking_mode>` +
         `<max_thinking_length>${thinkingLength}</max_thinking_length>`;
-      payload.conversationState.currentMessage.userInputMessage.content = `${directive}\n\n${payload.conversationState.currentMessage.userInputMessage.content}`;
+      directiveLine = `${directive}\n\n`;
+      payload.conversationState.currentMessage.userInputMessage.content = `${directiveLine}${payload.conversationState.currentMessage.userInputMessage.content}`;
     }
 
     // Forward max_tokens only when the client set one, clamped to the model's
@@ -1147,6 +1157,27 @@ export function buildKiroPayload(model, body, stream, credentials) {
         delete payload.inferenceConfig;
       }
     }
+  }
+
+  // Opt-in: the client never resends the injected lines, so give each earlier turn the bytes it
+  // was sent with the first time (see openai-to-kiro/replayStore.ts). Off: nothing changes.
+  // Keyed on the first user text as the client sent it: the conversationId above hashes the
+  // history form of that turn, which carries the tool-docs block from turn 2 on.
+  if (isRegisteredFeatureFlagEnabled(KIRO_REPLAY_SENT_TURNS_FLAG)) {
+    const firstUser = messages.find((m: Record<string, unknown>) => m?.role === "user");
+    const seed = seedFromPreCompression || JSON.stringify(firstUser?.content ?? null);
+    const scope = typeof credentials?._connectionId === "string" ? credentials._connectionId : "";
+    replayKiroSentTurns(
+      `${scope}:${normalizedModel}:${uuidv5(seed.substring(0, 4000), NAMESPACE_KIRO)}`,
+      history,
+      {
+        form: `${docsPrefix}${conversationSeedContent}`,
+        toolResults: currentMessage?.userInputMessage?.userInputMessageContext?.toolResults,
+        docsLen: docsPrefix.length,
+        directive: directiveLine,
+        clock: clockLine,
+      }
+    );
   }
 
   return payload;

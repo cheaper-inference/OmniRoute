@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 // the registries (single source of truth) and unions it with declared serviceKinds.
 //
 // MiniMax was the flagged case: its international endpoint serves TTS/video/music/image,
-// the China variant (minimax-cn) has its own regional registry entries.
+// the China variant (minimax-cn) has its own regional entries, including its own TTS endpoint.
 
 const { getRegistryMediaKinds, resolveProviderServiceKinds, REGISTRY_MEDIA_KINDS } =
   await import("../../open-sse/config/mediaServiceKinds.ts");
@@ -22,8 +22,8 @@ test("minimax (international) derives image/tts/video/music from the registries"
   assert.deepEqual(kinds, ["image", "music", "tts", "video"]);
 });
 
-test("minimax-cn derives STT from its regional transcription registry entry", () => {
-  assert.ok(getRegistryMediaKinds("minimax-cn").includes("stt"));
+test("minimax-cn derives image, STT, TTS and video from its regional registry entries", () => {
+  assert.deepEqual(getRegistryMediaKinds("minimax-cn").sort(), ["image", "stt", "tts", "video"]);
 });
 
 test("representative media providers derive the expected kinds", () => {
@@ -73,13 +73,13 @@ test("media listing filter surfaces minimax where the old declared-only filter m
       .filter((p) => resolveProviderServiceKinds(p.id, p.serviceKinds).includes(kind))
       .map((p) => p.id);
 
-  for (const kind of ["tts", "video", "music"]) {
+  for (const kind of ["image", "tts", "video", "music"]) {
     assert.ok(
       !oldListFor(kind).includes("minimax"),
       `precondition (bug): old filter missed minimax under ${kind}`
     );
     assert.ok(newListFor(kind).includes("minimax"), `fix: minimax now listed under ${kind}`);
-    assert.ok(!newListFor(kind).includes("minimax-cn"), `minimax-cn must not appear under ${kind}`);
+    assert.equal(newListFor(kind).includes("minimax-cn"), kind !== "music");
   }
 
   // The fix is systemic, not minimax-only: many providers were invisible before.

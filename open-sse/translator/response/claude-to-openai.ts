@@ -4,23 +4,7 @@ import { FORMATS } from "../formats.ts";
 import { initThinkState, applyThinkTag, flushThinkBuffer } from "../../utils/thinkTagParser.ts";
 import { storeClaudeThinkingBlocks } from "../../services/claudeThinkingStore.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
-
-type OpenAIUsage = {
-  prompt_tokens: number;
-  completion_tokens: number;
-  total_tokens: number;
-  reasoning_tokens?: number;
-  prompt_tokens_details?: {
-    cached_tokens?: number;
-    cache_creation_tokens?: number;
-    cache_creation?: unknown;
-    // false: cache_creation_tokens is not included in prompt_tokens (#2215).
-    cache_creation_in_prompt?: boolean;
-  };
-  completion_tokens_details?: {
-    reasoning_tokens?: number;
-  };
-};
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 
 // Create OpenAI chunk helper
 function createChunk(state, delta, finishReason = null) {
@@ -67,12 +51,30 @@ function flushThinkingContinuity(state) {
     provider: state.provider,
     model: state.model,
     connectionId: state.connectionId,
+    sessionKey: state.sessionKey,
   });
 }
 
 // Convert Claude stream chunk to OpenAI format
 export function claudeToOpenAIResponse(chunk, state) {
-  if (!chunk) return null;
+  if (!chunk) {
+    // Cut with no stop reason, message_stop or [DONE]: a failed turn, as in the other
+    // translators. A stop reason without message_stop stays a completion.
+    if (
+      state?.messageId &&
+      !state.finishReason &&
+      !state.finishReasonSent &&
+      !state.doneMarkerSeen
+    ) {
+      state.upstreamError ??= {
+        status: 502,
+        type: "server_error",
+        code: "stream_early_eof",
+        message: "Upstream stream ended without a terminal marker",
+      };
+    }
+    return null;
+  }
 
   const results = [];
   const event = chunk.type;
@@ -84,6 +86,7 @@ export function claudeToOpenAIResponse(chunk, state) {
       state.toolCallIndex = 0;
       state.claudeThinkingBlocks = new Map();
       state.claudeThinkingFlushed = false;
+      state.claudeTextSent = false;
       // #13558: MiniMax-M3's Anthropic-compatible endpoint puts its reasoning
       // inline as <think>...</think> inside ordinary text/text_delta blocks
       // instead of a structured thinking/thinking_delta block. Reuse the
@@ -162,6 +165,14 @@ export function claudeToOpenAIResponse(chunk, state) {
           },
         };
         state.toolCalls.set(chunk.index, toolCall);
+        // Some relays send the whole input here and no input_json_delta; used at block stop.
+        // A list is not an arguments object, so it closes with "{}" like an absent input.
+        const isInputObject =
+          block.input && typeof block.input === "object" && !Array.isArray(block.input);
+        const whole = isInputObject ? block.input : {};
+        const startInput = JSON.stringify(whole);
+        const kept = startInput !== "{}" && chargeRetained(state, startInput.length);
+        (state.toolStartInputs ??= new Map()).set(chunk.index, kept ? startInput : "{}");
         results.push(createChunk(state, { tool_calls: [toolCall] }));
       }
       break;
@@ -190,6 +201,7 @@ export function claudeToOpenAIResponse(chunk, state) {
           results.push(createChunk(state, { reasoning_content: textDelta.reasoning_content }));
         }
         if (textDelta.content) {
+          state.claudeTextSent = true;
           results.push(createChunk(state, { content: textDelta.content }));
         }
       } else if (delta?.type === "thinking_delta" && delta.thinking) {
@@ -236,6 +248,7 @@ export function claudeToOpenAIResponse(chunk, state) {
           results.push(createChunk(state, { reasoning_content: flushed.reasoningDelta }));
         }
         if (flushed.contentDelta) {
+          state.claudeTextSent = true;
           results.push(createChunk(state, { content: flushed.contentDelta }));
         }
       }
@@ -255,10 +268,11 @@ export function claudeToOpenAIResponse(chunk, state) {
       // arguments as "" (not valid JSON). Close it with "{}" like the non-streaming path.
       const stoppedToolCall = state.toolCalls?.get(chunk.index);
       if (stoppedToolCall && !stoppedToolCall.function.arguments) {
-        stoppedToolCall.function.arguments = "{}";
+        const args = state.toolStartInputs?.get(chunk.index) ?? "{}";
+        stoppedToolCall.function.arguments = args;
         results.push(
           createChunk(state, {
-            tool_calls: [{ index: stoppedToolCall.index, function: { arguments: "{}" } }],
+            tool_calls: [{ index: stoppedToolCall.index, function: { arguments: args } }],
           })
         );
       }
@@ -289,11 +303,15 @@ export function claudeToOpenAIResponse(chunk, state) {
         const inputTokens =
           typeof chunk.usage.input_tokens === "number" ? chunk.usage.input_tokens : 0;
         const outputTokens =
-          typeof chunk.usage.output_tokens === "number" ? chunk.usage.output_tokens : 0;
+          typeof chunk.usage.output_tokens === "number" &&
+          Number.isFinite(chunk.usage.output_tokens) &&
+          chunk.usage.output_tokens >= 0
+            ? chunk.usage.output_tokens
+            : (previousUsage.output_tokens ?? previousUsage.completion_tokens ?? 0);
         const thinkingTokens =
           typeof chunk.usage.output_tokens_details?.thinking_tokens === "number"
             ? chunk.usage.output_tokens_details.thinking_tokens
-            : undefined;
+            : previousUsage.reasoning_tokens;
         const cacheReadTokens =
           typeof chunk.usage.cache_read_input_tokens === "number"
             ? chunk.usage.cache_read_input_tokens
@@ -311,9 +329,12 @@ export function claudeToOpenAIResponse(chunk, state) {
         // minimum, so a 2-token "hi" can be reported as ~2008 prompt_tokens and
         // inflate downstream billing ~250x. cache_creation is still exposed
         // separately via prompt_tokens_details.cache_creation_tokens below.
+        // A delta that repeats input_tokens but omits the cache fields must keep the
+        // cache read reported by message_start, or prompt_tokens < cached_tokens.
+        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const billableInputTokens =
           inputTokens > 0 || cacheReadTokens > 0 || cacheCreationTokens > 0
-            ? inputTokens + cacheReadTokens
+            ? inputTokens + effectiveCacheReadTokens
             : previousInputTokens;
         state.usage = {
           ...mergeCacheCreationFields(previousUsage, chunk.usage),
@@ -332,7 +353,6 @@ export function claudeToOpenAIResponse(chunk, state) {
         }
 
         // Store cache tokens if present (needed for prompt_tokens_details in final chunk)
-        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const effectiveCacheCreationTokens = cacheCreationTokens || previousCacheCreationTokens;
         if (effectiveCacheReadTokens > 0) {
           state.usage.cache_read_input_tokens = effectiveCacheReadTokens;
@@ -359,77 +379,21 @@ export function claudeToOpenAIResponse(chunk, state) {
           }
           state.pendingThinkClose = false;
         }
-        state.finishReason = convertStopReason(chunk.delta.stop_reason);
-        const finalChunk: {
-          id: string;
-          object: string;
-          created: number;
-          model: string;
-          choices: Array<{
-            index: number;
-            delta: { content?: string };
-            finish_reason: string | null;
-          }>;
-          usage?: OpenAIUsage;
-        } = {
-          id: `chatcmpl-${state.messageId}`,
-          object: "chat.completion.chunk",
-          created: Math.floor(Date.now() / 1000),
-          model: state.model,
-          choices: [
-            {
-              index: 0,
-              delta: {},
-              finish_reason: state.finishReason,
-            },
-          ],
-        };
-
-        // Include usage in final chunk if available
-        if (state.usage && typeof state.usage === "object") {
-          const inputTokens = state.usage.input_tokens || 0;
-          const outputTokens = state.usage.output_tokens || 0;
-          const cachedTokens = state.usage.cache_read_input_tokens || 0;
-          const cacheCreationTokens = state.usage.cache_creation_input_tokens || 0;
-
-          // prompt_tokens = input_tokens (input + cache_read, per #2215 —
-          // cache_creation is exposed separately in prompt_tokens_details below).
-          // completion_tokens = output_tokens
-          // total_tokens = prompt_tokens + completion_tokens
-          const promptTokens = inputTokens;
-          const completionTokens = outputTokens;
-          const totalTokens = promptTokens + completionTokens;
-
-          finalChunk.usage = {
-            ...cacheCreationFields(state.usage),
-            prompt_tokens: promptTokens,
-            completion_tokens: completionTokens,
-            total_tokens: totalTokens,
-          };
-
-          const reasoningTokens = state.usage.reasoning_tokens;
-          if (typeof reasoningTokens === "number") {
-            finalChunk.usage.reasoning_tokens = reasoningTokens;
-            finalChunk.usage.completion_tokens_details = {
-              reasoning_tokens: reasoningTokens,
-            };
-          }
-
-          // Add prompt_tokens_details if cached tokens exist
-          if (cachedTokens > 0 || cacheCreationTokens > 0) {
-            finalChunk.usage.prompt_tokens_details = { ...cacheCreationFields(state.usage) };
-            if (cachedTokens > 0) {
-              finalChunk.usage.prompt_tokens_details.cached_tokens = cachedTokens;
-            }
-            if (cacheCreationTokens > 0) {
-              finalChunk.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
-              finalChunk.usage.prompt_tokens_details.cache_creation_in_prompt = false;
-            }
-          }
+        // Opt-in CLAUDE_REFUSAL_EXPLANATION_ENABLED (default off): a refusal carries the
+        // safeguard explanation in stop_details; emit it as one content chunk before the finish,
+        // unless the reply already sent text (same rule as the non-streaming path).
+        const refusalExplanation = chunk.delta.stop_details?.explanation;
+        if (
+          chunk.delta.stop_reason === "refusal" &&
+          !state.claudeTextSent &&
+          typeof refusalExplanation === "string" &&
+          refusalExplanation &&
+          isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+        ) {
+          results.push(createChunk(state, { content: refusalExplanation }));
         }
-
-        results.push(finalChunk);
-        state.finishReasonSent = true;
+        state.finishReason = convertStopReason(chunk.delta.stop_reason);
+        // Build the terminal chunk at message_stop, after all cumulative usage updates.
       }
       break;
     }
@@ -495,6 +459,28 @@ export function claudeToOpenAIResponse(chunk, state) {
   }
 
   return results.length > 0 ? results : null;
+}
+
+/**
+ * End of a Claude stream that never sent `message_stop`, for a Chat client. Nothing after this step
+ * can notice the cut: the `[DONE]` that closes every Chat stream reads as a normal end.
+ */
+export function endClaudeTurnForChat(state) {
+  if (state.finishReasonSent || state.upstreamError) return [];
+  if (!state.finishReason) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "stream_early_eof",
+      message: "Upstream stream ended without a terminal marker",
+    };
+    return [];
+  }
+  // A turn that stopped without any output already gets the "empty content" error (#8649).
+  // A finish_reason here would give the client two ends.
+  const hasOutput =
+    state.accumulatedContent || state.accumulatedReasoning || state.toolCalls?.size > 0;
+  return hasOutput ? (claudeToOpenAIResponse({ type: "message_stop" }, state) ?? []) : [];
 }
 
 // Convert Claude stop_reason to OpenAI finish_reason

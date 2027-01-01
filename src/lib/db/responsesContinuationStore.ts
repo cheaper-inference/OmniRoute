@@ -31,6 +31,8 @@
  * of truth once it exists.
  */
 
+import { isDeepStrictEqual } from "node:util";
+import { storedContinuationInput } from "@omniroute/open-sse/utils/responsesContinuationInput.ts";
 import { getDbInstance } from "./core";
 import { readCallArtifact } from "../usage/callLogArtifacts";
 import { isEncryptedReasoningOmissionMarker } from "../logPayloads";
@@ -115,11 +117,7 @@ function extractContinuationState(
   // system/user message, rejected by the upstream provider). effectiveInput
   // is captured AFTER reconstruction runs (chat.ts) and is what this function
   // must chain off so a multi-hop continuation stays accurate.
-  const input = Array.isArray(clientRawRequest?.effectiveInput)
-    ? clientRawRequest.effectiveInput
-    : isPlainRecord(clientRawRequest?.body)
-      ? clientRawRequest.body.input
-      : undefined;
+  const input = storedContinuationInput(clientRawRequest);
   // A streaming clientResponse is clientPayloadCollector.build()'s output, which
   // always nests the caller's summary under `.summary` (see
   // createStructuredSSECollector in streamPayloadCollector.ts) -- a non-streaming
@@ -322,6 +320,27 @@ export function resolvePreviousResponseState(
     artifact.pipeline as ContinuationPipeline,
     row.video_content_removed === 1
   );
+}
+
+/**
+ * True when a continuation request already starts with the stored history, so
+ * appending it again would show the upstream every turn twice. Equal text alone
+ * proves nothing (a user may repeat a sentence): every stored item must match in
+ * order AND the stored output region must carry an id or call_id.
+ */
+function carriesStoredPrefix(delta: unknown[], prefix: unknown[], output: unknown[]): boolean {
+  if (prefix.length === 0 || delta.length < prefix.length) return false;
+  const hasId = output.some((item) => {
+    const record = item as { id?: unknown; call_id?: unknown } | null;
+    return typeof record?.id === "string" || typeof record?.call_id === "string";
+  });
+  return hasId && isDeepStrictEqual(delta.slice(0, prefix.length), prefix);
+}
+
+/** The full input for a continuation: stored history first, unless the request already carries it. */
+export function withStoredHistory(delta: unknown[], stored: ResponsesContinuationState): unknown[] {
+  const prefix = [...stored.input, ...stored.output];
+  return carriesStoredPrefix(delta, prefix, stored.output) ? delta : [...prefix, ...delta];
 }
 
 /**

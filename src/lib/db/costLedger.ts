@@ -16,6 +16,7 @@ import { logicalCallSql } from "./logicalCallSql";
  * @module db/costLedger
  */
 
+import { moneyForWrite } from "@/lib/usage/moneyRound";
 import { getDbInstance } from "./core";
 import { toNumber } from "@/shared/utils/numeric";
 
@@ -107,7 +108,7 @@ export function recordLedgerEntry(entry: CostLedgerEntry): void {
     toNonNegative(entry.tokensReasoning),
     toNonNegative(entry.unitPriceInput),
     toNonNegative(entry.unitPriceOutput),
-    toNonNegative(entry.amountUsd),
+    moneyForWrite(toNonNegative(entry.amountUsd)),
     entry.serviceTier || "standard",
     entry.success === false ? 0 : 1,
     entry.timestamp || new Date().toISOString(),
@@ -158,7 +159,7 @@ export function recordLedgerEntries(entries: CostLedgerEntry[]): void {
         toNonNegative(entry.tokensReasoning),
         toNonNegative(entry.unitPriceInput),
         toNonNegative(entry.unitPriceOutput),
-        toNonNegative(entry.amountUsd),
+        moneyForWrite(toNonNegative(entry.amountUsd)),
         entry.serviceTier || "standard",
         entry.success === false ? 0 : 1,
         entry.timestamp || new Date().toISOString(),
@@ -314,6 +315,29 @@ export function aggregateLedgerThisMonth(apiKeyId: string, nowIso?: string): Led
   const now = nowIso ? new Date(nowIso) : new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   return aggregateLedger(apiKeyId, monthStart, { successOnly: true, includeEvidence: false });
+}
+
+/** Successful spend of one key since `sinceIso` (same filter as the monthly aggregate). */
+export function sumLedgerSince(apiKeyId: string, sinceIso: string): number {
+  return aggregateLedger(apiKeyId, sinceIso, { successOnly: true, includeEvidence: false })
+    .amountUsd;
+}
+
+/**
+ * Successful spend of one key from `sinceIso` up to and including `untilIso`. Budget counter
+ * seeding reads the ledger while requests keep running, so it stops at the moment the seed
+ * started: later spend reaches the counter through its own writes and must not be counted twice.
+ */
+export function sumLedgerBetween(apiKeyId: string, sinceIso: string, untilIso: string): number {
+  if (!apiKeyId) return 0;
+  const row = getDbInstance()
+    .prepare(
+      `SELECT COALESCE(SUM(amount_usd), 0) AS amount_usd
+       FROM request_cost_ledger
+       WHERE api_key_id = ? AND timestamp >= ? AND timestamp <= ? AND success = 1`
+    )
+    .get(apiKeyId, sinceIso, untilIso) as { amount_usd?: number } | undefined;
+  return Number(row?.amount_usd ?? 0);
 }
 
 /**

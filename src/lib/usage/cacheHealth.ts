@@ -55,7 +55,7 @@ export interface CacheHealthSummary extends CacheWriteSummary {
   cacheReadUnreportedCalls: number;
   /** Calls missing at least one valid counter; never treated as cache misses. */
   unclassifiedCalls: number;
-  /** `write / max(read, 1)` when both counters are fully reported. */
+  /** `write / max(read, 1)` over the calls that reported both counters, null when none did. */
   writeReadRatio: number | null;
   /** Read something and read at least as much as it wrote — the loop is working. */
   warmCalls: number;
@@ -151,6 +151,8 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
   let writeTotal = 0;
   let readUnreported = 0;
   let unclassified = 0;
+  let completeRead = 0;
+  let completeWrite = 0;
   let warm = 0;
   let cold = 0;
   let rewrite = 0;
@@ -165,6 +167,8 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
       readUnreported: number;
       writeUnreported: number;
       unclassified: number;
+      completeRead: number;
+      completeWrite: number;
       heavy: number;
     }
   >();
@@ -201,6 +205,8 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
       readUnreported: 0,
       writeUnreported: 0,
       unclassified: 0,
+      completeRead: 0,
+      completeWrite: 0,
       heavy: 0,
     };
     m.calls++;
@@ -208,7 +214,14 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
     m.write += write ?? 0;
     if (read === null) m.readUnreported++;
     if (write === null) m.writeUnreported++;
-    if (read === null || write === null) m.unclassified++;
+    if (read === null || write === null) {
+      m.unclassified++;
+    } else {
+      completeRead += read;
+      completeWrite += write;
+      m.completeRead += read;
+      m.completeWrite += write;
+    }
     perModel.set(key, m);
   }
 
@@ -229,6 +242,8 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
 
   // Only complete measurements that touched the cache get a say in the verdict.
   // Missing counters do not establish either a warm cache or a cache miss.
+  // The ratio follows the same rule: a provider that reports reads and never
+  // writes would otherwise dilute the ratio of the calls that reported both.
   const cacheTouching = warm + cold + rewrite;
   const warmShare = cacheTouching > 0 ? warm / cacheTouching : 1;
   const verdict: CacheHealthVerdict =
@@ -249,7 +264,7 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
       cacheReadUnreportedCalls: m.readUnreported,
       cacheWriteUnreportedCalls: m.writeUnreported,
       unclassifiedCalls: m.unclassified,
-      writeReadRatio: m.unclassified === 0 ? ratio(m.write, m.read) : null,
+      writeReadRatio: m.unclassified < m.calls ? ratio(m.completeWrite, m.completeRead) : null,
       heavyWriteCalls: m.heavy,
     }))
     .sort(compareModelSummaries);
@@ -261,7 +276,7 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
     cacheWriteTotal: writeTotal,
     cacheReadUnreportedCalls: readUnreported,
     unclassifiedCalls: unclassified,
-    writeReadRatio: unclassified === 0 ? ratio(writeTotal, readTotal) : null,
+    writeReadRatio: unclassified < rows.length ? ratio(completeWrite, completeRead) : null,
     warmCalls: warm,
     coldCalls: cold,
     rewriteCalls: rewrite,

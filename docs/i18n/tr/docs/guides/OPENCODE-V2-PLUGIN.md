@@ -100,14 +100,20 @@ Bunu kapatmak için `"geminiSanitization": false` ayarını kullanın.
 
 ## Sorun giderme
 
-| Belirti                                                  | Neden                                                                                                                             |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Seçici OmniRoute modelini göstermiyor                    | Hiçbir anahtar çözülmedi (başlangıç uyarısını kontrol edin) veya ağ geçidine erişilemiyor                                         |
-| Ham model kimlikleri, kombinasyon yok, fiyatlandırma yok | Yönetim uç noktaları — set `managementReadToken` tokenını reddetti                                                                |
-| Kısa veya boş `freeOnly` kataloğu                        | Yönetim jetonu yok veya reddedilen jeton — ana makine günlüğündeki yenileme özeti satırını (`unmatched-free` sayısı) okuyor       |
-| `opencode-<id>/...` sabitlenmiş bir oturum               | v1 eklentisi `opencode-<id>` yayınladı; v2, `<id>` çıplak olarak yayınlıyor, bu nedenle `<id>/...` altındaki modeli yeniden seçin |
+| Belirti                                                  | Neden                                                                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Seçici OmniRoute modelini göstermiyor                    | Hiçbir anahtar çözülmedi (başlangıç uyarısını kontrol edin) veya ağ geçidine erişilemiyor                                            |
+| Ham model kimlikleri, kombinasyon yok, fiyatlandırma yok | Yönetim uç noktaları — set `managementReadToken` tokenını reddetti                                                                   |
+| Kısa veya boş `freeOnly` kataloğu                        | Yönetim belirteci yok veya reddedilen belirteç — ana bilgisayar günlüğündeki yenileme özet satırını (`unmatched-free` sayısı) okuyor |
+| `opencode-<id>/...` sabitlenmiş bir oturum               | v1 eklentisi `opencode-<id>` yayınladı; v2, `<id>` çıplak olarak yayınlıyor, bu nedenle `<id>/...` altındaki modeli yeniden seçin    |
 
 Ortam değişkenleri açık kod sunucu işlemine ulaşmalıdır: Ana bilgisayar bir hizmet olarak çalıştığında, `opencode models` çalıştıran kabuk ve sunucu ortamı farklıdır, bu nedenle anahtarı sunucunun okuduğu yere aktarın.
+
+### Codex OAuth modellerinde PDF ekleri
+
+OpenCode v2, OmniRoute ağ geçidiniz tarafından tanıtılan giriş yöntemlerini kullanır. Doğrudan OpenAI bağlantısının kendi kataloğu vardır, dolayısıyla aynı model adı farklı yetenekler gösterebilir. `cx/` öneki doğrudan OpenAI API değil, OmniRouteCodex OAuth sağlayıcısını seçer.
+
+Ağ geçidinizin `GET /v1/models` bir `cx/` girişi `input_modalities` yalnızca `text` ve `image` listeliyorsa eklenti bu giriş için PDF girişinin reklamını yapmaz. Resim ekleme bayrağı PDF desteği anlamına gelmez. Ağ geçidi zaten `pdf` listeliyor ancak OpenCode listelemiyorsa, eklentinin önbelleğe alınmış kataloğunu yenilemesine izin verin ve ardından seçici hala eskiyse OpenCode yeniden başlatın. Yalnızca giriş yöntemlerinde yapılacak bir değişiklik, çalışan ana bilgisayarda yeniden yüklemeyi tetiklemeden önbelleğe alınmış kataloğu güncelleyebilir. Ağ geçidi `pdf` listelemiyorsa, ne yenileme ne de yeniden başlatma onu ekleyecektir. PDF eklerine ihtiyacınız olduğunda açıkça PDF girişini tanıtan bir rota kullanın.
 
 ## Ayrıca bkz.
 

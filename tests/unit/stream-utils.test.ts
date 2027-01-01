@@ -233,6 +233,84 @@ function parseSillyTavernCustomOpenAIStream(text) {
   return { reasoning, content, events };
 }
 
+for (const mode of ["passthrough", "translate"]) {
+  const isTranslated = mode === "translate";
+  const content = isTranslated
+    ? { candidates: [{ content: { parts: [{ text: "Hello" }] } }] }
+    : {
+        id: "chat_completion_evidence",
+        object: "chat.completion.chunk",
+        choices: [{ index: 0, delta: { content: "Hello" }, finish_reason: null }],
+      };
+  const finish = isTranslated
+    ? { candidates: [{ finishReason: "STOP" }] }
+    : { choices: [{ index: 0, finish_reason: "stop" }] };
+  for (const [label, tail, observed] of [
+    ["cut upstream", "", false],
+    ["buffered upstream finish", `data: ${JSON.stringify(finish)}`, true],
+    ["buffered upstream sentinel", "data: [DONE]\n", true],
+    ["upstream sentinel without a newline", "data: [DONE]", true],
+  ] as const) {
+    test(`${mode} reports terminal evidence for ${label}`, async () => {
+      let terminalObserved: boolean | undefined;
+      let status: number | undefined;
+      const output = await readTransformed([`data: ${JSON.stringify(content)}\n\n`, tail], {
+        mode,
+        targetFormat: isTranslated ? FORMATS.GEMINI : FORMATS.OPENAI,
+        sourceFormat: FORMATS.OPENAI,
+        onComplete(payload) {
+          terminalObserved = payload.upstreamTerminalObserved;
+          status = payload.status;
+        },
+      });
+      assert.match(output, /Hello/);
+      // #23333: a cut answer is a failure in both modes, so it carries no terminal evidence.
+      const truncated = tail === "";
+      assert.equal(status, truncated ? 502 : 200);
+      assert.equal(terminalObserved, truncated ? undefined : observed);
+    });
+  }
+}
+
+test("a wrapped Gemini terminal event supplies upstream completion evidence", async () => {
+  let terminalObserved: boolean | undefined;
+  await readTransformed(
+    [
+      'data: {"response":{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}}\n\n',
+      'data: {"response":{"candidates":[{"finishReason":"STOP"}]}}\n\n',
+    ],
+    {
+      mode: "translate",
+      targetFormat: FORMATS.ANTIGRAVITY,
+      sourceFormat: FORMATS.OPENAI,
+      onComplete(payload) {
+        terminalObserved = payload.upstreamTerminalObserved;
+      },
+    }
+  );
+  assert.equal(terminalObserved, true);
+});
+
+test("an upstream cancellation does not supply successful completion evidence", async () => {
+  let terminalObserved: boolean | undefined;
+  await readTransformed(
+    [
+      'data: {"type":"response.output_text.delta","delta":"Hello"}\n\n',
+      'data: {"type":"response.cancelled","response":{"status":"cancelled"}}\n\n',
+      "data: [DONE]\n\n",
+    ],
+    {
+      mode: "passthrough",
+      clientResponseFormat: FORMATS.OPENAI_RESPONSES,
+      sourceFormat: FORMATS.OPENAI_RESPONSES,
+      onComplete(payload) {
+        terminalObserved = payload.upstreamTerminalObserved;
+      },
+    }
+  );
+  assert.equal(terminalObserved, false);
+});
+
 test("createSSEStream leaves successful pending requests for onComplete finalization", async () => {
   const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
   usageHistory.clearPendingRequests();
@@ -2846,4 +2924,70 @@ test("createSSEStream passthrough does not swallow false positive textual tool c
   assert.equal(choice.message.content, chunk1 + chunk2);
   assert.equal(choice.message.tool_calls, undefined);
   assert.match(text, /\[Tool call: terminal\] was skipped/);
+});
+
+const responsesEvent = (payload: Record<string, unknown>) => `data: ${JSON.stringify(payload)}\n\n`;
+const responsesText = responsesEvent({
+  type: "response.output_text.delta",
+  delta: "The first half",
+});
+const responsesHalfCall = [
+  responsesEvent({
+    type: "response.output_item.added",
+    output_index: 0,
+    item: { id: "fc_1", type: "function_call", call_id: "call_1", name: "lookup", arguments: "" },
+  }),
+  responsesEvent({
+    type: "response.function_call_arguments.delta",
+    item_id: "fc_1",
+    output_index: 0,
+    delta: '{"q":"hal',
+  }),
+];
+
+async function readChatFromResponses(events: string[]) {
+  const failures: Array<{ code?: string }> = [];
+  const text = await readTransformed(events, {
+    mode: "translate",
+    targetFormat: FORMATS.OPENAI_RESPONSES,
+    sourceFormat: FORMATS.OPENAI,
+    provider: "codex",
+    model: "gpt-5.4",
+    body: { messages: [{ role: "user", content: "hello" }] },
+    onFailure(failure: { code?: string }) {
+      failures.push(failure);
+    },
+  });
+  const finishReasons = [...text.matchAll(/"finish_reason":"([a-z_]+)"/g)].map((m) => m[1]);
+  return { text, failures, finishReasons };
+}
+
+for (const [cut, events] of [
+  ["after text", [responsesText]],
+  ["inside tool arguments", responsesHalfCall],
+] as const) {
+  test(`a Responses stream cut ${cut} gives a Chat client an error and no finish_reason`, async () => {
+    const { text, failures, finishReasons } = await readChatFromResponses([...events]);
+    assert.deepEqual(finishReasons, []);
+    assert.match(text, /"code":"stream_early_eof"/);
+    assert.ok(text.endsWith("data: [DONE]\n\n"), text.slice(-200));
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].code, "stream_early_eof");
+  });
+}
+
+test("a complete Responses stream still ends with its finish_reason for a Chat client", async () => {
+  const completed = responsesEvent({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", output: [] },
+  });
+  for (const [events, reason] of [
+    [[responsesText], "stop"],
+    [responsesHalfCall, "tool_calls"],
+  ] as const) {
+    const { text, failures, finishReasons } = await readChatFromResponses([...events, completed]);
+    assert.deepEqual(finishReasons, [reason]);
+    assert.doesNotMatch(text, /"error"/);
+    assert.equal(failures.length, 0);
+  }
 });

@@ -1,7 +1,9 @@
 type JsonRecord = Record<string, unknown>;
 
 const COMBO_TEST_MAX_TOKENS = 64;
-const STREAMING_MODEL_TEST_MAX_TOKENS = 64;
+// Same reason as the model-test probe: a thinking model that cannot turn thinking off
+// spends a 64-token budget on invisible reasoning and answers with no visible text.
+const STREAMING_MODEL_TEST_MAX_TOKENS = 256;
 const COMBO_TEST_PROMPT = "Reply with exactly: pong";
 
 function asRecord(value: unknown): JsonRecord {
@@ -133,7 +135,7 @@ export function buildComboTestRequestBody(
     messages: { role: string; content: string }[];
     max_tokens: number;
     stream: boolean;
-    reasoning_effort?: "none";
+    reasoning_effort?: "none" | "minimal";
   } = {
     model: modelStr,
     messages: [{ role: "user", content: buildComboTestPrompt() }],
@@ -149,6 +151,15 @@ export function buildComboTestRequestBody(
   // OpenAI-compatible endpoints 400 unknown parameters.
   if (isGeminiComboProbe(modelStr)) {
     body.reasoning_effort = "none";
+  }
+
+  // Muse Ember legs spend the 64-token probe cap on hidden reasoning and
+  // surface no content unless reasoning is requested at the lowest supported
+  // effort with headroom. Verified per provider 2026-12-14: minimal+1024
+  // returns text on every Ember leg; none/low/64 do not.
+  if (/(?:^|\/)muse-ember/i.test(modelStr)) {
+    body.reasoning_effort = "minimal";
+    body.max_tokens = Math.max(body.max_tokens, 1024);
   }
   return body;
 }
@@ -222,11 +233,12 @@ export function extractComboTestStreamResult(streamBody: string): ComboTestStrea
     if (!payload || payload === "[DONE]") continue;
     const result = extractStreamPayload(payload);
     if (!result) continue;
-    if (result.error) streamError = result.error;
-    else {
-      if (result.text) collected.push(result.text);
-      if (result.reasoning) reasoningParts.push(result.reasoning);
+    if (result.error) {
+      streamError = result.error;
+      continue;
     }
+    if (result.text) collected.push(result.text);
+    if (result.reasoning) reasoningParts.push(result.reasoning);
   }
   const content = collected.join("").trim();
   return {
@@ -237,6 +249,24 @@ export function extractComboTestStreamResult(streamBody: string): ComboTestStrea
 
 export function extractComboTestStreamText(streamBody: string): string {
   return extractComboTestStreamResult(streamBody).text;
+}
+
+function extractProbeMessage(record: JsonRecord, includeReasoning: boolean): string {
+  const content = extractTextFromContent(record.content);
+  if (content) return content;
+  const reasoning = extractReasoningText(record);
+  return includeReasoning && reasoning ? reasoning : "";
+}
+
+function extractChoiceText(choices: unknown, includeReasoning: boolean): string {
+  if (!Array.isArray(choices)) return "";
+  for (const choice of choices) {
+    const record = asRecord(choice);
+    const text = extractProbeMessage(asRecord(record.message), includeReasoning);
+    if (text) return text;
+    if (typeof record.text === "string" && record.text.trim()) return record.text.trim();
+  }
+  return "";
 }
 
 export function extractComboTestResponseText(
@@ -253,38 +283,18 @@ export function extractComboTestResponseText(
     return "[Embedding generated successfully]";
   }
 
-  if (Array.isArray(body.choices)) {
-    for (const choice of body.choices) {
-      const choiceRecord = asRecord(choice);
-      const message = asRecord(choiceRecord.message);
-      const messageText = extractTextFromContent(message.content);
-      if (messageText) return messageText;
-
-      const reasoningText = extractReasoningText(message);
-      if (includeReasoning && reasoningText) return reasoningText;
-
-      if (typeof choiceRecord.text === "string" && choiceRecord.text.trim()) {
-        return choiceRecord.text.trim();
-      }
-    }
-  }
+  const choiceText = extractChoiceText(body.choices, includeReasoning);
+  if (choiceText) return choiceText;
 
   if (Array.isArray(body.output)) {
     for (const item of body.output) {
-      const itemRecord = asRecord(item);
-      const contentText = extractTextFromContent(itemRecord.content);
-      if (contentText) return contentText;
-
-      const reasoningText = extractReasoningText(itemRecord);
-      if (includeReasoning && reasoningText) return reasoningText;
+      const text = extractProbeMessage(asRecord(item), includeReasoning);
+      if (text) return text;
     }
   }
 
-  const topLevelText = extractTextFromContent(body.content);
+  const topLevelText = extractProbeMessage(body, includeReasoning);
   if (topLevelText) return topLevelText;
-
-  const topLevelReasoning = extractReasoningText(body);
-  if (includeReasoning && topLevelReasoning) return topLevelReasoning;
 
   if (includeReasoning && hasReasoningOnlyCompletion(body)) {
     return "[reasoning-only completion]";

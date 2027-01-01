@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { PageHeader, SectionHeader } from "@omniroute/ui-kit/page-header";
-import { SegmentedControl } from "@/shared/components";
+import ContextViewMode from "../ContextViewMode";
 import Card from "@/shared/components/Card";
 import Checkbox from "@/shared/components/Checkbox";
 import Select from "@/shared/components/Select";
@@ -180,18 +180,7 @@ export default function CavemanContextPageClient() {
         icon={<Icon name="compress" className="text-primary" />}
         title={t("title")}
         description={t("description")}
-        actions={
-          <SegmentedControl
-            semantics="radio"
-            aria-label={t("viewMode")}
-            value={viewMode}
-            onChange={(v) => setViewMode(v as "simple" | "advanced")}
-            options={[
-              { value: "simple", label: t("simpleMode") || "Simple" },
-              { value: "advanced", label: t("advancedMode") || "Advanced" },
-            ]}
-          />
-        }
+        actions={<ContextViewMode t={t} value={viewMode} onChange={setViewMode} />}
       />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-4">

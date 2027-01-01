@@ -58,7 +58,7 @@ export function createStreamFailureAborter(context: AborterContext) {
         context.onComplete({
           status: failure.status,
           usage: context.getUsage(),
-          responseBody: body,
+          responseBody: { ...body, ...failure.partialReply },
           ttft: context.timing.ttftMs(),
           itlMs: context.timing.avgItlMs(),
           interrupted: context.timing.interrupted,
@@ -88,6 +88,33 @@ export function createStreamFailureAborter(context: AborterContext) {
       controller.error(context.markPendingRequestCleared(new Error(safeMessage)));
     } else if (options.terminate) {
       controller.terminate();
+    }
+  };
+}
+
+/**
+ * An exception thrown while translating errors both stream sides without running flush() or
+ * cancel(): clear the idle watchdog here, or its interval keeps the failed stream alive until
+ * the idle timeout. The wrapped transform is async, so its rejection is awaited here too.
+ */
+export function clearIdleTimerOnError(
+  clearIdleTimer: () => void,
+  transform: (
+    chunk: Uint8Array,
+    controller: TransformStreamDefaultController<Uint8Array>,
+    final?: boolean
+  ) => void | Promise<void>
+) {
+  return async (
+    chunk: Uint8Array,
+    controller: TransformStreamDefaultController<Uint8Array>,
+    final = false
+  ): Promise<void> => {
+    try {
+      await transform(chunk, controller, final);
+    } catch (error) {
+      clearIdleTimer();
+      throw error;
     }
   };
 }

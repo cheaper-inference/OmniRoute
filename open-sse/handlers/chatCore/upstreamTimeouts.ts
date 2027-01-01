@@ -119,6 +119,33 @@ export function resolveConnectionTimeoutMs(psd: unknown): number | undefined {
   return floored;
 }
 
+function boundedTimeoutMs(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isInteger(value)) return undefined;
+  if (value < 1 || value > MAX_PROVIDER_SPECIFIC_TIMEOUT_MS) return undefined;
+  return value;
+}
+
+/** Per-connection first-event (readiness) window: reads
+ *  `providerSpecificData.streamReadinessTimeoutMs`, either one integer for every
+ *  model on the connection or a map keyed by `provider/model`, `model` or `*`
+ *  (checked in that order). Undefined when absent, unmatched or out of range, so
+ *  the adaptive policy keeps its STREAM_READINESS_TIMEOUT_MS base. */
+export function resolveConnectionStreamReadinessTimeoutMs(
+  psd: unknown,
+  provider?: string | null,
+  model?: string | null
+): number | undefined {
+  const value = (psd as Record<string, unknown> | null | undefined)?.streamReadinessTimeoutMs;
+  if (typeof value === "number") return boundedTimeoutMs(value);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const byModel = value as Record<string, unknown>;
+  const keys = [provider && model ? `${provider}/${model}` : null, model || null, "*"];
+  for (const key of keys) {
+    if (key && Object.hasOwn(byModel, key)) return boundedTimeoutMs(byModel[key]);
+  }
+  return undefined;
+}
+
 /**
  * Resolves the upstream header-response timeout in precedence order:
  * connection-level override (`providerSpecificData.timeoutMs`) →
@@ -278,6 +305,7 @@ export function normalizeExecutorResult(result: unknown): {
   headers: Record<string, string>;
   transformedBody: unknown;
   transport?: string;
+  selectedApiKeySlot?: string;
   /** Wire model id the executor actually sent upstream (undefined if unknown). */
   model?: unknown;
   upstreamDiagnostic?: Record<string, unknown>;
@@ -300,6 +328,7 @@ export function normalizeExecutorResult(result: unknown): {
     headers?: Record<string, string>;
     transformedBody?: unknown;
     transport?: string;
+    selectedApiKeySlot?: unknown;
     model?: unknown;
     upstreamDiagnostic?: Record<string, unknown>;
     upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -310,6 +339,8 @@ export function normalizeExecutorResult(result: unknown): {
     headers: normalized.headers || {},
     transformedBody: normalized.transformedBody ?? null,
     transport: normalized.transport,
+    selectedApiKeySlot:
+      typeof normalized.selectedApiKeySlot === "string" ? normalized.selectedApiKeySlot : undefined,
     model: normalized.model,
     // Internal-only failure classification (#3229). Travels with the response it
     // describes so a later retry/recovery/fallback that replaces the response also
@@ -393,13 +424,16 @@ export async function executeWithUpstreamStartTimeout<T>({
   log?: { warn?: (tag: string, message: string) => void } | null;
   execute: (signal: AbortSignal) => Promise<T>;
 }): Promise<T> {
-  const { timeoutMs, requestScoped } = resolveEffectiveResponseStartBudget(
+  const budget = resolveEffectiveResponseStartBudget(
     executor,
     provider,
     model,
     connectionTimeoutMs,
     requestTimeoutMs
   );
+  const { requestScoped } = budget;
+  // A delay above 2^31-1 ms makes setTimeout fire after ~1 ms, so clamp it.
+  const timeoutMs = Math.min(budget.timeoutMs, MAX_TIMER_TIMEOUT_MS);
   if (timeoutMs <= 0) return execute(signal);
   if (signal.aborted) throw createAbortError(signal);
 

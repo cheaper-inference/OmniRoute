@@ -1,8 +1,11 @@
-import { persistCodexChildCooldown } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import { persistAntigravityPreflightFamilyLock } from "@omniroute/open-sse/services/antigravityFamilyCooldown.ts";
 import { isAntigravityQuotaProvider } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
-import { updateProviderConnection } from "@/lib/db/providers";
+import {
+  persistCodexChildCooldown,
+  saveNowOrAfterVacuum,
+  updateProviderConnection,
+} from "./accountStateWrites";
 
 function parseFutureDateMs(value: string | null): number | null {
   if (!value) return null;
@@ -19,7 +22,12 @@ function quotaPreflightUnavailableUntil(resetAt?: string | null): string {
 export async function markQuotaPreflightAccountUnavailable(
   provider: string,
   connectionId: string,
-  preflight: { quotaPercent?: number; resetAt?: string | null; reason?: string },
+  preflight: {
+    quotaPercent?: number;
+    resetAt?: string | null;
+    reason?: string;
+    windowName?: string | null;
+  },
   requestedModel: string | null
 ): Promise<string | null> {
   if (preflight.reason === "quota_unavailable") {
@@ -40,12 +48,14 @@ export async function markQuotaPreflightAccountUnavailable(
   }
 
   if (isAntigravityQuotaProvider(provider) && requestedModel?.trim()) {
-    await persistAntigravityPreflightFamilyLock({
-      provider,
-      connectionId,
-      model: requestedModel,
-      unavailableUntil,
-    });
+    await saveNowOrAfterVacuum(() =>
+      persistAntigravityPreflightFamilyLock({
+        provider,
+        connectionId,
+        model: requestedModel,
+        unavailableUntil,
+      })
+    );
     return unavailableUntil;
   }
 
@@ -53,11 +63,13 @@ export async function markQuotaPreflightAccountUnavailable(
     ? `${Math.round((preflight.quotaPercent as number) * 100)}%`
     : "exhausted";
   const modelLabel = requestedModel ? ` for ${requestedModel}` : "";
+  const windowName = typeof preflight.windowName === "string" ? preflight.windowName.trim() : "";
+  const windowLabel = windowName ? ` [${windowName}]` : "";
 
   await updateProviderConnection(connectionId, {
     rateLimitedUntil: unavailableUntil,
     testStatus: "unavailable",
-    lastError: `Quota preflight blocked${modelLabel}: ${percentLabel}`,
+    lastError: `Quota preflight blocked${modelLabel}${windowLabel}: ${percentLabel}`,
     lastErrorType: "quota_exhausted",
     lastErrorSource: "quota_preflight",
     errorCode: 429,

@@ -21,8 +21,9 @@
  * honor settings. `1|true|on|yes` forces sync on even if the setting is off.
  */
 
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import { getDbInstance } from "./db/core";
-import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
+import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/cacheInvalidation";
 import { backupDbFile } from "./db/backup";
 import { rebuildModelsDevTierIntelligence } from "./db/modelIntelligence";
 import { preserveStoredModalitySets } from "./db/models/capabilityModalities";
@@ -78,8 +79,11 @@ interface SyncResult {
 const MODELS_DEV_API_URL = "https://models.dev/api.json";
 
 const parsedInterval = parseInt(process.env.MODELS_DEV_SYNC_INTERVAL || "86400", 10);
+// Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
 const SYNC_INTERVAL_MS =
-  Number.isFinite(parsedInterval) && parsedInterval > 0 ? parsedInterval * 1000 : 86400 * 1000;
+  Number.isFinite(parsedInterval) && parsedInterval > 0
+    ? Math.min(parsedInterval * 1000, MAX_TIMER_TIMEOUT_MS)
+    : 86400 * 1000;
 
 /** Parse MODELS_DEV_SYNC_ENABLED. Invalid / empty → unset (honor DB settings). */
 export function readModelsDevSyncEnvFlag(
@@ -106,16 +110,49 @@ export function isModelsDevSyncEnvForcedOn(): boolean {
 }
 
 // ─── Periodic sync state ─────────────────────────────────
+//
+// #22427: Next serves the instrumentation bundle and the management-route bundle from
+// separately evaluated module instances in the same process. Module-local scheduler
+// state therefore gives each bundle its own timer: boot starts one, `POST
+// /api/settings/models-dev` starts a second, and stopping through either only clears
+// one of them. The timer is a process-wide resource, so keep it on globalThis. A
+// Symbol.for key is stable across bundle boundaries and across separately evaluated
+// copies of this module.
+type ModelsDevPeriodicState = {
+  timer: ReturnType<typeof setInterval> | null;
+  abortController: AbortController | null;
+  promise: Promise<SyncResult> | null;
+  token: { stopped: boolean } | null;
+  lastSyncTime: string | null;
+  lastSyncModelCount: number;
+  lastSyncCapabilityCount: number;
+  intervalMs: number;
+};
 
-let syncTimer: ReturnType<typeof setInterval> | null = null;
-let activeSyncAbortController: AbortController | null = null;
-let activeSyncPromise: Promise<SyncResult> | null = null;
-let activePeriodicSyncToken: { stopped: boolean } | null = null;
-let lastSyncTime: string | null = null;
-let lastSyncModelCount = 0;
-let lastSyncCapabilityCount = 0;
-let activeSyncIntervalMs = SYNC_INTERVAL_MS;
+const MODELS_DEV_PERIODIC_STATE = Symbol.for("omniroute.modelsDev.periodicState");
+
+function modelsDevPeriodicState(): ModelsDevPeriodicState {
+  const store = globalThis as unknown as Record<symbol, ModelsDevPeriodicState | undefined>;
+  let state = store[MODELS_DEV_PERIODIC_STATE];
+  if (!state) {
+    state = {
+      timer: null,
+      abortController: null,
+      promise: null,
+      token: null,
+      lastSyncTime: null,
+      lastSyncModelCount: 0,
+      lastSyncCapabilityCount: 0,
+      intervalMs: SYNC_INTERVAL_MS,
+    };
+    store[MODELS_DEV_PERIODIC_STATE] = state;
+  }
+  return state;
+}
+
+const periodicSync = modelsDevPeriodicState();
 let cachedData: ModelsDevData | null = null;
+let cachedEtag: string | null = null;
 let cacheTime = 0;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 let cachedCapabilities: CapabilitiesByProvider | null = null;
@@ -165,9 +202,53 @@ async function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 
 // ─── Core: Fetch ─────────────────────────────────────────
 
+/** A catalog body larger than this is refused (the real one is a few MiB). */
+const MAX_CATALOG_BYTES = 16 * 1024 * 1024;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Guards the full-replace pricing save: an empty or foreign body must never reach it. */
+function isUsableCatalog(data: unknown): data is ModelsDevData {
+  if (!isPlainObject(data)) return false;
+  const providers = Object.values(data);
+  return (
+    providers.every(isPlainObject) &&
+    providers.some((p) => isPlainObject(p.models) && Object.keys(p.models).length > 0)
+  );
+}
+
+/**
+ * Read the body as UTF-8 text, counting bytes as they arrive. Returns null as soon as the count
+ * crosses MAX_CATALOG_BYTES (the reader is cancelled), so an undeclared or understated length
+ * never buffers the whole body.
+ */
+async function readCatalogText(response: Response): Promise<string | null> {
+  const body = response.body;
+  if (!body) return "";
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > MAX_CATALOG_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 /**
  * Fetch raw data from models.dev API.
- * Uses in-memory cache with 24h TTL to avoid repeated fetches.
+ * Uses in-memory cache with 24h TTL to avoid repeated fetches. After the TTL the last
+ * ETag is sent back, so an unchanged catalog (304) costs no body. A response that is too
+ * large or is not a usable catalog throws and leaves the cached catalog in place.
  */
 export async function fetchModelsDev(signal?: AbortSignal): Promise<ModelsDevData> {
   // Return cached data if still fresh
@@ -177,19 +258,31 @@ export async function fetchModelsDev(signal?: AbortSignal): Promise<ModelsDevDat
 
   const response = await fetch(MODELS_DEV_API_URL, {
     signal: signal ?? AbortSignal.timeout(30000),
+    ...(cachedData && cachedEtag ? { headers: { "If-None-Match": cachedEtag } } : {}),
   });
+  if (response.status === 304 && cachedData) {
+    cacheTime = Date.now();
+    return cachedData;
+  }
   if (!response.ok) {
     throw new Error(`models.dev fetch failed [${response.status}]: ${response.statusText}`);
   }
-  const text = await response.text();
+  if (Number(response.headers.get("content-length")) > MAX_CATALOG_BYTES) {
+    throw new Error("models.dev response too large");
+  }
+  const text = await readCatalogText(response);
+  if (text === null) throw new Error("models.dev response too large");
+  let data: unknown;
   try {
-    const data = JSON.parse(text) as ModelsDevData;
-    cachedData = data;
-    cacheTime = Date.now();
-    return data;
+    data = JSON.parse(text);
   } catch {
     throw new Error(`models.dev returned invalid JSON (${text.slice(0, 100)}...)`);
   }
+  if (!isUsableCatalog(data)) throw new Error("models.dev returned an unusable catalog");
+  cachedData = data;
+  cachedEtag = response.headers.get("etag");
+  cacheTime = Date.now();
+  return data;
 }
 
 // ─── DB: models.dev pricing namespace ────────────────────
@@ -200,8 +293,8 @@ function toRecord(value: unknown): Record<string, unknown> {
 
 /**
  * Rebuild the persisted models_dev_tier intelligence rows from the current
- * model_capabilities table. Called at the end of every successful
- * capabilities save (full replace and incremental upsert alike). Failures are
+ * model_capabilities table. Called after capabilities saves that changed rows
+ * (diff writes with actual changes and incremental upserts alike). Failures are
  * swallowed with a console.warn — the capabilities save that already
  * committed must never be rolled back by a downstream rebuild error.
  */
@@ -303,24 +396,72 @@ export function getModelsDevPricing(): PricingByProvider {
   return synced;
 }
 
+export interface ModelsDevSaveResult {
+  /** True when at least one provider/row was added, updated, or removed. */
+  changed: boolean;
+  added: number;
+  updated: number;
+  removed: number;
+}
+
 /**
- * Save synced pricing to `models_dev_pricing` namespace (full replace).
+ * Save synced pricing to `models_dev_pricing` namespace.
+ *
+ * Diff-based: only providers whose serialized blob is new or changed are
+ * written, and providers dropped upstream are deleted. A no-op sync must not
+ * touch the DB at all — the full replace this used to perform re-wrote the
+ * entire namespace on every boot and every 6h cycle, pinning the event loop
+ * behind pre-write file backups and a table-wide DELETE+INSERT for zero
+ * semantic change.
  */
-export function saveModelsDevPricing(data: PricingByProvider): void {
+export function saveModelsDevPricing(data: PricingByProvider): ModelsDevSaveResult {
   const db = getDbInstance();
-  const del = db.prepare("DELETE FROM key_value WHERE namespace = 'models_dev_pricing'");
-  const insert = db.prepare(
-    "INSERT INTO key_value (namespace, key, value) VALUES ('models_dev_pricing', ?, ?)"
+  const existing = new Map<string, string>();
+  for (const row of db
+    .prepare("SELECT key, value FROM key_value WHERE namespace = 'models_dev_pricing'")
+    .all() as Array<{ key: string; value: string }>) {
+    existing.set(row.key, row.value);
+  }
+
+  const upsert = db.prepare(
+    "INSERT INTO key_value (namespace, key, value) VALUES ('models_dev_pricing', ?, ?) " +
+      "ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value"
   );
-  const tx = db.transaction(() => {
-    del.run();
+  const delOne = db.prepare(
+    "DELETE FROM key_value WHERE namespace = 'models_dev_pricing' AND key = ?"
+  );
+
+  let added = 0;
+  let updated = 0;
+  let removed = 0;
+  db.transaction(() => {
     for (const [provider, models] of Object.entries(data)) {
-      insert.run(provider, JSON.stringify(models));
+      const blob = JSON.stringify(models);
+      const prev = existing.get(provider);
+      if (prev === blob) continue;
+      upsert.run(provider, blob);
+      if (prev === undefined) added += 1;
+      else updated += 1;
     }
-  });
-  tx();
-  backupDbFile("pre-write");
-  invalidateDbCache("pricing");
+    for (const provider of existing.keys()) {
+      if (!Object.hasOwn(data, provider)) {
+        delOne.run(provider);
+        removed += 1;
+      }
+    }
+  })();
+
+  const result: ModelsDevSaveResult = {
+    changed: added + updated + removed > 0,
+    added,
+    updated,
+    removed,
+  };
+  if (result.changed) {
+    backupDbFile("pre-write");
+    invalidateDbCache("pricing");
+  }
+  return result;
 }
 
 /**
@@ -552,60 +693,202 @@ export function getSyncedCapability(
 }
 
 /**
- * Save synced capabilities to `model_capabilities` table (full replace).
+ * Null-safe comparison of two capability entries across every persisted field.
+ * `modalities_*` are stored/compared as JSON strings; `reasoning_efforts` is a
+ * parsed array on one side and an array on the other, so both are canonicalized
+ * through JSON.stringify before comparing.
  */
-export function saveModelsDevCapabilities(data: CapabilitiesByProvider): void {
-  const db = getDbInstance();
-  ensureCapabilitiesTable();
+const CAPABILITY_COMPARE_FIELDS = [
+  "tool_call",
+  "reasoning",
+  "attachment",
+  "structured_output",
+  "temperature",
+  "modalities_input",
+  "modalities_output",
+  "knowledge_cutoff",
+  "release_date",
+  "last_updated",
+  "status",
+  "family",
+  "open_weights",
+  "limit_context",
+  "limit_input",
+  "limit_output",
+  "interleaved_field",
+] as const satisfies ReadonlyArray<keyof ModelCapabilityEntry>;
 
-  const del = db.prepare("DELETE FROM model_capabilities");
-  const insert = db.prepare(`
+function capabilityEntriesEqual(a: ModelCapabilityEntry, b: ModelCapabilityEntry): boolean {
+  return (
+    CAPABILITY_COMPARE_FIELDS.every((field) => a[field] === b[field]) &&
+    JSON.stringify(a.reasoning_efforts ?? null) === JSON.stringify(b.reasoning_efforts ?? null)
+  );
+}
+
+const CAPABILITY_DIFF_UPSERT_SQL = `
     INSERT INTO model_capabilities (
       provider, model_id, tool_call, reasoning, attachment, structured_output,
       temperature, modalities_input, modalities_output, knowledge_cutoff,
       release_date, last_updated, status, family, open_weights,
       limit_context, limit_input, limit_output, interleaved_field, reasoning_efforts, last_synced
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+    ON CONFLICT(provider, model_id) DO UPDATE SET
+      tool_call=excluded.tool_call,
+      reasoning=excluded.reasoning,
+      attachment=excluded.attachment,
+      structured_output=excluded.structured_output,
+      temperature=excluded.temperature,
+      modalities_input=excluded.modalities_input,
+      modalities_output=excluded.modalities_output,
+      knowledge_cutoff=excluded.knowledge_cutoff,
+      release_date=excluded.release_date,
+      last_updated=excluded.last_updated,
+      status=excluded.status,
+      family=excluded.family,
+      open_weights=excluded.open_weights,
+      limit_context=excluded.limit_context,
+      limit_input=excluded.limit_input,
+      limit_output=excluded.limit_output,
+      interleaved_field=excluded.interleaved_field,
+      reasoning_efforts=excluded.reasoning_efforts,
+      last_synced=excluded.last_synced
+    WHERE (
+      model_capabilities.tool_call, model_capabilities.reasoning,
+      model_capabilities.attachment, model_capabilities.structured_output,
+      model_capabilities.temperature, model_capabilities.modalities_input,
+      model_capabilities.modalities_output, model_capabilities.knowledge_cutoff,
+      model_capabilities.release_date, model_capabilities.last_updated,
+      model_capabilities.status, model_capabilities.family, model_capabilities.open_weights,
+      model_capabilities.limit_context, model_capabilities.limit_input,
+      model_capabilities.limit_output, model_capabilities.interleaved_field,
+      model_capabilities.reasoning_efforts
+    ) IS NOT (
+      excluded.tool_call, excluded.reasoning, excluded.attachment, excluded.structured_output,
+      excluded.temperature, excluded.modalities_input, excluded.modalities_output,
+      excluded.knowledge_cutoff, excluded.release_date, excluded.last_updated,
+      excluded.status, excluded.family, excluded.open_weights,
+      excluded.limit_context, excluded.limit_input, excluded.limit_output,
+      excluded.interleaved_field, excluded.reasoning_efforts
+    )
+  `;
+
+type CapabilityTarget = { provider: string; modelId: string; cap: ModelCapabilityEntry };
+
+function toSqliteBool(value: boolean | null): number | null {
+  return value === null ? null : value ? 1 : 0;
+}
+
+/** Positional parameters for CAPABILITY_DIFF_UPSERT_SQL, in column order. */
+function capabilityUpsertParams(
+  provider: string,
+  modelId: string,
+  cap: ModelCapabilityEntry,
+  now: string
+): unknown[] {
+  return [
+    provider,
+    modelId,
+    toSqliteBool(cap.tool_call),
+    toSqliteBool(cap.reasoning),
+    toSqliteBool(cap.attachment),
+    toSqliteBool(cap.structured_output),
+    toSqliteBool(cap.temperature),
+    cap.modalities_input,
+    cap.modalities_output,
+    cap.knowledge_cutoff,
+    cap.release_date,
+    cap.last_updated,
+    cap.status,
+    cap.family,
+    toSqliteBool(cap.open_weights),
+    cap.limit_context,
+    cap.limit_input,
+    cap.limit_output,
+    cap.interleaved_field,
+    cap.reasoning_efforts ? JSON.stringify(cap.reasoning_efforts) : null,
+    now,
+  ];
+}
+
+function buildCapabilityTargets(data: CapabilitiesByProvider): Map<string, CapabilityTarget> {
+  const target = new Map<string, CapabilityTarget>();
+  for (const [provider, models] of Object.entries(data)) {
+    for (const [modelId, cap] of Object.entries(models)) {
+      target.set(`${provider}|${modelId}`, { provider, modelId, cap });
+    }
+  }
+  return target;
+}
+
+function loadExistingCapabilities(
+  db: ReturnType<typeof getDbInstance>
+): Map<string, ModelCapabilityEntry> {
+  const existing = new Map<string, ModelCapabilityEntry>();
+  for (const row of db.prepare("SELECT * FROM model_capabilities").all() as Array<
+    Record<string, unknown>
+  >) {
+    existing.set(`${row.provider}|${row.model_id}`, mapCapabilityRecord(row));
+  }
+  return existing;
+}
+
+/**
+ * Save synced capabilities to `model_capabilities` table.
+ *
+ * Diff-based: only rows that are new, semantically changed (last_synced is
+ * excluded from the comparison, so a refresh-only pass is a no-op), or removed
+ * from models.dev are written. The full replace this used to perform deleted
+ * and re-inserted the entire table (11k+ rows) on every boot and every 6h
+ * cycle, pinning the event loop and forcing a models_dev_tier rebuild for zero
+ * semantic change. The null-safe `WHERE ... IS NOT` predicate from
+ * upsertSyncedCapabilities is reused so stale rows are never counted as
+ * changes.
+ */
+export function saveModelsDevCapabilities(data: CapabilitiesByProvider): ModelsDevSaveResult {
+  const db = getDbInstance();
+  ensureCapabilitiesTable();
+
+  const upsert = db.prepare(CAPABILITY_DIFF_UPSERT_SQL);
+  const del = db.prepare("DELETE FROM model_capabilities WHERE provider = ? AND model_id = ?");
+
+  const target = buildCapabilityTargets(data);
+  const existing = loadExistingCapabilities(db);
 
   const now = new Date().toISOString();
-  let changed = false;
-  const tx = db.transaction(() => {
-    if (del.run().changes > 0) changed = true;
-    for (const [provider, models] of Object.entries(data)) {
-      for (const [modelId, cap] of Object.entries(models)) {
-        const info = insert.run(
-          provider,
-          modelId,
-          cap.tool_call === null ? null : cap.tool_call ? 1 : 0,
-          cap.reasoning === null ? null : cap.reasoning ? 1 : 0,
-          cap.attachment === null ? null : cap.attachment ? 1 : 0,
-          cap.structured_output === null ? null : cap.structured_output ? 1 : 0,
-          cap.temperature === null ? null : cap.temperature ? 1 : 0,
-          cap.modalities_input,
-          cap.modalities_output,
-          cap.knowledge_cutoff,
-          cap.release_date,
-          cap.last_updated,
-          cap.status,
-          cap.family,
-          cap.open_weights === null ? null : cap.open_weights ? 1 : 0,
-          cap.limit_context,
-          cap.limit_input,
-          cap.limit_output,
-          cap.interleaved_field,
-          cap.reasoning_efforts ? JSON.stringify(cap.reasoning_efforts) : null,
-          now
-        );
-        if (info.changes > 0) changed = true;
+  let added = 0;
+  let updated = 0;
+  let removed = 0;
+  db.transaction(() => {
+    for (const [pk, { provider, modelId, cap }] of target) {
+      const prev = existing.get(pk);
+      if (prev && capabilityEntriesEqual(prev, cap)) continue;
+      upsert.run(...capabilityUpsertParams(provider, modelId, cap, now));
+      if (prev) updated += 1;
+      else added += 1;
+    }
+    for (const pk of existing.keys()) {
+      if (!target.has(pk)) {
+        const sep = pk.indexOf("|");
+        del.run(pk.slice(0, sep), pk.slice(sep + 1));
+        removed += 1;
       }
     }
-  });
-  tx();
-  backupDbFile("pre-write");
+  })();
+
+  const result: ModelsDevSaveResult = {
+    changed: added + updated + removed > 0,
+    added,
+    updated,
+    removed,
+  };
   cachedCapabilities = data;
   cachedCapabilitiesLoadedAll = true;
-  if (changed) invalidateDbCache("model-capabilities");
+  if (result.changed) {
+    backupDbFile("pre-write");
+    invalidateDbCache("model-capabilities");
+    _triggerTierRebuild("saveModelsDevCapabilities");
+  }
+  return result;
 }
 
 /**
@@ -770,15 +1053,22 @@ export async function syncModelsDev(opts?: {
       }
 
       if (!dryRun) {
-        saveModelsDevPricing(pricing);
+        const pricingSave = saveModelsDevPricing(pricing);
         if (syncCapabilities) {
           ensureCapabilitiesTable();
-          saveModelsDevCapabilities(capabilities);
-          _triggerTierRebuild("syncModelsDev");
+          const capabilitiesSave = saveModelsDevCapabilities(capabilities);
+          // Only a semantic capability change can move a tier; a no-op sync
+          // must not re-derive the whole models_dev_tier table.
+          if (capabilitiesSave.changed) _triggerTierRebuild("syncModelsDev");
+          if (pricingSave.changed || capabilitiesSave.changed) {
+            console.log(
+              `[MODELS_DEV] diff write: pricing +${pricingSave.added}/~${pricingSave.updated}/-${pricingSave.removed}, capabilities +${capabilitiesSave.added}/~${capabilitiesSave.updated}/-${capabilitiesSave.removed}`
+            );
+          }
         }
-        lastSyncTime = new Date().toISOString();
-        lastSyncModelCount = modelCount;
-        lastSyncCapabilityCount = capabilityCount;
+        periodicSync.lastSyncTime = new Date().toISOString();
+        periodicSync.lastSyncModelCount = modelCount;
+        periodicSync.lastSyncCapabilityCount = capabilityCount;
       }
 
       return {
@@ -832,12 +1122,12 @@ export async function syncModelsDev(opts?: {
  * Start periodic models.dev sync (non-blocking).
  */
 export function startPeriodicSync(intervalMs?: number): void {
-  if (syncTimer) return; // Already running
+  if (periodicSync.timer) return; // Already running
 
   const interval = intervalMs ?? SYNC_INTERVAL_MS;
-  activeSyncIntervalMs = interval;
+  periodicSync.intervalMs = interval;
   const syncToken = { stopped: false };
-  activePeriodicSyncToken = syncToken;
+  periodicSync.token = syncToken;
   console.log(`[MODELS_DEV] Starting periodic sync every ${interval / 1000}s`);
 
   const launchSync = () => {
@@ -845,19 +1135,19 @@ export function startPeriodicSync(intervalMs?: number): void {
       return Promise.resolve(createAbortedSyncResult(false));
     }
 
-    if (activeSyncPromise) return activeSyncPromise;
+    if (periodicSync.promise) return periodicSync.promise;
 
     const controller = new AbortController();
-    activeSyncAbortController = controller;
+    periodicSync.abortController = controller;
     const promise = syncModelsDev({ signal: controller.signal }).finally(() => {
-      if (activeSyncAbortController === controller) {
-        activeSyncAbortController = null;
+      if (periodicSync.abortController === controller) {
+        periodicSync.abortController = null;
       }
-      if (activeSyncPromise === promise) {
-        activeSyncPromise = null;
+      if (periodicSync.promise === promise) {
+        periodicSync.promise = null;
       }
     });
-    activeSyncPromise = promise;
+    periodicSync.promise = promise;
     return promise;
   };
 
@@ -874,7 +1164,7 @@ export function startPeriodicSync(intervalMs?: number): void {
       console.warn("[MODELS_DEV] Initial sync error:", err instanceof Error ? err.message : err);
     });
 
-  syncTimer = setInterval(() => {
+  periodicSync.timer = setInterval(() => {
     launchSync()
       .then((result) => {
         if (result.success) {
@@ -886,8 +1176,12 @@ export function startPeriodicSync(intervalMs?: number): void {
       });
   }, interval);
 
-  if (syncTimer && typeof syncTimer === "object" && "unref" in syncTimer) {
-    (syncTimer as { unref?: () => void }).unref?.();
+  if (
+    periodicSync.timer &&
+    typeof periodicSync.timer === "object" &&
+    "unref" in periodicSync.timer
+  ) {
+    (periodicSync.timer as { unref?: () => void }).unref?.();
   }
 }
 
@@ -895,19 +1189,19 @@ export function startPeriodicSync(intervalMs?: number): void {
  * Stop periodic sync and cleanup timer.
  */
 export function stopPeriodicSync(): void {
-  if (activePeriodicSyncToken) {
-    activePeriodicSyncToken.stopped = true;
-    activePeriodicSyncToken = null;
+  if (periodicSync.token) {
+    periodicSync.token.stopped = true;
+    periodicSync.token = null;
   }
 
-  if (activeSyncAbortController) {
-    activeSyncAbortController.abort();
-    activeSyncAbortController = null;
+  if (periodicSync.abortController) {
+    periodicSync.abortController.abort();
+    periodicSync.abortController = null;
   }
 
-  if (syncTimer) {
-    clearInterval(syncTimer);
-    syncTimer = null;
+  if (periodicSync.timer) {
+    clearInterval(periodicSync.timer);
+    periodicSync.timer = null;
     console.log("[MODELS_DEV] Periodic sync stopped");
   }
 }
@@ -917,17 +1211,19 @@ export function stopPeriodicSync(): void {
  */
 export function getSyncStatus(): SyncStatus {
   // If the sync timer is active, it's enabled.
-  const enabled = syncTimer !== null;
+  const enabled = periodicSync.timer !== null;
   return {
     enabled,
-    lastSync: lastSyncTime,
-    lastSyncModelCount,
-    lastSyncCapabilityCount,
+    lastSync: periodicSync.lastSyncTime,
+    lastSyncModelCount: periodicSync.lastSyncModelCount,
+    lastSyncCapabilityCount: periodicSync.lastSyncCapabilityCount,
     nextSync:
-      syncTimer && lastSyncTime
-        ? new Date(new Date(lastSyncTime).getTime() + activeSyncIntervalMs).toISOString()
+      periodicSync.timer && periodicSync.lastSyncTime
+        ? new Date(
+            new Date(periodicSync.lastSyncTime).getTime() + periodicSync.intervalMs
+          ).toISOString()
         : null,
-    intervalMs: activeSyncIntervalMs,
+    intervalMs: periodicSync.intervalMs,
   };
 }
 

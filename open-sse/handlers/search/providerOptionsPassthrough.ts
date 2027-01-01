@@ -1,5 +1,5 @@
 /**
- * Allow-listed `provider_options.<provider>` passthrough for Exa and Tavily.
+ * Allow-listed `provider_options.<provider>` passthrough for Exa, Tavily and Keenable.
  *
  * The generic `/v1/search` contract only expresses what every provider has in
  * common, so provider-specific request fields reach the upstream through a
@@ -207,6 +207,20 @@ export function resolveTavilyPassthrough(
   const fields: Bag = from ? { start_date: from.toISOString().slice(0, 10) } : {};
   Object.assign(fields, pickAllowedFields(bag, TAVILY_FIELDS));
   return fields;
+}
+
+// ── Keenable ────────────────────────────────────────────────────────────
+// `objective`: one to three sentences on what the caller is trying to achieve; the
+// Keenable rerankers use it with the query. Trimmed, at most 1,000 characters.
+const KEENABLE_FIELDS: FieldSchemas = {
+  objective: z.string().trim().min(1).max(1000),
+};
+
+export function resolveKeenablePassthrough(
+  providerOptions: Record<string, unknown> | undefined
+): Bag {
+  const bag = getProviderOptionsBag(providerOptions, ["keenable-search", "keenable"]);
+  return pickAllowedFields(bag, KEENABLE_FIELDS);
 }
 
 /** Tavily `topic` from the generic `search_type`. */

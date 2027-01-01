@@ -12,9 +12,11 @@ import { registerFiles } from "./files.mjs";
 import { registerBatches } from "./batches.mjs";
 import { registerTranslator } from "./translator.mjs";
 import { registerPricing } from "./pricing.mjs";
+import { registerReview } from "./review.mjs";
 import { registerResilience } from "./resilience.mjs";
 import { registerNodes } from "./nodes.mjs";
 import { registerSync } from "./sync.mjs";
+import { registerSyncRemote } from "./sync-remote.mjs";
 import { registerContextEng } from "./context-eng.mjs";
 import { registerSessions } from "./sessions.mjs";
 import { registerTags } from "./tags.mjs";
@@ -45,6 +47,7 @@ import { registerCombo } from "./combo.mjs";
 import { registerStatus } from "./status.mjs";
 import { registerLogs } from "./logs.mjs";
 import { registerUpdate } from "./update.mjs";
+import { registerUninstall } from "./uninstall.mjs";
 import { registerBackup, registerRestore } from "./backup.mjs";
 import { registerHealth } from "./health.mjs";
 import { registerQuota } from "./quota.mjs";
@@ -60,6 +63,7 @@ import { registerRuntime } from "./runtime.mjs";
 import { registerTray } from "./tray.mjs";
 import { registerAutostart } from "./autostart.mjs";
 import { registerRepl } from "./repl.mjs";
+import { registerFork } from "./fork.mjs";
 import { registerLaunch } from "./launch.mjs";
 import { registerGateway } from "./gateway.mjs";
 import { registerLaunchCodex } from "./launch-codex.mjs";
@@ -68,6 +72,7 @@ import { registerRun } from "./run.mjs";
 import { registerSetupCodex } from "./setup-codex.mjs";
 import { registerSetupClaude } from "./setup-claude.mjs";
 import { registerSetupOpencode } from "./setup-opencode.mjs";
+import { registerSetupOmp } from "./setup-omp.mjs";
 import { registerSetupCline } from "./setup-cline.mjs";
 import { registerSetupKilo } from "./setup-kilo.mjs";
 import { registerSetup5dive } from "./setup-5dive.mjs";
@@ -89,8 +94,9 @@ import { registerApiCommands } from "../api-commands/registry.mjs";
 import { registerPlugin } from "./plugin.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
+import { limitLocalCommands } from "../local-only.mjs";
 
-export function registerCommands(program) {
+export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerMemory(program);
   registerSkills(program);
   registerAudit(program);
@@ -105,9 +111,11 @@ export function registerCommands(program) {
   registerBatches(program);
   registerTranslator(program);
   registerPricing(program);
+  registerReview(program);
   registerResilience(program);
   registerNodes(program);
   registerSync(program);
+  registerSyncRemote(program);
   registerContextEng(program);
   registerSessions(program);
   registerTags(program);
@@ -119,7 +127,7 @@ export function registerCommands(program) {
   registerStream(program);
   registerSimulate(program);
   registerCost(program);
-  registerUsage(program);
+  registerUsage(program, { operatorAgyEnv });
   registerServe(program);
   registerStop(program);
   registerRestart(program);
@@ -138,6 +146,7 @@ export function registerCommands(program) {
   registerStatus(program);
   registerLogs(program);
   registerUpdate(program);
+  registerUninstall(program);
   registerBackup(program);
   registerRestore(program);
   registerHealth(program);
@@ -150,10 +159,11 @@ export function registerCommands(program) {
   registerEnv(program);
   registerTestProvider(program);
   registerCompletion(program);
-  registerRuntime(program);
+  registerRuntime(program, { operatorAgyEnv });
   registerTray(program);
   registerAutostart(program);
   registerRepl(program);
+  registerFork(program);
   registerLaunch(program);
   registerGateway(program);
   registerLaunchCodex(program);
@@ -162,6 +172,7 @@ export function registerCommands(program) {
   registerSetupCodex(program);
   registerSetupClaude(program);
   registerSetupOpencode(program);
+  registerSetupOmp(program);
   registerSetupCline(program);
   registerSetupKilo(program);
   registerSetup5dive(program);
@@ -183,4 +194,5 @@ export function registerCommands(program) {
   registerPlugin(program);
   registerRadar(program);
   registerPacks(program);
+  limitLocalCommands(program);
 }

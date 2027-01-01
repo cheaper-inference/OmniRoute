@@ -4,7 +4,12 @@ import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { initState } from "../../open-sse/translator/index.ts";
 import { openaiResponsesToOpenAIResponse } from "../../open-sse/translator/response/openai-responses.ts";
 import { openaiToClaudeResponse } from "../../open-sse/translator/response/openai-to-claude.ts";
-import { normalizeUsage, type UsageLike } from "../../open-sse/utils/usageTracking.ts";
+import {
+  extractUsage,
+  filterUsageForFormat,
+  normalizeUsage,
+  type UsageLike,
+} from "../../open-sse/utils/usageTracking.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
 
@@ -166,4 +171,18 @@ test("flat Claude counts still add external cache reads and writes to the Chat p
     cache_read_input_tokens: 100,
     cache_creation_input_tokens: 200,
   });
+});
+
+test("a streamed Chat usage chunk keeps prompt_tokens_details.cache_write_tokens", () => {
+  const extracted = extractUsage({
+    choices: [],
+    usage: {
+      prompt_tokens: 3000,
+      completion_tokens: 5,
+      total_tokens: 3005,
+      prompt_tokens_details: { cached_tokens: 100, cache_write_tokens: 200 },
+    },
+  });
+  const client = filterUsageForFormat(extracted, FORMATS.OPENAI) as UsageLike;
+  assert.deepEqual(client.prompt_tokens_details, { cached_tokens: 100, cache_write_tokens: 200 });
 });

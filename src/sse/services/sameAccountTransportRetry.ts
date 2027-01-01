@@ -16,6 +16,7 @@
 
 import { UPSTREAM_RESPONDED_ERROR_TYPE } from "@omniroute/open-sse/utils/diagnostics.ts";
 import { LOCAL_CONFIGURATION_ERROR_CODES } from "@omniroute/open-sse/config/constants.ts";
+import { isProxyStillDownText } from "@omniroute/open-sse/utils/proxyFastFail.ts";
 
 export const SAME_ACCOUNT_TRANSPORT_RETRY_MAX = 1;
 export const SAME_ACCOUNT_TRANSPORT_RETRY_MIN_DELAY_MS = 2000;
@@ -98,6 +99,17 @@ export function shouldRetrySameAccountTransport(options: {
 }): boolean {
   if (options.hasForcedConnection) return false;
   if (options.hasEmittedOutput) return false;
+  // The retry is for a brief blip. This proxy was already down before the attempt.
+  if (isProxyStillDownText(options.errorText ?? "")) return false;
+  // An explicit Codex overload is a capacity verdict, not a transport reset.
+  // Let the existing exact-model cooldown/fallback policy handle it immediately.
+  if (
+    options.provider === "codex" &&
+    (Number(options.status) === 502 || Number(options.status) === 503) &&
+    options.errorCode === "server_is_overloaded"
+  ) {
+    return false;
+  }
   // Antigravity 504 commonly means the upstream produced NO response headers
   // for the entire readiness budget. Retrying the same account doubles that
   // wait; select a different eligible account instead. Keep Codex's #9708

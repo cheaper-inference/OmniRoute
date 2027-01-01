@@ -856,7 +856,7 @@ test("a working directory name with escape sequences is escaped in every env mes
       stderr.includes(`LC_MESSAGES in "${dirs.tmp}/repo${shown}/.env" is ignored, "`),
       stderr
     );
-    assert.ok(stdout.includes(`Loaded env from "`) && stdout.includes(shown), stdout);
+    assert.ok(stderr.includes(`Loaded env from "`) && stderr.includes(shown), stderr);
   } finally {
     rm(dirs.tmp);
   }
@@ -866,7 +866,9 @@ test("a read error that repeats an escaped path is escaped too", async () => {
   const dirs = layout();
   // A Unix socket named .env: existsSync() is true and readFileSync() fails
   // with ENXIO, whose message repeats the path. Root cannot read it either.
-  const cwd = path.join(dirs.tmp, "r\u001b[2K\u202e");
+  // The socket path has a limit near 100 bytes, which a long TMPDIR alone can exceed.
+  const shortTmp = fs.mkdtempSync(path.join(fs.existsSync("/tmp") ? "/tmp" : os.tmpdir(), "or-"));
+  const cwd = path.join(shortTmp, "r\u001b[2K\u202e");
   fs.mkdirSync(cwd);
   const sock = net.createServer();
   await new Promise<void>((resolve) => sock.listen(path.join(cwd, ".env"), resolve));
@@ -889,6 +891,7 @@ test("a read error that repeats an escaped path is escaped too", async () => {
   } finally {
     await new Promise<void>((r) => sock.close(() => r()));
     rm(dirs.tmp);
+    rm(shortTmp);
   }
 });
 
@@ -1130,23 +1133,34 @@ const RESOLVERS: Array<[string, string, string]> = [
   ["configure", "../../bin/cli/commands/configure.mjs", "resolveConfigureTargetOptions"],
 ];
 
+// These hand the credential to the tool, so they take the API key of the context.
+const TAKES_API_KEY = ["kilo", "roo", "whycodes", "cline", "5dive", "qwen", "gemini"].map(
+  (tool) => `setup ${tool}`
+);
+
 for (const [label, modulePath, exportName] of RESOLVERS) {
-  test(`${label}: --remote on another origin does not get the context token`, async () => {
+  test(`${label}: --remote on another origin does not get the context credential`, async () => {
+    const saved = TAKES_API_KEY.includes(label) ? "sk_ctx" : "oma_ctx";
+    const prod = {
+      baseUrl: "https://prod.example.test/omniroute",
+      accessToken: "oma_ctx",
+      apiKey: "sk_ctx",
+    };
     await withContextConfig(async () => {
       const resolve = (await import(modulePath))[exportName];
       const own = JSON.stringify(await resolve({}));
-      assert.ok(own.includes("oma_ctx"), `the context's own server still gets it: ${own}`);
+      assert.ok(own.includes(saved), `the context's own server still gets it: ${own}`);
       const same = JSON.stringify(await resolve({ remote: "https://prod.example.test/omniroute" }));
-      assert.ok(same.includes("oma_ctx"), `--remote on the same origin still gets it: ${same}`);
+      assert.ok(same.includes(saved), `--remote on the same origin still gets it: ${same}`);
       const other = JSON.stringify(await resolve({ remote: "https://evil.example.test" }));
-      assert.ok(!other.includes("oma_ctx"), `token paired with another server: ${other}`);
+      assert.doesNotMatch(other, /_ctx/, `credential paired with another server: ${other}`);
       assert.ok(other.includes("evil.example.test"), other);
       // WHATWG reads this as prod.example.test; Python's urllib and httpx as evil.test.
       const split = JSON.stringify(
         await resolve({ remote: "https://prod.example.test\\@evil.test/omniroute" })
       );
-      assert.ok(!split.includes("oma_ctx"), `token paired with an ambiguous URL: ${split}`);
-    });
+      assert.doesNotMatch(split, /_ctx/, `credential paired with an ambiguous URL: ${split}`);
+    }, prod);
   });
 }
 

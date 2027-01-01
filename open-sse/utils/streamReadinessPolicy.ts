@@ -11,6 +11,15 @@ export type StreamReadinessPolicyInput = {
   sourceBody?: StreamReadinessBody;
   maxTimeoutMs?: number;
   cascadeTimeoutMs?: number;
+  /** Operator-set window for this connection/model
+   *  (`providerSpecificData.streamReadinessTimeoutMs`). Replaces the adaptive window. */
+  overrideTimeoutMs?: number;
+  /**
+   * The budget the target itself declared (the connection's `providerSpecificData.timeoutMs`).
+   * Acts as a floor for the adaptive budget: a declared 180s is honored, a declared value below
+   * the adaptive budget never lowers it. Undefined/<=0 leaves the adaptive budget untouched.
+   */
+  declaredTimeoutMs?: number;
 };
 
 export type StreamReadinessPolicyResult = {
@@ -133,6 +142,19 @@ function isExtendedThinkingModel(model?: string | null): boolean {
 export function resolveStreamReadinessTimeout(
   input: StreamReadinessPolicyInput
 ): StreamReadinessPolicyResult {
+  // An operator who sets a window for a specific connection/model knows that
+  // target's warm-up (e.g. a reasoning model that streams nothing for minutes),
+  // so it wins over the heuristics below instead of being clamped by them.
+  const overrideTimeoutMs = Math.floor(input.overrideTimeoutMs ?? 0);
+  if (overrideTimeoutMs > 0) {
+    return {
+      timeoutMs: overrideTimeoutMs,
+      baseTimeoutMs: overrideTimeoutMs,
+      maxTimeoutMs: overrideTimeoutMs,
+      reasons: ["connection_override"],
+    };
+  }
+
   const baseTimeoutMs = Math.max(0, Math.floor(input.baseTimeoutMs || 0));
   if (baseTimeoutMs <= 0) {
     return {
@@ -143,10 +165,17 @@ export function resolveStreamReadinessTimeout(
     };
   }
 
+  const declaredTimeoutMs =
+    typeof input.declaredTimeoutMs === "number" &&
+    Number.isFinite(input.declaredTimeoutMs) &&
+    input.declaredTimeoutMs > 0
+      ? Math.floor(input.declaredTimeoutMs)
+      : 0;
   let maxTimeoutMs = Math.max(
     baseTimeoutMs,
     input.maxTimeoutMs ?? DEFAULT_MAX_TIMEOUT_MS,
-    input.cascadeTimeoutMs ?? 0
+    input.cascadeTimeoutMs ?? 0,
+    declaredTimeoutMs
   );
   const reasons: string[] = [];
   let timeoutMs = baseTimeoutMs;
@@ -243,6 +272,13 @@ export function resolveStreamReadinessTimeout(
   if (cursorSourceItems > LARGE_ITEM_THRESHOLD) {
     timeoutMs = maxTimeoutMs;
     reasons.push("cursor_long_history");
+  }
+
+  // A target that declares how long it may take (connection `timeoutMs`) must not be cut off by
+  // the adaptive budget, which only knows the request's size. Floor, never a replacement.
+  if (declaredTimeoutMs > timeoutMs) {
+    timeoutMs = declaredTimeoutMs;
+    reasons.push("declared_target_timeout");
   }
 
   timeoutMs = Math.min(timeoutMs, maxTimeoutMs);

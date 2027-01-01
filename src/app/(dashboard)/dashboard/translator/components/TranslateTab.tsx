@@ -17,9 +17,13 @@ interface TranslateTabProps {
   forceOpenAdvancedSlug?: AdvancedSlug | null;
   /**
    * F9 integration: called when an advanced accordion slug should change
-   * (open or close). F9 syncs this with the URL query string.
+   * (open or close), with the mode on screen. F9 syncs both with the URL query string.
    */
-  onAdvancedSlugChange?: (slug: AdvancedSlug | null) => void;
+  onAdvancedSlugChange?: (slug: AdvancedSlug | null, mode: TranslateMode) => void;
+  /** The mode named by the URL query string, if any. */
+  linkMode?: TranslateMode | null;
+  /** Called when the user picks a mode, so the shell can put it in the URL query string. */
+  onModeChange?: (mode: TranslateMode) => void;
   /**
    * Optional session lifted from shell (TranslatorPageClient) so PipelineView
    * can read the result at the shell level. When undefined, an internal session
@@ -32,18 +36,44 @@ interface TranslateTabProps {
    * and pipeline Step 1 see the real input text.
    */
   onInputChange?: (text: string) => void;
+  /**
+   * KEA-10222: called when the user asks to see the translated JSON, before the Raw JSON panel
+   * opens, so the shell can hand it the session's translation.
+   */
+  onSeeTranslatedJson?: () => void;
+}
+
+/**
+ * The mode on screen: the one the user picked, else the default. KEA-10222: with no active
+ * connection a send can only fail, so the default is preview, even from a link that names send.
+ */
+function useTranslateMode(
+  linkMode: TranslateMode | null,
+  hasConnections: boolean | null,
+  onPick?: (mode: TranslateMode) => void
+) {
+  const [choice, setChoice] = useState<TranslateMode | null>(null);
+  const startsInPreview = linkMode === "preview" || hasConnections === false;
+  const mode: TranslateMode = choice ?? (startsInPreview ? "preview" : "send");
+  const pickMode = (next: TranslateMode) => {
+    setChoice(next);
+    onPick?.(next);
+  };
+  return { mode, pickMode };
 }
 
 export default function TranslateTab({
   forceOpenAdvancedSlug = null,
   onAdvancedSlugChange,
+  linkMode = null,
+  onModeChange,
   session: sessionProp,
   onInputChange,
+  onSeeTranslatedJson,
 }: TranslateTabProps) {
   // Internal simple-mode state
   const [source, setSource] = useState<FormatId>("claude");
   const [inputText, setInputText] = useState<string>("");
-  const [mode, setMode] = useState<TranslateMode>("send");
 
   // Unified input change handler — keeps internal state and notifies shell (GAP-NOVO-2)
   const handleInputChange = (text: string) => {
@@ -53,7 +83,9 @@ export default function TranslateTab({
 
   // Provider/target state: derive from useProviderOptions
   // GAP-3: useProviderOptions lives only here; SimpleControls receives it as props
-  const { provider, setProvider, providerOptions, loading } = useProviderOptions("openai");
+  const { provider, setProvider, providerOptions, loading, hasConnections } =
+    useProviderOptions("openai");
+  const { mode, pickMode } = useTranslateMode(linkMode, hasConnections, onModeChange);
   // target FormatId mirrors provider selection; managed via SimpleControls callback
   const [target, setTarget] = useState<FormatId>("openai");
 
@@ -66,9 +98,7 @@ export default function TranslateTab({
   };
 
   const handleOpenAdvanced = (slug: AdvancedSlug = "rawjson") => {
-    if (onAdvancedSlugChange) {
-      onAdvancedSlugChange(slug);
-    }
+    onAdvancedSlugChange?.(slug, mode);
     // Restore scroll-into-view after URL change (UX polish — was lost in GAP-5 cleanup)
     if (typeof document !== "undefined") {
       const advancedEl = document.getElementById("translator-advanced-section");
@@ -82,6 +112,7 @@ export default function TranslateTab({
   };
 
   const handleSeeTranslatedJson = () => {
+    onSeeTranslatedJson?.();
     handleOpenAdvanced("rawjson");
   };
 
@@ -111,7 +142,7 @@ export default function TranslateTab({
             onTargetChange={setTarget}
             onProviderChange={handleProviderChange}
             onInputChange={handleInputChange}
-            onModeChange={setMode}
+            onModeChange={pickMode}
             onSubmit={handleSubmit}
             onOpenAdvanced={() => handleOpenAdvanced("rawjson")}
             isLoading={result.status === "translating" || result.status === "sending"}

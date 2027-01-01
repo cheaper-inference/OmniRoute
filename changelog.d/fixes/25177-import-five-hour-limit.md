@@ -1,0 +1,1 @@
+- **fix(api-keys):** `POST /api/keys/import` stores the `fiveHourUsageLimitUsd` limit that it accepts and returns it in the answer. Before, the 5-hour spend cap was dropped and the imported key had no 5-hour cap. ([#25177](https://github.com/cheaper-inference/OmniRoute/pull/25177))

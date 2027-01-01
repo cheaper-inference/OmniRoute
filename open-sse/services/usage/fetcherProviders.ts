@@ -21,12 +21,14 @@
  * If you add a new provider to the switch in `services/usage.ts`, add it here too.
  */
 export const USAGE_FETCHER_PROVIDERS = [
+  "rosebud",
   "github",
   "antigravity",
   "agy",
   "claude",
   "anthropic",
   "codex",
+  "codex-app-server",
   "cursor",
   "kiro",
   "amazon-q",
@@ -43,9 +45,10 @@ export const USAGE_FETCHER_PROVIDERS = [
   "ollama-cloud",
   "minimax",
   "minimax-cn",
-  "crof",
   // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
   "mistral",
+  // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
+  "mistral-vibe",
   // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
   "clinepass",
   "bailian-coding-plan",
@@ -53,8 +56,11 @@ export const USAGE_FETCHER_PROVIDERS = [
   "nanogpt",
   // NaN.Builders per-model token counters (GET cloud-api.nan.builders/api/usage/quota)
   "nan",
+  // EVREN account-wide token windows (GET /v1/quota).
+  "evren",
   "apmix",
   "deepseek",
+  "cheaperinference",
   "moonshot",
   "kimi",
   "opencode-zen",
@@ -70,8 +76,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "codebuddy-intl",
   "cbai",
   "openrouter",
-  // Muse Code subscription has no usage API; registered so the generic fetcher
-  // returns persisted subscription metadata instead of "not implemented".
+  // Muse Code reads live quota from the dev.meta.ai console when a cookie is
+  // configured; falls back to persisted subscription metadata otherwise.
   "muse-code",
   // LLM Gateway DevPass allowance (GET /v1/key → monthly + weekly premium)
   "llmgateway",
@@ -106,9 +112,13 @@ export const USAGE_FETCHER_PROVIDERS = [
   "volcengine-coding-plan",
   // Command Code credits + 5h/weekly windows (GET /alpha/billing/credits)
   "command-code",
+  // OpenKodo plan allowance + 5h/7d windows (GET /api/plugin/usage)
+  "openkodo",
   "conol-web",
   "cnl",
   "synthetic",
+  // OpenAdapter 5h/7d/30d plan windows (GET /v1/usage)
+  "openadapter",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)
@@ -119,9 +129,9 @@ export const USAGE_FETCHER_PROVIDERS = [
   // StepFun account balance (GET /v1/accounts; base URL override selects
   // China vs international platform, mirroring the chat path)
   "stepfun",
-  // MegaBrain plan session + weekly limits (GET /api/profile/limits)
-  "megabrain",
-  "mb",
+  // InfCode (Token Infinity) seat credit balance
+  // (GET {userCenter}/api/user_center/v1/dashboard/personal/quotas, bearer OAuth token)
+  "inf-code",
   // Devin CLI agentic quota (Codeium seat-management GetUserStatus, protobuf)
   "devin-cli",
   // ChatPlayground subscription and daily credits (GET /api/user)

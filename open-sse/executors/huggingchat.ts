@@ -15,6 +15,8 @@
  *   - { type: "status", status: "started" }   -- generation started
  *   - { type: "status", status: "keepAlive" } -- heartbeat
  *   - { type: "finalAnswer", text: "..." }    -- complete response
+ *   - { type: "status", status: "finished" }  -- end of the turn (a body without it or
+ *                                                finalAnswer was cut)
  *   - { type: "reasoning", subtype: "stream", token: "..." } -- thinking tokens
  *   - { type: "status", status: "error", message: "..." }    -- error
  */
@@ -126,6 +128,14 @@ function getLocalTimezone(): string {
   }
 }
 
+function upstreamErrorMessage(parsed: Record<string, unknown>): string | null {
+  if (typeof parsed.message === "string") return parsed.message;
+  if (typeof parsed.error === "string") return parsed.error;
+  if (!parsed.error || typeof parsed.error !== "object") return null;
+  const nested = (parsed.error as Record<string, unknown>).message;
+  return typeof nested === "string" ? nested : null;
+}
+
 async function readUpstreamErrorDetails(response: Response): Promise<{
   message: string | null;
   details: unknown;
@@ -137,16 +147,7 @@ async function readUpstreamErrorDetails(response: Response): Promise<{
   if (contentType.includes("json")) {
     try {
       const parsed = JSON.parse(text) as Record<string, unknown>;
-      const message =
-        typeof parsed.message === "string"
-          ? parsed.message
-          : typeof parsed.error === "string"
-            ? parsed.error
-            : parsed.error &&
-                typeof parsed.error === "object" &&
-                typeof (parsed.error as Record<string, unknown>).message === "string"
-              ? String((parsed.error as Record<string, unknown>).message)
-              : null;
+      const message = upstreamErrorMessage(parsed);
       return { message: message ? sanitizeErrorMessage(message) : null, details: parsed };
     } catch {
       // Fall through to text handling below.
@@ -625,8 +626,16 @@ export class HuggingChatExecutor extends BaseExecutor {
     }
 
     let fullText: string;
+    let reasoningText = "";
     try {
-      fullText = await readJsonlResponse(upstreamResponse.body, combinedSignal);
+      fullText = await readJsonlResponse(
+        upstreamResponse.body,
+        combinedSignal,
+        undefined,
+        (token) => {
+          reasoningText += token;
+        }
+      );
     } catch (err) {
       if (!(err instanceof HuggingChatStreamError)) throw err;
       const message = err instanceof Error ? err.message : String(err);
@@ -659,7 +668,11 @@ export class HuggingChatExecutor extends BaseExecutor {
           choices: [
             {
               index: 0,
-              message: { role: "assistant", content: fullText },
+              message: {
+                role: "assistant",
+                content: fullText,
+                ...(reasoningText && { reasoning_content: reasoningText }),
+              },
               finish_reason: "stop",
             },
           ],

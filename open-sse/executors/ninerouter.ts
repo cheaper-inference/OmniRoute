@@ -36,6 +36,7 @@ import {
   type ExecuteInput,
 } from "./base.ts";
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { readBodyReasoningEffort, writeBodyReasoningEffort } from "./base/reasoningEffort.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 
@@ -215,6 +216,7 @@ export class NineRouterExecutor extends BaseExecutor {
     });
 
     transformedBody = recovery.body;
+    const strippedFields = new Set<string>();
     response = await applyFieldDowngradeRecovery({
       response: recovery.response,
       url,
@@ -224,9 +226,10 @@ export class NineRouterExecutor extends BaseExecutor {
       fetchOptions,
       fetchFn: dispatch,
       serializeBody: (body) => JSON.stringify(body),
-      strippedFields: new Set<string>(),
+      strippedFields,
       log: input.log,
     });
+    recordDroppedRequestFields(response, strippedFields);
 
     return { response, url, headers, transformedBody };
   }

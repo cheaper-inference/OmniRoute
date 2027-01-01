@@ -1,6 +1,11 @@
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { isSystemOneBuiltinPrefix } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import { getProviderConnectionsCount } from "@/lib/db/providers";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
 import type { PrefixShadowedDiagnostic } from "@/shared/utils/providerConnectionStatus";
 
 interface ProviderPrefixCollision {
@@ -18,10 +23,24 @@ function builtinForPrefix(prefix: string): string | undefined {
   return Object.values(REGISTRY).find((entry) => entry.id === prefix || entry.alias === prefix)?.id;
 }
 
+/** The built-in provider that a node's prefix names. System One reserves ids that chat does not. */
+function builtinForNode(type: unknown, prefix: string): string | undefined {
+  if (compatibleTypes.has(String(type))) return builtinForPrefix(prefix);
+  if (type !== SYSTEM_ONE_NODE_TYPE) return undefined;
+  const id = prefix.toLowerCase();
+  return builtinForPrefix(id) ?? (isSystemOneBuiltinPrefix(id) ? id : undefined);
+}
+
+/** Chat takes a node's internal id before the model. A System One node answers only to its prefix. */
+const isReachableById = (nodeId: string) => !nodeId.startsWith(SYSTEM_ONE_NODE_ID_PREFIX);
+
 function warnCollision(collision: ProviderPrefixCollision): void {
   const state = `${collision.prefix}:${collision.builtinProvider}:${collision.shadowed}`;
   if (warnedStates.get(collision.nodeId) === state) return;
   warnedStates.set(collision.nodeId, state);
+  const wayOut = isReachableById(collision.nodeId)
+    ? "the custom node remains reachable by its internal id"
+    : "the custom node needs another prefix";
   // Only routing identifiers, never credentials or upstream URLs. JSON quoting
   // keeps user-supplied names from injecting new log lines.
   console.warn(
@@ -30,7 +49,7 @@ function warnCollision(collision: ProviderPrefixCollision): void {
       ...collision,
       code: collision.shadowed ? "prefix_shadowed" : "prefix_grandfathered",
       message: collision.shadowed
-        ? "Active built-in connection takes precedence; the custom node remains reachable by its internal id."
+        ? `Active built-in connection takes precedence; ${wayOut}.`
         : "Existing custom node keeps its prefix while the built-in has no active connections.",
     })
   );
@@ -63,8 +82,8 @@ export async function getProviderPrefixCollisions(): Promise<ProviderPrefixColli
   const active = new Map<string, boolean>();
   const collisions: ProviderPrefixCollision[] = [];
   for (const node of nodes) {
-    if (!compatibleTypes.has(String(node.type)) || typeof node.prefix !== "string") continue;
-    const builtinProvider = builtinForPrefix(node.prefix);
+    if (typeof node.prefix !== "string") continue;
+    const builtinProvider = builtinForNode(node.type, node.prefix);
     if (!builtinProvider) continue;
     if (!active.has(builtinProvider)) {
       active.set(
@@ -95,6 +114,10 @@ export async function projectProviderPrefixCollisions<T extends { provider?: unk
   );
   return connections.map((connection) => {
     const collision = byNode.get(String(connection.provider));
+    const otherRoute =
+      collision && isReachableById(collision.nodeId)
+        ? ` or use its internal id "${collision.nodeId}"`
+        : "";
     return {
       ...connection,
       prefixShadowed: collision
@@ -102,7 +125,7 @@ export async function projectProviderPrefixCollisions<T extends { provider?: unk
             code: "prefix_shadowed" as const,
             prefix: collision.prefix,
             builtinProvider: collision.builtinProvider,
-            message: `Prefix "${collision.prefix}" routes to the active built-in "${collision.builtinProvider}". Rename this node's prefix or use its internal id "${collision.nodeId}". Credential health is unchanged.`,
+            message: `Prefix "${collision.prefix}" routes to the active built-in "${collision.builtinProvider}". Rename this node's prefix${otherRoute}. Credential health is unchanged.`,
           }
         : null,
     };

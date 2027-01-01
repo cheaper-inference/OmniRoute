@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { handleChat } from "@/sse/handlers/chat";
+import { handleChat, normalizeChatPrompt } from "@/sse/handlers/chat";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
@@ -12,12 +12,23 @@ import {
 } from "@omniroute/open-sse/services/selfHostedEntry.ts";
 import { initTranslators } from "@omniroute/open-sse/translator/index.ts";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
-import { acceptHeaderForcesStream } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
+import {
+  acceptHeaderForcesStream,
+  resolveClientStreamFlag,
+} from "@omniroute/open-sse/utils/aiSdkCompat.ts";
+import {
+  applyForceClientStreaming,
+  isForceClientStreamingEnabled,
+} from "@omniroute/open-sse/handlers/chatCore/forceClientStreaming.ts";
 import {
   OPENAI_CHAT_ERROR_FRAME,
   OPENAI_KEEPALIVE_FRAME,
   OPENAI_STARTUP_FRAME,
 } from "@omniroute/open-sse/utils/earlyStreamKeepalive";
+import {
+  resolveJsonKeepaliveThresholdMs,
+  withEarlyJsonKeepalive,
+} from "@omniroute/open-sse/utils/earlyJsonKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
 import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
 import {
@@ -38,7 +49,9 @@ import {
   dispatchWithRequiredApiKeyAuthorization,
   withRequiredApiKeyKeepalive,
 } from "@/shared/utils/requiredApiKeyTransport";
-import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { enforceApiKeyPolicy, resolvePolicyApiKey } from "@/shared/utils/apiKeyPolicy";
+import { getApiKeyMetadata } from "@/lib/db/apiKeys";
+import { getIdempotencyKey } from "@/lib/idempotencyLayer";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   assertRuntimeModelProviderAvailable,
@@ -49,7 +62,7 @@ import {
   isCommonChatGptWebRetirementError,
 } from "@/shared/constants/chatgptWebRetirement";
 import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
-import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaRecoveryEnqueue";
 import {
   getBifrostRoutingConfig,
   resolveRelayRoutingBackend,
@@ -64,6 +77,12 @@ import { dispatchToBifrost } from "@/shared/services/bifrost/bifrostClient";
 import { gateBifrostFastPath } from "@/shared/services/bifrost/bifrostFastPathGate";
 
 import { buildInjectionBlockedBody } from "@/lib/guardrails/injectionBlockedResponse";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 
 let initPromise = null;
 
@@ -118,13 +137,47 @@ const chatCompletionsRouteShapeSchema = z
   .passthrough();
 
 /**
+ * OMNIROUTE_FORCE_CLIENT_STREAMING opt-in. The key lookup runs only for a
+ * candidate request; if it fails the body stays as the client sent it.
+ */
+async function forceClientStreamingForRequest(body: unknown, request: Request) {
+  if (!isForceClientStreamingEnabled() || !isRecord(body) || body.stream !== false) return body;
+  try {
+    const apiKey = await resolvePolicyApiKey(request);
+    const apiKeyInfo = apiKey ? await getApiKeyMetadata(apiKey) : null;
+    return applyForceClientStreaming(body, {
+      acceptHeader: request.headers.get("accept"),
+      idempotencyKey: getIdempotencyKey(request.headers),
+      quotaRecovery: request.headers.get("x-omniroute-quota-recovery"),
+      streamDefaultMode: apiKeyInfo?.streamDefaultMode,
+    });
+  } catch {
+    return body;
+  }
+}
+
+/**
  * Handle CORS preflight
  */
 export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export async function POST(request) {
+export function POST(request) {
+  // Combo-test loopback requests carry the self-hop token + X-Internal-Test mark.
+  // trustedInternalTestMark verifies both against this process's secret.
+  // Skip when an ALS tag is already set (e.g. model-test calls this handler in-process
+  // with combo-health-check headers) so the outer tag is not overwritten.
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      handleChatCompletionPost(request)
+    );
+  }
+  return handleChatCompletionPost(request);
+}
+
+async function handleChatCompletionPost(request) {
   await ensureInitialized();
 
   // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but
@@ -165,7 +218,7 @@ export async function POST(request) {
   });
   if (admissionResult.admit === false) {
     void logAdmissionRejection(admissionResult.response, {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -214,6 +267,11 @@ export async function POST(request) {
             );
           }
 
+          // Normalize before dispatch paths that may answer without calling handleChat.
+          const normalized = normalizeChatPrompt(parsedBody);
+          if (normalized instanceof Response) return finishAdmission(normalized);
+          parsedBody = normalized;
+
           // Self-hosted unified entry (D4 — RIC-738): when a provider config is
           // present, divert BEFORE the cloud-only model retirement/alias checks so
           // self-hosted model ids (`local/llama3`, `ollama/qwen2`, ...) never trip
@@ -232,7 +290,8 @@ export async function POST(request) {
             const keyPolicy = await enforceApiKeyPolicy(
               request,
               typeof parsedBody.model === "string" ? parsedBody.model : null,
-              { directModelDispatch: true }
+              // The divert answers with the requested model, never a combo.
+              { directModelDispatch: true, comboRouting: "none" }
             );
             if (keyPolicy.rejection) {
               return finishAdmission(keyPolicy.rejection);
@@ -274,7 +333,7 @@ export async function POST(request) {
         });
         if (structuralAdmission.admit === false) {
           void logAdmissionRejection(structuralAdmission.response, {
-            path: new URL(request.url).pathname,
+            request,
             model:
               typeof parsedBody?.model === "string" && parsedBody.model ? parsedBody.model : "-",
             requestBody: parsedBody ?? null,
@@ -325,9 +384,12 @@ export async function POST(request) {
       console.error("[SECURITY] Prompt injection guard failed:", error);
     }
 
+    // Runs before the keepalive gate so a converted request gets early bytes too.
+    parsedBody = await forceClientStreamingForRequest(parsedBody, request);
+
     // Gate the early SSE keepalive wrapper: only wrap when the client explicitly
     // asks for streaming (body `stream: true`) or the Accept header forces SSE.
-    // The parsed body is passed through UNTOUCHED — the actual stream/JSON framing
+    // The parsed body is otherwise passed through UNTOUCHED — the actual stream/JSON framing
     // stays decided by chatCore/resolveStreamFlag (legacy streaming default and the
     // per-key `streamDefaultMode: "json"` opt-in are preserved).
     const parsedBodyIsRecord = isRecord(parsedBody);
@@ -447,16 +509,32 @@ export async function POST(request) {
       );
     }
 
-    const handlerResponse = await handleChat(request, null, parsedBody, reqId);
-    const recoveryResponse = await maybeQueueQuotaSessionRecovery({
-      request,
-      body: parsedBody,
-      response: handlerResponse,
-      endpoint: "chat/completions",
-    });
-    return finishAdmission(
-      withCompressionHeaderEcho(applyFallbackHeaders(recoveryResponse), compressionRequestHeader)
+    const answer = handleChat(request, null, parsedBody, reqId).then((handlerResponse) =>
+      maybeQueueQuotaSessionRecovery({
+        request,
+        body: parsedBody,
+        response: handlerResponse,
+        endpoint: "chat/completions",
+      })
     );
+    const userAgent = request.headers.get("user-agent");
+    if (resolveClientStreamFlag(parsedBody, acceptHeader, "openai", userAgent)) {
+      return finishAdmission(
+        withCompressionHeaderEcho(applyFallbackHeaders(await answer), compressionRequestHeader)
+      );
+    }
+    // JSON answer: no byte reaches the client until it is complete, so a proxy with an
+    // idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep the
+    // connection open with leading whitespace; the admission lease is held until the
+    // handler settles, not just until the keepalive response opens.
+    const jsonResponse = await withEarlyJsonKeepalive(
+      releaseChatAdmissionAfterHandler(answer, admission.lease, { signal: request.signal }),
+      {
+        thresholdMs: resolveJsonKeepaliveThresholdMs(),
+        extraHeaders: { "X-Correlation-Id": reqId },
+      }
+    );
+    return withCompressionHeaderEcho(applyFallbackHeaders(jsonResponse), compressionRequestHeader);
   } catch (error) {
     admission.lease?.release();
     throw error;

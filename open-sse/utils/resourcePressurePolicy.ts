@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 const MB = 1024 * 1024;
 const MAX_SUSTAINED_SAMPLES = 10_000;
 
@@ -160,6 +162,37 @@ export function resolveResourcePressureThresholds(
   return resolved;
 }
 
+const envNumber = z.string().trim().min(1).transform(Number).pipe(z.number());
+const envRatio = envNumber.pipe(z.number().gt(0).max(1));
+
+const thresholdEnvVars = [
+  ["highRatio", "OMNIROUTE_PRESSURE_HIGH_RATIO", envRatio],
+  ["criticalRatio", "OMNIROUTE_PRESSURE_CRITICAL_RATIO", envRatio],
+  ["recoveryRatio", "OMNIROUTE_PRESSURE_RECOVERY_RATIO", envRatio],
+  ["highPsiAvg10", "OMNIROUTE_PRESSURE_PSI_HIGH_AVG10"],
+  ["criticalPsiAvg10", "OMNIROUTE_PRESSURE_PSI_CRITICAL_AVG10"],
+  ["recoveryPsiAvg10", "OMNIROUTE_PRESSURE_PSI_RECOVERY_AVG10"],
+  ["sustainedSamplesHigh", "OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_HIGH"],
+  ["sustainedSamplesCritical", "OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL"],
+  ["sustainedSamplesRecovery", "OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_RECOVERY"],
+] as const;
+
+/** Reads only explicit overrides and validates the resulting policy against its defaults. */
+export function readResourcePressureThresholdsFromEnv(
+  env: NodeJS.ProcessEnv
+): Partial<ResourcePressureThresholds> {
+  const overrides: Partial<ResourcePressureThresholds> = {};
+  for (const [field, name, schema = envNumber] of thresholdEnvVars) {
+    const raw = env[name];
+    if (raw === undefined) continue;
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) throw new RangeError(`Invalid numeric threshold for ${name}`);
+    overrides[field] = parsed.data;
+  }
+  resolveResourcePressureThresholds(overrides);
+  return overrides;
+}
+
 function severityRank(severity: PressureSeverity): number {
   return severity === "critical" ? 2 : severity === "high" ? 1 : 0;
 }
@@ -171,14 +204,19 @@ function maxLevel(current: RawLevel, candidate: RawLevel | null): RawLevel {
   return candidate;
 }
 
+function pressureRatio(used: number | null, limit: number | null): number | null {
+  if (used == null || limit == null || used < 0 || limit <= 0) return null;
+  return used / limit;
+}
+
 function ratioLevel(
   used: number | null,
   limit: number | null,
   thresholds: ResourcePressureThresholds,
   reason: PressureReason
 ): RawLevel | null {
-  if (used == null || limit == null || used < 0 || limit <= 0) return null;
-  const ratio = used / limit;
+  const ratio = pressureRatio(used, limit);
+  if (ratio === null) return null;
   if (ratio >= thresholds.criticalRatio) return { severity: "critical", reason };
   if (ratio >= thresholds.highRatio) return { severity: "high", reason };
   return null;
@@ -211,6 +249,18 @@ function throttleCountersReset(previous: ThrottleCounters, current: ThrottleCoun
   );
 }
 
+function counterProof(current: ThrottleCounters, previous: ThrottleCounters): boolean | null {
+  if (throttleCountersReset(previous, current)) return false;
+  if (hasCounterIncreaseGeneric(previous, current)) return true;
+  return null;
+}
+
+function psiIsPositive(psi: ResourceSignals["psi"]): boolean {
+  return (
+    (psi?.someAvg10 != null && psi.someAvg10 > 0) || (psi?.fullAvg10 != null && psi.fullAvg10 > 0)
+  );
+}
+
 // True only on kernel evidence of real throttling: a memory.events high/max
 // increase across the sample window, or cgroup memory PSI above zero. Host PSI
 // alone never counts while cgroup events are readable (noisy neighbors), and
@@ -222,26 +272,22 @@ export function hasKernelThrottleProof(
 ): ThrottleProof {
   const events = signals.cgroup.events;
   const psi = signals.psi;
-  const psiAboveZero =
-    (psi?.someAvg10 != null && psi.someAvg10 > 0) || (psi?.fullAvg10 != null && psi.fullAvg10 > 0);
+  const psiAboveZero = psiIsPositive(psi);
   const cgroupPsi = psi?.psiSource === "cgroup";
   if (events == null) {
-    if (psi == null) return null;
-    if (psiPressureDisabled()) return null;
-    return psiAboveZero ? true : false;
+    if (psi == null || psiPressureDisabled()) return null;
+    return psiAboveZero;
   }
-  const current: ThrottleCounters = { high: events.high, max: events.max };
+  const current = { high: events.high, max: events.max };
   if (previousEvents) {
-    if (throttleCountersReset(previousEvents, current)) return false;
-    if (hasCounterIncreaseGeneric(previousEvents, current)) return true;
-    if (psi == null || psiPressureDisabled()) return false;
-    if (cgroupPsi && psiAboveZero) return true;
+    const proof = counterProof(current, previousEvents);
+    if (proof !== null) return proof;
+  }
+  if (psi == null) {
+    if (!previousEvents && events.high == null && events.max == null) return null;
     return false;
   }
-  if (psi == null) return events.high == null && events.max == null ? null : false;
-  if (psiPressureDisabled()) return false;
-  if (psiAboveZero && (cgroupPsi || events == null)) return true;
-  return false;
+  return !psiPressureDisabled() && cgroupPsi && psiAboveZero;
 }
 
 export function classifyAdaptiveResourcePressure(
@@ -373,6 +419,18 @@ function workingSetBytes(cgroup: ResourceSignals["cgroup"]): number | null {
   return cgroup.currentBytes - cgroup.fileBytes;
 }
 
+/** Sampled usage relative to the V8 heap limit, memory.max and memory.high, respectively. */
+export function getResourcePressureMemoryRatios(signals: ResourceSignals | null) {
+  if (!signals) return { v8Heap: null, cgroupWorkingSet: null, cgroupHigh: null };
+
+  const { v8, cgroup } = signals;
+  return {
+    v8Heap: pressureRatio(v8.heapUsedBytes, v8.heapLimitBytes),
+    cgroupWorkingSet: pressureRatio(workingSetBytes(cgroup), cgroup.maxBytes),
+    cgroupHigh: pressureRatio(cgroup.currentBytes, cgroup.highBytes),
+  };
+}
+
 type UsableCacheCgroup = ResourceSignals["cgroup"] & {
   currentBytes: number;
   highBytes: number;
@@ -490,47 +548,55 @@ export type ResourcePressureTracker = {
   getState: () => ResourcePressureState;
 };
 
+function createPressureSampler(thresholds: ResourcePressureThresholds) {
+  let previousOom: OomCounters | null = null;
+  let previousEvents: ThrottleCounters | null = null;
+
+  return (signals: ResourceSignals) => {
+    const events = signals.cgroup.events;
+    const currentOom = events ? { oom: events.oom, oomKill: events.oom_kill } : null;
+    let oomEvent = false;
+    if (currentOom) {
+      if (previousOom && !countersReset(previousOom, currentOom)) {
+        oomEvent = hasCounterIncrease(previousOom, currentOom);
+      }
+      previousOom = currentOom;
+    } else {
+      previousOom = null;
+    }
+
+    const currentEvents: ThrottleCounters | null = events
+      ? { high: events.high, max: events.max }
+      : null;
+    if (previousEvents && currentEvents && throttleCountersReset(previousEvents, currentEvents)) {
+      previousEvents = currentEvents;
+    }
+
+    // Preserve the previous counters for both classification and recovery.
+    // A new memory.max event must not release a critical latch early.
+    const recoveryPreviousEvents = previousEvents;
+    const raw = oomEvent
+      ? ({ severity: "critical", reason: "oom_event" } as const)
+      : classifyAdaptiveResourcePressureWithHistory(signals, thresholds, previousEvents);
+    if (currentEvents) {
+      previousEvents = currentEvents;
+    } else {
+      previousEvents = null;
+    }
+    return { oomEvent, raw, recoveryPreviousEvents };
+  };
+}
+
 export function createResourcePressureTracker(
   partialThresholds: Partial<ResourcePressureThresholds> = {}
 ): ResourcePressureTracker {
   const thresholds = resolveResourcePressureThresholds(partialThresholds);
   let state = initialState();
   let pending: RawLevel | null = null;
-  let previousOom: OomCounters | null = null;
-  let previousEvents: ThrottleCounters | null = null;
-
+  const sample = createPressureSampler(thresholds);
   return {
     observe(signals) {
-      const events = signals.cgroup.events;
-      const currentOom = events ? { oom: events.oom, oomKill: events.oom_kill } : null;
-      let oomEvent = false;
-      if (currentOom) {
-        if (previousOom && !countersReset(previousOom, currentOom)) {
-          oomEvent = hasCounterIncrease(previousOom, currentOom);
-        }
-        previousOom = currentOom;
-      } else {
-        previousOom = null;
-      }
-
-      const currentEvents: ThrottleCounters | null = events
-        ? { high: events.high, max: events.max }
-        : null;
-      if (previousEvents && currentEvents && throttleCountersReset(previousEvents, currentEvents)) {
-        previousEvents = currentEvents;
-      }
-
-      // Preserve the previous counters for both classification and recovery.
-      // A new memory.max event must not release a critical latch early.
-      const recoveryPreviousEvents = previousEvents;
-      const raw = oomEvent
-        ? ({ severity: "critical", reason: "oom_event" } as const)
-        : classifyAdaptiveResourcePressureWithHistory(signals, thresholds, previousEvents);
-      if (currentEvents) {
-        previousEvents = currentEvents;
-      } else {
-        previousEvents = null;
-      }
+      const { oomEvent, raw, recoveryPreviousEvents } = sample(signals);
       let { severity, reason, elevatedStreak, recoveryStreak } = state;
 
       if (oomEvent) {
@@ -539,43 +605,26 @@ export function createResourcePressureTracker(
         elevatedStreak = 0;
         recoveryStreak = 0;
         pending = null;
-      } else if (severity === "normal") {
-        recoveryStreak = 0;
-        if (raw.severity === "normal") {
-          pending = null;
-          elevatedStreak = 0;
-          reason = "none";
-        } else {
-          const samePending = pending?.severity === raw.severity && pending.reason === raw.reason;
-          pending = raw;
-          elevatedStreak = samePending ? elevatedStreak + 1 : 1;
-          const needed =
-            raw.severity === "critical"
-              ? thresholds.sustainedSamplesCritical
-              : thresholds.sustainedSamplesHigh;
-          if (elevatedStreak >= needed) {
-            severity = raw.severity;
-            reason = raw.reason;
-            elevatedStreak = 0;
-            pending = null;
-          }
-        }
-      } else if (severity === "high" && raw.severity === "critical") {
-        recoveryStreak = 0;
-        const samePending = pending?.severity === "critical" && pending.reason === raw.reason;
-        pending = raw;
-        elevatedStreak = samePending ? elevatedStreak + 1 : 1;
-        if (elevatedStreak >= thresholds.sustainedSamplesCritical) {
-          severity = "critical";
-          reason = raw.reason;
-          elevatedStreak = 0;
-          pending = null;
-        }
       } else if (raw.severity === severity) {
         reason = raw.reason;
         pending = null;
         elevatedStreak = 0;
         recoveryStreak = 0;
+      } else if (severityRank(raw.severity) > severityRank(severity)) {
+        recoveryStreak = 0;
+        const samePending = pending?.severity === raw.severity && pending.reason === raw.reason;
+        pending = raw;
+        elevatedStreak = samePending ? elevatedStreak + 1 : 1;
+        const needed =
+          raw.severity === "critical"
+            ? thresholds.sustainedSamplesCritical
+            : thresholds.sustainedSamplesHigh;
+        if (elevatedStreak >= needed) {
+          severity = raw.severity;
+          reason = raw.reason;
+          elevatedStreak = 0;
+          pending = null;
+        }
       } else if (isRecovered(signals, thresholds, recoveryPreviousEvents)) {
         pending = null;
         elevatedStreak = 0;

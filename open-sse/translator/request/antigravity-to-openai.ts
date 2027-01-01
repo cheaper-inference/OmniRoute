@@ -1,14 +1,34 @@
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
-import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
+import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
+import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
+import { supportsReasoning } from "../../services/modelCapabilities.ts";
+import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
+import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
+
+/**
+ * The level in the envelope is out of reach of applyThinkingBudget(), which clears a client's
+ * level for a model that does not reason and in the operator's AUTO mode. Apply both rules here.
+ */
+function readableThinkingConfig(model: string, config: JsonRecord | undefined) {
+  if (supportsReasoning(model) && getThinkingBudgetConfig().mode !== ThinkingMode.AUTO)
+    return config;
+  return { ...config, thinkingLevel: undefined, thinking_level: undefined };
+}
 
 // Convert Antigravity request to OpenAI format
 // Antigravity body: { project, model, userAgent, requestType, requestId, request: { contents, systemInstruction, tools, toolConfig, generationConfig, sessionId } }
@@ -52,19 +72,20 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     if (config.topK !== undefined) {
       result.top_k = config.topK;
     }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
+    }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
-    if (effortOverride === undefined && config.thinkingConfig) {
-      const budget = config.thinkingConfig.thinkingBudget || 0;
-      if (budget > 0) {
-        if (budget <= 2048) {
-          result.reasoning_effort = "low";
-        } else if (budget <= 16384) {
-          result.reasoning_effort = "medium";
-        } else {
-          result.reasoning_effort = "high";
-        }
-      }
+    if (effortOverride === undefined) {
+      const effort = effortFromGeminiThinkingConfig(
+        readableThinkingConfig(model, config.thinkingConfig)
+      );
+      if (effort) result.reasoning_effort = effort;
     }
   }
 
@@ -85,7 +106,7 @@ export function antigravityToOpenAIRequest(model, body, stream) {
   // Convert contents to messages
   if (req.contents && Array.isArray(req.contents)) {
     const toolCallIds = createGeminiToolCallIdPairing(
-      () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      createStableGeminiCallIdFactory(req.contents)
     );
     for (const content of req.contents) {
       toolCallIds.beginContent(content);
@@ -121,6 +142,8 @@ export function antigravityToOpenAIRequest(model, body, stream) {
       }
     }
   }
+
+  applyGeminiToolChoice(result, req.toolConfig);
 
   // Guard against orphan tool_result/tool_use pairs (#6026). Antigravity IDE can ship a
   // truncated history whose first turn is a `functionResponse` with no preceding
@@ -290,11 +313,20 @@ function preserveRequired(obj: unknown): void {
   }
 }
 
+// Only an http(s) image, video or audio URL has a carrier that takes a URL. Any other type would
+// reach `file.file_data`, which the downstream readers take as base64 or a data: URL.
+function isHttpMediaFileUri(fileData: JsonRecord): boolean {
+  const uri = fileData.fileUri ?? fileData.file_uri;
+  const mime = String(fileData.mimeType ?? fileData.mime_type ?? "").toLowerCase();
+  return (
+    typeof uri === "string" && /^https?:\/\//i.test(uri) && /^(image|video|audio)\//.test(mime)
+  );
+}
+
 // Convert Antigravity content to OpenAI message
 // Handles: text, thought, thoughtSignature, functionCall, functionResponse, inlineData
 function convertContent(content, toolCallIds) {
-  const role =
-    content.role === "model" ? "assistant" : content.role === "user" ? "user" : content.role;
+  const role = geminiTurnRole(content);
 
   if (!content.parts || !Array.isArray(content.parts)) {
     return null;
@@ -326,26 +358,18 @@ function convertContent(content, toolCallIds) {
       textParts.push({ type: "text", text: part.text });
     }
 
-    // Inline data (images)
-    if (part.inlineData) {
-      textParts.push({
-        type: "image_url",
-        image_url: {
-          url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
-        },
-      });
+    // Inline data and file references (fileData): the carriers of gemini-to-openai. Only an
+    // http(s) URI of those types maps; a document (PDF, text), a gs:// or a Files API reference
+    // would reach `file.file_data`, which the downstream readers take as base64 or a data: URL,
+    // so it stays dropped.
+    if (part.inlineData || (part.fileData && isHttpMediaFileUri(part.fileData))) {
+      const media = geminiMediaToOpenAI(part);
+      if (media) textParts.push(media);
     }
 
     // Function call
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     // Function response → collect all, each becomes a separate tool message
@@ -366,7 +390,8 @@ function convertContent(content, toolCallIds) {
   // nothing is dropped (previously only the tool messages survived).
   if (toolResults.length > 0) {
     if (toolCalls.length > 0 || textParts.length > 0 || reasoningContent) {
-      const assistantMsg: JsonRecord = { role: "assistant" };
+      // A user turn can carry a tool result plus a follow-up: keep that follow-up a user message.
+      const assistantMsg: JsonRecord = { role: role === "user" ? "user" : "assistant" };
       if (textParts.length > 0) {
         assistantMsg.content =
           textParts.length === 1 && textParts[0].type === "text" ? textParts[0].text : textParts;
@@ -374,7 +399,7 @@ function convertContent(content, toolCallIds) {
       if (reasoningContent) {
         assistantMsg.reasoning_content = reasoningContent;
       }
-      if (toolCalls.length > 0) {
+      if (toolCalls.length > 0 && assistantMsg.role === "assistant") {
         assistantMsg.tool_calls = toolCalls;
       }
       return [...toolResults, assistantMsg];

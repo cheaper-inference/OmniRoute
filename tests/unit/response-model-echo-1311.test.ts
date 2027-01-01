@@ -59,6 +59,49 @@ test("createModelEchoTransform rewrites model across a streamed SSE response", a
   assert.ok(text.includes('"content":"hi"'), "content preserved");
 });
 
+test("model echo preserves malformed data and non-string model fields verbatim", () => {
+  for (const line of [
+    "data:  ",
+    'data: {"model":',
+    "data:  [1,2]",
+    'data: { "model": 7, "response":{"model":null} }',
+    'data: {"response":[{"model":"nested"}]}',
+  ]) {
+    assert.equal(echoModelInSseLine(line, "alias"), line);
+  }
+  const unchanged = 'data: {"model":"original"}';
+  assert.equal(echoModelInSseLine(unchanged, null), unchanged);
+});
+
+test("model echo updates both response levels without touching output item models", () => {
+  const payload = { model: "outer", response: { model: "inner", output: [{ model: "item" }] } };
+  assert.deepEqual(echoModelInObject(payload, "alias"), {
+    model: "alias",
+    response: { model: "alias", output: [{ model: "item" }] },
+  });
+  const partial = { response: { model: 42 } };
+  assert.deepEqual(echoModelInObject(partial, "alias"), { response: { model: 42 } });
+});
+
+test("flush rewrites a final Responses event split inside a UTF-8 character without a newline", async () => {
+  const bytes = new TextEncoder().encode(
+    'event: response.completed\ndata: {"response":{"model":"upstream","text":"café"}}'
+  );
+  const split = bytes.indexOf(0xc3) + 1;
+  const input = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, split));
+      controller.enqueue(bytes.slice(split));
+      controller.close();
+    },
+  });
+  const output = await new Response(input.pipeThrough(createModelEchoTransform("alias"))).text();
+  assert.equal(
+    output,
+    'event: response.completed\ndata: {"response":{"model":"alias","text":"café"}}'
+  );
+});
+
 test("createModelEchoTransform with no echoModel passes bytes through unchanged", async () => {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
@@ -74,4 +117,18 @@ test("createModelEchoTransform with no echoModel passes bytes through unchanged"
     text += dec.decode(chunk, { stream: true });
   }
   assert.ok(text.includes('"model":"gpt-5.5"'));
+});
+
+test("echoModelInSseLine rewrites the model of an Anthropic message_start event", () => {
+  const line =
+    'data: {"type":"message_start","message":{"id":"msg_1","role":"assistant","model":"gpt-5.5","content":[]}}';
+  assert.equal(
+    echoModelInSseLine(line, "claude-sonnet-cx"),
+    line.replace("gpt-5.5", "claude-sonnet-cx")
+  );
+});
+
+test("echoModelInSseLine leaves a message object of other events alone", () => {
+  const line = 'data: {"type":"error","message":{"model":"gpt-5.5"}}';
+  assert.equal(echoModelInSseLine(line, "claude-sonnet-cx"), line);
 });

@@ -53,6 +53,7 @@ import {
 import { getQuotaWindowObservation } from "@/domain/quotaCache";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isManagedProviderConnectionId } from "@/lib/providers/catalog";
+import { cooldownForResponse } from "@/lib/providers/cooldownForResponse";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
 // Dynamically imported below, inside the one `provider === "chatgpt-web-codex"`
@@ -94,7 +95,7 @@ function projectCodexAccountPoolWithRoutingQuota(
   cachedUsage?: Parameters<typeof projectCodexAccountPool>[2]
 ) {
   const projection = projectCodexAccountPool(connection, now, cachedUsage);
-  const children = projection.children.map((child) => {
+  const projectChild = (child: (typeof projection.children)[number]) => {
     const fiveHourWindow = child.key.scope === "spark" ? CODEX_SPARK_QUOTA_SESSION : "session";
     const weeklyWindow = child.key.scope === "spark" ? CODEX_SPARK_QUOTA_WEEKLY : "weekly";
     const fiveHour = getQuotaWindowObservation(connection.id, fiveHourWindow);
@@ -126,7 +127,11 @@ function projectCodexAccountPoolWithRoutingQuota(
         },
       },
     };
-  }) as typeof projection.children;
+  };
+  const children: typeof projection.children = [
+    projectChild(projection.children[0]),
+    projectChild(projection.children[1]),
+  ];
 
   return { ...projection, children };
 }
@@ -183,6 +188,7 @@ export async function GET(request: Request) {
         refreshToken: undefined,
         idToken: undefined,
         providerSpecificData,
+        rateLimitedUntil: cooldownForResponse(c.rateLimitedUntil),
         // #16940: the row mapper drops null columns; keep "never synced" an
         // explicit null so the dashboard contract does not depend on absence.
         syncedModelsAt: typeof c.syncedModelsAt === "string" ? c.syncedModelsAt : null,
@@ -224,6 +230,22 @@ export async function GET(request: Request) {
   }
 }
 
+/** 409 for an `allowOverwrite: false` request that matched a stored connection, else null. */
+function providerNameConflictResponse(error: unknown): NextResponse | null {
+  const { code, existingId } = (error ?? {}) as { code?: unknown; existingId?: unknown };
+  if (code !== "PROVIDER_NAME_CONFLICT") return null;
+  return NextResponse.json(
+    {
+      error: {
+        message: "A connection with this name or key already exists",
+        code: "PROVIDER_NAME_CONFLICT",
+        existingId: typeof existingId === "string" ? existingId : null,
+      },
+    },
+    { status: 409 }
+  );
+}
+
 // POST /api/providers - Create new connection (API Key only, OAuth via separate flow)
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -231,9 +253,14 @@ export async function POST(request: Request) {
 
   const auditContext = getAuditRequestContext(request);
 
+  let body;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
+  try {
     // Zod validation
     const validation = validateBody(createProviderSchema, body);
     if (isValidationFailure(validation)) {
@@ -249,7 +276,9 @@ export async function POST(request: Request) {
       testStatus,
       providerSpecificData: incomingPsd,
       allowNoCredential,
+      allowOverwrite,
       proxyEnabled,
+      maxConcurrent,
     } = validation.data;
     const provider = resolveProviderId(requestedProvider);
     if (provider === "cloudflare-ai" && Object.hasOwn(body, "accountId")) {
@@ -292,7 +321,7 @@ export async function POST(request: Request) {
     let persistedApiKey = apiKey;
 
     const m365Token = parseM365RefreshToken(provider, incomingPsd);
-    if (!m365Token.success) {
+    if (m365Token.success === false) {
       return NextResponse.json(
         {
           error: {
@@ -421,7 +450,9 @@ export async function POST(request: Request) {
 
     const newConnection = await createProviderConnection({
       provider,
+      ...(maxConcurrent !== undefined && { maxConcurrent }),
       ...(proxyEnabled !== undefined ? { proxyEnabled } : {}),
+      ...(allowOverwrite === false ? { allowOverwrite } : {}),
       authType: "apikey",
       name,
       apiKey: persistedApiKey,
@@ -516,9 +547,35 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ connection: result }, { status: 201 });
   } catch (error) {
+    const conflict = providerNameConflictResponse(error);
+    if (conflict) return conflict;
     console.log("Error creating provider:", error);
     return NextResponse.json({ error: "Failed to create provider" }, { status: 500 });
   }
+}
+
+async function applyBatchActivation(ids: string[], isActive: boolean) {
+  const updatedIds: string[] = [];
+  const notFoundIds: string[] = [];
+  const blockedIds: string[] = [];
+  for (const id of ids) {
+    // Record the operator's on/off intent next to isActive, so the connection
+    // test does not re-enable a connection that was switched off on purpose.
+    const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
+    const updated = existing
+      ? await updateProviderConnection(id, {
+          isActive,
+          providerSpecificData: applyOperatorActivationIntent(
+            existing.providerSpecificData,
+            isActive
+          ),
+        })
+      : null;
+    if (!updated) notFoundIds.push(id);
+    else if (updated.isActive === isActive) updatedIds.push(id);
+    else blockedIds.push(id);
+  }
+  return { updatedIds, notFoundIds, blockedIds };
 }
 
 // PATCH /api/providers - Bulk activate/deactivate connections
@@ -553,38 +610,25 @@ export async function PATCH(request: Request) {
       }
     }
 
-    // Partial-failure semantics: report unknown IDs instead of failing the whole batch
-    const updatedIds: string[] = [];
-    const notFoundIds: string[] = [];
-    for (const id of ids) {
-      // Record the operator's on/off intent next to isActive, so the connection
-      // test does not re-enable a connection that was switched off on purpose.
-      const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
-      const updated = existing
-        ? await updateProviderConnection(id, {
-            isActive,
-            providerSpecificData: applyOperatorActivationIntent(
-              existing.providerSpecificData,
-              isActive
-            ),
-          })
-        : null;
-      if (updated) updatedIds.push(id);
-      else notFoundIds.push(id);
-    }
+    const { updatedIds, notFoundIds, blockedIds } = await applyBatchActivation(ids, isActive);
 
     await syncToCloudIfEnabled();
 
-    // Partial failure (some ids no longer exist) is logged as "warn" so the
-    // Activity feed reflects that not every requested id was applied.
+    // Missing or blocked connections make this a partial application.
     logAuditEvent({
       action: "provider.credentials.batch_updated",
       actor: "admin",
       resourceType: "provider_credentials",
-      status: notFoundIds.length > 0 ? "warn" : "success",
+      status: notFoundIds.length > 0 || blockedIds.length > 0 ? "warn" : "success",
       ipAddress: auditContext.ipAddress || undefined,
       requestId: auditContext.requestId,
-      metadata: { isActive, updated: updatedIds.length, notFound: notFoundIds, ids },
+      metadata: {
+        isActive,
+        updated: updatedIds.length,
+        notFound: notFoundIds,
+        blocked: blockedIds,
+        ids,
+      },
     });
 
     return NextResponse.json(
@@ -592,6 +636,7 @@ export async function PATCH(request: Request) {
         message: `${isActive ? "Activated" : "Deactivated"} ${updatedIds.length} connection(s)`,
         updated: updatedIds.length,
         notFound: notFoundIds,
+        blocked: blockedIds,
       },
       { status: 200 }
     );

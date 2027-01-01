@@ -1,0 +1,1 @@
+- **fix(dashboard):** when the server refuses to import accounts from CLIProxyAPI, for example because the dashboard was opened through a tunnel, **Settings > Advanced** shows the reason instead of the settings error screen ([#24113](https://github.com/cheaper-inference/OmniRoute/pull/24113))

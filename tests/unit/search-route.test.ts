@@ -8,8 +8,11 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-search-ro
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const featureFlagsDb = await import("../../src/lib/db/featureFlags.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
+const webFetchRoute = await import("../../src/app/api/v1/web/fetch/route.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -52,8 +55,9 @@ test("v1 search GET lists all search providers", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(body.object, "list");
-  assert.equal(body.data.length, 25);
+  assert.equal(body.data.length, 39);
   assert.deepEqual(ids, [
+    "deepseek-search",
     "serper-search",
     "brave-search",
     "perplexity-search",
@@ -76,10 +80,62 @@ test("v1 search GET lists all search providers", async () => {
     "xquik-search",
     "anysearch-search",
     "parallel-search",
+    "contextdev-search",
     "keenable-search",
+    "tinyfish",
+    "desearch-search",
+    "olostep-search",
     "aimlapi-search",
     "codex-search",
+    "serpsearch-search",
+    "outcrawl",
+    "wikipedia-search",
+    "serpbase-search",
+    "fastcrw",
+    "apiserpent-search",
+    "dataforseo-search",
+    "mojeek-search",
+    "epochal-search",
   ]);
+});
+
+test("Context.dev cache follows key additions and removals for web and news", async (t) => {
+  const provider = "contextdev-search";
+  const fetch = t.mock.method(globalThis, "fetch", async (_input: string, init: RequestInit) => {
+    const { limit } = JSON.parse(String(init.body));
+    return Response.json({
+      results: Array.from({ length: limit }, (_, i) => ({ url: `https://example.org/${i}` })),
+    });
+  });
+  const post = (query: string, search_type = "web") =>
+    searchRoute.POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, query, search_type, max_results: 20 }),
+      })
+    );
+  async function checkWeb(query: string, count: number, cached: boolean) {
+    const response = await post(query);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.results.length, count);
+    assert.equal(body.cached, cached);
+  }
+
+  await checkWeb("before adding key", 10, false);
+  await checkWeb("before adding key", 10, true);
+  const connection = await seedConnection(provider);
+  await checkWeb("before adding key", 20, false);
+  await checkWeb("before removing key", 20, false);
+  await checkWeb("before removing key", 20, true);
+  assert.equal((await post("cached news", "news")).status, 200);
+
+  await providersDb.deleteProviderConnection(connection.id);
+  await checkWeb("before removing key", 10, false);
+  assert.equal((await post("cached news", "news")).status, 400);
+  assert.equal(fetch.mock.callCount(), 5);
+  assert.equal(await waitForCallLogSaves(5000), true);
 });
 
 test("v1 search uses the existing AI/ML API connection and rejects caller endpoint overrides", async (t) => {
@@ -235,6 +291,133 @@ test("v1 search POST uses firecrawl credentials for unified firecrawl search", a
     globalThis.fetch = originalFetch;
   }
 });
+
+const FIRECRAWL_URL_ENV_KEYS = [
+  "FIRECRAWL_BASE_URL",
+  "OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS",
+  "OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS",
+  "OUTBOUND_SSRF_GUARD_ENABLED",
+];
+
+const firecrawlPolicyCases = [
+  {
+    name: "blocks stored Firecrawl loopback with flags unset",
+    baseUrl: "http://localhost:3002",
+    env: {},
+    allowed: false,
+  },
+  {
+    name: "blocks a stored private Firecrawl URL with opt-ins off",
+    baseUrl: "http://10.0.0.5:3002",
+    env: {
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "false",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false",
+      OUTBOUND_SSRF_GUARD_ENABLED: "true",
+    },
+    allowed: false,
+  },
+  {
+    name: "honors the private URL opt-in",
+    baseUrl: "http://10.0.0.5:3002",
+    env: {
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false",
+    },
+    allowed: true,
+  },
+  {
+    name: "allows a stored Firecrawl loopback URL with only the local opt-in",
+    baseUrl: "http://127.0.0.1:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    allowed: true,
+  },
+  {
+    name: "blocks a stored Firecrawl LAN URL with only the local opt-in",
+    baseUrl: "http://firecrawl.test.internal:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    allowed: false,
+  },
+  {
+    name: "honors the legacy outbound guard opt-out",
+    baseUrl: "http://localhost:3002",
+    env: { OUTBOUND_SSRF_GUARD_ENABLED: "false", OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false" },
+    allowed: true,
+  },
+  {
+    name: "honors DB local opt-in override over env false",
+    baseUrl: "http://127.0.0.1:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false" },
+    dbOverrides: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    allowed: true,
+  },
+  {
+    name: "honors DB local opt-out override over env true",
+    baseUrl: "http://127.0.0.1:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    dbOverrides: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false" },
+    allowed: false,
+  },
+];
+
+for (const { name, baseUrl, env, dbOverrides, allowed } of firecrawlPolicyCases) {
+  test(`v1 search ${name}`, async (t) => {
+    const previousEnv = FIRECRAWL_URL_ENV_KEYS.map((key) => [key, process.env[key]] as const);
+    t.after(() => {
+      for (const key of Object.keys(dbOverrides ?? {})) {
+        featureFlagsDb.removeFeatureFlagOverride(key);
+      }
+      for (const [key, value] of previousEnv) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+    for (const key of FIRECRAWL_URL_ENV_KEYS) delete process.env[key];
+    Object.assign(process.env, env);
+    for (const [key, value] of Object.entries(dbOverrides ?? {})) {
+      featureFlagsDb.setFeatureFlagOverride(key, value);
+    }
+
+    await seedConnection("firecrawl", { providerSpecificData: { baseUrl } });
+    const fetch = t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === `${baseUrl}/v2/search`) {
+        return Response.json({ data: { web: [{ title: "Result", url: "https://example.com" }] } });
+      }
+      assert.equal(url, `${baseUrl}/v2/scrape`);
+      return Response.json({ data: { markdown: "Scraped content" } });
+    });
+
+    const searchResponse = await searchRoute.POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: name, provider: "firecrawl" }),
+      })
+    );
+    const searchBody = await searchResponse.json();
+    assert.equal(searchResponse.status, allowed ? 200 : 400, JSON.stringify(searchBody));
+
+    if (allowed) {
+      assert.equal(searchBody.results[0].title, "Result");
+      const fetchResponse = await webFetchRoute.POST(
+        new Request("http://localhost/api/v1/web/fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: "https://example.com", provider: "firecrawl" }),
+        })
+      );
+      assert.equal(fetchResponse.status, 200);
+      assert.equal((await fetchResponse.json()).content, "Scraped content");
+      assert.deepEqual(
+        fetch.mock.calls.map(({ arguments: [url] }) => String(url)),
+        [`${baseUrl}/v2/search`, `${baseUrl}/v2/scrape`]
+      );
+    } else {
+      assert.equal(searchBody.error.message, "Blocked private or local provider URL");
+      assert.equal(fetch.mock.callCount(), 0);
+    }
+  });
+}
 
 test("v1 search POST uses stored You.com credentials and returns unified news results", async () => {
   await seedConnection("youcom-search", { apiKey: "you-key" });

@@ -27,7 +27,6 @@ type CacheHealthModel = {
   cacheWriteTotal: number;
   cacheReadUnreportedCalls?: number;
   cacheWriteUnreportedCalls?: number;
-  unclassifiedCalls?: number;
   writeReadRatio: number | null;
   heavyWriteCalls: number;
 };
@@ -69,8 +68,8 @@ type Translator = ((key: string, values?: Record<string, unknown>) => string) & 
   has?: (key: string) => boolean;
 };
 
-function text(t: Translator, key: string, fallback: string) {
-  return typeof t.has === "function" && t.has(key) ? t(key) : fallback;
+function text(t: Translator, key: string, fallback: string, values?: Record<string, unknown>) {
+  return typeof t.has === "function" && t.has(key) ? t(key, values) : fallback;
 }
 
 const compact = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -78,12 +77,8 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const cacheTotal = (total: number, calls: number, unreported = 0) =>
   calls > 0 && unreported >= calls ? "—" : compact(total);
 
-function reportedRatio(ratio: number | null, unclassifiedCalls = 0): number | null {
-  return unclassifiedCalls > 0 ? null : (ratio ?? null);
-}
-
 function ModelWriteReadRatio({ model }: { model: CacheHealthModel }) {
-  const ratio = reportedRatio(model.writeReadRatio, model.unclassifiedCalls);
+  const ratio = model.writeReadRatio;
   const tone =
     ratio === null
       ? "text-text-muted"
@@ -256,7 +251,7 @@ export default function CacheHealthTab() {
 
   const hasData = data.totalCalls > 0;
   const unclassified = data.unclassifiedCalls ?? 0;
-  const ratio = reportedRatio(data.writeReadRatio, unclassified);
+  const ratio = data.writeReadRatio;
 
   return (
     <div className="flex flex-col gap-4">
@@ -302,7 +297,7 @@ export default function CacheHealthTab() {
                     ? text(
                         t,
                         "cacheHealthRatioIncomplete",
-                        "Needs complete read and write measurements"
+                        "no call reported both reads and writes"
                       )
                     : text(t, "cacheHealthRatioHint", "below 0.20 is a warm loop")
                 }
@@ -329,7 +324,12 @@ export default function CacheHealthTab() {
                 hint={
                   data.truncated
                     ? text(t, "cacheHealthTruncated", "newest 5000 only")
-                    : `${compact(data.warmCalls)} warm · ${compact(data.coldCalls)} cold`
+                    : text(
+                        t,
+                        "cacheHealthWarmCold",
+                        `${compact(data.warmCalls)} warm · ${compact(data.coldCalls)} cold`,
+                        { warm: compact(data.warmCalls), cold: compact(data.coldCalls) }
+                      )
                 }
               />
             </div>
@@ -340,7 +340,7 @@ export default function CacheHealthTab() {
                 {text(
                   t,
                   "cacheHealthCoverageHint",
-                  "Totals include reported counters only; unreported counters are not zero. Health classification uses complete measurements only."
+                  "Totals include reported counters only. The ratio and the verdict leave these calls out."
                 )}
               </p>
             )}
@@ -364,8 +364,8 @@ export default function CacheHealthTab() {
                 <TableRow>
                   <TableHead>{text(t, "cacheHealthModel", "Model")}</TableHead>
                   <TableHead numeric>{text(t, "cacheHealthCalls", "Calls")}</TableHead>
-                  <TableHead numeric>{text(t, "cacheHealthRead", "Read")}</TableHead>
-                  <TableHead numeric>{text(t, "cacheHealthWrite", "Written")}</TableHead>
+                  <TableHead numeric>{text(t, "cacheHealthReadColumn", "Read")}</TableHead>
+                  <TableHead numeric>{text(t, "cacheHealthWriteColumn", "Written")}</TableHead>
                   <TableHead numeric>W/R</TableHead>
                   <TableHead numeric>{text(t, "cacheHealthHeavy", "Heavy")}</TableHead>
                 </TableRow>
