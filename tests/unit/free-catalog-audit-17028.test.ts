@@ -103,3 +103,18 @@ test("#17028 Requesty NVIDIA trial retains its published training and use restri
   assert.equal(row.trainsOnPrompts, true);
   assert.equal(row.tos, "caution");
 });
+
+// https://ai.google.dev/gemini-api/docs/pricing: the Gemini free tier lists "Used to improve our
+// products" as yes. https://cohere.com/saas-agreement: Cohere may train on inputs unless the
+// account opts out, has ZDR, or uses Model Vault (routing platforms have their own terms).
+for (const provider of ["gemini", "cohere"]) {
+  test(`every ${provider} row that grants free access says that prompts may be used for training`, () => {
+    const rows = FREE_MODEL_BUDGETS.filter(
+      (model) => model.provider === provider && model.freeType !== "discontinued"
+    );
+    assert.ok(rows.length > 0, provider);
+    for (const row of rows) {
+      assert.equal(row.trainsOnPrompts, true, `${provider}/${row.modelId}`);
+    }
+  });
+}

@@ -749,7 +749,7 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // #22966 verifies the kilocode and NVIDIA NIM free rows on December 15/16.
   // The Moondream monthly credit is verified on December 25.
   // #25178 reads the Synap402 quota again on December 31.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-31");
+  assert.equal(FREE_CATALOG_CURATED_AT, "2027-01-01");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"
