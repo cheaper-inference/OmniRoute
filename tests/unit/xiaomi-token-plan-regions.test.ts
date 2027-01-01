@@ -125,9 +125,8 @@ test("saved regional presets follow a changed selector while custom endpoints ke
     executor.buildUrl("mimo-v2.5-pro", true, 0, credentials({ region: "ams", baseUrl: custom })),
     `${custom}/chat/completions`
   );
-  // Manual override keeps its own semantics (#6147): the custom base is used
-  // as an OpenAI-compatible root even when the Anthropic protocol is selected,
-  // because the alternate path is skipped for manual base URLs.
+  // The saved address still wins (#6147). With the Anthropic protocol selected, the request
+  // goes to the Messages endpoint of that address, as the body and the auth header expect.
   assert.equal(
     executor.buildUrl(
       "mimo-v2.5-pro",
@@ -139,7 +138,7 @@ test("saved regional presets follow a changed selector while custom endpoints ke
         baseUrl: "https://mimo-proxy.example.com/anthropic",
       })
     ),
-    "https://mimo-proxy.example.com/anthropic/chat/completions"
+    "https://mimo-proxy.example.com/anthropic/v1/messages"
   );
 });
 
