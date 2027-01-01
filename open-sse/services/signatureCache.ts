@@ -46,18 +46,18 @@ export function getSignatures(context: SignatureContext = {}): string[] {
   const patterns = new Set(DEFAULT_SIGNATURES);
 
   // Layer 1: Tool (e.g., "cursor", "cline", "antigravity")
-  if (context.tool && layers.tool.has(context.tool)) {
-    for (const p of layers.tool.get(context.tool)) patterns.add(p);
+  if (context.tool) {
+    for (const p of layers.tool.get(context.tool) ?? []) patterns.add(p);
   }
 
   // Layer 2: Model family (e.g., "claude-sonnet", "claude-opus")
-  if (context.modelFamily && layers.family.has(context.modelFamily)) {
-    for (const p of layers.family.get(context.modelFamily)) patterns.add(p);
+  if (context.modelFamily) {
+    for (const p of layers.family.get(context.modelFamily) ?? []) patterns.add(p);
   }
 
   // Layer 3: Session-specific
-  if (context.sessionId && layers.session.has(context.sessionId)) {
-    for (const p of layers.session.get(context.sessionId)) patterns.add(p);
+  if (context.sessionId) {
+    for (const p of layers.session.get(context.sessionId) ?? []) patterns.add(p);
   }
 
   return Array.from(patterns);
@@ -74,15 +74,16 @@ export function addSignature(pattern: unknown, context: SignatureContext = {}): 
 
   const addToLayer = (layer: SignatureLayer, key: string | undefined) => {
     if (!key) return;
-    if (!layer.has(key)) {
+    let set = layer.get(key);
+    if (!set) {
       if (layer.size >= MAX_ENTRIES_PER_LAYER) {
         // Evict oldest entry
-        const firstKey = layer.keys().next().value;
-        layer.delete(firstKey);
+        const first = layer.keys().next();
+        if (first.done === false) layer.delete(first.value);
       }
-      layer.set(key, new Set());
+      set = new Set<string>();
+      layer.set(key, set);
     }
-    const set = layer.get(key);
     if (set.size < MAX_PATTERNS_PER_KEY) {
       set.add(pattern);
     }
@@ -122,9 +123,7 @@ export function detectAndLearn(
   // Auto-detect new XML-like thinking tags
   const tagRegex =
     /<\/?([a-zA-Z_][a-zA-Z0-9_]*(?:Thinking|thinking|thought|Thought|internal_thought))>/g;
-  let match;
-  while ((match = tagRegex.exec(text)) !== null) {
-    const tag = match[0];
+  for (const [tag] of text.matchAll(tagRegex)) {
     if (!known.includes(tag)) {
       found.push(tag);
       addSignature(tag, context);

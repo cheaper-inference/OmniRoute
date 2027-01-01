@@ -19,6 +19,7 @@ import {
 } from "@/lib/db/models";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 import {
   getModelSyncBaseUrlFn,
   getModelSyncFetch,
@@ -159,7 +160,7 @@ export async function scrubCodexPersistedCatalogs(): Promise<CodexCatalogScrubRe
 async function listActiveCodexConnectionIds(): Promise<Array<{ id: string; name?: string }>> {
   const connections = await getProviderConnections({ provider: "codex" });
   return connections
-    .filter((conn) => conn.isActive !== false)
+    .filter((conn) => conn.isActive !== false && !isBannedTestStatus(conn.testStatus))
     .map((conn) => ({
       id: String(conn.id),
       name: typeof conn.name === "string" ? conn.name : undefined,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { readToolId } from "../translator/helpers/toolCallHelper.ts";
 import { sniffCursorImageFormat } from "./cursorImages.ts";
 import { logger } from "./logger.ts";
 
@@ -10,6 +11,10 @@ const objectSchema = z.record(z.string(), z.unknown());
 const formatSchema = z.union([z.literal("json"), objectSchema]);
 const messagesSchema = z.array(z.unknown());
 const imageMessageSchema = z.object({ images: z.array(z.string()).nonempty() }).passthrough();
+const toolIdSchema = z.union([z.string(), z.number()]).nullish();
+const toolCallsSchema = z.array(
+  z.looseObject({ id: toolIdSchema, function: z.looseObject({ name: z.string() }) })
+);
 const optionSchemas = {
   num_predict: z.number().int().positive(),
   stop: z.union([z.string(), z.array(z.string())]),
@@ -95,13 +100,72 @@ function translateMessageImages(message: unknown): unknown {
   return { ...rest, content: [...parts, ...images.map(toImagePart)] };
 }
 
+/** An assistant message with its tool calls, and the results up to the next assistant message. */
+type ToolTurn = {
+  index: number;
+  calls: z.infer<typeof toolCallsSchema>;
+  results: Array<Record<string, unknown>>;
+};
+
+/** Gives the results of a turn the ids of the calls they name, if every result without an id does. */
+function linkTurn({ index, calls, results }: ToolTurn): void {
+  if (!results.every((result) => toolIdSchema.safeParse(result.tool_call_id).success)) return;
+  const answeredIds = new Set(results.map((result) => readToolId(result.tool_call_id)));
+  const openCalls = calls
+    // The position keeps the id the same on every later turn of the conversation.
+    .map((call, i) => ({ call, id: readToolId(call.id) ?? `call_ollama_${index}_${i}` }))
+    .filter(({ id }) => !answeredIds.has(id));
+  const callsByName = new Map(
+    [...Map.groupBy(openCalls, ({ call }): unknown => call.function.name)].map(
+      ([name, group]) => [name, group.values()] as const
+    )
+  );
+
+  const unlinked = results.filter((result) => readToolId(result.tool_call_id) === undefined);
+  const matches = unlinked.map((result) => callsByName.get(result.tool_name)?.next().value);
+  if (!matches.every((match) => match !== undefined)) return;
+  matches.forEach(({ call, id }, i) => {
+    call.id = id;
+    unlinked[i].tool_call_id = id;
+  });
+}
+
+/**
+ * Turns the `tool_name` of Ollama tool results into call ids, as OpenAI-format upstreams expect.
+ * Without ids, `ensureToolCallIds` matches the results by position, so parallel results that
+ * arrive in another order end up on the wrong call.
+ * @param messages - The Ollama `messages` array.
+ * @returns The messages without `tool_name`. A turn that cannot be linked by name stays as it is.
+ */
+function linkToolResults(messages: unknown[]): unknown[] {
+  const turns: ToolTurn[] = [];
+  const results: ToolTurn["results"] = [];
+
+  const linked = messages.map((message, index) => {
+    const { data: copy } = objectSchema.safeParse(message);
+    if (copy?.role === "assistant") {
+      const { data: calls } = toolCallsSchema.safeParse(copy.tool_calls);
+      turns.push({ index, calls: calls ?? [], results: [] });
+      return calls ? { ...copy, tool_calls: calls } : message;
+    }
+    if (copy?.role !== "tool") return message;
+    turns.at(-1)?.results.push(copy);
+    results.push(copy);
+    return copy;
+  });
+
+  turns.forEach(linkTurn);
+  for (const result of results) delete result.tool_name;
+  return linked;
+}
+
 export function translateOllamaChatRequest(body: Record<string, unknown>): Record<string, unknown> {
   const { options, format, keep_alive: _keepAlive, ...translated } = body;
   applyOllamaOptions(translated, options);
 
   const parsedMessages = messagesSchema.safeParse(translated.messages);
   if (parsedMessages.success) {
-    translated.messages = parsedMessages.data.map(translateMessageImages);
+    translated.messages = linkToolResults(parsedMessages.data).map(translateMessageImages);
   }
 
   const parsedFormat = formatSchema.safeParse(format);

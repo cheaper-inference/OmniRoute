@@ -88,6 +88,41 @@ function callRoute() {
   });
 }
 
+test("the service view keeps distinct modalities and qualified speech IDs without changing the default list", async () => {
+  routeModule.unifiedModels.load = async () =>
+    Response.json({
+      object: "list",
+      data: [
+        { id: "gemini/shared", owned_by: "gemini" },
+        { id: "gemini/shared", owned_by: "gemini", type: "video" },
+        { id: "gemini/shared", owned_by: "gemini", type: "video" },
+        { id: "google/voice", owned_by: "google", type: "audio", subtype: "speech" },
+        { id: "google/other", owned_by: "google", type: "image" },
+        { id: "minimax-cn/far", owned_by: "minimax-cn", type: "video" },
+      ],
+    });
+  const response = await routeModule.GET(
+    new Request("http://127.0.0.1:20128/api/v1/providers/gemini/models?view=services"),
+    { params: Promise.resolve({ provider: "gemini" }) }
+  );
+  const data = (await response.json()).data as Array<{
+    id: string;
+    type?: string;
+    qualifiedId?: string;
+  }>;
+  assert.deepEqual(
+    data.map((m) => [m.id, m.type, m.qualifiedId]),
+    [
+      ["shared", undefined, "gemini/shared"],
+      ["shared", "video", "gemini/shared"],
+      ["voice", "audio", "google/voice"],
+    ]
+  );
+  assert.deepEqual((await (await callRoute()).json()).data, [
+    { id: "shared", owned_by: "gemini", parent: null },
+  ]);
+});
+
 test("#17196 filtered provider models declare a Content-Length that matches the filtered body", async () => {
   const catalogBytes = plantLargeCatalog();
 

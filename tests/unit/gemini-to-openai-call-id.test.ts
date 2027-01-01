@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../../open-sse/translator/helpers/geminiToolCallIds.ts";
+
 const { geminiToOpenAIRequest } =
   await import("../../open-sse/translator/request/gemini-to-openai.ts");
 
@@ -77,4 +82,50 @@ test("an explicit id in the history is reserved before ids are generated", () =>
   assert.equal(callIds[1], "call_gemini_0");
   const replyIds = messages.filter((m) => m.role === "tool").map((m) => m.tool_call_id);
   assert.deepEqual(replyIds, callIds);
+});
+
+test("same-name replies prefer generated ids and consume explicit matches only once", () => {
+  const pairing = createGeminiToolCallIdPairing(() => "generated");
+  const call = { name: "lookup" };
+  pairing.callId({ ...call, id: "first" });
+  pairing.callId(call);
+  pairing.callId({ ...call, id: "last" });
+  assert.equal(pairing.responseId({ ...call, id: "foreign" }), "foreign");
+  assert.equal(pairing.responseId(call), "generated");
+  assert.equal(pairing.responseId({ ...call, id: "last" }), "last");
+  assert.equal(pairing.responseId(call), "first");
+  assert.equal(pairing.responseId(call), "lookup");
+});
+
+test("unnamed calls pair separately and a new round clears abandoned calls", () => {
+  const pairing = createGeminiToolCallIdPairing(createStableGeminiCallIdFactory(undefined));
+  const call = { name: "lookup" };
+  const model = { role: "model", parts: [{ functionCall: call }] };
+  pairing.beginContent(model);
+  const old = pairing.callId(call);
+  const unnamed = pairing.callId({});
+  assert.equal(pairing.responseId({ name: "unrelated" }), "unrelated");
+  pairing.beginContent({ role: "user" });
+  assert.equal(pairing.responseId({}), unnamed);
+  pairing.beginContent(model);
+  const current = pairing.callId(call);
+  assert.notEqual(current, old);
+  assert.equal(pairing.responseId(call), current);
+  assert.equal(pairing.responseId(call), "lookup");
+});
+
+test("orphan response ids remain reserved even among malformed history entries", () => {
+  const next = createStableGeminiCallIdFactory([
+    null,
+    { parts: "missing" },
+    {
+      parts: [
+        null,
+        { functionResponse: { id: "call_gemini_0" } },
+        { functionCall: { id: "call_gemini_2" } },
+      ],
+    },
+  ]);
+  assert.equal(next(), "call_gemini_1");
+  assert.equal(next(), "call_gemini_3");
 });

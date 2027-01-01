@@ -134,3 +134,35 @@ describe("buildSourceUpdateScript", () => {
     assert.match(script, /pm2 restart omniroute --update-env \|\| true/);
   });
 });
+
+it("stops at the first missing Compose prerequisite before checking commands", async () => {
+  const config = autoUpdate.getAutoUpdateConfig({
+    AUTO_UPDATE_MODE: "docker-compose",
+    AUTO_UPDATE_REPO_DIR: "/repo",
+    AUTO_UPDATE_COMPOSE_FILE: "/repo/docker-compose.yml",
+  });
+  const commands: string[] = [];
+  for (const [missing, reason] of [
+    [config.repoDir, "Repository directory not found: /repo"],
+    [config.composeFile, "Compose file not found: /repo/docker-compose.yml"],
+  ] as const) {
+    const checked: string[] = [];
+    const result = await autoUpdate.validateAutoUpdateRuntime(
+      config,
+      (file: string) => {
+        commands.push(file);
+        throw new Error("Unexpected command");
+      },
+      async (file) => {
+        checked.push(file);
+        return file !== missing;
+      }
+    );
+    assert.deepEqual(result, { supported: false, reason, composeCommand: null });
+    assert.deepEqual(
+      checked,
+      missing === config.repoDir ? [config.repoDir] : [config.repoDir, config.composeFile]
+    );
+  }
+  assert.deepEqual(commands, []);
+});

@@ -99,6 +99,43 @@ async function readUpstreamError(response: Response): Promise<string> {
   return sanitizeErrorMessage(`Parallel error ${response.status}: ${detail}`);
 }
 
+function extractPageResult(
+  payload: { results?: unknown; errors?: unknown },
+  url: string,
+  includeMetadata: boolean
+): WebFetchResult {
+  const pages = asObjectArray<ParallelExtractPage>(payload.results);
+  const failures = asObjectArray<ParallelExtractError>(payload.errors);
+
+  const page = pickForUrl(pages, url);
+  const failure = page ? undefined : pickForUrl(failures, url);
+  if (failure) return fail(422, describeTargetFailure(failure));
+
+  const raw = page ? pageText(page) : "";
+  if (!raw.trim()) return fail(502, "Parallel returned no extractable content");
+
+  const truncated = raw.length > PARALLEL_FETCH_MAX_CHARACTERS;
+  const content = truncated ? raw.slice(0, PARALLEL_FETCH_MAX_CHARACTERS) : raw;
+
+  return {
+    success: true,
+    data: {
+      provider: "parallel-search",
+      url,
+      content,
+      links: [],
+      metadata: includeMetadata
+        ? {
+            title: typeof page?.title === "string" && page.title ? page.title : null,
+            description: null,
+            ...(truncated ? { truncated: true } : {}),
+          }
+        : null,
+      screenshot_url: null,
+    },
+  };
+}
+
 /**
  * Execute a Parallel Extract request.
  */
@@ -139,36 +176,7 @@ export async function parallelFetch(opts: ParallelFetchOptions): Promise<WebFetc
     }
 
     const payload = ((await response.json()) ?? {}) as { results?: unknown; errors?: unknown };
-    const pages = asObjectArray<ParallelExtractPage>(payload.results);
-    const failures = asObjectArray<ParallelExtractError>(payload.errors);
-
-    const page = pickForUrl(pages, url);
-    const failure = page ? undefined : pickForUrl(failures, url);
-    if (failure) return fail(422, describeTargetFailure(failure));
-
-    const raw = page ? pageText(page) : "";
-    if (!raw.trim()) return fail(502, "Parallel returned no extractable content");
-
-    const truncated = raw.length > PARALLEL_FETCH_MAX_CHARACTERS;
-    const content = truncated ? raw.slice(0, PARALLEL_FETCH_MAX_CHARACTERS) : raw;
-
-    return {
-      success: true,
-      data: {
-        provider: "parallel-search",
-        url,
-        content,
-        links: [],
-        metadata: includeMetadata
-          ? {
-              title: typeof page?.title === "string" && page.title ? page.title : null,
-              description: null,
-              ...(truncated ? { truncated: true } : {}),
-            }
-          : null,
-        screenshot_url: null,
-      },
-    };
+    return extractPageResult(payload, url, includeMetadata);
   } catch (err: unknown) {
     // The abort reason above is named "TimeoutError"; an external abort surfaces as
     // "AbortError". Both must reach the 504 branch.

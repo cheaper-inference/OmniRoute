@@ -170,6 +170,11 @@ describe("#12745 — memory rerank loopback call authentication", () => {
     );
     expect(hasCredential).toBe(true);
     expect(rerankCall?.headers["authorization"]).toBe(`Bearer ${INTERNAL_KEY}`);
+    // The selector knows the rerank model, so it can prefer a key that allows it.
+    expect(pickApiKeyForInternalUse).toHaveBeenCalledWith(
+      "internal-probe",
+      "test-provider/test-rerank-model"
+    );
 
     // Functional consequence: with a valid credential the rerank response is
     // actually honored (item order follows relevance_score) instead of

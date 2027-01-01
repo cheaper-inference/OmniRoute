@@ -1086,6 +1086,11 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
       // OpenRouter's provider-billed USD cost (bare number in `usage.cost`).
       cost_usd: pickReportedCostUsd(chunk.usage),
     });
+    // normalizeUsage() flattens the details; a Chat client reads the write count there.
+    const cacheWrite = chunk.usage.prompt_tokens_details?.cache_write_tokens;
+    if (normalized && usableTokenCounter(cacheWrite)) {
+      normalized.prompt_tokens_details = { cache_write_tokens: cacheWrite };
+    }
     return carryEstimatedUsageMarker(chunk.usage, normalized);
   }
 

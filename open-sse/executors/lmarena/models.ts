@@ -251,7 +251,7 @@ export function parseLMArenaInitialModels(html: string): LMArenaModelMetadata[] 
 
   const rawArray = html.slice(arrayStart, endIndex + 1).replace(/\\"/g, '"');
   try {
-    const parsed = JSON.parse(rawArray);
+    const parsed: unknown = JSON.parse(rawArray);
     return Array.isArray(parsed) ? (parsed as LMArenaModelMetadata[]) : [];
   } catch {
     return [];
@@ -303,7 +303,7 @@ export async function resolveLMArenaModelId(model: string, log?: LogFn): Promise
     const fromSeed = resolveLmarenaArenaId(requested);
     if (fromSeed) return fromSeed;
     return pickLMArenaModelId(requested, await getLMArenaModels(log));
-  } catch (error) {
+  } catch (error: unknown) {
     log?.warn?.(
       "LMArenaExecutor",
       `Using raw model id after static catalog lookup failed: ${sanitizeLMArenaError(error, "Arena catalog lookup error")}`
