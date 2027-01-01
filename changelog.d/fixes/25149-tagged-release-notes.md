@@ -1,1 +1,1 @@
-- **fix(release):** Render GitHub release statistics and the complete changelog attachment from the same finalized tag to prevent contributor-count drift (#25149).
+- **fix(release):** a new script, `scripts/release/render-release-notes.mjs`, takes the statistics of the GitHub release page and the changelog attachment from the finalized tag, so both show the same numbers as the tag ([#25224](https://github.com/cheaper-inference/OmniRoute/pull/25224)) — thanks @fabioKoruja00

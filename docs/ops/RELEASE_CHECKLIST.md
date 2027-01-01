@@ -312,15 +312,13 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
 - [ ] Run `/generate-release-cc` (Claude Code skill):
   - Creates tag `vX.Y.Z`
   - Pushes tag and branch
-  - Before opening the GitHub Release, render the body and attached changelog from the finalized
-    tag using `scripts/release/render-release-notes.mjs` (see the manual example below).
-  - Use the rendered files for the release body and changelog attachment; attach Electron
-    installers (if built).
+  - Opens GitHub Release with changelog body
+  - Attaches Electron installers (if built)
 
-The tag's `CHANGELOG.md` is the authority for the release statistics. A body drafted before the
-last reconciliation can have stale counts (#25149). Render both files together **after tagging**,
-and stop if rendering fails. The full ledger can exceed GitHub's 125,000-character body limit,
-so the default body contains the tagged statistics and points readers to the full attachment.
+The release statistics come from the tag's `CHANGELOG.md`, so check its totals before tagging. A
+body drafted before the last reconciliation can have other counts. Render both files together
+**after tagging**, and stop if rendering fails. The full ledger can exceed GitHub's 125,000-character body limit,
+so it goes in the attachment and the body keeps the curated draft with the tagged statistics.
 
 - [ ] Or manually:
 
@@ -329,16 +327,14 @@ so the default body contains the tagged statistics and points readers to the ful
   git tag -a "$tag" -m "Release $tag"
   git push origin "$tag"
   release_files="$(mktemp -d)"
-  node scripts/release/render-release-notes.mjs "$tag" "$release_files" &&
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
     gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
       --verify-tag --notes-file "$release_files/release-body.md"
   ```
 
-For curated highlights, pass the existing Markdown draft as the optional third argument:
-
-```bash
-node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body"
-```
+The third argument is the curated Markdown draft: upgrade notes, highlights and credits. Without
+it, the body has only the tagged statistics and a pointer to the attachment.
 
 Use a fresh output directory. The draft must include one `Release by the numbers` section with
 both contributor rows. If its adjacent `Entries by type` label is present, it must be followed
