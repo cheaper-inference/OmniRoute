@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -747,6 +748,43 @@ process.on("exit", () => fs.writeFileSync(${JSON.stringify(outFile)}, JSON.strin
 `;
 }
 
+/** Observe only the synthetic long-context payloads received by the HTTP stand-in. */
+function recordLongContextWrapper(outFile: string): string {
+  return `
+import http from "node:http";
+import { createHash } from "node:crypto";
+const records = [];
+const emit = http.Server.prototype.emit;
+const describe = (message) => message ? {
+  role: message.role,
+  contentHash: createHash("sha256").update(JSON.stringify(message.content) ?? "undefined").digest("hex"),
+} : null;
+http.Server.prototype.emit = function (event, ...args) {
+  if (event === "request" && args[0].method === "POST") {
+    const req = args[0];
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+    req.on("end", () => {
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return; }
+      // The bridge receives provider-qualified model IDs; only the upstream uses the bare ID.
+      if (body?.model !== "gpt-4.1") return;
+      const messages = Array.isArray(body.messages) ? body.messages : [];
+      const tools = Array.isArray(body.tools) ? body.tools : [];
+      records.push({
+        messages: messages.length,
+        tools: tools.length,
+        first: describe(messages[0]),
+        last: describe(messages.at(-1)),
+      });
+    });
+  }
+  return emit.call(this, event, ...args);
+};
+process.on("exit", () => fs.writeFileSync(${JSON.stringify(outFile)}, JSON.stringify(records)));
+`;
+}
+
 test(
   "real benchmark child runs offline, asserts exact 1-call/1-row/content checks and cleans up",
   { timeout: 180_000 },
@@ -865,8 +903,10 @@ test(
       assert.equal(defRun.res.stdout, fs.readFileSync(defRun.outJson, "utf8"));
 
       const longHosts = path.join(lcDir, "hosts.json");
+      const receivedFile = path.join(lcDir, "long-context-received.json");
       const longWrapper =
         recordConnectionsWrapper(longHosts) +
+        recordLongContextWrapper(receivedFile) +
         '\nprocess.on("exit", () => console.log("late long-context diagnostic"));';
       const lcRun = runChild(lcDir, longWrapper, ["--include-long-context", "--runs", "1"]);
       assert.ok(lcRun.report, `lc report missing: stderr=${lcRun.res.stderr.slice(-400)}`);
@@ -877,6 +917,29 @@ test(
       assert.equal(lcRun.report.fixtureMeta[3].name, "single-long-context");
       assert.equal(lcRun.report.fixtureMeta[3].model, "openai/gpt-4.1");
       assert.equal(lcRun.report.fixtureMeta[3].stream, false);
+
+      // Paired hashes alone cannot detect equally shortened requests. Check the
+      // synthetic message and tool shape actually received by the stand-in.
+      const fixture = bench.selectFixtures(true)["single-long-context"] as {
+        messages: Array<{ role: string; content: unknown }>;
+        tools: unknown[];
+      };
+      const summary = (message: { role: string; content: unknown }) => ({
+        role: message.role,
+        contentHash: createHash("sha256").update(JSON.stringify(message.content)).digest("hex"),
+      });
+      const received = JSON.parse(fs.readFileSync(receivedFile, "utf8"));
+      assert.equal(received.length, 12); // log-switch, warmup and measured requests
+      assert.equal(fixture.messages.length, 200);
+      assert.equal(fixture.tools.length, 30);
+      for (const request of received) {
+        assert.deepEqual(request, {
+          messages: 200,
+          tools: 30,
+          first: summary(fixture.messages[0]),
+          last: summary(fixture.messages[fixture.messages.length - 1]),
+        });
+      }
 
       assert.equal(lcRun.report.selfCheck.logSwitchOk, true);
       assert.equal(lcRun.report.selfCheck.logSwitchChecks.length, 16);
