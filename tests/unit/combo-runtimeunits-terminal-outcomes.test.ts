@@ -173,6 +173,39 @@ test("a single unit skipped before dispatch keeps the original message", async (
   assert.equal(body.error.message, "Model provider-b/model-y is unavailable");
 });
 
+test("masked billing quality failure keeps its structured 402 classification in the terminal response", async () => {
+  const { result } = await run({
+    name: "ru-terminal-masked-billing",
+    units: [modelUnit("pollinations/community-model", "a")],
+    respond: () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: "assistant",
+                content:
+                  "The account behind this API key doesn't have enough credits. Please top up to continue.",
+              },
+              finish_reason: "stop",
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      ),
+  });
+
+  assert.equal(result.response.status, 402);
+  assert.equal(await isQuotaExhaustionResponse(result.response, "pollinations", null), true);
+  const body = (await result.response.json()) as {
+    error: { message: string; code: string; type: string };
+  };
+  assert.equal(body.error.code, "credits_exhausted");
+  assert.equal(body.error.type, "insufficient_quota");
+  assert.equal(body.error.message, "upstream exhaustion marker in assistant content");
+});
+
 test("quota classification, error code and headers survive the message rewrite", async () => {
   const { result } = await run({
     name: "ru-terminal-quota",

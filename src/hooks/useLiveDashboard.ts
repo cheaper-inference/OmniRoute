@@ -574,7 +574,7 @@ export interface LiveComboEvent {
   targetIndex: number;
   provider: string;
   model: string;
-  type: "attempt" | "succeeded" | "failed";
+  type: "attempt" | "succeeded" | "failed" | "cancelled";
   /** Routing strategy, carried on the attempt payload (used by the Combo Studio). */
   strategy?: string;
   latencyMs?: number;
@@ -606,6 +606,9 @@ export function toLiveComboEvent(event: WsEventPayload): LiveComboEvent | null {
   }
   if (event.event === "combo.target.failed") {
     return { ...base, type: "failed", error: data.error, latencyMs: data.latencyMs };
+  }
+  if (event.event === "combo.target.cancelled") {
+    return { ...base, type: "cancelled", error: data.error, latencyMs: data.latencyMs };
   }
   return null;
 }
