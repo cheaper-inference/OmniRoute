@@ -163,23 +163,46 @@ test("a Chat stream client of the route receives the sources of a grounded answe
   );
 });
 
+/** One chunk of a Chat upstream. A short id would be replaced, which rewrites the whole chunk. */
+const chatChunk = (delta: object, finishReason: string | null = null) => ({
+  id: "chatcmpl-search",
+  object: "chat.completion.chunk",
+  created: 1,
+  model: "gpt-4o-mini",
+  choices: [{ index: 0, delta, finish_reason: finishReason }],
+});
+
 test("an annotation-only chunk of a Chat upstream reaches the client", async () => {
-  const chunk = (delta: object, finishReason: string | null = null) => ({
-    id: "chatcmpl-search",
-    object: "chat.completion.chunk",
-    created: 1,
-    model: "gpt-4o-mini",
-    choices: [{ index: 0, delta, finish_reason: finishReason }],
-  });
   const deltas = await clientDeltas("openai", "openai/gpt-4o-mini", [
-    chunk({ role: "assistant", content: "Today is sunny." }),
-    chunk({ annotations: [ANNOTATION] }),
-    chunk({}, "stop"),
+    chatChunk({ role: "assistant", content: "Today is sunny." }),
+    chatChunk({ annotations: [ANNOTATION] }),
+    chatChunk({}, "stop"),
   ]);
   assert.deepEqual(
     deltas.flatMap((delta) => delta.annotations ?? []),
     [RECEIVED]
   );
+});
+
+test("a Chat upstream source without positions gets them next to the text too", async () => {
+  const deltas = await clientDeltas("openai", "openai/gpt-4o-mini", [
+    chatChunk({ role: "assistant", content: "Today is sunny.", annotations: [ANNOTATION] }),
+    chatChunk({}, "stop"),
+  ]);
+  assert.equal(deltas[0].content, "Today is sunny.");
+  assert.deepEqual(deltas[0].annotations, [RECEIVED]);
+});
+
+test("a Chat upstream source that has both positions goes out as it came", async () => {
+  const placed = {
+    type: "url_citation",
+    url_citation: { ...SOURCE, start_index: 0, end_index: 15, content: "A snippet." },
+  };
+  const deltas = await clientDeltas("openai", "openai/gpt-4o-mini", [
+    chatChunk({ role: "assistant", content: "Today is sunny.", annotations: [placed] }),
+    chatChunk({}, "stop"),
+  ]);
+  assert.deepEqual(deltas[0].annotations, [placed]);
 });
 
 type Citation = { url: string; title: string; start_index: number; end_index: number };
