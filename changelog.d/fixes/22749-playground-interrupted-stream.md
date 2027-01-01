@@ -1,0 +1,1 @@
+- **fix(playground):** identify interrupted chat streams and keep partial replies available for manual regeneration ([#22749](https://github.com/cheaper-inference/OmniRoute/pull/22749)) — thanks @KiaroSama

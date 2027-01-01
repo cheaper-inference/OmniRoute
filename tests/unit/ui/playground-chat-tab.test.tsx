@@ -592,6 +592,40 @@ describe("ChatTab", () => {
     );
   });
 
+  it("keeps partial text on unexpected EOF, reports interruption and retries only on request", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        buildRawSseResponse([
+          `data: ${JSON.stringify({ choices: [{ delta: { content: "Interrupted answer" } }] })}\n\n`,
+        ])
+      )
+      .mockResolvedValueOnce(buildSseResponse("Complete answer"));
+    const metrics = vi.fn();
+    const el = renderChatTab(makeConfig(), metrics);
+    await sendMessage(el, "original question");
+    await waitFor(() => el.textContent?.includes("The response was interrupted") === true);
+    expect(el.querySelector("[data-testid='markdown-content']")?.textContent).toBe(
+      "Interrupted answer"
+    );
+    expect(metrics).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const retry = Array.from(el.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Regenerate")
+    );
+    expect(retry).toBeDefined();
+    await act(async () => retry?.click());
+    await waitFor(() => el.textContent?.includes("Complete answer") === true);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const retryBody = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body));
+    expect(retryBody.messages.filter((m: { role: string }) => m.role !== "system")).toEqual([
+      { role: "user", content: "original question" },
+    ]);
+    expect(el.textContent).not.toContain("Interrupted answer");
+    expect(metrics).toHaveBeenCalledTimes(1);
+  });
+
   it("falls back to a generic message when the in-band error has no text (KEA-9392)", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       buildRawSseResponse([KEEPALIVE_FRAME, 'data: {"error":{}}\n\n'])
