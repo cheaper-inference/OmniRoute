@@ -49,6 +49,10 @@ export type AttemptLoopState = {
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
+  /** Temporary model locks seen since the last fresh dispatch, by execution key. */
+  observedModelLocks?: Map<string, import("./observedModelLocks.ts").ObservedModelLock>;
+  /** Targets that were free when the last extra round started; cleared by the next decision. */
+  freedModelsTried?: Set<string>;
   /** Deadline from a target skipped by the credential availability gate. */
   skippedConnectionCooldownUntil?: number;
   comboExpired: boolean;
@@ -82,6 +86,8 @@ export type AttemptLoopState = {
   requestScopedFailureSeen: boolean;
   /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
   failoverOnlyFailureSeen?: boolean;
+  /** Execution keys of the targets that failed that way: no later round tries them. */
+  failoverOnlyTargets?: Set<string>;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
