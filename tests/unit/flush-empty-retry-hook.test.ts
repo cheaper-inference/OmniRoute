@@ -190,12 +190,12 @@ test("flag off: empty reasoning-only turn exposes current behavior with zero ret
   );
 });
 
-test("reasoning-only turn retries once through the normal credential path and serves content", async () => {
+test("genuinely empty zero-chunk turn retries once through the normal credential path and serves content", async () => {
   await seedGemini("gemini-empty-a", "sk-flush-empty-a");
   await seedGemini("gemini-content-b", "sk-flush-content-b");
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
-    callIndex === 0 ? reasoningOnlyStreamResponse() : contentStreamResponse("served-after-retry")
+    callIndex === 0 ? zeroChunkStreamResponse() : contentStreamResponse("served-after-retry")
   );
   const response = await handleChat(streamRequest());
   const bodyText = await drainText(response);
@@ -221,7 +221,7 @@ test("single slot retries the same account and serves content", async () => {
   await seedGemini("gemini-lone", "sk-flush-lone");
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
-    callIndex === 0 ? reasoningOnlyStreamResponse() : contentStreamResponse("served-after-retry")
+    callIndex === 0 ? zeroChunkStreamResponse() : contentStreamResponse("served-after-retry")
   );
   const response = await handleChat(streamRequest());
   const bodyText = await drainText(response);
@@ -280,7 +280,7 @@ test("the retry moves off the connection that returned the empty turn", async ()
   await seedGemini("gemini-move-b", "sk-flush-move-b");
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
-    callIndex === 0 ? reasoningOnlyStreamResponse() : contentStreamResponse("served-after-retry")
+    callIndex === 0 ? zeroChunkStreamResponse() : contentStreamResponse("served-after-retry")
   );
   const response = await handleChat(streamRequest());
   const bodyText = await drainText(response);
@@ -298,7 +298,7 @@ test("a failed retry logs the call against the connection that served it", async
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
     callIndex === 0
-      ? reasoningOnlyStreamResponse()
+      ? zeroChunkStreamResponse()
       : new Response(JSON.stringify({ error: { message: "upstream down" } }), { status: 500 })
   );
   const response = await handleChat(streamRequest());
@@ -327,7 +327,7 @@ test("the retry stays inside the key's connection allowlist", async () => {
   });
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
-    callIndex === 0 ? reasoningOnlyStreamResponse() : contentStreamResponse("served-after-retry")
+    callIndex === 0 ? zeroChunkStreamResponse() : contentStreamResponse("served-after-retry")
   );
   const response = await handleChat(streamRequest({ Authorization: `Bearer ${key.key}` }));
   const bodyText = await drainText(response);
@@ -340,7 +340,7 @@ test("a pinned connection replays itself instead of rotating", async () => {
   const pinned = await seedGemini("gemini-pin-b", "sk-flush-pin-b");
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
-    callIndex === 0 ? reasoningOnlyStreamResponse() : contentStreamResponse("served-after-retry")
+    callIndex === 0 ? zeroChunkStreamResponse() : contentStreamResponse("served-after-retry")
   );
   const response = await handleChat(streamRequest({ "x-omniroute-connection": pinned.id }));
   const bodyText = await drainText(response);
@@ -365,7 +365,7 @@ test("a managed lease replays the leased connection instead of rotating", async 
   if (acquired.kind !== "ACQUIRED") return;
   const dispatches: string[] = [];
   stubFetch(dispatches, (_auth, callIndex) =>
-    callIndex === 0 ? reasoningOnlyStreamResponse() : contentStreamResponse("served-after-retry")
+    callIndex === 0 ? zeroChunkStreamResponse() : contentStreamResponse("served-after-retry")
   );
   const response = await handleChat(
     streamRequest({
@@ -496,7 +496,7 @@ test("adopted empty-turn retries finalize the selected ordinal and account", asy
     const dispatches: string[] = [];
     stubFetch(dispatches, (_auth, index) =>
       index < emptySends
-        ? reasoningOnlyStreamResponse()
+        ? zeroChunkStreamResponse()
         : rejectLast
           ? Response.json({ error: { message: "rejected retry" } }, { status: 500 })
           : contentStreamResponse("selected-empty-retry")

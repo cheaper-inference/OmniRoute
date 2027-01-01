@@ -131,10 +131,11 @@ test("content after the cap stays skipped", async () => {
   assert.equal(outcome.kind, "skipped");
 });
 
-test("isUsefulSummary is pure content-or-tool", () => {
+test("isUsefulSummary accepts content, a tool call or reasoning only for reasoning-visible clients", () => {
   const base = {
     finishReason: "",
     reasoningText: "",
+    contentText: "",
     forwardedValuableChunk: false,
     hasValidUsage: false,
   };
@@ -142,7 +143,55 @@ test("isUsefulSummary is pure content-or-tool", () => {
   assert.equal(isUsefulSummary({ ...base, contentText: "", toolCallsPresent: true }), true);
   assert.equal(
     isUsefulSummary({ ...base, contentText: "", toolCallsPresent: false, reasoningText: "r" }),
-    false
+    false,
+    "a client that suppresses reasoning must keep waiting for usable content"
+  );
+  assert.equal(
+    isUsefulSummary(
+      { ...base, contentText: "", toolCallsPresent: false, reasoningText: "r" },
+      { reasoningVisible: true }
+    ),
+    true,
+    "visible reasoning deltas must not wait for stream completion"
+  );
+  assert.equal(
+    isUsefulSummary(
+      {
+        ...base,
+        contentText: "",
+        toolCallsPresent: false,
+        reasoningText: "(prior reasoning summary unavailable)",
+      },
+      { reasoningVisible: true }
+    ),
+    false,
+    "the internal replay placeholder is never user-visible reasoning"
+  );
+  assert.equal(
+    isUsefulSummary(
+      {
+        ...base,
+        contentText: "<summary>still drafting</summary>",
+        toolCallsPresent: false,
+        reasoningText: "r",
+      },
+      { reasoningVisible: true }
+    ),
+    false,
+    "draft-only content keeps the draft classifier in control"
+  );
+  assert.equal(
+    isUsefulSummary(
+      {
+        ...base,
+        contentText: "⚠ Could not execute tool(s): invalid argument",
+        toolCallsPresent: false,
+        reasoningText: "r",
+      },
+      { reasoningVisible: true }
+    ),
+    false,
+    "a standalone tool-rejection banner keeps the banner classifier in control"
   );
   assert.equal(isUsefulSummary({ ...base, contentText: "", toolCallsPresent: false }), false);
   assert.equal(isUsefulSummary(null), false);
