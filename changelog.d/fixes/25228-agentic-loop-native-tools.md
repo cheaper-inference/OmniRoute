@@ -1,0 +1,1 @@
+- **fix(sse):** Recognize stalled native Responses custom and shell tool rounds without treating changed inputs as repetition. ([#25228](https://github.com/cheaper-inference/OmniRoute/pull/25228) — thanks @KiaroSama)
