@@ -391,6 +391,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/oauth/utils/codexAuthImport.ts": 1,
     "src/lib/providerModels/managedModelImport.ts": 1,
     "src/lib/providers/codexConnectionDefaults.ts": 1,
+    // Embeddings and rerank that a connection's own server does not serve: reads the active
+    // rows only to build the allowlist of the next try; the connection itself is still
+    // selected by the credential resolver (class C).
+    "src/lib/providers/ownServerFallback.ts": 1,
     // Volcano Ark plan connect flow (commit d732cf615): both are connection *persistence*
     // sites, not dispatch. volcenginePlanBinding looks the plan connection up by name to
     // decide update-vs-create during connect (same shape as oauth/connectionPersistence);

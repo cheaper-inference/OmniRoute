@@ -1,0 +1,1 @@
+- **fix(api):** embeddings and rerank requests use the base URL saved on the connection, as chat does. When that server does not serve the request (404, 405 or 501), it goes to another active account of the same provider that has no base URL of its own. With no such account, the answer says so.

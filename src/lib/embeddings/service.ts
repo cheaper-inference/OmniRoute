@@ -45,6 +45,12 @@ import { isPrivateHost, isCloudMetadataHost } from "@/shared/network/outboundUrl
 import { embeddingSuccessResponse } from "./billing";
 import { resolveLocalSyncedEndpointRoute } from "@/lib/providerModels/syncedEndpointRouting";
 import { resolveAlibabaProviderEmbeddingUrl } from "@/shared/constants/alibabaProviderRegions";
+import { ownServerEndpoint } from "@/lib/providers/validation/savedAddress";
+import {
+  accountsWithoutOwnServer,
+  isNotServed,
+  notServedMessage,
+} from "@/lib/providers/ownServerFallback";
 import { ensureCopilotEmbeddingToken } from "./copilotToken";
 import {
   forgetEmbeddingNotFound,
@@ -630,6 +636,18 @@ export async function createEmbeddingResponse(
     if (connectionBaseUrl) providerConfig = { ...providerConfig, baseUrl: connectionBaseUrl };
   }
 
+  // The chat of a connection with its own base URL goes to that server, and so does this request.
+  const ownUrl =
+    credentials && !options.resolvedProvider && !syncedEndpointRoute
+      ? ownServerEndpoint(
+          credentialsProviderId,
+          (credentials as { providerSpecificData?: Record<string, unknown> | null })
+            .providerSpecificData,
+          "embeddings"
+        )
+      : null;
+  if (ownUrl) providerConfig = { ...providerConfig, baseUrl: ownUrl };
+
   // GitHub Copilot: renew or mint the exchanged copilotToken before dispatch.
   credentials = await ensureCopilotEmbeddingToken(providerConfig, provider, credentials);
 
@@ -696,6 +714,7 @@ export async function createEmbeddingResponse(
         connectionIdForProxy ||
         null,
       connectionProvider: credentialsProviderId,
+      keepAccountState: ownUrl !== null,
       signal: options.signal,
     });
 
@@ -719,6 +738,18 @@ export async function createEmbeddingResponse(
     });
   }
 
+  const notServedByOwnServer = ownUrl !== null && isNotServed(result.status);
+  if (notServedByOwnServer && !options.signal?.aborted) {
+    const accounts = await accountsWithoutOwnServer(
+      credentialsProviderId,
+      keyConnections,
+      options.connectionId
+    );
+    if (accounts.length > 0) {
+      return createEmbeddingResponse(body, { ...options, allowedConnections: accounts });
+    }
+  }
+
   // #10347: cool down the account on hard errors (402 subscription expired,
   // 401 revoked, 403 forbidden, 429 rate limit, 5xx server errors) so the next
   // embedding request skips this account. Mirrors chat.ts behavior.
@@ -727,6 +758,8 @@ export async function createEmbeddingResponse(
   // compatible chat provider with no /embeddings), and the model lockout key carries no
   // endpoint, so recording it would also take this model (or the connection) out of chat.
   // The embeddings-only memory below moves the next request to another account instead.
+  // Skip for a connection with its own server: it may refuse only embeddings, and the account
+  // state is shared with chat.
   // Best-effort: don't block the error response on the DB write.
   const HARD_ERROR_STATUSES = new Set([401, 402, 403, 429, 500, 502, 503, 504]);
   if (result.status === 404) {
@@ -734,6 +767,7 @@ export async function createEmbeddingResponse(
   }
   if (
     !options.signal?.aborted &&
+    !ownUrl &&
     credentials &&
     "connectionId" in credentials &&
     typeof credentials.connectionId === "string" &&
@@ -759,6 +793,10 @@ export async function createEmbeddingResponse(
 
   responseHeaders.set("Content-Type", "application/json");
   const errorPayload = toJsonErrorPayload(result.error, "Embedding provider error");
+  if (notServedByOwnServer) {
+    const message = String(errorPayload.error.message);
+    errorPayload.error.message = notServedMessage(message, result.status);
+  }
   return new Response(JSON.stringify(errorPayload), {
     status: result.status,
     headers: responseHeaders,

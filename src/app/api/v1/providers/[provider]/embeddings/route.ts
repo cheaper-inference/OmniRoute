@@ -8,7 +8,16 @@ import {
   isValidApiKey,
 } from "@/sse/services/auth";
 import { handleEmbedding } from "@omniroute/open-sse/handlers/embeddings.ts";
-import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
+import {
+  getEmbeddingProvider,
+  parseEmbeddingModel,
+} from "@omniroute/open-sse/config/embeddingRegistry.ts";
+import { ownServerEndpoint } from "@/lib/providers/validation/savedAddress";
+import {
+  accountsWithoutOwnServer,
+  isNotServed,
+  notServedMessage,
+} from "@/lib/providers/ownServerFallback";
 import { ensureCopilotEmbeddingToken } from "@/lib/embeddings/copilotToken";
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -83,10 +92,19 @@ export async function POST(request, { params }) {
     }
   }
 
+  return sendEmbeddings(providerEntry.id, rawProvider, body, scope.allowedConnections);
+}
+
+async function sendEmbeddings(
+  provider: string,
+  rawProvider: string,
+  body: Record<string, unknown> & { model: string },
+  allowedConnections: string[] | null
+): Promise<Response> {
   const credentials = await getProviderCredentialsWithQuotaPreflight(
-    providerEntry.id,
+    provider,
     null,
-    scope.allowedConnections,
+    allowedConnections,
     null,
     { serviceKind: "embedding" }
   );
@@ -105,14 +123,27 @@ export async function POST(request, { params }) {
     );
   }
 
+  // The chat of a connection with its own base URL goes to that server, and so does this request.
+  const config = getEmbeddingProvider(provider);
+  const ownUrl = config
+    ? ownServerEndpoint(
+        provider,
+        (credentials as { providerSpecificData?: Record<string, unknown> | null })
+          .providerSpecificData,
+        "embeddings"
+      )
+    : null;
   const result = await handleEmbedding({
     body,
-    credentials: await ensureCopilotEmbeddingToken(
-      getEmbeddingProvider(providerEntry.id),
-      providerEntry.id,
-      credentials
-    ),
+    credentials: await ensureCopilotEmbeddingToken(config, provider, credentials),
     log,
+    ...(config && ownUrl
+      ? {
+          resolvedProvider: { ...config, baseUrl: ownUrl },
+          resolvedModel: parseEmbeddingModel(body.model).model,
+          keepAccountState: true,
+        }
+      : {}),
     // #10347 — thread the selected connection id so a hard upstream failure cools
     // the account instead of re-hitting it on every request.
     connectionId: (credentials as { connectionId?: string } | null)?.connectionId ?? null,
@@ -126,7 +157,13 @@ export async function POST(request, { params }) {
     });
   }
 
-  return Response.json(toJsonErrorPayload(result.error, "Embedding provider error"), {
+  const payload = toJsonErrorPayload(result.error, "Embedding provider error");
+  if (ownUrl && isNotServed(result.status)) {
+    const accounts = await accountsWithoutOwnServer(provider, allowedConnections);
+    if (accounts.length > 0) return sendEmbeddings(provider, rawProvider, body, accounts);
+    payload.error.message = notServedMessage(String(payload.error.message), result.status);
+  }
+  return Response.json(payload, {
     status: result.status || 500,
     headers: { "Content-Type": "application/json" },
   });
