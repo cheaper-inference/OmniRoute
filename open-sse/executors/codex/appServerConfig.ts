@@ -156,7 +156,10 @@ export function isLocalAppServerHost(hostname: string): boolean {
  * psd-sourced token may go anywhere: whoever wrote the psd already knows it.
  */
 export function resolveAppServerConfig(psd: ProviderSpecificData): CodexAppServerConfig | null {
-  const urlRes = firstStringWithSource(psd?.codexAppServerUrl, process.env.OMNIROUTE_CODEX_APPSERVER_WS);
+  const urlRes = firstStringWithSource(
+    psd?.codexAppServerUrl,
+    process.env.OMNIROUTE_CODEX_APPSERVER_WS
+  );
   if (!urlRes || !isWebSocketUrl(urlRes.value)) return null;
 
   const tokenRes = resolveTokenWithSource(psd);
@@ -174,13 +177,21 @@ export function resolveAppServerConfig(psd: ProviderSpecificData): CodexAppServe
     firstString(psd?.codexAppServerCwd, process.env.OMNIROUTE_CODEX_APPSERVER_CWD) ?? "/tmp";
 
   const approvalPolicy =
-    firstString(psd?.codexAppServerApprovalPolicy, process.env.OMNIROUTE_CODEX_APPSERVER_APPROVAL) ??
-    undefined;
+    firstString(
+      psd?.codexAppServerApprovalPolicy,
+      process.env.OMNIROUTE_CODEX_APPSERVER_APPROVAL
+    ) ?? undefined;
   const sandbox =
     firstString(psd?.codexAppServerSandbox, process.env.OMNIROUTE_CODEX_APPSERVER_SANDBOX) ??
     undefined;
 
-  return { url, token, cwd, ...(approvalPolicy ? { approvalPolicy } : {}), ...(sandbox ? { sandbox } : {}) };
+  return {
+    url,
+    token,
+    cwd,
+    ...(approvalPolicy ? { approvalPolicy } : {}),
+    ...(sandbox ? { sandbox } : {}),
+  };
 }
 
 /**
@@ -198,19 +209,32 @@ export function resolveAppServerConfig(psd: ProviderSpecificData): CodexAppServe
  *   providerSpecificData.codexAppServerAutoApprove ("true"/"1"/"yes") or
  *   OMNIROUTE_CODEX_APPSERVER_AUTO_APPROVE. Harness tool calls are unaffected —
  *   they travel the separate item/tool/call passthrough.
+ * - allowCommands defaults to false: the thread gets no execution environment, so codex's own
+ *   command, file-edit and image-view tools cannot run. The operator opts in via
+ *   providerSpecificData.codexAppServerAllowCommands ("true"/"1"/"yes") or
+ *   OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS. `sandbox` only limits those commands.
  */
 export function resolveThreadStartPolicy(
   config: CodexAppServerConfig,
   psd: ProviderSpecificData
-): { approvalPolicy: string; sandbox: string; autoApprove: boolean } {
-  const raw = firstString(
-    psd?.codexAppServerAutoApprove,
-    process.env.OMNIROUTE_CODEX_APPSERVER_AUTO_APPROVE
-  );
-  const autoApprove = raw === "true" || raw === "1" || raw === "yes";
+): { approvalPolicy: string; sandbox: string; autoApprove: boolean; allowCommands: boolean } {
   return {
     approvalPolicy: config.approvalPolicy ?? "never",
     sandbox: config.sandbox ?? "workspace-write",
-    autoApprove,
+    autoApprove: isOptedIn(
+      psd?.codexAppServerAutoApprove,
+      process.env.OMNIROUTE_CODEX_APPSERVER_AUTO_APPROVE
+    ),
+    allowCommands: isOptedIn(
+      psd?.codexAppServerAllowCommands,
+      process.env.OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS
+    ),
   };
+}
+
+/** The connection setting wins over the env var. An unquoted `false` there also means off. */
+function isOptedIn(connectionValue: unknown, envValue: unknown): boolean {
+  if (connectionValue === false) return false;
+  const raw = firstString(connectionValue, envValue);
+  return raw === "true" || raw === "1" || raw === "yes";
 }

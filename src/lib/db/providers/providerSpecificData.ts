@@ -90,6 +90,7 @@ const RELOGIN_KEPT_SETTING_KEYS = [
   "codexAppServerApprovalPolicy",
   "codexAppServerSandbox",
   "codexAppServerAutoApprove",
+  "codexAppServerAllowCommands",
   "qoderCliTransport",
   // Bedrock: chat requests go out unfiltered without the guardrail.
   "guardrailIdentifier",

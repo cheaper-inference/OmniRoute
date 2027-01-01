@@ -688,8 +688,8 @@ async function initializeAndStartThread(params: {
     cwd: config.cwd,
     approvalPolicy: policy.approvalPolicy,
     sandbox: policy.sandbox,
-    // The harness runs the tools: no execution environment unless the operator set a sandbox.
-    ...(config.sandbox ? {} : { environments: [] }),
+    // The harness runs the tools: no execution environment unless the operator allowed commands.
+    ...(policy.allowCommands ? {} : { environments: [] }),
     ephemeral: true,
     ...(hasTools ? { dynamicTools } : {}),
   })) as { thread?: { id?: unknown }; threadId?: unknown };
