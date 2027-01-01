@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b24",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.58/b24-fe9eed2a442e",
+    "candidateSha": "fe9eed2a442e7a8834b91e932e7a8001fba082d9",
+    "baseSha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
+    "treeSha": "97dcd54feb4ad8b7909cde756113e4155c9b9919",
+    "prs": [
+      {
+        "n": 25509,
+        "head": "13d56c805ba20b8924c1ba37cc5bc91dba538260",
+        "title": "fix(providers): retire LlamaGate",
+        "author": "backryun",
+        "labeledAt": "2027-01-01T21:34:49Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-01T21:35:43.050Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 23,
-    "ciRuns": 23,
+    "batchSeq": 24,
+    "ciRuns": 24,
     "landedPrs": 52,
     "landedBatches": 19,
     "redBatches": 1,
@@ -1296,8 +1316,24 @@
       ],
       "sha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53202640052"
+    },
+    {
+      "at": "2027-01-01T21:35:47.418Z",
+      "type": "batch-started",
+      "batchId": "b24",
+      "prs": [
+        25509
+      ],
+      "sha": "fe9eed2a442e7a8834b91e932e7a8001fba082d9",
+      "detail": "1 PR(s) on 1d7c3f2ba04d; window 7",
+      "labeledAt": {
+        "25509": "2027-01-01T21:34:49Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53203109054"
     }
   ],
-  "updatedAt": "2027-01-01T21:31:51.609Z",
+  "updatedAt": "2027-01-01T21:35:48.921Z",
   "batchWindow": 7
 }
