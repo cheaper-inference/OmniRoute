@@ -21,14 +21,6 @@
       "flags": "giu"
     },
     {
-      "name": "es_hedging",
-      "pattern": "\\b(?:creo que|me parece que|parece que|tal vez|probablemente|posiblemente)\\b\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
       "name": "es_filler_adverbs",
       "pattern": "(?<![\\p{L}\\p{N}_])(?:basicamente|básicamente|esencialmente|en realidad|literalmente|simplemente)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
@@ -57,7 +49,7 @@
     },
     {
       "name": "es_qualifiers",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:un poco|algo asi|algo así|mas o menos|más o menos|de alguna manera)(?![\\p{L}\\p{N}_])\\s*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:un poco)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",
@@ -93,15 +85,6 @@
     {
       "name": "es_excessive_gratitude",
       "pattern": "(?<![\\p{L}\\p{N}_])(?:muchisimas gracias|muchísimas gracias|gracias de antemano|te lo agradezco mucho|lo agradezco mucho)(?![\\p{L}\\p{N}_])[,.!?\\s]*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "flags": "giu"
-    },
-    {
-      "name": "es_uncertainty_fillers",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:supongo que|imagino que|me da la impresion de que|me da la impresión de que|quizas|quizás)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",

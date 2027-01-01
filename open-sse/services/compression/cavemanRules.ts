@@ -28,7 +28,7 @@ const CAVEMAN_RULES: CavemanRule[] = [
   {
     name: "pleasantries",
     pattern:
-      /(?<!make\s)(?<!be\s)\b(?:i'?d be happy to|i would be happy to|i'?d be glad to|i would be glad to|glad to help|happy to|thank you|thanks|no problem|you'?re welcome|absolutely|certainly|of course|sure)\b[,.!?\s]*/gi,
+      /(?<!make\s)(?<!be\s)\b(?:i'?d be happy to|i would be happy to|i'?d be glad to|i would be glad to|glad to help|happy to|thank you|thanks|you'?re welcome|absolutely|certainly|of course|(?<=^|[.!?,;:\n]\s*)(?:no problem|sure)(?=[,.!]))\b[,.!?\s]*/gi,
     replacement: "",
     context: "all",
     category: "filler",
@@ -39,15 +39,6 @@ const CAVEMAN_RULES: CavemanRule[] = [
     name: "polite_framing",
     pattern:
       /\b(?:please|kindly|could you please|would you please|can you please|I would like you to|I want you to|I need you to)\b\s*/gi,
-    replacement: "",
-    context: "all",
-    category: "filler",
-    minIntensity: "lite",
-  },
-  {
-    name: "hedging",
-    pattern:
-      /\b(?:it seems like|it appears that|I think that|I believe that|probably|possibly|maybe it)\b\s*/gi,
     replacement: "",
     context: "all",
     category: "filler",
@@ -144,7 +135,7 @@ const CAVEMAN_RULES: CavemanRule[] = [
   },
   {
     name: "qualifier_removal",
-    pattern: /\b(?:a bit|a little|somewhat|kind of|sort of)\b\s*/gi,
+    pattern: /\b(?:a bit|a little|somewhat)\b\s*/gi,
     replacement: "",
     context: "all",
     category: "filler",
@@ -163,12 +154,9 @@ const CAVEMAN_RULES: CavemanRule[] = [
   },
   {
     name: "explanatory_prefix",
-    pattern:
-      /\b(?:The function appears to be handling|The code seems to|The class is|This module is)\b/gi,
+    pattern: /\b(?:The class is|This module is)\b/gi,
     replacement: (match: string): string => {
       const map: Record<string, string> = {
-        "the function appears to be handling": "Function:",
-        "the code seems to": "Code:",
         "the class is": "Class:",
         "this module is": "Module:",
       };

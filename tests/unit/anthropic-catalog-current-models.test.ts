@@ -148,9 +148,11 @@ test("retired Claude models keep historical pricing outside the selectable catal
       [3, 15],
     ],
     [
-      ["claude-opus-4-5-20251101", "claude-opus-4-20250514", "claude-opus-4"],
+      ["claude-opus-4-20250514", "claude-opus-4"],
       [15, 75],
     ],
+    // Opus 4.5 was always 5/25 on https://platform.claude.com/docs/en/about-claude/pricing
+    [["claude-opus-4-5-20251101"], [5, 25]],
     [["claude-3-5-sonnet-20241022"], [3, 15]],
   ];
   for (const [ids, expected] of historical) {

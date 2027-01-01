@@ -83,7 +83,7 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // Radar v2 plan 09 W01 adds 15.15M across two provider budgets.
   // W18 adds Hanzo's estimated 1.2M: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
   assert.equal(t.providerCount, 32);
-  assert.equal(t.documentedMonthlyTokens, 135_411_000);
+  assert.equal(t.documentedMonthlyTokens, 134_811_000);
   assert.equal(typeof t.headline, "string");
   assert.match(t.headline, /over 135M /);
 });
@@ -93,7 +93,7 @@ test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
   // W18 adds one caution-rated Hanzo budget: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
-  assert.equal(clean.documentedMonthlyTokens, 135_386_000);
+  assert.equal(clean.documentedMonthlyTokens, 134_786_000);
   // 32 legacy provider budgets, minus one ToS-avoid provider.
   assert.equal(clean.providerCount, 31);
 });

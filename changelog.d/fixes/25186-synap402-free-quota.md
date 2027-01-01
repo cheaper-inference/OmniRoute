@@ -1,0 +1,1 @@
+- **free catalog**: list Synap402's current free allowance, 30,000 tokens and 25 requests a day from day 2. The old entry said 50,000 tokens and 10 requests from day 8 ([#25186](https://github.com/cheaper-inference/OmniRoute/pull/25186), [#25178](https://github.com/cheaper-inference/OmniRoute/issues/25178)) — thanks @wucm667 and @weare-linkrra

@@ -30,6 +30,7 @@ const accepted = [
       `auto/${category}`,
       ...AUTO_TIERS.map((tier) => `auto/${category}:${tier}`),
     ]),
+    ...AUTO_TIERS.map((tier) => `auto/gpt-sol:${tier}`),
   ]),
 ];
 const rejected = [
@@ -39,6 +40,9 @@ const rejected = [
   "auto/nonsense",
   "auto/coding:bogus",
   "auto/coding:fast:extra",
+  "auto/gpt-sol:bogus",
+  "auto/gpt-sol:fast:extra",
+  "auto/unknown:fast",
   "auto//fast",
   "auto/toString",
   "auto/__proto__",

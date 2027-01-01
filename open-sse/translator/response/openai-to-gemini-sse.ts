@@ -28,6 +28,7 @@
  */
 
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { resolveChoiceIndexes } from "../../utils/choiceIndexes.ts";
 import {
   chargeRetained,
   isRetainedBudgetExceeded,
@@ -69,6 +70,7 @@ interface OpenAIChoiceDelta {
 }
 
 interface OpenAIChoice {
+  index?: number;
   delta?: OpenAIChoiceDelta;
   finish_reason?: string | null;
 }
@@ -131,14 +133,11 @@ interface GeminiPart {
   functionResponse?: GeminiFunctionResponse;
 }
 
-/**
- * Per-stream mutable accumulator for OpenAI streamed tool calls. OpenAI emits
- * a tool call's `arguments` as partial JSON fragments across several delta
- * chunks, keyed by `index`; we buffer them here and flush a complete
- * `functionCall` part once `finish_reason` arrives.
- */
+type ToolCallAccumulator = Record<number, { id: string; name: string; arguments: string }>;
+
 export interface GeminiToolCallState extends GeminiUsageState {
-  toolCallAccum?: Record<number, { id: string; name: string; arguments: string }>;
+  // Tool indexes restart at zero in each choice. Only a choice's own finish flushes its calls.
+  toolCallsByChoice?: Map<number, ToolCallAccumulator>;
 }
 
 /**
@@ -206,16 +205,45 @@ export function openAIChunkToGeminiChunk(
 ): GeminiStreamChunk | GeminiErrorChunk | null {
   if (parsed.error && typeof parsed.error === "object")
     return openAIErrorToGeminiError(parsed.error);
-  const choice = parsed.choices?.[0];
-  if (!choice) {
+  if (!Array.isArray(parsed.choices)) return null;
+  if (!parsed.choices.length) {
     // Transport heartbeat (`choices: []`, no usage): forward an empty Gemini chunk so a client
     // idle-read timer resets. It must be a `data:` frame: @google/genai only drains those, and a
     // colon comment or lone newline breaks some versions. No candidates keeps it out of chat history.
-    return Array.isArray(parsed.choices) && parsed.choices.length === 0 && !parsed.usage
-      ? { candidates: [] }
-      : null;
+    return parsed.usage ? null : { candidates: [] };
   }
 
+  const candidates = choicesToGeminiCandidates(parsed.choices, state);
+  if (!candidates.length) return null;
+
+  const out: GeminiStreamChunk = { candidates };
+  if (parsed.usage && candidates.some((candidate) => candidate.finishReason)) {
+    out.usageMetadata = buildGeminiUsageMetadata(parsed.usage);
+    out.modelVersion = parsed.model || fallbackModel;
+  }
+  return out;
+}
+
+function choicesToGeminiCandidates(
+  choices: OpenAIChoice[],
+  state?: GeminiToolCallState
+): GeminiCandidate[] {
+  const candidates: GeminiCandidate[] = [];
+  const indexes = resolveChoiceIndexes(choices);
+  for (const [position, choice] of choices.entries()) {
+    if (!choice) continue;
+    const index = indexes?.[position] ?? choice.index ?? position;
+    const candidate = choiceToGeminiCandidate(choice, index, state);
+    if (candidate) candidates.push(candidate);
+  }
+  return candidates;
+}
+
+function choiceToGeminiCandidate(
+  choice: OpenAIChoice,
+  index: number,
+  state?: GeminiToolCallState
+): GeminiCandidate | null {
   const delta: OpenAIChoiceDelta = choice.delta || {};
 
   const parts: GeminiPart[] = [];
@@ -230,11 +258,13 @@ export function openAIChunkToGeminiChunk(
     parts.push({ text: String(delta.content) });
   }
 
-  // Accumulate streamed tool-call fragments (OpenAI streams partial JSON
-  // `arguments` across chunks, keyed by index). Requires a caller-supplied
-  // per-stream `state`; nothing is emitted until finish_reason arrives.
-  if (state && Array.isArray(delta.tool_calls)) {
-    const accum = (state.toolCallAccum ??= {});
+  // Buffer arguments per choice, but charge every fragment to the same stream budget.
+  let accum = state?.toolCallsByChoice?.get(index);
+  if (state && Array.isArray(delta.tool_calls) && delta.tool_calls.length) {
+    if (!accum) {
+      accum = {};
+      (state.toolCallsByChoice ??= new Map()).set(index, accum);
+    }
     for (const tc of delta.tool_calls) {
       const idx = resolveToolCallIndex(accum, tc);
       const entry = (accum[idx] ??= { id: "", name: "", arguments: "" });
@@ -247,16 +277,15 @@ export function openAIChunkToGeminiChunk(
   }
 
   // On finish, flush accumulated tool calls as complete functionCall parts.
-  if (choice.finish_reason && state?.toolCallAccum) {
-    for (const key of Object.keys(state.toolCallAccum)) {
-      const entry = state.toolCallAccum[Number(key)];
+  if (choice.finish_reason && accum) {
+    for (const entry of Object.values(accum)) {
       if (!entry.name) continue;
       const args = parseToolArguments(entry.arguments);
       if (args) parts.push(functionCallPart(entry.id, entry.name, args));
       else malformedCall = true;
     }
     // A repeated finish chunk must not emit the same calls again.
-    state.toolCallAccum = {};
+    state?.toolCallsByChoice?.delete(index);
   }
 
   // Skip pure role-only deltas with no content and no finish signal.
@@ -267,7 +296,7 @@ export function openAIChunkToGeminiChunk(
       role: "model",
       parts: parts.length > 0 ? parts : [{ text: "" }],
     },
-    index: 0,
+    index,
   };
 
   if (choice.finish_reason) {
@@ -276,15 +305,7 @@ export function openAIChunkToGeminiChunk(
       : (OPENAI_TO_GEMINI_FINISH_REASON[choice.finish_reason] ?? "STOP");
   }
 
-  const out: GeminiStreamChunk = { candidates: [candidate] };
-
-  // Attach usage + modelVersion on the final chunk (when finish_reason is set).
-  if (choice.finish_reason && parsed.usage) {
-    out.usageMetadata = buildGeminiUsageMetadata(parsed.usage);
-    out.modelVersion = parsed.model || fallbackModel;
-  }
-
-  return out;
+  return candidate;
 }
 
 function copyGeminiResponseHeaders(source: Headers): Headers {

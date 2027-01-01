@@ -306,7 +306,10 @@ export function openaiResponsesToOpenAIRequest(
   credentials: unknown
 ): unknown {
   void stream;
-  const collapseToPlainString = requiresPlainStringContent(extractProviderHint(model));
+  // The dispatcher passes a bare model id; the routed provider travels in `_provider`.
+  const collapseToPlainString = requiresPlainStringContent(
+    toString(toRecord(credentials)._provider) || extractProviderHint(model)
+  );
 
   const root = toRecord(body);
   if (root.input === undefined) return body;
@@ -1359,26 +1362,19 @@ export function openaiResponsesToOpenAIRequest(
   // accepts both shapes) but several strict/naive OpenAI-compatible backends only
   // implement the plain-string form and reject the array form with a 500 — hit
   // live via AI Horde's Aphrodite facade rejecting every /v1/responses request,
-  // including the simplest single-string input. A single-text-part array and a
-  // plain string are semantically identical, so collapsing is safe there; real
-  // multi-part messages (text+image, text+file) are left untouched. Scoped to
+  // including the simplest single-string input. A text-only part array and a
+  // plain string are semantically identical, so text parts are joined there; a
+  // message with an image or a file is left untouched. Scoped to
   // providers that declare `requiresPlainStringContent` — most OpenAI-compatible
   // backends (and several existing tests) expect the standard array shape to
   // survive translation unchanged.
   if (collapseToPlainString) {
     for (const message of messages) {
       const content = (message as JsonRecord).content;
-      if (Array.isArray(content) && content.length === 1) {
-        const part = content[0];
-        if (
-          part &&
-          typeof part === "object" &&
-          !Array.isArray(part) &&
-          (part as JsonRecord).type === "text" &&
-          typeof (part as JsonRecord).text === "string"
-        ) {
-          (message as JsonRecord).content = (part as JsonRecord).text;
-        }
+      if (!Array.isArray(content) || content.length === 0) continue;
+      const parts = content.map(toRecord);
+      if (parts.every((part) => part.type === "text" && typeof part.text === "string")) {
+        (message as JsonRecord).content = parts.map((part) => part.text).join("\n");
       }
     }
   }

@@ -1,0 +1,1 @@
+- **fix(providers):** when a connection has its own address, such as a gateway, a server on your network or another region of the provider, "Import models" and the automatic model sync read the model list from that address ([#25226](https://github.com/cheaper-inference/OmniRoute/pull/25226))

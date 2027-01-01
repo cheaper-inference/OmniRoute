@@ -14,6 +14,7 @@ function trigger(): CompressionConfig {
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,
+    allowLossyByDefault: false,
     activeComboId: "missing",
     autoTriggerTokens: 1000,
     autoTriggerMode: "stacked",

@@ -14,9 +14,10 @@ test("flat auto/pro-* variants are paid-tier", () => {
   assert.equal(isPaidTierAutoId("auto/pro-fast"), true);
 });
 
-test("suffix auto/<category>:pro variants are paid-tier", () => {
+test("suffix auto/<category>:pro and auto/<family>:pro variants are paid-tier", () => {
   assert.equal(isPaidTierAutoId("auto/coding:pro"), true);
   assert.equal(isPaidTierAutoId("auto/reasoning:pro"), true);
+  assert.equal(isPaidTierAutoId("auto/gpt:pro"), true);
 });
 
 test("non-pro auto/* ids are NOT paid-tier (kept in advertised catalog)", () => {
@@ -26,6 +27,8 @@ test("non-pro auto/* ids are NOT paid-tier (kept in advertised catalog)", () => 
   assert.equal(isPaidTierAutoId("auto/best-coding"), false);
   assert.equal(isPaidTierAutoId("auto/best-free"), false);
   assert.equal(isPaidTierAutoId("auto/vision"), false);
+  assert.equal(isPaidTierAutoId("auto/gpt-sol"), false);
+  assert.equal(isPaidTierAutoId("auto/gpt-sol:subscription"), false);
 });
 
 test("non-auto ids and malformed input return false (guard)", () => {

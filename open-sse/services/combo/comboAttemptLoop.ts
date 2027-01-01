@@ -52,7 +52,6 @@ import {
   resolveComboCooldownWaitDecision,
   resolveCircuitOpenWaitDecision,
   isTransientComboCooldownReason,
-  type ResolveComboCooldownDecisionResult,
 } from "./comboCooldownRetry.ts";
 import {
   computeClosestRetryAfter,
@@ -79,6 +78,11 @@ import { buildComboDiag, stopProtectedPriorityTarget } from "./executeTargetClas
 import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
+import {
+  hasTimeForExtraRound,
+  noteModelLock,
+  resolveWaitWithFreedModels,
+} from "./observedModelLocks.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
 
@@ -156,6 +160,11 @@ async function computeEarliestSkippedRateLimitedUntil(
   } catch {
     return null;
   }
+}
+
+/** Targets a later round may still try: the lock of any other target is not worth a wait. */
+function targetsStillInPlay({ orderedTargets, failoverOnlyTargets }: AttemptLoopState) {
+  return orderedTargets.filter((target) => !failoverOnlyTargets?.has(target.executionKey));
 }
 
 /** Pinned lookups stay exact. An empty connection id scans every account. */
@@ -370,6 +379,7 @@ export async function dispatchWithCooldownRetry(opts: {
     setTry = 0;
     state.lastError = null;
     state.earliestRetryAfter = null;
+    state.observedModelLocks = undefined;
     state.lastStatus = null;
     state.skippedForCircuitOpen = false;
     state.earliestCircuitOpenRetryMs = 0;
@@ -670,6 +680,13 @@ export async function dispatchWithCooldownRetry(opts: {
           );
           continue;
         }
+        if (state.failoverOnlyTargets?.has(state.orderedTargets[i].executionKey)) {
+          deps.log.info(
+            "COMBO",
+            `Skipping ${state.orderedTargets[i].modelStr} — failed without a usable answer earlier in this request`
+          );
+          continue;
+        }
 
         const abortController = new AbortController();
         state.abortControllers.set(i, abortController);
@@ -691,6 +708,7 @@ export async function dispatchWithCooldownRetry(opts: {
               }
               return;
             }
+            noteModelLock(state, state.orderedTargets[i], lookupComboModelLockout);
             if (res && !anySuccess) {
               if (res.ok) {
                 anySuccess = true;
@@ -1005,6 +1023,7 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - circuitOpenWait.waitMs
           );
+          state.freedModelsTried = undefined;
           resetForFreshDispatch();
           continue;
         }
@@ -1016,7 +1035,7 @@ export async function dispatchWithCooldownRetry(opts: {
         // target's own lock and rejects quota/auth/not-found reasons — and
         // re-dispatch when a SHORT transient lock is about to clear.
         const modelLockWait = resolveComboCooldownWaitDecision({
-          targets: state.orderedTargets,
+          targets: targetsStillInPlay(state),
           earliestRetryAfter: null,
           attempt: extra.comboCooldownAttempt.current,
           budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
@@ -1042,6 +1061,7 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - modelLockWait.waitMs
           );
+          state.freedModelsTried = undefined;
           resetForFreshDispatch();
           continue;
         }
@@ -1211,14 +1231,17 @@ export async function dispatchWithCooldownRetry(opts: {
       // only the ceiling — which does NOT cover a quota_exhausted lock carrying a
       // SHORT upstream retry-after. Model lockouts are recorded for all strategies,
       // so the real reason is always available.
+      // A failover-only failure ends the request (#23766), except in the extra round: the other
+      // models were still locked there, and the next round skips the target that failed.
       if (
         !state.cachedQuotaFallbackUsed &&
-        !state.failoverOnlyFailureSeen &&
+        (!state.failoverOnlyFailureSeen || state.freedModelsTried) &&
         extra.comboCooldownWaitEnabled &&
-        state.earliestRetryAfter
+        // A failed extra round may bring no retry time: the other models still have their locks.
+        (state.earliestRetryAfter || state.freedModelsTried)
       ) {
-        const decision: ResolveComboCooldownDecisionResult = resolveComboCooldownWaitDecision({
-          targets: state.orderedTargets,
+        const decision = resolveWaitWithFreedModels(state, lookupComboModelLockout, {
+          targets: targetsStillInPlay(state),
           earliestRetryAfter: state.earliestRetryAfter,
           attempt: extra.comboCooldownAttempt.current,
           budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
@@ -1233,12 +1256,17 @@ export async function dispatchWithCooldownRetry(opts: {
             return lookupComboModelLockout(provider, connectionId, rawModel);
           },
           computeWaitMs: (retryAfter) => computeClosestRetryAfter(retryAfter).waitMs,
+          extraRoundAllowed: hasTimeForExtraRound(
+            extra.comboTimeoutMs,
+            extra.comboStartTime,
+            deps.startTime
+          ),
         });
 
         if (decision.wait) {
           deps.log.info(
             "COMBO",
-            `${deps.strategy} cooldown wait: ${msg} — waiting ${Math.ceil(
+            `${deps.strategy} ${decision.extraRound ? "extra round, not counted" : "cooldown wait"}: ${msg} — waiting ${Math.ceil(
               decision.waitMs / 1000
             )}s (reason=${decision.reason ?? "?"}) then retrying (attempt ${
               extra.comboCooldownAttempt.current + 1
@@ -1249,7 +1277,7 @@ export async function dispatchWithCooldownRetry(opts: {
             deps.log.info("COMBO", `${deps.strategy} cooldown wait aborted by client disconnect`);
             return errorResponse(499, "Request aborted");
           }
-          extra.comboCooldownAttempt.current += 1;
+          if (!decision.extraRound) extra.comboCooldownAttempt.current += 1;
           extra.comboCooldownBudgetLeftMs.current = Math.max(
             0,
             extra.comboCooldownBudgetLeftMs.current - decision.waitMs

@@ -32,6 +32,7 @@ import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { Buffer } from "node:buffer";
 
 import WebSocket from "ws";
+import { webSocketProxyOptions } from "../../utils/webSocketProxy.ts";
 
 import {
   UC_ORIGIN,
@@ -148,7 +149,10 @@ export function runUcTtsSocket(input: UcTtsSocketInput): Promise<UcTtsSocketResu
   return new Promise<UcTtsSocketResult>((resolve) => {
     let ws: WebSocket;
     try {
-      ws = new WebSocketCtor(url, { headers: { Origin: UC_ORIGIN } });
+      ws = new WebSocketCtor(url, {
+        headers: { Origin: UC_ORIGIN },
+        ...webSocketProxyOptions(url),
+      });
     } catch (err) {
       resolve({
         audio: Buffer.alloc(0) as Buffer<ArrayBuffer>,

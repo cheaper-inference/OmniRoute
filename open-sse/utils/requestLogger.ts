@@ -1,4 +1,5 @@
 import { getPendingById, updatePendingRequestStreamChunksById } from "@/lib/usage/usageHistory";
+import { isOpenWebUiIdentityHeader } from "./openWebUiIdentityHeaders.ts";
 import {
   getChatLogMaxDepth,
   getChatLogArrayTailItems,
@@ -108,7 +109,9 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
       ? Object.fromEntries((headers as Headers).entries())
       : { ...(headers as Record<string, unknown>) };
 
-  const masked = { ...headerEntries };
+  const masked = Object.fromEntries(
+    Object.entries(headerEntries).filter(([key]) => !isOpenWebUiIdentityHeader(key))
+  );
   const sensitiveKeys = [
     "authorization",
     "x-api-key",

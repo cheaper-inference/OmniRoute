@@ -4,6 +4,7 @@ import type { AutoVariant } from "@omniroute/open-sse/services/autoCombo/autoPre
 import {
   AUTO_TEMPLATE_VARIANTS,
   FLAT_TIER_OVERLAY_IDS,
+  parseFamilySuffix,
   VALID_AUTO_VARIANTS,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import {
@@ -11,10 +12,7 @@ import {
   type AutoCategory,
   type AutoTier,
 } from "@omniroute/open-sse/services/autoCombo/suffixComposition.ts";
-import {
-  isValidModelFamily,
-  type ModelFamily,
-} from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
+import type { ModelFamily } from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
 import type {
   EmptyPoolKind,
   EmptyPoolReason,
@@ -28,6 +26,7 @@ import type {
   VirtualAutoCombo,
 } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
+import { getComboOverBuiltInRoute } from "@/lib/combos/storedAutoCombo";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { isAutoRequestResolvedCapabilitiesEnabled } from "@/shared/utils/featureFlags";
@@ -107,12 +106,8 @@ function classifyAutoModel(
       spec: { category: parsedSuffix.category, tier: parsedSuffix.tier },
     };
   }
-  if (isValidModelFamily(suffix)) {
-    return {
-      recognizedBuiltInAuto: true,
-      spec: { family: suffix as ModelFamily },
-    };
-  }
+  const familySpec = parseFamilySuffix(suffix);
+  if (familySpec) return { recognizedBuiltInAuto: true, spec: familySpec };
   return { recognizedBuiltInAuto };
 }
 
@@ -154,7 +149,9 @@ export async function resolveAutoRoutingState(
 ): Promise<AutoRoutingState> {
   const isAutoRouting = isReservedComboName(model);
   if (isAutoRouting) model = model.toLowerCase();
-  const classified = classifyAutoModel(model);
+  const classified = (await getComboOverBuiltInRoute(model))
+    ? { recognizedBuiltInAuto: false }
+    : classifyAutoModel(model);
 
   if (!isAutoRouting) {
     return { model, ...classified, isAutoRouting, response: null };

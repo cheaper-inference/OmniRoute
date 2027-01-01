@@ -104,6 +104,28 @@ test("a Responses object is not replayed as JSON to a stream:true Responses clie
   assert.equal(JSON.parse(await json!.response.text()).object, "response");
 });
 
+test("a cached Responses object does not repeat the original provider charge", async () => {
+  const body = { input: "wire probe without a new provider charge", temperature: 0 };
+  const archived = {
+    id: "resp_cached",
+    object: "response",
+    status: "completed",
+    model: "gpt-4o",
+    output: [
+      { type: "message", role: "assistant", content: [{ type: "output_text", text: "pong" }] },
+    ],
+    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+    usage_metadata: { amount: "0.013", other: "preserved" },
+  };
+  store(body, archived);
+  const hit = await lookup(body, RESPONSES, false);
+  assert.ok(hit, "expected a cache hit without an upstream call");
+  const served = await hit.response.json();
+  assert.deepEqual(served.usage, archived.usage);
+  assert.deepEqual(served.usage_metadata, { other: "preserved" });
+  assert.equal(archived.usage_metadata.amount, "0.013");
+});
+
 test("a chat.completion is not served to a /v1/responses caller with the same text", async () => {
   store(
     { messages: [{ role: "user", content: "wire probe 2" }], temperature: 0 },

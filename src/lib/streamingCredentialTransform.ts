@@ -355,6 +355,7 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
       content: "",
       reasoning: "",
       reasoning_content: "",
+      refusal: "",
       toolArgs: "",
       partialJson: "",
     };
@@ -370,6 +371,7 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
         buf.content = "";
         buf.reasoning = "";
         buf.reasoning_content = "";
+        buf.refusal = "";
         buf.toolArgs = "";
         buf.partialJson = "";
       }
@@ -1065,6 +1067,7 @@ export function createCredentialSseTransform(
 
   return createSseTextTransform(processor, onFlush, undefined, {
     processToolArgs: true,
+    omitLogprobs: true,
     contiguousToolCalls: true,
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.

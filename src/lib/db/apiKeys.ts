@@ -40,9 +40,8 @@ import {
 } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
-import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 import { evaluateModelAccess, type ModelAccessLookups } from "@/domain/modelAccessPolicy";
-import { getProviderNodePrefixSync } from "./providers/nodePrefix";
+import { customProviderModelForms, getPublicNodePrefix } from "./apiKeys/customProviderModelForms";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
 import {
   isLaunchSessionToken,
@@ -473,7 +472,8 @@ export async function isModelBlockedByPatterns(
   modelId: string
 ): Promise<boolean> {
   if (!blockedModels?.length) return false;
-  const candidates = await getModelPermissionCandidates(modelId);
+  const forms = [modelId, ...customProviderModelForms(modelId)];
+  const candidates = (await Promise.all(forms.map(getModelPermissionCandidates))).flat();
   return blockedModels.some((pattern) => modelPatternMatches(pattern, candidates));
 }
 
@@ -2036,12 +2036,8 @@ const MODEL_ACCESS_LOOKUPS = {
   findPublishedModel,
   isPublishedModelHidden,
   checkGroupAccess: checkKeyModelAccess,
-  // A node whose prefix shadows a built-in provider is routed to that provider,
-  // so its prefix form names a different model (cf. blockedModelForms, #12899).
-  getProviderNodePrefix: (providerId: string) => {
-    const prefix = getProviderNodePrefixSync(providerId);
-    return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
-  },
+  getProviderNodePrefix: getPublicNodePrefix,
+  getCustomProviderForms: customProviderModelForms,
   isDeniedUnderCanonicalProvider,
 };
 

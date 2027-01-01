@@ -299,6 +299,37 @@ OmniRoute uses **SQLite** (via `better-sqlite3`) for all persistence. These vari
 | `OMNIROUTE_DISABLE_MFA`                     | `false`                                                                           | `src/server/auth/dashboardMfa.ts`                        | Lost-device recovery for the opt-in dashboard TOTP two-factor login. When `true`, the second factor is skipped only for a sign-in from the host itself (loopback peer and loopback `Host`); remote sign-ins and `POST /api/cli/connect` from other origins still require the code. Sign in locally, disable two-factor under Settings → Security (the code may be left blank while this is set, so a factor that no longer verifies can be removed; the password is still required), then unset it. TOTP covers password login and `omniroute connect` only — OIDC/SSO sign-in relies on the identity provider's own second factor. See [AUTHZ_GUIDE](../architecture/AUTHZ_GUIDE.md#optional-totp-two-factor-login-16619). |
 | `PASSKEY_MODE_OVERRIDE`                     | _(unset)_                                                                         | `src/lib/auth/passkeyMode.ts`                            | Loosen the saved dashboard passkey mode when the operator's browser is not the server's loopback (typical Docker). `on` or `off` only, and only when that is looser than the saved mode. `only` is ignored, so this variable cannot turn password login off. Unset leaves the saved mode in force (default `off`). See [PASSKEYS](../security/PASSKEYS.md). |
 
+### Verified Open WebUI end-user usage
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OPENWEBUI_USAGE_SIGNING_SECRET` | _(unset)_ | Dedicated base64url signing value, 43 to 128 characters, shared with the trusted Open WebUI instance. Do not reuse a gateway authentication or inference secret. |
+| `OPENWEBUI_USAGE_API_KEY_IDS` | _(unset)_ | Comma-separated IDs of up to 16 existing inference keys. Use IDs, not key values. The feature never creates or reconfigures a key. |
+| `OPENWEBUI_USAGE_REPORTING_TOKEN_ID` | _(unset)_ | ID of the existing read-scope CLI token admitted to the end-user cost report. Other tokens do not receive the report. |
+
+This feature is off by default. It records only the verified account ID after
+the normal inference key policy admits a request. Missing or invalid assertions
+and no-log requests retain their usage without a user ID. Raw assertions and
+profile headers are removed before processing and are not sent to providers.
+
+A request is no-log when its key, its `x-omniroute-no-log` header, or the global,
+connection or model Logging switch turns logging off. On Chat Completions and
+Responses, the Logging switch of the combo counts too.
+
+Supported routes are Chat Completions, Responses, embeddings, reranking, OCR,
+image generation and edits, and audio speech, transcription and translation.
+Every other route, `/v1/messages` and `/v1/completions` included, records its usage
+without a user ID, and the report counts it as unattributed.
+Chat Completions and Messages requests answered by the optional Bifrost backend
+write no usage, so the report does not include them.
+Attribution applies only when these routes write usage. It grants no permissions,
+does not change routing, and never creates another charge.
+
+Open WebUI's native signed forwarding settings can apply to multiple backend
+connections. Review their destinations and use signed identity only with trusted
+backends. The [end-user cost report](API_REFERENCE.md#end-user-cost-report)
+uses retained usage and cannot assign past requests retroactively.
+
 ### Hardening Checklist
 
 ```bash
@@ -516,7 +547,7 @@ the list. The global HTTP/2 switch still applies.
 | `ALL_PROXY`                              | _(unset)_ | Node.js standard                               | Universal proxy (supports `socks5://`).                                                                                                                                                                                                                                                                                                                                          |
 | `OMNIROUTE_PROXY_ECHO_URL`               | _(unset)_ | `src/lib/proxyEchoTarget.ts`                   | Pins the echo target for Test and Test All. Return a bare IP or JSON with `ip` and optional two-letter `country_code`. Default probes use `api64.ipify.org` with an `api4.ipify.org` fallback for IPv4-only tunnels (#9694). The dashboard shows a country only when the echo returns one. Physical location can differ.                                                                                                                                                                                          |
 | `NO_PROXY`                               | _(unset)_ | Node.js standard                               | Comma-separated hostnames/IPs to bypass the proxy.                                                                                                                                                                                                                                                                                                                               |
-| `OMNIROUTE_PROXY_DISPATCHER_CONNECTIONS` | `32`      | `open-sse/utils/proxyDispatcher.ts`            | Max concurrent sockets per cached HTTP/SOCKS proxy dispatcher. Long-lived SSE streams such as Codex `/v1/responses` need more than one connection when several requests share the same account-level proxy. Values above `256` are capped.                                                                                                                                       |
+| `OMNIROUTE_PROXY_DISPATCHER_CONNECTIONS` | `32`      | `open-sse/utils/proxyDispatcher.ts`            | Max concurrent sockets per cached HTTP/SOCKS proxy dispatcher. Long-lived SSE streams such as Codex `/v1/responses` need more than one connection when several requests share the same account-level proxy. If your HTTP proxy refuses connections above a limit, set this to that limit: the extra requests then wait instead of failing. The cap counts per proxy and upstream host, and it applies to every proxy. Values above `256` are capped.                                                                                                                                       |
 | `SOCKS_HANDSHAKE_TIMEOUT_MS`             | `10000`   | `open-sse/utils/socksConnectorWithFamily.ts`   | SOCKS5 handshake (connect) timeout in ms. Raise it when a single residential gateway host is hit by high concurrency (e.g. 100 simultaneous requests) — the real handshake can exceed 10s under a saturated pool even though the proxy is reachable, which otherwise surfaces as a false `[Proxy Fast-Fail] Proxy unreachable`. Capped at `120000`.                              |
 | `PROXY_FAIL_OPEN`                        | `false`   | `src/sse/handlers/chatHelpers.ts`              | When `false` (default), a request whose assigned proxy fails to resolve is **refused (fail-closed)** rather than falling back to a direct connection — prevents real-IP leaks. Set `true` to restore the legacy DIRECT fallback.                                                                                                                                                 |
 | `ENABLE_TLS_FINGERPRINT`                 | `false`   | `open-sse/executors`                           | Spoof TLS fingerprint using wreq-js (mimics Chrome 124). Counters JA3/JA4 blocking.                                                                                                                                                                                                                                                                                              |

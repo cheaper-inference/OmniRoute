@@ -1,218 +1,199 @@
-// Regression test for issue #8052: the Codex Responses-over-WebSocket bridge bypassed the
-// whole prompt-compression pipeline (and its analytics writes).
-//
-// Two distinct gaps made this happen:
-//   1. `prepare()` in src/app/api/internal/codex-responses-ws/route.ts never called anything
-//      from open-sse/services/compression/* — unlike the HTTP/SSE path (chatCore.ts), which
-//      runs every request through applyCompressionAsync + writes compression_analytics.
-//   2. scripts/dev/responses-ws-proxy.mjs memoized the upstream connection in
-//      `ensureUpstream()` — it only called the internal "prepare" action on the FIRST
-//      `response.create` of a WS session. `forwardClientMessage()` forwarded every
-//      subsequent turn on a reused connection straight to the upstream socket, so even if
-//      compression were wired into `prepare()`, only the first logical turn of a multi-turn
-//      WS session would ever see it.
-//
-// This test proves gap #2 by execution: it opens ONE WebSocket via createResponsesWsProxy(),
-// sends two `response.create` messages sequentially on the SAME connection (mirroring the
-// issue's "Codex clients may reuse one WebSocket connection for multiple logical turns" repro
-// step), and asserts each logical turn triggers its own internal "prepare" call — the only
-// place a per-turn compression pass can run.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import http from "node:http";
+import { registerHooks } from "node:module";
+import { WebSocket } from "ws";
+import { TAIL_DELIM } from "../../open-sse/services/compression/quantumLock/quantumPatterns.ts";
+
+process.env.OMNIROUTE_WS_BRIDGE_SECRET = "compression-parity-fixture";
+process.env.REQUIRE_API_KEY = "false";
 
 const { createResponsesWsProxy } = await import("../../scripts/dev/responses-ws-proxy.mjs");
+const { POST } = await import("../../src/app/api/internal/codex-responses-ws/route.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { updateCompressionSettings } = await import("../../src/lib/db/compression.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
-function listen(server: http.Server): Promise<number> {
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      resolve((address as { port: number }).port);
+const rows = Array.from({ length: 30 }, (_, i) => ({ name: `fixture-${i}`, status: "ok" }));
+const prettyOutput = JSON.stringify(rows, null, 2);
+const compactOutput = JSON.stringify(rows);
+const compressionHeader = "x-omniroute-compression";
+const sessionId = "550e8400-e29b-41d4-a716-446655440000";
+const developerText = `Rules for session ${sessionId}.`;
+
+test("Codex Responses WS prepares and applies compression policy on both turns of a socket", async (t) => {
+  await createProviderConnection({
+    provider: "codex",
+    authType: "oauth",
+    name: "WS compression parity fixture",
+    accessToken: "test-oauth-token",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { codexFingerprintMode: "off" },
+  });
+  await updateCompressionSettings({
+    enabled: true,
+    engines: { "codex-responses": { enabled: true } },
+  });
+  t.after(async () => {
+    // Compression analytics writes are asynchronous.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    resetDbInstance();
+  });
+
+  const server = http.createServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const { port } = address;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const preparedHeaders: Array<string | undefined> = [];
+  const upstreamSends: Array<{ input: Array<Record<string, unknown>> }> = [];
+  let turn = 0;
+  const proxy = createResponsesWsProxy({
+    baseUrl,
+    bridgeSecret: process.env.OMNIROUTE_WS_BRIDGE_SECRET,
+    fetchImpl: async (url: URL, init: RequestInit) => {
+      const request = new Request(url, init);
+      const body = await request.clone().json();
+      if (body.action === "prepare") preparedHeaders.push(body.headers?.[compressionHeader]);
+      return POST(request);
+    },
+    wsFactory: async () => {
+      const upstream = {
+        onmessage: null as ((event: { data: string }) => void) | null,
+        onclose: null as (() => void) | null,
+        onerror: null,
+        send(data: string) {
+          upstreamSends.push(JSON.parse(data));
+          const id = `resp_${++turn}`;
+          setImmediate(() => {
+            upstream.onmessage?.({
+              data: JSON.stringify({
+                type: "response.completed",
+                response: { id, status: "completed" },
+              }),
+            });
+          });
+        },
+        close() {
+          upstream.onclose?.();
+        },
+      };
+      return upstream;
+    },
+  });
+  server.on("upgrade", async (req, socket, head) => {
+    if (!(await proxy.handleUpgrade(req, socket, head))) socket.destroy();
+  });
+
+  async function checkSocket(
+    directive: string | undefined,
+    expectCompression: boolean,
+    expectQuantumLock = false
+  ) {
+    const firstPrepare = preparedHeaders.length;
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/api/v1/responses`, {
+      headers: directive ? { [compressionHeader]: directive } : {},
     });
-  });
-}
-
-function close(server: http.Server): Promise<void> {
-  return new Promise((resolve) => {
-    server.close(() => resolve());
-  });
-}
-
-function readRequestBody(req: http.IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", reject);
-  });
-}
-
-function waitFor<T>(
-  predicate: () => T | undefined | null | false,
-  { timeoutMs = 3000, intervalMs = 10 }: { timeoutMs?: number; intervalMs?: number } = {}
-): Promise<T> {
-  const startedAt = Date.now();
-  return new Promise((resolve, reject) => {
-    const timer = setInterval(() => {
-      try {
-        const value = predicate();
-        if (value) {
-          clearInterval(timer);
-          resolve(value);
-          return;
-        }
-        if (Date.now() - startedAt >= timeoutMs) {
-          clearInterval(timer);
-          reject(new Error("Timed out waiting for condition"));
-        }
-      } catch (error) {
-        clearInterval(timer);
-        reject(error);
-      }
-    }, intervalMs);
-  });
-}
-
-test("#8052: every logical response.create turn on a reused WS should hit the internal prepare/compression path", async () => {
-  const internalRequests: Array<Record<string, unknown>> = [];
-  const downstreamMessages: Array<Record<string, unknown>> = [];
-  const upstreamSends: Array<Record<string, unknown>> = [];
-
-  const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url || "/", `http://${req.headers.host}`);
-    if (url.pathname === "/api/internal/codex-responses-ws") {
-      const body = JSON.parse((await readRequestBody(req)) || "{}");
-      internalRequests.push(body);
-
-      if (body.action === "authenticate") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ ok: true, authenticated: true, authType: "api_key" }));
-        return;
-      }
-
-      if (body.action === "prepare") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(
+    const closed = once(ws, "close");
+    try {
+      await once(ws, "open", { signal: AbortSignal.timeout(30_000) });
+      for (const turnNumber of [1, 2]) {
+        const callId = `fixture_${turnNumber}`;
+        const message = once(ws, "message", { signal: AbortSignal.timeout(30_000) });
+        ws.send(
           JSON.stringify({
-            ok: true,
-            upstreamUrl: "wss://chatgpt.com/backend-api/codex/responses",
-            headers: { Authorization: "Bearer upstream-token" },
-            connectionId: "conn_1",
-            provider: "codex",
-            account: "codex@example.com",
-            model: "gpt-5.4-mini",
-            response: { ...body.response, model: "gpt-5.4-mini", stream: undefined },
+            type: "response.create",
+            model: "codex/gpt-5.5",
+            input: [
+              { type: "message", role: "developer", content: developerText },
+              { role: "user", content: "Run the command." },
+              { type: "function_call", call_id: callId, name: "run_command", arguments: "{}" },
+              { type: "function_call_output", call_id: callId, output: prettyOutput },
+            ],
           })
         );
-        return;
+        const [data] = await message;
+        const response = JSON.parse(String(data));
+        assert.equal(response.type, "response.completed", JSON.stringify(response));
+        const { input } = upstreamSends.at(-1)!;
+        assert.deepEqual(
+          input.find((item) => item.type === "function_call_output"),
+          {
+            type: "function_call_output",
+            call_id: callId,
+            output: expectCompression ? compactOutput : prettyOutput,
+          }
+        );
+        const content = input.find((item) => item.role === "developer")?.content;
+        assert.deepEqual(content, [
+          {
+            type: "input_text",
+            text: expectQuantumLock
+              ? `Rules for session ⟦Q0⟧.\n\n${TAIL_DELIM}\n⟦Q0⟧=${sessionId}`
+              : developerText,
+          },
+        ]);
       }
-
-      if (body.action === "log") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ ok: true, logged: true }));
-        return;
-      }
+      assert.deepEqual(preparedHeaders.slice(firstPrepare), [directive, directive]);
+    } finally {
+      ws.close();
+      await closed;
     }
-
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "not_found" }));
-  });
-
-  let turn = 0;
-  const fakeUpstream = {
-    send(data: string) {
-      const parsed = JSON.parse(data);
-      upstreamSends.push(parsed);
-      if (parsed.type !== "response.create") return;
-      turn += 1;
-      const currentTurn = turn;
-      setTimeout(() => {
-        fakeUpstream.onmessage?.({
-          data: JSON.stringify({
-            type: "response.completed",
-            response: {
-              id: `resp_${currentTurn}`,
-              model: "gpt-5.4-mini",
-              status: "completed",
-              usage: {
-                input_tokens: 10 * currentTurn,
-                output_tokens: 20 * currentTurn,
-                total_tokens: 30 * currentTurn,
-              },
-            },
-          }),
-        });
-      }, 10);
-    },
-    close() {},
-    onmessage: null as ((event: { data: string }) => void) | null,
-    onerror: null,
-    onclose: null,
-  };
-
-  const port = await listen(server);
-  const proxy = createResponsesWsProxy({
-    baseUrl: `http://127.0.0.1:${port}`,
-    bridgeSecret: "bridge-secret",
-    pingIntervalMs: 1000,
-    idleTimeoutMs: 10000,
-    wsFactory: async () => fakeUpstream,
-  });
-
-  server.on("upgrade", async (req, socket, head) => {
-    const handled = await proxy.handleUpgrade(req, socket, head);
-    if (!handled && !socket.destroyed) {
-      socket.destroy();
-    }
-  });
-
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/api/v1/responses?api_key=local-token`);
-  ws.addEventListener("message", (event) => {
-    downstreamMessages.push(JSON.parse(String(event.data)));
-  });
-
-  try {
-    await new Promise((resolve) => ws.addEventListener("open", resolve, { once: true }));
-
-    // Turn 1 on this single, reused WebSocket connection.
-    ws.send(
-      JSON.stringify({
-        type: "response.create",
-        model: "gpt-5.4-mini",
-        input: [{ role: "user", content: "Reply with exactly: pong1" }],
-        stream: true,
-      })
-    );
-
-    await waitFor(
-      () => downstreamMessages.filter((entry) => entry.type === "response.completed").length === 1
-    );
-
-    // Turn 2 on the SAME WebSocket connection (client reuse), per the issue's repro:
-    // "Codex clients may reuse one WebSocket connection for multiple logical turns."
-    ws.send(
-      JSON.stringify({
-        type: "response.create",
-        model: "gpt-5.4-mini",
-        input: [{ role: "user", content: "Reply with exactly: pong2" }],
-        stream: true,
-      })
-    );
-
-    await waitFor(
-      () => downstreamMessages.filter((entry) => entry.type === "response.completed").length === 2
-    );
-
-    const prepareRequests = internalRequests.filter((entry) => entry.action === "prepare");
-
-    assert.equal(
-      prepareRequests.length,
-      2,
-      `expected 2 internal "prepare" calls (one per logical response.create turn), got ${prepareRequests.length} — ` +
-        "the second turn on a reused WebSocket connection bypasses prepare()/compression entirely (#8052)"
-    );
-  } finally {
-    ws.close();
-    await close(server);
   }
+
+  await t.test("saved engines without an opt-in keep tool output intact", async () => {
+    await checkSocket(undefined, false);
+  });
+  await updateCompressionSettings({ allowLossyByDefault: true });
+  await t.test("headerless opted-in turns compress tool output", async () => {
+    await checkSocket(undefined, true);
+  });
+  for (const directive of ["safe", "default", "off"]) {
+    await t.test(`${directive} preserves tool output despite the opt-in`, async () => {
+      await checkSocket(directive, false);
+    });
+  }
+  await updateCompressionSettings({ allowLossyByDefault: false });
+  await t.test("saving the opt-in off restores safe behavior", async () => {
+    await checkSocket(undefined, false);
+  });
+  await t.test(
+    "QuantumLock stabilizes the developer prefix while tool output is compressed",
+    async () => {
+      await updateCompressionSettings({ allowLossyByDefault: true });
+      // QuantumLock is not exposed in stored settings. Override only the runtime settings read.
+      const settingsUrl = new URL("../../src/lib/db/compression.ts", import.meta.url).href;
+      const resolverUrl = new URL(
+        "../../open-sse/handlers/chatCore/compressionSettings.ts",
+        import.meta.url
+      ).href;
+      const fixture = `
+      import { getCompressionSettings as read } from ${JSON.stringify(settingsUrl)};
+      export async function getCompressionSettings() {
+        return { ...(await read()), quantumLock: { enabled: true } };
+      }
+    `;
+      const hook = registerHooks({
+        resolve(specifier, context, nextResolve) {
+          if (specifier === "@/lib/db/compression" && context.parentURL === resolverUrl) {
+            return {
+              url: `data:text/javascript,${encodeURIComponent(fixture)}`,
+              shortCircuit: true,
+            };
+          }
+          return nextResolve(specifier, context);
+        },
+      });
+      try {
+        await checkSocket(undefined, true, true);
+      } finally {
+        hook.deregister();
+      }
+    }
+  );
 });

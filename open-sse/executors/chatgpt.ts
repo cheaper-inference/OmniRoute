@@ -9,7 +9,12 @@ import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiRespons
 import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
 import { sanitizeCodexWebSearchAction } from "../services/responsesInputSanitizer.ts";
-import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
+import {
+  getAccessToken,
+  isRejectedRefreshToken,
+  runWithOnPersist,
+} from "../services/tokenRefresh.ts";
+import { throwIfVacuumBlocksRefresh } from "../services/tokenRefresh/refreshNotStarted.ts";
 import { errorResponse } from "../utils/error.ts";
 import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
 
@@ -120,6 +125,32 @@ function moveInstructionsAfterTools(request: Record<string, unknown>): Record<st
   return { ...moved, input: [...input.slice(0, toolCount), ...moved.input] };
 }
 
+function isRejectedLogin(credentials: ProviderCredentials): boolean {
+  return isRejectedRefreshToken("chatgpt", credentials.refreshToken, credentials);
+}
+
+/** A rejected token needs a new login instead: the end of the VACUUM would not renew it. */
+function throwIfVacuumHoldsLogin(credentials: ProviderCredentials): void {
+  if (!isRejectedLogin(credentials)) throwIfVacuumBlocksRefresh();
+}
+
+/**
+ * A 401 expires the account, so it needs a refusal of the session. A token endpoint outage is not
+ * one. Neither is `null` while a refresh token is stored: that refresh ran out of time, unless
+ * the token was rejected before.
+ */
+function refreshFailureResponse(
+  failure: { error?: string; status?: unknown } | null,
+  credentials: ProviderCredentials
+): Response {
+  const temporary = failure
+    ? failure.error === "temporary_refresh_error" && Number(failure.status) >= 500
+    : Boolean(credentials.refreshToken) && !isRejectedLogin(credentials);
+  return temporary
+    ? errorResponse(503, "ChatGPT session refresh is temporarily unavailable.")
+    : errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
+}
+
 export class ChatGptExecutor extends BaseExecutor {
   constructor() {
     super("chatgpt", PROVIDERS.chatgpt);
@@ -178,8 +209,9 @@ export class ChatGptExecutor extends BaseExecutor {
     // Re-check the granted scope after rotation; a refresh can narrow permissions.
     let credentials = input.credentials;
     if (this.needsRefresh(credentials)) {
+      let updated: Awaited<ReturnType<typeof getAccessToken>>;
       try {
-        const updated = await runWithOnPersist(
+        updated = await runWithOnPersist(
           input.onCredentialsRefreshed
             ? async (patch) => {
                 await input.onCredentialsRefreshed!(patch);
@@ -187,12 +219,14 @@ export class ChatGptExecutor extends BaseExecutor {
             : null,
           () => this.refreshCredentials(credentials, input.log || null)
         );
-        if (!updated || !updated.accessToken)
-          return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
-        credentials = { ...credentials, ...updated };
       } catch {
         return errorResponse(503, "ChatGPT session refresh is temporarily unavailable.");
       }
+      if (!updated?.accessToken) {
+        throwIfVacuumHoldsLogin(credentials);
+        return refreshFailureResponse(updated, credentials);
+      }
+      credentials = { ...credentials, ...updated };
     }
     if (!hasChatGptPlanScope(credentials.providerSpecificData?.scopes))
       return errorResponse(

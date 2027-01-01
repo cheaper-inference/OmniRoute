@@ -6,10 +6,10 @@ import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-startup-rollup-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
-process.env.CALL_LOG_RETENTION_DAYS = "5";
 
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -27,6 +27,7 @@ test.beforeEach(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  updateDatabaseSettings({ retention: { usageHistory: 5 } });
 });
 
 test.after(() => {

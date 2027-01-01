@@ -1,0 +1,1 @@
+- **fix(proxy):** the Deno, Cloudflare and Vercel relay workers check a request the same way as far as each runtime allows. A relay keeps the worker it was deployed with, so deploy your Deno or Cloudflare relay again to update it ([#25243](https://github.com/cheaper-inference/OmniRoute/pull/25243))

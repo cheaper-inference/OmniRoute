@@ -83,7 +83,11 @@ const relays: Record<string, { script: string; load: (script: string) => RelayHa
       const serve = (served: RelayHandler) => {
         handler = served;
       };
-      vm.runInNewContext(script, { ...runtime(), Deno: { serve } });
+      vm.runInNewContext(script.replace(/^import .* from ".*";\r?\n?/gm, ""), {
+        ...runtime(),
+        dnsLookup: async () => [{ address: "93.184.216.34", family: 4 }],
+        Deno: { serve },
+      });
       return handler!;
     },
   },
