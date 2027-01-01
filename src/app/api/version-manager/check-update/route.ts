@@ -29,7 +29,7 @@ export async function GET(request: Request) {
       latest,
       updateAvailable: !!installedVersion && !!latest && installedVersion !== latest,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     const message = sanitizeErrorMessage(
       error instanceof Error ? error.message : "Failed to check for updates"
     );

@@ -28,8 +28,8 @@ export function createProgressTransform({
 }: { intervalMs?: number; signal?: AbortSignal } = {}) {
   let tokenCount = 0;
   let startTime = Date.now();
-  let intervalId;
-  let writer;
+  let intervalId: ReturnType<typeof setInterval>;
+  let writer: TransformStreamDefaultController<Uint8Array>;
   let pendingLine = "";
 
   const encoder = new TextEncoder();
@@ -115,13 +115,22 @@ export function createProgressTransform({
   );
 }
 
+interface HeaderReader {
+  get(name: string): unknown;
+}
+
+function hasHeaderGetter(headers: HeaderReader | Record<string, unknown>): headers is HeaderReader {
+  return typeof headers.get === "function";
+}
+
 /**
  * Check if client opted into progress tracking.
  * @param {Headers|object} headers
  * @returns {boolean}
  */
-export function wantsProgress(headers) {
+export function wantsProgress(headers?: HeaderReader | Record<string, unknown> | null): boolean {
   if (!headers) return false;
-  const get = typeof headers.get === "function" ? (k) => headers.get(k) : (k) => headers[k];
-  return get("x-omniroute-progress") === "true";
+  const name = "x-omniroute-progress";
+  const value = hasHeaderGetter(headers) ? headers.get(name) : headers[name];
+  return value === "true";
 }

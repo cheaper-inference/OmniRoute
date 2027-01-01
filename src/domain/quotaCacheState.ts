@@ -50,6 +50,8 @@ export interface QuotaCacheEntry {
   codexOwnerEpoch?: string; // opaque durable identity, never credential material
   /** When the latest attested-complete reading was recorded (see isCompleteUsageReading). */
   completeAt?: number;
+  /** When the background refresh last got no usable reading; `fetchedAt` stays unchanged. */
+  checkedAt?: number;
 }
 
 // #14359 — a park is trusted at most EXHAUSTED_MAX_PARK_MS past its observation; a far weekly-window reset must not block for days.

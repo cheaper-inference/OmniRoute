@@ -36,3 +36,26 @@ test("only auto/thrifty marks the virtual combo to preserve rung order", () => {
   assert.equal(failClosedAutoConfig({ tier: "subscription" }).preserveRungOrder, undefined);
   assert.equal(failClosedAutoConfig({ tier: "fast" }).preserveRungOrder, undefined);
 });
+test("missing and null connection IDs match without absorbing a named connection", () => {
+  const unbound = t("shared/model");
+  const bound = t("shared/model", "connection");
+  const ranked = [bound, unbound];
+  assert.deepEqual(restoreIncomingOrder(ranked, [{ modelStr: "shared/model" }, bound]), [
+    unbound,
+    bound,
+  ]);
+  assert.deepEqual(ranked, [bound, unbound]);
+});
+
+test("duplicate incoming targets keep their first position and preserve score order within a rung", () => {
+  const first = t("shared/model", "first");
+  const second = t("shared/model", "second");
+  const higher = { ...first, score: 90 };
+  const lower = { ...first, score: 30 };
+  const other = { ...second, score: 70 };
+  assert.deepEqual(restoreIncomingOrder([higher, other, lower], [first, second, first]), [
+    higher,
+    lower,
+    other,
+  ]);
+});

@@ -3,6 +3,10 @@
 // byte-identical to the original inline defs.
 import { WEB_COOKIE_PROVIDERS, isLocalProvider } from "@/shared/constants/providers";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import {
+  buildNotrackCookie,
+  NOTRACK_COOKIE_REQUIRED,
+} from "@omniroute/open-sse/executors/notrack-web/cookie.ts";
 import { extractZaiToken } from "@omniroute/open-sse/executors/zai-web.ts";
 import { normalizeBaseUrl } from "./urlHelpers";
 import { STANDARD_USER_AGENT, buildBearerHeaders } from "./headers";
@@ -46,6 +50,9 @@ function resolveWebCookieProbe(
         unsupported: false,
       },
     };
+  }
+  if (provider === "notrack-web" && !buildNotrackCookie(cookie).hasSession) {
+    return { rejection: { valid: false, error: NOTRACK_COOKIE_REQUIRED, unsupported: false } };
   }
 
   // Providers listed in WEB_COOKIE_PROVIDERS without a providerRegistry entry (e.g.
@@ -119,6 +126,18 @@ function resolveWebCookieProbe(
   };
 }
 
+/** Warning for a NoTrack cookie that lacks a session cookie. The probe still decides the verdict. */
+function incompleteCookieWarning(provider: string, cookie: string): { warning?: string } {
+  if (provider !== "notrack-web") return {};
+  const { missing } = buildNotrackCookie(cookie);
+  if (missing.length === 0) return {};
+  return {
+    warning:
+      `This cookie has no ${missing.join(", ")}, so Notrack may refuse it. ` +
+      "Paste the full Cookie header from notrack.ai.",
+  };
+}
+
 /**
  * Validates web-cookie providers by performing a ping request to check if the session is still valid.
  * Returns SESSION_EXPIRED error code if the upstream returns 401/403.
@@ -135,8 +154,10 @@ export async function validateWebCookieProvider({
   if (provider === "chatgpt-web") return validateChatGptWebProvider({ apiKey });
   try {
     // For web-cookie providers, apiKey contains the cookie string
-    const probe = resolveWebCookieProbe(provider, (apiKey || "").trim());
+    const cookie = (apiKey || "").trim();
+    const probe = resolveWebCookieProbe(provider, cookie);
     if ("rejection" in probe) return probe.rejection;
+    const incomplete = incompleteCookieWarning(provider, cookie);
 
     const res = await validationRead(
       probe.testUrl,
@@ -150,6 +171,7 @@ export async function validateWebCookieProvider({
         error: "SESSION_EXPIRED",
         errorCode: "AUTH_007",
         unsupported: false,
+        ...incomplete,
       };
     }
 
@@ -170,7 +192,7 @@ export async function validateWebCookieProvider({
     // Any other response (200, 404, 405, 429, ...) means the cookie was accepted —
     // a 401/403 from the /models probe is the only definitive "session expired" signal
     // for web-cookie auth, so a non-auth status is treated as a valid session.
-    return { valid: true, error: null, unsupported: false };
+    return { valid: true, error: null, unsupported: false, ...incomplete };
   } catch (error: unknown) {
     return toWebCookieValidationErrorResult(provider, error);
   }

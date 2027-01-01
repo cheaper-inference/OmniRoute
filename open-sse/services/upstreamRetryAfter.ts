@@ -115,3 +115,20 @@ export function resolveRetryAfterResetAtMs(
   const dateMs = new Date(retryAfter).getTime();
   return Number.isNaN(dateMs) ? null : dateMs;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Instant (epoch ms) X-RateLimit-Reset points at in a daily-quota 429: epoch seconds, epoch
+ * milliseconds or a date. `null` when it is absent, unreadable or past. At most 24 h away,
+ * because the quota is daily.
+ */
+export function readDailyResetHeaderAtMs(headers: HeaderBag, nowMs: number): number | null {
+  const value = new Headers(headers ?? undefined).get("x-ratelimit-reset")?.trim();
+  if (!value) return null;
+  const epoch = Number(value);
+  const epochMs = epoch > 10_000_000_000 ? epoch : epoch * 1000;
+  const resetAtMs = HTTP_DATE_RE.test(value) ? Date.parse(value) : epochMs;
+  if (!Number.isFinite(resetAtMs) || resetAtMs <= nowMs) return null;
+  return Math.min(resetAtMs, nowMs + DAY_MS);
+}

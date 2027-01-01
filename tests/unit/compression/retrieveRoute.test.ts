@@ -31,3 +31,46 @@ test("returns {found:false} for an unknown hash (never throws)", async () => {
   const body = await res.json();
   assert.equal(body.found, false);
 });
+
+test("HTTP and MCP agree on retrieval options and retain distinct hash formats", async () => {
+  const { ccrRetrieveInput } = await import("../../../open-sse/mcp-server/schemas/ccrTools.ts");
+  const short = { hash: "abcdef" };
+  assert.equal((await route.POST(makeReq(short))).status, 200);
+  assert.equal(ccrRetrieveInput.safeParse(short).success, false);
+
+  const valid = {
+    hash: "0123456789abcdef01234567",
+    mode: "lines",
+    n: 10_000,
+    start: 1,
+    end: 2,
+    pattern: "x".repeat(512),
+    unique: true,
+  };
+  assert.deepEqual(ccrRetrieveInput.parse(valid), valid);
+  assert.equal((await route.POST(makeReq(valid))).status, 200);
+
+  const invalid = {
+    ...valid,
+    mode: "other",
+    n: 10_001,
+    start: 0,
+    end: 1.5,
+    pattern: "x".repeat(513),
+    unique: 1,
+  };
+  const expected = ["mode", "n", "start", "end", "pattern", "unique"];
+  const parsed = ccrRetrieveInput.safeParse(invalid);
+  assert.ok(!parsed.success);
+  assert.deepEqual(
+    parsed.error.issues.map((issue) => issue.path[0]),
+    expected
+  );
+  const response = await route.POST(makeReq(invalid));
+  assert.equal(response.status, 400);
+  const { details } = await response.json();
+  assert.deepEqual(
+    details.map((issue: { path: string[] }) => issue.path[0]),
+    expected
+  );
+});

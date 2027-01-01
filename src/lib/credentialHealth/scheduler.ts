@@ -30,9 +30,11 @@ import {
   isCredentialProbeInconclusive,
   resolveInconclusiveProbeRecheckDelayMs,
 } from "@/lib/credentialHealth/probePolicy";
+import { isBanDisabled } from "@/lib/providers/operatorDisable";
 import { isInRefreshBackoff } from "@/lib/tokenRefreshCircuit";
 import { emit } from "@/lib/events/eventBus";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { SEARCH_VALIDATOR_CONFIGS } from "@/lib/providers/validation/searchProviders";
 
@@ -398,6 +400,8 @@ export async function sweep(): Promise<void> {
           conn &&
           conn.id &&
           (conn.authType === "apikey" || conn.authType === "oauth") &&
+          // #21725: a refused account the operator's setting left on waits for the operator.
+          !(isBanDisabled(conn) && isParkedTestStatus(conn.testStatus)) &&
           // #9970: search-provider "validation" fires a REAL billed upstream
           // query (e.g. POST api.tavily.com/search) — never sweep these.
           !(conn.provider in SEARCH_VALIDATOR_CONFIGS)

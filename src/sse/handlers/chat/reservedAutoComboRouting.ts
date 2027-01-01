@@ -106,7 +106,7 @@ function rejectResolvedCombo(
   const denied = validateResolvedAutoComboAccess(request, apiKeyInfo, policyModel, name);
   if (denied || !asked.isEmpty) return denied;
   return logHandlerRejection(emptyAutoRouteResponse(modelStr, combo, { adviseRetry: true }), {
-    path: new URL(request.url).pathname,
+    request,
     model: modelStr,
     requestBody: asked.body ?? null,
     apiKeyId: apiKeyInfo?.id ?? null,

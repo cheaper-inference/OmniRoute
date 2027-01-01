@@ -90,6 +90,8 @@ export type CompatModelRow = {
   normalizeToolCallId?: boolean;
   preserveOpenAIDeveloperRole?: boolean;
   isHidden?: boolean;
+  /** Per-model no-log flag as persisted (true = withhold). */
+  noLog?: boolean;
   /** #12172: per-modality visibility overrides (`{ chat: true }`) — see `isHiddenForModality`. */
   hiddenModalities?: Record<string, boolean>;
   upstreamHeaders?: Record<string, string>;
@@ -103,6 +105,10 @@ export type CompatModelRow = {
   /** #1904: manual vision-capability override for custom models whose upstream
    * discovery metadata doesn't self-report an image input modality. */
   supportsVision?: boolean;
+  /** Opt-in manual thinking-capable flag for custom models (self-hosted reasoning backends). */
+  supportsThinking?: boolean;
+  /** "operator" when the flag above was set by hand; discovery stores the flag without it. */
+  thinkingCapabilitySource?: string;
   isFree?: boolean;
 };
 
@@ -630,10 +636,33 @@ export function anyUpstreamHeadersBadge(
 // page client AND extracted components can import them without a cycle.
 // ---------------------------------------------------------------------------
 
-export function buildCompatMap(rows: CompatModelRow[]): CompatModelMap {
+export function buildCompatMap(rows?: CompatModelRow[]): CompatModelMap {
   const m = new Map<string, CompatModelRow>();
+  if (!rows) return m;
   for (const r of rows) if (r.id) m.set(r.id, r);
   return m;
+}
+
+/**
+ * Effective top-level per-model `noLog` flag for UI toggle state:
+ * custom row wins (including an explicit `false`); otherwise compat override.
+ * Matches `getModelNoLog()` in `src/lib/db/models.ts`.
+ */
+export function resolveModelNoLogOverride(
+  modelId: string,
+  customMap: CompatModelMap,
+  overrideMap?: CompatModelMap,
+  fallback?: boolean
+): boolean | undefined {
+  const custom = customMap.get(modelId);
+  if (custom && Object.prototype.hasOwnProperty.call(custom, "noLog")) {
+    return custom.noLog === true;
+  }
+  const override = overrideMap?.get(modelId);
+  if (override && Object.prototype.hasOwnProperty.call(override, "noLog")) {
+    return override.noLog === true;
+  }
+  return fallback;
 }
 
 /** The endpoint/modality this dashboard hides models from — see `readActiveHiddenFlag`. */
@@ -1008,6 +1037,15 @@ export function normalizeAndValidateHttpBaseUrl(
 // ---------------------------------------------------------------------------
 // PassthroughModelsSection test-all helpers (Issue #3610)
 // ---------------------------------------------------------------------------
+
+export function getProviderModelTestId(
+  modelId: string,
+  currentModelId: string,
+  pageProviderId: string,
+  testProviderId: string
+): string {
+  return pageProviderId === testProviderId ? currentModelId : `${testProviderId}/${modelId}`;
+}
 
 /**
  * Builds the JSON body for a single-model batch-test request.

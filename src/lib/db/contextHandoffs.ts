@@ -1,3 +1,4 @@
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance, rowToCamel } from "./core";
 
 export interface HandoffPayload {
@@ -173,6 +174,7 @@ export function hasActiveHandoff(sessionId: string, comboName: string): boolean 
 /**
  * Record a model usage entry for a session/combo combination.
  * Used by context-relay to track which models have been active.
+ * The combo calls this with the answer in hand, so a VACUUM only loses the row.
  *
  * @param sessionId - The session identifier.
  * @param comboName - The combo name.
@@ -188,11 +190,15 @@ export function recordSessionModelUsage(
   connectionId?: string
 ): void {
   const db = getDbInstance() as unknown as DbLike;
-  db.prepare(
-    `INSERT INTO session_model_history
+  skipDuringVacuum(() =>
+    db
+      .prepare(
+        `INSERT INTO session_model_history
       (session_id, combo_name, model_str, provider, connection_id)
      VALUES (?, ?, ?, ?, ?)`
-  ).run(sessionId, comboName, modelStr, provider, connectionId || null);
+      )
+      .run(sessionId, comboName, modelStr, provider, connectionId || null)
+  );
 }
 
 /**

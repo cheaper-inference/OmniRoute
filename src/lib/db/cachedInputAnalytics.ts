@@ -1,6 +1,7 @@
 import { cacheReadSubtotalSql, cacheReadUnknownCountSql } from "./cacheReadSql";
 import { getDbInstance } from "./core";
 import {
+  buildArchivedCoverageProbe,
   buildUnifiedSource,
   type BuildUnifiedSourceOptions,
   type UnifiedSourceResult,
@@ -22,6 +23,7 @@ type MeasurementRow = {
   cachedInputTokens: number | null;
   knownFreshInputTokens: number | null;
   cachedInputTokensComplete: number;
+  unclassifiedInputTokens: number | null;
 };
 
 export function getCachedInputAnalytics(
@@ -30,53 +32,13 @@ export function getCachedInputAnalytics(
   /** A source already built from `options`, such as a rollup (#22825). */
   source: UnifiedSourceResult = buildUnifiedSource(options)
 ): {
-  summary: CachedInputMeasurement;
+  summary: CachedInputMeasurement & { unclassifiedInputTokens?: number };
   byModel: Array<CachedInputMeasurement & { model: string }>;
   byProviderModel: Map<string, CachedInputMeasurement>;
 } {
-  const { unifiedSource, unifiedParams } = source;
-  const db = getDbInstance();
-  const unknownCount = cacheReadUnknownCountSql(
-    "cached_input_tokens",
-    "COALESCE(SUM(cached_input_unknown_requests), 0)",
-    "SUM(requests)"
-  );
-  const columns = `${cacheReadSubtotalSql("cached_input_tokens")} as cachedInputTokens,
-    ${cacheReadSubtotalSql("known_fresh_input")} as knownFreshInputTokens,
-    ${unknownCount} = 0 as cachedInputTokensComplete,
-    TOTAL(cached_input_tokens) > ${Number.MAX_SAFE_INTEGER} as cacheOverflow,
-    TOTAL(known_fresh_input) > ${Number.MAX_SAFE_INTEGER} as freshOverflow`;
-  // Group raw/archived usage once at the finest required grain. Derive the
-  // coarser rows in SQLite to keep its SUM/NULL and integer arithmetic
-  // semantics, rather than summing large JS numbers or rescanning history.
-  // In particular GROUP BY model alone can select idx_uh_model and scan the
-  // whole history, even for a short timestamp range.
-  const rollupColumns = `CASE WHEN COALESCE(MAX(cacheOverflow), 0) = 0
-      THEN ${cacheReadSubtotalSql("cachedInputTokens")} END as cachedInputTokens,
-    CASE WHEN COALESCE(MAX(freshOverflow), 0) = 0
-      THEN ${cacheReadSubtotalSql("knownFreshInputTokens")} END as knownFreshInputTokens,
-    COALESCE(MIN(cachedInputTokensComplete), 1) = 1
-      AND TOTAL(cachedInputTokens) <= ${Number.MAX_SAFE_INTEGER} as cachedInputTokensComplete`;
-  const measurements = db
-    .prepare<MeasurementRow & { kind: number }>(
-      `
-    WITH provider_model AS MATERIALIZED (
-      SELECT provider, model, ${columns}
-      FROM ${unifiedSource} AS _u
-      GROUP BY provider, model
-    )
-    SELECT 0 AS kind, NULL AS provider, NULL AS model, ${rollupColumns}
-    FROM provider_model
-    UNION ALL
-    SELECT 1, NULL, model, ${rollupColumns}
-    FROM provider_model GROUP BY model
-    UNION ALL
-    SELECT 2, provider, model, cachedInputTokens, knownFreshInputTokens, cachedInputTokensComplete
-    FROM provider_model
-    ORDER BY kind, provider, model
-    `
-    )
-    .all(unifiedParams);
+  const measurements = getDbInstance()
+    .prepare<MeasurementRow & { kind: number }>(measurementsSql(source.unifiedSource))
+    .all(source.unifiedParams);
   const summary = measurements.find((row) => row.kind === 0);
   const rows = measurements.filter((row) => row.kind === 1);
   const filteredHistoryMissing = keyFilteredHistoryMissing(options);
@@ -98,16 +60,76 @@ export function getCachedInputAnalytics(
     byProviderModel.set(key, addMeasurement(existing, row));
   }
   return {
-    summary: {
-      cachedInputTokens: summary?.cachedInputTokens ?? null,
-      knownFreshInputTokens: summary?.knownFreshInputTokens ?? 0,
-      cachedInputTokensComplete:
-        !filteredHistoryMissing && Boolean(summary?.cachedInputTokensComplete ?? true),
-    },
+    summary: summaryMeasurement(summary, filteredHistoryMissing),
     byModel: Array.from(models.values(), boundMeasurement),
     byProviderModel: new Map(
       Array.from(byProviderModel, ([key, row]) => [key, boundMeasurement(row)])
     ),
+  };
+}
+
+/** The column's total, or NULL when any row could not prove its value. */
+function provenTotalSql(column: string): string {
+  return `CASE WHEN COUNT(${column}) = COUNT(*) THEN TOTAL(${column}) END`;
+}
+
+/** The whole window (kind 0), each model (kind 1) and each provider and model (kind 2). */
+function measurementsSql(unifiedSource: string): string {
+  const unknownCount = cacheReadUnknownCountSql(
+    "cached_input_tokens",
+    "COALESCE(SUM(cached_input_unknown_requests), 0)",
+    "SUM(requests)"
+  );
+  const columns = `${cacheReadSubtotalSql("cached_input_tokens")} as cachedInputTokens,
+    ${cacheReadSubtotalSql("known_fresh_input")} as knownFreshInputTokens,
+    ${unknownCount} = 0 as cachedInputTokensComplete,
+    ${provenTotalSql("unclassified_input_tokens")} as unclassifiedInputTokens,
+    TOTAL(cached_input_tokens) > ${Number.MAX_SAFE_INTEGER} as cacheOverflow,
+    TOTAL(known_fresh_input) > ${Number.MAX_SAFE_INTEGER} as freshOverflow`;
+  // Group raw/archived usage once at the finest required grain. Derive the
+  // coarser rows in SQLite to keep its SUM/NULL and integer arithmetic
+  // semantics, rather than summing large JS numbers or rescanning history.
+  // In particular GROUP BY model alone can select idx_uh_model and scan the
+  // whole history, even for a short timestamp range.
+  const rollupColumns = `CASE WHEN COALESCE(MAX(cacheOverflow), 0) = 0
+      THEN ${cacheReadSubtotalSql("cachedInputTokens")} END as cachedInputTokens,
+    CASE WHEN COALESCE(MAX(freshOverflow), 0) = 0
+      THEN ${cacheReadSubtotalSql("knownFreshInputTokens")} END as knownFreshInputTokens,
+    COALESCE(MIN(cachedInputTokensComplete), 1) = 1
+      AND TOTAL(cachedInputTokens) <= ${Number.MAX_SAFE_INTEGER} as cachedInputTokensComplete,
+    ${provenTotalSql("unclassifiedInputTokens")} as unclassifiedInputTokens`;
+  return `
+    WITH provider_model AS MATERIALIZED (
+      SELECT provider, model, ${columns}
+      FROM ${unifiedSource} AS _u
+      GROUP BY provider, model
+    )
+    SELECT 0 AS kind, NULL AS provider, NULL AS model, ${rollupColumns}
+    FROM provider_model
+    UNION ALL
+    SELECT 1, NULL, model, ${rollupColumns}
+    FROM provider_model GROUP BY model
+    UNION ALL
+    SELECT 2, provider, model, cachedInputTokens, knownFreshInputTokens, cachedInputTokensComplete,
+      unclassifiedInputTokens
+    FROM provider_model
+    ORDER BY kind, provider, model
+    `;
+}
+
+function summaryMeasurement(
+  row: MeasurementRow | undefined,
+  filteredHistoryMissing: boolean
+): CachedInputMeasurement & { unclassifiedInputTokens?: number } {
+  const unclassified = filteredHistoryMissing ? null : row?.unclassifiedInputTokens;
+  return {
+    ...(Number.isSafeInteger(unclassified) && unclassified > 0
+      ? { unclassifiedInputTokens: unclassified }
+      : {}),
+    cachedInputTokens: row?.cachedInputTokens ?? null,
+    knownFreshInputTokens: row?.knownFreshInputTokens ?? 0,
+    cachedInputTokensComplete:
+      !filteredHistoryMissing && Boolean(row?.cachedInputTokensComplete ?? true),
   };
 }
 
@@ -145,22 +167,7 @@ function boundMeasurement<T extends MeasurementTotal>(measurement: T): T & Cache
 
 // Key-filtered history omits archives because they contain no key identity.
 function keyFilteredHistoryMissing(options: BuildUnifiedSourceOptions): boolean {
-  const archiveConditions = ["date < @cutoff", "total_requests > 0"];
-  const archiveParams: Record<string, string> = {
-    cutoff: options.rawCutoffDate,
-  };
-  if (options.sinceIso) {
-    archiveConditions.push("date >= @since");
-    archiveParams.since = options.sinceIso.slice(0, 10);
-  }
-  if (options.untilIso) {
-    archiveConditions.push("date <= @until");
-    archiveParams.until = options.untilIso.slice(0, 10);
-  }
-  return (
-    !!options.apiKeyWhere &&
-    !!getDbInstance()
-      .prepare(`SELECT 1 FROM daily_usage_summary WHERE ${archiveConditions.join(" AND ")} LIMIT 1`)
-      .get(archiveParams)
-  );
+  if (!options.apiKeyWhere) return false;
+  const { sql, params } = buildArchivedCoverageProbe(options);
+  return !!getDbInstance().prepare(sql).get(params);
 }

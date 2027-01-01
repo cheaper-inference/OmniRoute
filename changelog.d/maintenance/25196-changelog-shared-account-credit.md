@@ -1,0 +1,1 @@
+- **chore(release):** the changelog now credits the person who wrote the change when a pull request is opened by the `KeakReleaseBot` account, and gives no contributor credit to automation accounts ([#25196](https://github.com/cheaper-inference/OmniRoute/pull/25196))

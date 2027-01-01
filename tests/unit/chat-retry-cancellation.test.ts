@@ -31,7 +31,10 @@ test(
     const realSetTimeout = globalThis.setTimeout;
     t.mock.method(globalThis, "setTimeout", (...args: Parameters<typeof setTimeout>) => {
       const timer = realSetTimeout(...args);
-      if (args[1] === retryAfterMs) setImmediate(() => client.abort("test client cancellation"));
+      // The wait leaves out the time already spent on the 429, so it can be a few ms shorter.
+      const waitMs = args[1] ?? 0;
+      if (attempts.length === 1 && waitMs > retryAfterMs - 1000 && waitMs <= retryAfterMs)
+        setImmediate(() => client.abort("test client cancellation"));
       return timer;
     });
     t.mock.method(globalThis, "fetch", async (_url: string, init?: RequestInit) => {

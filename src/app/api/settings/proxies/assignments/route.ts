@@ -1,5 +1,5 @@
 import { handleProxyAssignmentPut } from "@/lib/api/proxyAssignmentWrite";
-import { getProxyAssignments } from "@/lib/db/proxies";
+import { getApiKeyIdsUsingProxy, getProxyAssignments } from "@/lib/db/proxies";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -26,7 +26,12 @@ export async function GET(request: Request) {
     const filtered = scopeId
       ? assignments.filter((entry) => entry.scopeId === scopeId)
       : assignments;
-    return Response.json({ items: filtered, total: filtered.length });
+    return Response.json({
+      items: filtered,
+      total: filtered.length,
+      // An API key that uses the proxy has no assignment row, but the proxy list counts it.
+      ...(proxyId ? { apiKeyCount: getApiKeyIdsUsingProxy(proxyId).length } : {}),
+    });
   } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to load proxy assignments");
   }

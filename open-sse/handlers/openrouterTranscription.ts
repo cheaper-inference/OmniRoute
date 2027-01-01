@@ -110,7 +110,7 @@ export async function handleOpenRouterTranscription(
       status: res.status,
       headers: { "Content-Type": res.headers.get("content-type") || "application/json" },
     });
-  } catch (err) {
+  } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     return errorResponse(500, `Transcription request failed: ${error.message}`);
   }
