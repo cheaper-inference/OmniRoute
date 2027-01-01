@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { extractSection } from "./sync-next-cycle.mjs";
+import { marked } from "marked";
 import { isMainModule } from "../lib/is-main-module.mjs";
 
 const RELEASE_TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -15,27 +15,65 @@ const CONTRIBUTOR_ROWS = [
   "| 🙌 Contributors credited in entries |",
 ];
 
+function lineBreakCount(raw) {
+  return raw.split("\n").length - 1;
+}
+
+function hideLines(visible, start, raw) {
+  const endExclusive = start + lineBreakCount(raw) + (raw.endsWith("\n") ? 0 : 1);
+  for (let i = start; i < endExclusive; i++) visible[i] = false;
+}
+
+/** Use the existing GFM lexer: headings and rows inside code/HTML are not Markdown statistics. */
 function visibleMarkdownLines(lines) {
-  let fence;
-  return lines.map((line) => {
-    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fence) {
-      if (
-        marker &&
-        marker[1][0] === fence[0] &&
-        marker[1].length >= fence.length &&
-        marker[2].trim() === ""
-      ) {
-        fence = undefined;
+  const source = lines.join("\n");
+  const visible = lines.map(() => true);
+  let offset = 0;
+  let lineIndex = 0;
+  for (const token of marked.lexer(source, { gfm: true })) {
+    // The lexer exposes raw blocks. Never guess at their offsets if the lexer
+    // normalized the input: that could cut or replace the wrong source span.
+    if (!source.startsWith(token.raw, offset)) {
+      throw new Error("Markdown block offsets do not match the original source");
+    }
+    if (token.type === "code" || token.type === "html") {
+      hideLines(visible, lineIndex, token.raw);
+    } else if (token.type === "paragraph") {
+      // Inline comments can span lines of an otherwise visible paragraph. The
+      // inline lexer distinguishes them from literal backticks containing <!--.
+      let inlineLine = lineIndex;
+      for (const inline of token.tokens ?? []) {
+        if (inline.type === "html" && inline.raw.startsWith("<!--")) {
+          hideLines(visible, inlineLine, inline.raw);
+        }
+        inlineLine += lineBreakCount(inline.raw);
       }
-      return false;
     }
-    if (marker && (marker[1][0] === "~" || !marker[2].includes("`"))) {
-      fence = marker[1];
-      return false;
-    }
-    return true;
-  });
+    offset += token.raw.length;
+    lineIndex += lineBreakCount(token.raw);
+  }
+  if (offset !== source.length) throw new Error("Markdown lexer did not cover the source");
+  return visible;
+}
+
+function visibleVersionSection(markdown, version) {
+  const lines = markdown.split(/\r?\n/);
+  const visible = visibleMarkdownLines(lines);
+  const isVersionHeading = (line) => /^ {0,3}##[ \t]+\[/.test(line);
+  const heading = `[${version}]`;
+  const starts = lines.flatMap((line, i) =>
+    visible[i] && isVersionHeading(line) && line.replace(/^ {0,3}##[ \t]+/, "").startsWith(heading)
+      ? [i]
+      : []
+  );
+  if (starts.length !== 1) return null;
+  const start = starts[0];
+  const next = lines.findIndex((line, i) => i > start && visible[i] && isVersionHeading(line));
+  let end = next < 0 ? lines.length : next;
+  // Keep all content within the version, including code/HTML comments. Only
+  // remove the ordinary trailing blank lines and inter-version rule.
+  while (end > start && visible[end - 1] && ["", "---"].includes(lines[end - 1].trim())) end--;
+  return lines.slice(start, end).join("\n");
 }
 
 function skipBlankLines(lines, offset) {
@@ -47,8 +85,20 @@ function skipBlankLines(lines, offset) {
 function endOfStatisticsTable(lines, visible, offset) {
   let end = offset;
   while (end < lines.length && visible[end] && /^ {0,3}\|/.test(lines[end])) end++;
-  if (end - offset < 2) throw new Error("Missing statistics table");
+  const table = marked.lexer(lines.slice(offset, end).join("\n"), { gfm: true });
+  if (
+    table.length !== 1 ||
+    table[0].type !== "table" ||
+    table[0].header.length !== 2 ||
+    table[0].align.length !== 2
+  ) {
+    throw new Error("Missing statistics table with a valid two-column header and delimiter");
+  }
   return end;
+}
+
+function normalizeRow(line) {
+  return line.replace(/^ {0,3}(?=\|)/, "");
 }
 
 function findStatistics(markdown) {
@@ -61,9 +111,9 @@ function findStatistics(markdown) {
   const start = headings[0];
   const tableStart = skipBlankLines(lines, start + 1);
   let end = endOfStatisticsTable(lines, visible, tableStart);
-  const mainTable = lines.slice(tableStart, end);
+  const mainTable = lines.slice(tableStart, end).map(normalizeRow);
   for (const prefix of CONTRIBUTOR_ROWS) {
-    const rows = lines.filter((line, i) => visible[i] && line.startsWith(prefix));
+    const rows = lines.map(normalizeRow).filter((line, i) => visible[i] && line.startsWith(prefix));
     if (
       rows.length !== 1 ||
       !mainTable.includes(rows[0]) ||
@@ -87,10 +137,7 @@ function findStatistics(markdown) {
 export function renderReleaseFiles(tag, taggedChangelog, draft) {
   if (!RELEASE_TAG.test(tag)) throw new Error("Expected a version tag, e.g. v3.8.56");
   const version = tag.slice(1);
-  const headingCount = taggedChangelog
-    .split(/\r?\n/)
-    .filter((line) => line.startsWith(`## [${version}]`)).length;
-  const section = headingCount === 1 ? extractSection(taggedChangelog, version) : null;
+  const section = visibleVersionSection(taggedChangelog, version);
   if (!section) throw new Error(`Expected exactly one CHANGELOG section for ${tag}`);
   const canonical = findStatistics(section);
   const assetName = `CHANGELOG-${tag}.md`;

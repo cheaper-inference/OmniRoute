@@ -243,3 +243,136 @@ test("an incomplete adjacent Entries by type block is rejected instead of duplic
   assert.match(result.stderr, /Missing statistics table/);
   assert.throws(() => readFileSync(path.join(out, "release-body.md")));
 });
+
+test("HTML-comment-only statistics cannot satisfy draft validation", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  writeFileSync(draftPath, "<!--\n" + stats("211", "208") + "\n-->\n");
+  const result = render(tag, out, draftPath);
+  assert.notEqual(result.status, 0);
+  assert.throws(() => readFileSync(path.join(out, "release-body.md")));
+});
+
+test("hidden statistics before real statistics remain unchanged and are not duplicates", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  const hidden = "<!--\n" + stats("1", "1") + "\n-->\n\n";
+  writeFileSync(draftPath, hidden + draft);
+  const result = render(tag, out, draftPath);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    readFileSync(path.join(out, "release-body.md"), "utf8"),
+    hidden +
+      draft
+        .replace("**211**", "**214**")
+        .replace("**208**", "**211**")
+        .replace("**1,426**", "**1,427**")
+  );
+});
+
+test("missing or invalid Markdown table header and delimiter fail before either output", (t) => {
+  for (const malformed of [
+    finalSection.replace("| | |\n| --- | ---: |\n", ""),
+    finalSection.replace("| --- | ---: |", "| ordinary | text |"),
+    finalSection.replace("| | |", "| only-one |"),
+  ]) {
+    const { out, render } = fixture(t, malformed);
+    const result = render(tag, out);
+    assert.notEqual(result.status, 0);
+    assert.throws(() => readFileSync(path.join(out, "release-body.md")));
+    assert.throws(() => readFileSync(path.join(out, "CHANGELOG-v3.8.56.md")));
+  }
+});
+
+test("valid statistics indented zero through three spaces are accepted", (t) => {
+  for (let spaces = 0; spaces <= 3; spaces++) {
+    const { out, draftPath, render } = fixture(t);
+    const indented = stats("211", "208")
+      .split("\n")
+      .map((line) => (line ? " ".repeat(spaces) + line : line))
+      .join("\n");
+    writeFileSync(draftPath, indented);
+    const result = render(tag, out, draftPath);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      readFileSync(path.join(out, "release-body.md"), "utf8"),
+      /People who contributed \| \*\*214\*\*/
+    );
+  }
+});
+
+test("a visible indented contributor row outside the generated table is a duplicate", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  writeFileSync(draftPath, draft + "\n   | 👥 People who contributed | **999** |\n");
+  const result = render(tag, out, draftPath);
+  assert.notEqual(result.status, 0);
+  assert.throws(() => readFileSync(path.join(out, "release-body.md")));
+});
+
+test("fenced and hidden version headings never truncate or duplicate the tagged ledger", (t) => {
+  const section =
+    finalSection +
+    "\n\n```md\n## [3.8.55] — fenced example\n## [3.8.56] — duplicate example\n---\n```\n\n<!--\n## [3.8.55] — hidden example\n-->\n\n- Last entry must remain.";
+  const { out, render } = fixture(t, section);
+  const result = render(tag, out);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(path.join(out, "CHANGELOG-v3.8.56.md"), "utf8"), section + "\n");
+});
+
+test("a fenced different-version heading alone cannot silently cut later ledger entries", (t) => {
+  const section = finalSection + "\n\n~~~md\n## [3.8.55] — example\n~~~\n\n- Later real entry.";
+  const { out, render } = fixture(t, section);
+  const result = render(tag, out);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(path.join(out, "CHANGELOG-v3.8.56.md"), "utf8"), section + "\n");
+});
+
+test("a malformed draft table is rejected as well as a malformed tagged table", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  writeFileSync(draftPath, draft.replace("| --- | ---: |", "| ordinary | text |"));
+  const result = render(tag, out, draftPath);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /valid two-column header and delimiter/);
+  assert.throws(() => readFileSync(path.join(out, "release-body.md")));
+});
+
+test("literal inline comment examples do not hide later statistics", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  const intro = "Use `<!--` and `-->` to demonstrate a comment.\n\n";
+  writeFileSync(draftPath, intro + draft);
+  const result = render(tag, out, draftPath);
+  assert.equal(result.status, 0, result.stderr);
+  const body = readFileSync(path.join(out, "release-body.md"), "utf8");
+  assert.ok(body.startsWith(intro));
+  assert.match(body, /People who contributed \| \*\*214\*\*/);
+});
+
+test("a contributor row hidden inside an inline multiline comment is not a duplicate", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  const intro =
+    "Visible prefix <!--\n   | 👥 People who contributed | **999** |\n--> visible suffix\n\n";
+  writeFileSync(draftPath, intro + draft);
+  const result = render(tag, out, draftPath);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(readFileSync(path.join(out, "release-body.md"), "utf8").startsWith(intro));
+});
+
+test("a visible indented version heading ends the ledger but a preceding fenced heading does not", (t) => {
+  const section =
+    finalSection + "\n\n```md\n## [3.8.55] — example\n```\n- Real entry immediately after fence.";
+  const tagged = section + "\n\n   ## [3.8.54] — visible section\n\n- Different release.";
+  const { out, render } = fixture(t, tagged);
+  const result = render(tag, out);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(path.join(out, "CHANGELOG-v3.8.56.md"), "utf8"), section + "\n");
+});
+
+test("a visible statistics heading immediately after a closing HTML comment is not hidden", (t) => {
+  const { out, draftPath, render } = fixture(t);
+  const hidden = "<!--\n" + stats("1", "1") + "\n-->\n";
+  writeFileSync(draftPath, hidden + stats("211", "208"));
+  const result = render(tag, out, draftPath);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    readFileSync(path.join(out, "release-body.md"), "utf8"),
+    hidden + stats("214", "211")
+  );
+});
