@@ -14,6 +14,7 @@ import {
   resolveSyntxToken,
   syntxAuthHeaders,
 } from "../services/syntxAuth.ts";
+import { toolChoiceForbidsCalls } from "../translator/webTools.ts";
 import { inferSyntxAiName, mapSyntxModel } from "../services/syntxModels.ts";
 import { fetchUntrustedRemoteImage } from "../utils/remoteMediaFetch.ts";
 import {
@@ -418,6 +419,7 @@ function parseSyntxExecuteInput(
 }
 
 function requestHasTools(bodyObj: JsonRecord, messages: SyntxChatMessage[]): boolean {
+  if (toolChoiceForbidsCalls(bodyObj.tool_choice)) return false;
   return (
     (Array.isArray(bodyObj.tools) && bodyObj.tools.length > 0) ||
     messagesHaveSyntxToolTraffic(messages)
@@ -432,6 +434,8 @@ function composeSyntxText(
     messages: session.sessionMessages,
     tools: session.isolated || session.sessionReset ? undefined : bodyObj.tools,
     reuseChat: session.reuseChat,
+    // No catalog in this turn. It is not recorded as sent, so a later turn still gets it.
+    emulateTools: toolChoiceForbidsCalls(bodyObj.tool_choice) ? false : undefined,
     toolsAlreadyInjected: Boolean(
       session.reuseChat && session.priorToolsFp && !session.catalogChanged
     ),

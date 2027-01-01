@@ -588,7 +588,7 @@ test("AntigravityExecutor.collectStreamToResponse converts textual tool call SSE
     "gemini-3.8-flash-low",
     "https://example.com",
     { Authorization: "Bearer ag-token" },
-    { request: {} }
+    { request: { tools: [{ functionDeclarations: [{ name: "search_files" }] }] } }
   );
   const payload = await result.response.json();
   const choice = payload.choices[0];

@@ -1,0 +1,1 @@
+- **fix(providers):** text that looks like a tool call now stays as text in Cursor, and in Antigravity without streaming, when the request declares no tool or sends `tool_choice: none`. Antigravity also keeps it when the request does not declare the written tool. With `tool_choice: none`, DeepSeek web, TwinMind and SYNTX do the same and no longer ask the model for a tool call.

@@ -23,6 +23,8 @@ export type AntigravityCollectedStream = {
   remainingCredits: Array<{ creditType: string; creditAmount: string }> | null;
   pendingThoughtSignature?: string | null;
   signatureNamespace?: string | null;
+  /** Names that text may turn into a call (`permittedAntigravityTools`). Absent = not known. */
+  permittedTools?: ReadonlySet<string> | null;
   /** A `finishReason`, or `[DONE]` with no error event before it, arrived: the answer is complete. */
   ended?: boolean;
   upstreamError?: { code?: unknown; status?: unknown; message?: unknown };
@@ -65,6 +67,50 @@ export function parseAntigravityTextualToolCall(
   } catch {
     return null;
   }
+}
+
+type SentTool = {
+  functionDeclarations?: Array<{ name?: unknown }>;
+  function_declarations?: Array<{ name?: unknown }>;
+};
+
+/**
+ * The tools that the sent request lets the model call, in the sent spelling and in the client's.
+ * Null when the body carries no `request`.
+ */
+export function permittedAntigravityTools(
+  sent: Record<string, unknown>
+): ReadonlySet<string> | null {
+  const request = sent.request as
+    | {
+        tools?: unknown;
+        toolConfig?: {
+          functionCallingConfig?: { mode?: unknown; allowedFunctionNames?: unknown };
+        };
+      }
+    | undefined;
+  if (!request) return null;
+  const { mode, allowedFunctionNames: allowed } = request.toolConfig?.functionCallingConfig ?? {};
+  if (String(mode).toUpperCase() === "NONE") return new Set();
+  const declared = (Array.isArray(request.tools) ? (request.tools as SentTool[]) : [])
+    .flatMap((tool) => tool?.functionDeclarations ?? tool?.function_declarations ?? [])
+    .map((declaration) => declaration?.name)
+    .filter((name): name is string => typeof name === "string");
+  const permitted =
+    Array.isArray(allowed) && allowed.length > 0
+      ? declared.filter((name) => allowed.includes(name))
+      : declared;
+  const clientNames = sent._toolNameMap instanceof Map ? sent._toolNameMap : new Map();
+  return new Set(permitted.flatMap((name) => [name, clientNames.get(name) ?? name]));
+}
+
+/** The model may write the name in another casing or after a prefix (`functions.read_file`). */
+function permitsTextualCall(permitted: ReadonlySet<string>, name: string): boolean {
+  const written = name.toLowerCase();
+  return [...permitted].some((tool) => {
+    const prefix = written.slice(0, written.length - tool.length);
+    return written === prefix + tool.toLowerCase() && /(^|[.:/])$/.test(prefix);
+  });
 }
 
 export function addAntigravityTextualToolCall(
@@ -151,7 +197,11 @@ export function processAntigravitySSEPayload(
         }
         if (typeof part.text === "string" && !part.thought) {
           const textualToolCall = parseAntigravityTextualToolCall(part.text);
-          if (textualToolCall) {
+          const permitted = collected.permittedTools;
+          if (
+            textualToolCall &&
+            (!permitted || permitsTextualCall(permitted, textualToolCall.name))
+          ) {
             addAntigravityTextualToolCall(collected, textualToolCall);
           } else {
             collected.textContent += part.text;
