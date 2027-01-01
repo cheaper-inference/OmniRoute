@@ -1,0 +1,1 @@
+- **fix(db):** the clean-up of old rows no longer scans the whole table of compression run telemetry, A2A task events, memories or exclusive connection leases on each pass. A migration adds one index per table on the column that the clean-up filters by.
