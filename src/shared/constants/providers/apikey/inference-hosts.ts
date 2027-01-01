@@ -227,6 +227,20 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     freeNote: "API inference requires a payment card or prepayment (checked 2026-11-27).",
     apiHint: "Add a payment card or prepay in the DeepInfra console before calling the API.",
   },
+  llmbridge: {
+    id: "llmbridge",
+    serviceKinds: ["llm"],
+    alias: "llmbridge",
+    name: "LLM Bridge",
+    icon: "hub",
+    color: "#64748B",
+    textIcon: "LB",
+    passthroughModels: true,
+    website: "https://llmbridge.org",
+    hasFree: false,
+    apiHint:
+      "Use an API key from your own LLM Bridge account. Account-specific model availability and limits are shown in the provider dashboard. https://llmbridge.org/en/docs",
+  },
   telnyx: {
     id: "telnyx",
     serviceKinds: ["llm"],
