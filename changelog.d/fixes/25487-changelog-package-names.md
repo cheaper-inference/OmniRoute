@@ -1,0 +1,1 @@
+- **fix(release):** the changelog totals no longer count npm package names written without code marks, such as `@opencode-ai/plugin`, as contributors. The totals of v3.8.57 are corrected. ([#25487](https://github.com/cheaper-inference/OmniRoute/pull/25487))
