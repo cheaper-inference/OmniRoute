@@ -11,7 +11,7 @@ test("OpenRouter caches keep separate files and TTL rules when refresh fails", a
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openrouter-cache-"));
   const env = {
     DATA_DIR: dir,
-    OPENROUTER_CATALOG_TTL_MS: "invalid",
+    OPENROUTER_CATALOG_TTL_MS: "1000",
     OPENROUTER_PROVIDER_STATS_TTL_MS: "invalid",
   };
   for (const [key, value] of Object.entries(env)) {
