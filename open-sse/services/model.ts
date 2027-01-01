@@ -8,6 +8,7 @@ import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffor
 import { hasProviderModelAlias, resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import { resolveActivePrefixedProviderModel } from "./prefixedProviderModel.ts";
 import { logger } from "../utils/logger.ts";
+import { TERMINAL_TEST_STATUSES } from "../utils/parkedStatus.ts";
 import { boundedMap } from "../../src/lib/quota/boundedMap.ts";
 
 export { resolveProviderAlias };
@@ -227,10 +228,27 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-5.3-codex-spark",
 ]);
 
+// OpenAI served these bare ids before the Codex plan was preferred for them, so it stays the
+// next provider: a plan without quota or with an ended login must not fail a request that the
+// OpenAI key can still serve.
+const CODEX_NATIVE_MODELS_BACKED_BY_OPENAI = new Set(["gpt-6-sol", "gpt-6-luna"]);
+
+function openAiFailoverTargets(
+  modelId: string,
+  alternatives: string[],
+  activeProviders: Set<string> | null
+): string[] {
+  const openAiServesIt = alternatives.includes("openai") && activeProviders?.has("openai");
+  return openAiServesIt && CODEX_NATIVE_MODELS_BACKED_BY_OPENAI.has(modelId)
+    ? [`openai/${modelId}`]
+    : [];
+}
+
 interface ProviderConnectionLike {
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
+  testStatus?: unknown;
   createdAt?: unknown;
 }
 
@@ -472,6 +490,21 @@ async function getActiveProviderSet() {
     return new Set(providers);
   } catch {
     return null;
+  }
+}
+
+/** False when every active Codex connection is expired, banned or out of credits. */
+async function hasUsableCodexConnection(): Promise<boolean> {
+  try {
+    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+    const connections = (await getCachedProviderConnections()) as ProviderConnectionLike[];
+    return connections.some(
+      (connection) =>
+        getProviderIdFromConnection(connection) === "codex" &&
+        !TERMINAL_TEST_STATUSES.has(String(connection.testStatus).toLowerCase())
+    );
+  } catch {
+    return true;
   }
 }
 
@@ -858,14 +891,22 @@ async function resolveModelByProviderInference(
           reads?.catalogCache
         )
       ).providers.includes("codex");
+    const failoverTargets = openAiFailoverTargets(
+      modelId,
+      codexNativeAlternatives,
+      activeProviders
+    );
     if (
       codexNativeAlternatives.length === 0 ||
-      (activeProviders?.has("codex") && (await codexServesModel()))
+      (activeProviders?.has("codex") &&
+        (failoverTargets.length === 0 || (await hasUsableCodexConnection())) &&
+        (await codexServesModel()))
     ) {
       return {
         provider: "codex",
         model: modelId,
         extendedContext,
+        ...(failoverTargets.length > 0 ? { failoverTargets } : {}),
       };
     }
   }
