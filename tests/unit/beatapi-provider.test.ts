@@ -10,6 +10,7 @@ import {
   getTargetFormat,
   shouldPreserveClaudeThinkingSignatures,
 } from "../../open-sse/services/provider.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers/apikey/index.ts";
@@ -17,6 +18,8 @@ import { AGGREGATOR_PROVIDER_IDS } from "../../src/shared/constants/providers.ts
 
 const API_ROOT = "https://api.beatapi.io/v1";
 const TEST_CREDENTIAL = ["sk", "beatapi", "unit", "test", "placeholder"].join("-");
+
+test.after(() => resetDbInstance());
 
 test("BeatAPI routes through the standard OpenAI endpoints and authenticates via /v1/tasks", () => {
   assert.equal(REGISTRY.beatapi, beatapiProvider);
