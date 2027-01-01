@@ -5,6 +5,8 @@
     "authRequired": "Autentifikatsiya talab qilinadi. OMNIROUTE_API_KEY ni sozlang yoki quyidagi buyruqni bajaring: omniroute setup",
     "rateLimited": "So‘rovlar tezligi chegarasidan oshib ketildi. {seconds}s dan keyin qayta urinib ko‘ring.",
     "timeout": "So‘rov {ms}ms dan so‘ng vaqt tugashi sababli bekor qilindi.",
+    "timeoutWrite": "{ms} msdan keyin soʻrov vaqti tugadi. Harakat allaqachon bajarilgan bo'lishi mumkin. Buyruqni qayta ishga tushirishdan oldin tekshiring.",
+    "timeoutInvalid": "{name} {value} ga e'tibor bermaslik: u butun millisekundlar soni bo'lishi kerak.",
     "success": "Tayyor.",
     "yes": "ha",
     "no": "yo‘q",
@@ -13,12 +15,31 @@
     "cancelled": "Bekor qilindi.",
     "jsonOpt": "JSON formatida chiqarish",
     "yesOpt": "Tasdiqlash so‘rovini o‘tkazib yuborish",
-    "positiveIntegerRequired": "Limit musbat butun son boʻlishi kerak.",
+    "positiveIntegerRequired": "Bu musbat butun son bo'lishi kerak.",
     "starHint": "★ OmniRoute bepul. Agar u yordam bergan bo'lsa, yulduz boshqalarga uni topishga yordam beradi: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` faqat shu mashinada ishlaydi, lekin maqsad {server}. Hech narsa o'zgarmadi.",
+    "useThere": "  Ushbu server uchun `omniroute {alternative}` ishga tushiring",
+    "runOnThatMachine": "  Ushbu server uchun uni o'sha mashinada ishga tushiring.",
+    "runHere": "  Ushbu mashina uchun quyidagilardan foydalaning: --base-url {url}",
+    "actsHere": "`omniroute {command}` {server} da emas, bu mashinada ishlaydi.",
+    "needsValue": "--base-url va --context qiymatga muhtoj. Hech narsa o'zgarmadi."
   },
   "setup": {
     "title": "OmniRoute sozlamalari",
+    "database": "Ma'lumotlar bazasi: {path}",
+    "askPassword": "Endi administrator paroli oʻrnatilsinmi?",
     "passwordPrompt": "Administrator paroli",
+    "confirmPassword": "Parolni tasdiqlang",
+    "passwordMismatch": "Parollar mos kelmaydi.",
+    "passwordTooShort": "Parol kamida 8 ta belgidan iborat bo'lishi kerak.",
+    "passwordSkipped": "Parolni sozlash oʻtkazib yuborildi. Boshqaruv paneliga kirish o‘chirilgan.",
+    "askProvider": "Birinchi provayderingizni hozir qo'shasizmi?",
+    "chooseProvider": "Provayderni tanlang:",
+    "provider": "Provayder",
+    "providerApiKey": "{name} uchun API kirish kaliti",
+    "providerApiKeyRequired": "Provayder API kaliti talab qilinadi. --api-key foydalaning yoki OMNIROUTE_API_KEY ni o'rnating.",
     "providerPrompt": "Standart provayder (o‘tkazib yuborish uchun bo‘sh qoldiring)",
     "done": "Sozlash yakunlandi",
     "passwordSet": "Administrator paroli sozlandi",
@@ -27,8 +48,10 @@
     "testPassed": "Provayder sinovdan muvaffaqiyatli o‘tdi",
     "testFailed": "Provayder sinovdan o‘tmadi: {error}",
     "loginEnabled": "Kirish: yoqilgan (parol yangilandi)",
+    "loginUnchanged": "Kirish: yoqilgan",
     "loginDisabled": "Kirish: o‘chirilgan",
     "providerInfo": "Provayder: {info}",
+    "providerSkipped": "Ta'minlovchi: o'tkazib yuborilgan",
     "opencode": "OpenCode uchun birga taqdim etilgan @omniroute/opencode-plugin ni o‘rnatish va sozlash"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Xarajat budjetlarini boshqarish",
+      "unknownKey": "Hech bir API kaliti nomi yoki ID \"{scope}\" ga ega emas. Har bir byudjet bitta API kalitiga tegishli.",
+      "ambiguousKey": "Bir nechta API tugmalari \"{scope}\" deb nomlanadi. Ushbu IDs dan birini ishlating: {ids}",
       "set": {
-        "scope": "Budjet qamrovi (standart: global)",
-        "period": "Budjet davri: daily|weekly|monthly (standart: monthly)"
+        "key": "Cheklash uchun API kalitining nomi yoki ID",
+        "period": "Budjet davri: daily|weekly|monthly (standart: monthly)",
+        "invalidAmount": "Yaroqsiz miqdor: {amount}. 0 dan yuqori raqamdan foydalaning yoki cheklovlarni olib tashlash uchun `omniroute usage budget reset <key>` ishga tushiring.",
+        "limitEnded": "Ogohlantirish: \"{name}\" uchun ${limit} {period} chegarasi endi amal qilmaydi. Bu kunlik chegaradan keldi. Uni qayta o'rnatish uchun ishga tushiring: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Har bir \"{name}\" byudjet chegarasi olib tashlansinmi? Uning ogohlantirish chegarasi va qayta o'rnatish vaqti ham yo'qoladi."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Jurnallarni API kaliti boʻyicha filtrlash"
     },
     "utilization": {
-      "description": "API kalitidan foydalanish koʻrsatkichlarini koʻrsatish",
-      "api_key": "API kaliti boʻyicha filtrlash"
+      "description": "API kalitidan foydalanish koʻrsatkichlarini koʻrsatish"
     },
     "history": {
       "description": "Soʻrovlar tarixini koʻrsatish",
@@ -225,7 +254,7 @@
     "description": "Provayder, model, kombinatsiya yoki API kaliti boʻyicha taqsimlangan xarajatlar hisobotini koʻrsatish",
     "period": "Vaqt oraligʻi: 1d|7d|30d|90d|ytd|all (standart: 30d)",
     "since": "Boshlanish sanasi (ISO formati, masalan, 2026-01-01) — --period parametrini bekor qiladi",
-    "until": "Tugash sanasi (ISO formati)",
+    "until": "Tugash sanasi (ISO formati); faqat sana, masalan, 2026-01-31, UTC ga butun kunni o'z ichiga oladi",
     "group_by": "Natijalarni quyidagicha guruhlash: provider|model|api-key|combo|day (standart: provider)",
     "api_key_filter": "Muayyan API kaliti bo‘yicha filtrlash",
     "limit": "Ko‘rsatiladigan qatorlarning maksimal soni (standart: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Joriy ma’lumotlar {ts} sanasidagi zaxira nusxasi bilan almashtirilsinmi?",
     "createDescription": "OmniRoute ma’lumotlarining zaxira nusxasini yaratish",
     "nameOpt": "Zaxira nusxasi uchun maxsus nom",
-    "cloudOpt": "Zaxira nusxasini bulutli xotiraga yuklash",
     "encryptOpt": "Zaxira nusxasini AES-256-GCM bilan shifrlash",
     "keyFileOpt": "Shifrlash maxfiy iborasi saqlangan fayl yo‘li",
     "excludeOpt": "Andozaga mos fayllarni istisno qilish (takrorlash mumkin)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Shifrlash maxfiy iborasi:",
     "noPassphrase": "Shifrlangan zaxira nusxasi uchun maxfiy ibora talab qilinadi.",
     "restoreDecryptFailed": "Zaxira {name} shifrini hal qilib bo'lmadi (noto'g'ri parol yoki shikastlangan fayl); hech narsa o'zgarmadi.",
-    "cloudFailed": "Ogohlantirish: bulutga yuklash amalga oshmadi. Mahalliy zaxira nusxasi saqlandi.",
-    "cloudUploaded": "Bulutdagi zaxira nusxasi yuklandi: {url}",
+    "cloudRefused": "--cloud ishlamaydi va endi rad etilgan. Hech narsa qilinmadi. Busiz, zaxira nusxasi ushbu mashinada saqlanadi.",
     "auto": {
       "title": "Zaxiralash jadvali",
       "enableDescription": "Rejalashtirilgan avtomatik zaxiralashni yoqish",
@@ -354,9 +381,18 @@
     "saved": "Natijalar {path} manziliga saqlandi",
     "compareTitle": "Modellarni taqqoslash",
     "compareMinTwo": "--compare uchun kamida ikkita model talab qilinadi (vergul bilan ajratilgan)",
-    "noProviders": "Hech qanday provayder sozlanmagan. Quyidagi buyruq bilan qoʻshing: omniroute keys add"
+    "noProviders": "Hech qanday provayder sozlanmagan. Quyidagi bilan bittasini qo'shing: omniroute providers add <provider>"
   },
   "update": {
+    "description": "OmniRoute yangilanishlarini tekshiring yoki qo'llang",
+    "title": "OmniRoute yangilanishi",
+    "current": "Joriy versiya: {version}",
+    "latest": "Eng so'nggi versiya: {version}",
+    "currentUnknown": "Joriy versiyani aniqlab bo‘lmadi",
+    "latestUnknown": "So‘nggi versiyani tekshirib bo‘lmadi. npm mavjudmi?",
+    "applyHint": "Avtomatik o'rnatish uchun `omniroute update --apply` ishga tushiring.",
+    "confirm": "{latest} yangilanishini davom ettirasizmi?",
+    "backupFailed": "Zaxira nusxasini yaratib bo‘lmadi. Yangilash bekor qilindi.",
     "checking": "Yangilanishlar tekshirilmoqda...",
     "upToDate": "Allaqachon eng soʻnggi versiya ({version}).",
     "available": "Yangilanish mavjud: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "OmniRoute avtorizatsiya siyosatlarini boshqarish",
+    "description": "Muvaffaqiyatsiz urinishlardan keyin qulflangan identifikatorlarni ko'ring",
     "list": {
-      "description": "Siyosatlarni roʻyxatlash",
-      "kind": "Tur boʻyicha filtrlash (allow|deny|rate-limit|cost-cap)",
-      "scope": "Doira boʻyicha filtrlash (global|api-key|provider)"
-    },
-    "get": {
-      "description": "ID boʻyicha siyosat tafsilotlarini olish"
-    },
-    "create": {
-      "description": "JSON fayldan siyosat yaratish",
-      "file": "Siyosat JSON fayliga yoʻl"
-    },
-    "update": {
-      "description": "JSON fayldan siyosatni yangilash",
-      "file": "Siyosat JSON fayliga yoʻl"
-    },
-    "delete": {
-      "description": "ID boʻyicha siyosatni oʻchirish",
-      "yes": "Tasdiqlash soʻrovini oʻtkazib yuborish"
-    },
-    "evaluate": {
-      "description": "Siyosatni sinov tariqasida baholash (chiqish kodi 0=ruxsat berilgan, 4=rad etilgan)",
-      "api_key": "Baholash uchun API kaliti",
-      "action": "Tekshiriladigan amal (masalan, chat, embed, admin)",
-      "resource": "Resurs yoʻli yoki identifikatori",
-      "context": "JSON obyekti sifatidagi qoʻshimcha kontekst"
+      "description": "Qulflangan identifikatorlarni sanab o'ting"
     },
     "export": {
-      "description": "Barcha siyosatlarni JSON faylga eksport qilish"
-    },
-    "import": {
-      "description": "Siyosatlarni JSON fayldan import qilish",
-      "overwrite": "Bir xil ID ga ega mavjud siyosatlarni almashtirish"
+      "description": "Qulflangan identifikatorlarni JSON fayliga eksport qiling"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Ko‘rsatiladigan jurnal satrlari soni",
     "typeRequired": "Tunnel turi kiritilishi shart.",
     "noLogs": "Jurnallar mavjud emas.",
-    "notAvailable": "Tunnel ma’lumotlari mavjud emas.",
-    "noTunnels": "Faol tunnellar yo‘q.",
+    "approveFirst": "Tailscale birinchi navbatda sizning ruxsatingizni talab qiladi. {url} oching va qayta urinib ko'ring.",
+    "notOpened": "Tunnel ochilmadi.",
+    "stillOpen": "Tunnel hali ham ochiq.",
+    "tailscaleStopWarning": "Bu OmniRoute Funnel ni yopadi. Agar OmniRoute ushbu mashinada Tailscale boshlagan bo'lsa, Tailscale ham to'xtaydi va siz u orqali masofaviy kirishni yo'qotishingiz mumkin. Ishlayotgan Tailscale ishlashda davom etadi.",
+    "openElsewhere": "Boshqa dastur ushbu mashinaning 443-portini internetga ochiq tutadi.",
+    "closedPort": "Funnel endi butun port 443, shu jumladan boshqa dasturlarning yozuvlari uchun o'chirilgan.",
+    "daemonNeedsPassword": "OmniRoute boshlagan Tailscale hamon ishlayapti. Uni to'xtatish uchun asboblar panelida sudo parolini kiritib, Funnel ni ishga tushiring va to'xtating.",
+    "daemonUnverified": "Tailscale hali ham ishlayotgan bo'lishi mumkin. OmniRoute uni boshlaganini tasdiqlagandagina uni to'xtatadi.",
+    "daemonKeptInUse": "Tailscale hali ham ishlamoqda, chunki u orqali boshqa narsa xizmat qiladi.",
     "infoTitle": "Tunnel ma’lumoti: {type}",
     "rotated": "Tunnel URL manzili yangilandi: {url}",
     "confirmRotate": "{type} tunneli yangilansinmi? (yangi URL yaratiladi)"
@@ -553,7 +568,7 @@
     "description": "Muvofiqlik va MCP audit jurnallariga kirish",
     "source": "Jurnal manbasi: all|compliance|mcp (standart: all)",
     "since": "Shu vaqt tamgʻasidan keyingi yozuvlarni qaytarish (ISO 8601)",
-    "until": "Shu vaqt tamgʻasigacha boʻlgan yozuvlarni qaytarish (ISO 8601)",
+    "until": "Faqat muvofiqlik jurnali: ushbu vaqt tamg'asigacha yozuvlarni qaytarish (ISO 8601); faqat sana o'sha butun kunni UTC ichiga oladi",
     "tail": {
       "description": "Soʻnggi audit jurnali yozuvlarini koʻrsatish",
       "follow": "Yangi yozuvlarni uzluksiz kuzatib borish (har 2 soniyada tekshirish)",
@@ -583,8 +598,7 @@
       "description": "Oʻrnatilgan koʻnikmalarni roʻyxatlash",
       "type": "Tur boʻyicha filtrlash (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Faqat yoqilgan koʻnikmalarni koʻrsatish",
-      "disabled": "Faqat oʻchirilgan koʻnikmalarni koʻrsatish",
-      "api_key": "API kaliti boʻyicha filtrlash"
+      "disabled": "Faqat oʻchirilgan koʻnikmalarni koʻrsatish"
     },
     "get": {
       "description": "Koʻnikma tafsilotlarini ID boʻyicha olish"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "To‘plam uchun baholashni ishga tushirish",
-      "model": "Baholanadigan model IDsi (standart: auto)",
+      "model": "Baholash uchun ID modeli (standart: to'plam modellari)",
       "combo": "Muayyan kombinatsiyani nomi bo‘yicha majburan tanlash",
-      "concurrency": "Bir vaqtda bajariladigan namunalar soni (standart: 4)",
-      "tag": "Keyinroq filtrlash uchun ushbu ishga tushirishga teg qo‘yish",
-      "watch": "Ishga tushirish jarayonini yakunlanguniga qadar kuzatish"
+      "concurrency": "E'tiborga olinmagan. Qadimgi skriptlar ishlashda davom etishi uchun qabul qilingan",
+      "tag": "E'tiborga olinmagan. Qadimgi skriptlar ishlashda davom etishi uchun qabul qilingan",
+      "watch": "E'tiborga olinmagan. Qadimgi skriptlar ishlashda davom etishi uchun qabul qilingan",
+      "waiting": "To'plamni ishga tushirish. Bu bir necha daqiqa vaqt olishi mumkin. Ctrl + C kutishni to'xtatadi, lekin server ishga tushirishni tugatadi."
     },
     "list": {
       "description": "Baholash ishga tushirishlarini ro‘yxatlash",
@@ -846,7 +861,7 @@
     "output": "Chiqish formati (table, json, jsonl, csv)",
     "quiet": "Muhim bo‘lmagan chiqishni yashirish",
     "no_color": "Rangli chiqishni o‘chirish",
-    "timeout": "HTTP so‘rovi uchun kutish vaqti, millisekundlarda",
+    "timeout": "HTTP so'rovining kutish vaqti millisekundlarda. Agar bu yoki OMNIROUTE_HTTP_TIMEOUT_MS o'rnatilmagan bo'lsa, chat va repl 21 daqiqa kutadi, chat --stream javob sarlavhalarini 30 soniya kutadi, eval run uchun esa cheklov yo'q",
     "api_key": "OmniRoute serveri uchun API kaliti",
     "base_url": "OmniRoute serverining asosiy URL manzili",
     "context": "Ushbu buyruq uchun ishlatiladigan server konteksti/profili",
@@ -928,6 +943,75 @@
       "limit": "Maksimal natijalar soni"
     }
   },
+  "review": {
+    "description": "Tanlangan yamoqni mahalliy sifatida ko‘rib chiqing yoki GitHub CLI hisobingiz orqali tortib olish so‘rovini oching",
+    "local": "Ushbu kompyuterda GitHub bilan bog'lanmasdan Git patchini oching",
+    "list": "Oxirgi, qadalgan, muallif yoki soʻralgan sharhlarni koʻrsatish",
+    "filter": "`recent`, `pinned`, `authored` yoki `requested` tanlang",
+    "show": "Pull so'rovini oching va tasdiqlangan farqni shaxsiy mahalliy xotiraga saqlang",
+    "pin": "Faol GitHub foydalanuvchisi uchun ushbu tortishish soʻrovini mahkamlang",
+    "remove": "Ushbu kompyuterda ushbu tortib olish so'rovini olib tashlang",
+    "expand": "Sinov fayllari va test ma'lumotlarining yamoqlarini ko'rsating",
+    "draft": "Ko'rsatilgan bosh majburiyatga qarshi shaxsiy qoralamani saqlang",
+    "drafts": "Bu boshda saqlangan qoralamalarni yoki tanlangan eski versiyani tiklang",
+    "discard": "Bitta mahalliy qoralamani ID bo‘yicha o‘chirib tashlang",
+    "revision": "`omniroute review show` dan to'liq 40 belgili bosh commit",
+    "input": "izoh yoki almashtirish matnini o'z ichiga olgan UTF-8 fayli",
+    "path": "Pull so'rovidagi joriy fayl yo'li",
+    "line": "Tanlangan qismdagi oxirgi qator",
+    "start": "Ko'p qatorli sharh uchun birinchi qator",
+    "side": "joriy fayl uchun RIGHT yoki oldingi fayl uchun LEFT",
+    "asSuggestion": "Kirish faylini almashtirish sifatida ko'ring. Bo'sh fayl o'chirishni taklif qiladi.",
+    "copy": "`omniroute review show` dan joriy taklif ID o'rnini chop eting",
+    "submit": "Saqlangan qoralamadan ko'rib chiqishni ko'rib chiqing va uni faqat tasdiqlangandan keyin yuboring",
+    "event": "`comment`, `approve` yoki `request-changes` tanlang",
+    "labels": "Mavjud ombor yorliqlarini qidiring",
+    "search": "Yorliq nomlarini matn bo‘yicha filtrlang",
+    "label": "Mavjud yorliqni qo'shish yoki o'chirishni oldindan ko'rish",
+    "confirm": "Buyruqni oldindan ko'rishdan aniq kod bilan takrorlang",
+    "pending": "Qayta urinishdan oldin ajoyib GitHub operatsiyasini tekshiring",
+    "resolve": "Tekshirilgan natijani `applied` yoki `not-applied` sifatida yozib oling. Bu faqat mahalliy holatni o'zgartiradi.",
+    "localHeading": "Mahalliy yamoq · masofaviy harakatlar o'chirilgan",
+    "collapsed": "Sinov patchi yashirin. Uni ko'rsatish uchun --expand-tests foydalaning.",
+    "noPatch": "Ikkilik fayl yoki mavjud bo'lmagan matn tuzatmasi",
+    "stale": "Eski farq · masofaviy harakatlar o'chirilgan",
+    "current": "Oxirgi commit",
+    "base": "Bazaviy commit",
+    "checks": "Avtomatlashtirilgan tekshiruvlar",
+    "activeLabels": "Yorliqlar",
+    "depends": "Quyidagiga bog'liq",
+    "partial": "Panel cheklar, teglar yoki muhokamalarning cheklangan to'plamini ko'rsatadi. To'liq ro'yxat uchun GitHub oching.",
+    "readOnly": "Faqat o'qish uchun",
+    "outstanding": "Yechilmagan munozaralar",
+    "outdated": "Eskirgan yoki tasdiqlanmagan langar",
+    "suggestion": "Taklif",
+    "original": "Joriy qatorlar",
+    "replacement": "O'zgartirish",
+    "deleteLines": "Ushbu qatorlarni olib tashlang",
+    "command": "Ko'rib chiqish so'rovi tekshirilmoqda.",
+    "loading": "Faol GitHub hisobi va ombori tekshirilmoqda.",
+    "localOnly": "Tanlangan yamoqni mahalliy o'qish.",
+    "confirmNotice": "Hisob, tahrir va tarkibni tekshiring. Uni yuborish uchun ushbu buyruqni --confirm va ko'rsatilgan kod bilan takrorlang.",
+    "submitted": "GitHub o'zgarishlarni tan oldi.",
+    "failedRefresh": "Farqni yangilab bo‘lmadi. Oxirgi tasdiqlangan majburiyat koʻrsatilmoqda.",
+    "error": {
+      "file": "Tanlangan UTF-8 patch yoki qoralama faylni va uning hajmini tekshiring.",
+      "target": "owner/repository va ijobiy pull so'rov raqamidan foydalaning.",
+      "github": "GitHub foydalanish mumkin bo'lgan natijani qaytarmadi. Mavjud gh hisobingiz va omborga kirishni tekshiring.",
+      "owner": "Faol GitHub foydalanuvchisi yoki ombori oʻzgartirildi. Sharhni yana oching.",
+      "anchor": "Joriy taklif ID yoki bitta boʻlakda qoʻshni qatorlarni tanlang. Takliflar uchun o'ngdagi joriy qatorlar kerak.",
+      "changed": "Majburiyat, taklif yoki tanlangan qatorlar o'zgartirildi. Davom etishdan oldin oxirgi sharhni oching.",
+      "staleView": "Saqlangan sharh eskirgan. Yozishdan oldin muvaffaqiyatli yangilanishni kuting.",
+      "limit": "Ushbu sharh mahalliy panel chegaralaridan oshib ketdi. Uni GitHub da oching.",
+      "permission": "Bu hisob bu amalni bu yerda bajara olmaydi. Hisobni tekshiring va so'rov holatini oling.",
+      "event": "Qo'llab-quvvatlanadigan amalni tanlang. Tasdiqlash va oʻzgartirish soʻrovlari uchun umumiy loyiha kerak.",
+      "label": "Joriy holati bu o‘zgartirishga ruxsat beruvchi mavjud yorliqni tanlang.",
+      "confirmation": "Tasdiqlash joriy sharhga mos kelmaydi. Yangi koʻrishni talab qiling.",
+      "busy": "Yana bir ko‘rib chiqish amali kvitansiya qulfini ushlab turadi. Uning tugashini kuting. Agar u uzilib qolgan bo'lsa, CLI ko'rib chiqish qo'llanmasidagi tiklash bosqichlarini bajaring.",
+      "unconfirmed": "Natija noaniq. Qayta urinishdan oldin `omniroute review pending` foydalaning, GitHub tekshiring va natijani `omniroute review resolve` bilan yozib oling.",
+      "failed": "Tekshirish amalini yakunlab bo‘lmadi. Kirishlarni, mahalliy ruxsatlarni va GitHub CLI kirishni tekshiring."
+    }
+  },
   "pricing": {
     "description": "Modellar uchun narx maʼlumotlarini boshqarish",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "GitHub bilan qulfni oching. {userCode} da {verificationUri} kiriting.",
       "unlocked": "@{login} sifatida qulfdan chiqarilgan. Yulduz uchun rahmat.",
       "unlockedStatus": "Radar qulfdan chiqarilgan.",
-      "locked": "Radar qulflangan. Qulfni ochish uchun barcha yoʻnalishli radar yulduzini ishga tushiring.",
+      "locked": "Radar qulflangan. Uni ochish uchun buni ishga tushiring: omniroute radar star",
       "announced": "Radar {enforceAfter} dan GitHub yulduzini talab qiladi.",
       "notRequired": "Radar hozirda GitHub yulduzini talab qilmaydi.",
       "forgotten": "Radar yulduzi ruxsati tozalandi.",
@@ -974,9 +1058,9 @@
       "expired": "GitHub avtorizatsiya muddati tugadi. Buyruqni qayta ishga tushiring.",
       "denied": "GitHub ruxsati rad etildi.",
       "tryLater": "Radar yulduzini tekshirish vaqtincha ishlamayapti. Keyinroq qayta urinib ko‘ring.",
-      "tokenInvalid": "Omniroute radar yulduzi bilan yana GitHub ruxsat bering.",
+      "tokenInvalid": "GitHub-ga qayta ruxsat berish uchun buni ishga tushiring: omniroute radar star",
       "notConfigured": "GitHub login mahalliy serverda sozlanmagan.",
-      "loginRequired": "GitHub ruxsat berish uchun omniroute radar yulduzini ishga tushiring.",
+      "loginRequired": "GitHub-ga ruxsat berish uchun buni ishga tushiring: omniroute radar star",
       "conflictingOptions": "--status, --forget yoki --recheck dan faqat bittasini tanlang.",
       "error": "Radar yulduzcha qulfini ochish tugallanmadi."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Faqat yoqilgan tugunlarni ko‘rsatish"
     },
     "add": {
-      "provider": "Provayder nomi",
+      "provider": "<prefix>/<model> da bo'lgani kabi tugun modellarining prefiksi",
       "baseUrl": "Tugun uchun asosiy URL",
-      "name": "Tugun nomi",
-      "weight": "Yuklamani muvozanatlash vazni",
-      "region": "Hudud tegi",
+      "name": "Tugun nomi (standart: --provider qiymati)",
+      "type": "Qaysi API tugun gapiradi",
+      "apiType": "tugun xizmat qiladigan OpenAI API (chat, responses, embeddings, ...)",
       "authHeader": "Maxsus autentifikatsiya sarlavhasi (key=value)"
     },
     "update": {
       "baseUrl": "Yangi asosiy URL",
-      "name": "Yangi nom",
-      "weight": "Yangi vazn",
-      "region": "Yangi hudud",
-      "enabled": "Yoqish yoki o‘chirish (true|false)"
+      "name": "Yangi nom"
     },
     "remove": {
       "yes": "Tasdiqlashni o‘tkazib yuborish"
@@ -1156,11 +1237,8 @@
     "noCombos": "Hech qanday kombo sozlanmagan.",
     "confirmDelete": "{name} kombosi oʻchirilsinmi?",
     "suggest": {
-      "description": "AI baholashi yordamida vazifa uchun eng yaxshi komboni tavsiya qilish",
-      "task": "Vazifa tavsifi",
-      "maxCost": "Har bir soʻrov uchun AQSH dollaridagi maksimal xarajat",
-      "maxLatencyMs": "Millisekundlardagi maksimal kechikish",
-      "weights": "JSON baholash vaznlari, masalan, {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Bir turdagi vazifa uchun eng yaxshi kombinatsiyani taklif qiling",
+      "task": "Vazifa turi: coding, review, planning, analysis, debugging, documentation",
       "top": "Koʻrsatiladigan eng yaxshi nomzodlar soni (standart: 5)",
       "explain": "Asoslantirishni stderr ga chiqarish",
       "switch": "Eng yuqori baholangan kombinatsiyani faollashtirish"
@@ -1292,9 +1370,7 @@
     "filter": "Daraja bo‘yicha filtrlash (error,warn,info) — vergul bilan ajratilgan",
     "lines": "Olinadigan qatorlar soni",
     "timeout": "Ulanishning kutish vaqti, ms da",
-    "baseUrl": "OmniRoute API asosiy URL manzili",
     "requestId": "So‘rov IDsi bo‘yicha filtrlash",
-    "apiKey": "API kaliti bo‘yicha filtrlash",
     "combo": "Kombo nomi bo‘yicha filtrlash",
     "status": "HTTP holat kodi bo‘yicha filtrlash",
     "durationMin": "So‘rovning minimal davomiyligi, ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Ushbu kompyuterda suhbatga kirishing yoki alohida Git ishchi daraxtini tayyorlang",
+    "worktree": "Yangi ishchi daraxtga sanch. Odatiy bo'lib, joriy HEAD ning toza ishchi daraxtini ko'rib chiqing.",
+    "directory": "Har qanday ombordan tashqarida ushbu yangi yo'lda ishchi daraxtini yarating",
+    "compare": "Asosiy majburiyatni masofaviy omborning HEAD uchun mahalliy kuzatuv ref bilan solishtiring",
+    "include": "Ushbu o'zgartirilgan faylni ombor ildiziga nisbatan nusxalash. Ko'proq fayllar uchun takrorlang.",
+    "confirm": "Buyruqni uning kodi bilan takrorlash orqali aniq ko'rishni tasdiqlang",
+    "status": "Ish daraxti, filial, fayllar va oxirgi saqlangan suratni tekshiring",
+    "restore": "Mahalliy tahrirlarni almashtirmasdan avval tasdiqlangan ishchi daraxtini tugating",
+    "chat": "Mahalliy Claude Code seansini tarmoqlang (fork) yoki tasdiqlangan parcha bilan yangi suhbatni boshlang.",
+    "resume": "Ushbu mahalliy Claude Code seansini tanlangan profil va ish maydonidan tarmoqlang (fork)",
+    "resumeAt": "Ushbu tugallangan Claude yordamchi xabarigacha tarmoqlang (fork). Sukut bo'yicha oxirgi navbat.",
+    "launch": "Tasdiqlangan ishchi daraxtda yangi Claude Code seansini boshlang",
+    "profile": "~/.claude/profiles ostidagi Claude Code profili",
+    "model": "OmniRoute modeli ID",
+    "handoff": "Faqat tasdiqlangan ko'rinadigan suhbatni o'z ichiga olgan JSON fayli tanlangan xabarga aylanadi",
+    "review": "Oldindan ko'rishni ko'rib chiqing. Davom etish uchun ushbu buyruqni --confirm va ko'rsatilgan kod bilan takrorlang.",
+    "clean": "Yangi ishchi daraxti kutilayotgan o'zgarishlarni o'z ichiga olmaydi.",
+    "transferNotice": "Faqat sanab o'tilgan o'zgarishlar nusxalanadi. Oʻchirishlar faqat yangi ishchi daraxtga tegishli.",
+    "starting": "Yangi Claude Code seansini boshlashdan oldin oldindan ko'rishni tekshirish.",
+    "inspect": "Qayta urinishdan oldin `omniroute fork status` tekshiring. Tugallanmagan ishchi daraxtga `omniroute fork restore` kerak bo'lishi mumkin.",
+    "progress": {
+      "setup": "Manbani tekshirish va yangi ishchi daraxtni zaxiralash.",
+      "reserve": "Belgilangan katalogni tekshirish.",
+      "register": "Git bilan tasdiqlangan ishchi daraxtini ro'yxatdan o'tkazish.",
+      "registered": "Git ishchi daraxti egaligini tekshirish.",
+      "publish": "Tanlangan fayl tarkibini tekshirgandan so'ng uni saqlash.",
+      "checkout": "Yo'qolgan kuzatilgan fayllarni tiklash.",
+      "transfer": "Tanlangan o'zgarishlarni tekshirish va nusxalash.",
+      "verify": "Filial, HEAD, indeks va fayllarni tekshirish.",
+      "restore": "Saqlangan ishchi daraxt va uning egasini tekshirish."
+    },
+    "error": {
+      "name": "Harflar, raqamlar, nuqtalar, pastki chiziq yoki tire bilan oddiy nomdan foydalaning.",
+      "path": "Joriy operatsion tizimda mahalliy yo'ldan foydalaning.",
+      "git": "Git bu ombor yoki ishchi daraxtni tasdiqlay olmadi. Git, omborga kirish va har qanday faol operatsiyalarni tekshiring.",
+      "repository": "Git-ni o'rnating va ushbu buyruqni ishlaydigan ombor ichida ishga tushiring.",
+      "base": "Repozitoriyga yaroqli HEAD majburiyati kerak.",
+      "submodules": "Tanlangan topshiriq submodullarni o'z ichiga oladi. Submodullarsiz topshiriqni tanlang yoki Git-da ushbu ishchi daraxtni boshqaring.",
+      "restoreSource": "Saqlangan majburiyat va manba filialini ko'rish uchun `omniroute fork status` ishga tushiring. `omniroute fork restore` qayta urinishdan oldin ushbu filialni tiklang va qayta ko'rib chiqing.",
+      "remote": "Tanlangan masofaviy omborda foydalanish mumkin boʻlgan mahalliy standart kuzatuv koʻrsatkichi yoʻq. Uning HEAD tekshiring.",
+      "destination": "Yangi filial nomini va barcha omborlardan tashqari yangi yo'lni tanlang.",
+      "storage": "DATA_DIR manba va maqsaddan tashqaridagi shaxsiy katalogga o'rnating.",
+      "receipt": "Bu ish daraxti va manbaga mos yozuvlar mavjud emas. `omniroute fork status` va `git worktree list` ni tekshiring.",
+      "exists": "Bu nom uchun yozuv allaqachon mavjud. `omniroute fork status` tekshiring yoki boshqa nom tanlang.",
+      "stale": "Oldindan ko'rish o'zgartirildi. Buyruqni --confirm holda qayta ishga tushiring va yangi natijani ko'rib chiqing.",
+      "file": "O'zgartirilgan oddiy fayllarni tanlang. Shaxsiy, yaratilgan, e'tibor berilmagan, bog'langan yoki katta o'lchamli yo'llar bundan mustasno.",
+      "changed": "Ish daraxti saqlangan suratidan farq qiladi. Davom etishdan oldin uni Git-da tekshiring.",
+      "incomplete": "Ish daraxti to'liq emas. `omniroute fork status` tekshiring. Agar uning yaratilishi to'xtatilgan bo'lsa, `omniroute fork restore` foydalaning.",
+      "locked": "Git band. Indeks blokirovkasini ushlab turgan operatsiya tugashini kuting.",
+      "busy": "Yana bir vilka operatsiyasi bajarilmoqda. Uning tugashini kuting, keyin `omniroute fork status` tekshiring.",
+      "restart": "Ish stolini qayta ishga tushirish davom etmoqda. OmniRoute qayta ochilgandan keyin qayta urinib ko'ring.",
+      "review": "Vilka egasini, fayl ruxsatlarini va `git worktree list` tekshiring. Har qanday tahrirlarni saqlang. Oldingi operatsiya to'xtatilganligini tasdiqlaganingizdan keyingina qayta urinib ko'ring.",
+      "handoff": "Ko'rinadigan parchani, uning yakuniy xabarini ID va hajmini tekshiring.",
+      "offerHandoff": "Claude seansi, tanlangan navbat yoki mijozni qo‘llab-quvvatlashni tasdiqlab bo‘lmadi. Yangi seans uchun --resume va --resume-session-at ni o'tkazib yuboring va tasdiqlangan ko'chirma bilan --handoff foydalaning.",
+      "model": "Yaroqli OmniRoute modelini tanlang ID.",
+      "gateway": "Tanlangan kontekstni tekshiring. HTTPS shlyuzidan yoki mahalliy orqaga qaytish serveridan foydalaning.",
+      "native": "Windows ga mahalliy Claude Code bajariladigan faylni o'rnating.",
+      "child": "Claude Code xatolik bilan chiqdi. Mahalliy o'rnatish va tanlangan profilni tekshiring.",
+      "failed": "Operatsiyani tugatib bo'lmadi. Fayl ruxsatlarini, kiritish formatini va faol qulflarni tekshiring."
+    },
+    "debug": "Mahalliy vilka so'rovi tekshirilmoqda.",
+    "debugHook": "Boshlanish hodisasi va parcha identifikatori tekshirilmoqda.",
+    "hookLoaded": "OmniRoute ushbu yangi sessiyada tasdiqlangan parchani yukladi.",
+    "hookRejected": "OmniRoute bu uzatishni tasdiqlay olmadi. Uni qayta ko'rib chiqing."
+  },
   "repl": {
     "description": "LLM bilan interaktiv ko‘p bosqichli REPL",
     "model": "Foydalaniladigan model (standart: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Claude mijozi yuborishi kerak bo‘lgan token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute’ga {port} portida ulanib bo‘lmadi. Uni 'omniroute serve' bilan ishga tushiring.",
     "notFound": "'claude' CLI PATH ichidan topilmadi.",
-    "toolsHelp": "Kodlash vositasini ishga tushiring (shlyuzni avtomatik ishga tushiradi, bog'langan provayderlaringizdan modellar ro'yxati):\n  omniroute launch <tool> [variantlar] [-- toolArgs...]\n  omniroute launch --list ro'yxati ishga tushiriladigan asboblar\n  asbobni ishga tushirish uchun omniroute launch <tool> --help opsiyalari (--model, --all-models, ...)\n\nAsbob nomisiz ishga tushirish yuqoridagi variantlar bilan Klod kodini ishga tushiradi (eskirgan).",
-    "gatewayDescription": "Omniroute ishga tushirilgan shlyuzni tekshiring yoki boshqaring"
+    "toolsHelp": "Kodlash vositasini ishga tushiring (shlyuzni avtomatik ishga tushiradi, bog'langan provayderlaringizdan modellar ro'yxati):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Ishga tushirish mumkin bo'lgan vositalarni sanab o'ting\n  omniroute launch <tool> --help    Asbobni ishga tushirish variantlari (--model, --all-models, ...)\n\nAsbob nomisiz `launch` yuqoridagi variantlar bilan Claude Code boshlaydi (eskirgan).",
+    "gatewayDescription": "omniroute launch boshlagan shlyuzni tekshiring yoki boshqaring"
   },
   "run": {
     "description": "OmniRoute orqali qoʻllab-quvvatlanadigan CLI nishonini ishga tushirish"

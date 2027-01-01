@@ -1,1 +1,0 @@
-- **feat(dashboard):** each quota group on an Antigravity card has a hide button, saved per account. A hidden group moves to the Hidden list, where one click brings it back, and it no longer sets the color of the card. Routing and quota data stay the same ([#20309](https://github.com/cheaper-inference/OmniRoute/pull/20309) — thanks @JxnLexn)

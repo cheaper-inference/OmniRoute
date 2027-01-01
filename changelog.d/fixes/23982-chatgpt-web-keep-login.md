@@ -1,2 +1,0 @@
-- Save the login ChatGPT renews during `chatgpt-web` turns, and report a signed-out account as an authentication error instead of a browser timeout.
-- Save the renewed login before a retried turn releases its browser context and open the next attempt with it; the save applies only while the connection still holds the login the turn opened.

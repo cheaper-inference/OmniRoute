@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ڈومین ماڈیولز (ہر `databaseSettings.ts` کے پاس ایک یا زیادہ ٹیبلز ہیں): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `evals.ts` `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`
 
-`migrations/` کے پاس 281 ورژن والی `.sql` فائلیں ہیں (آئیڈیمپوٹینٹ، ٹرانزیکشنل) اور اسے بوٹ پر `migrationRunner.ts` کے ذریعے عمل میں لایا جاتا ہے۔
+`migrations/` کے پاس 291 ورژن والی `.sql` فائلیں ہیں (آئیڈیمپوٹینٹ، ٹرانزیکشنل) اور اسے بوٹ پر `migrationRunner.ts` کے ذریعے عمل میں لایا جاتا ہے۔
 
 ہجرت کے دوران بنائی گئی میزیں (کل 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `vertex` `devin-desktop` plus `claudeIdentity.ts` (مشترکہ شناخت مددگار) اور `index.ts` `qoder` رجسٹری)۔
 
-> نوٹ: فراہم کنندگان جو یہاں درج نہیں ہیں وہ `default.ts` کے ذریعہ عام OpenAI- موافق ایگزیکیوٹر کا استعمال کرتے ہوئے پیش کیے جاتے ہیں۔ مکمل فراہم کنندہ کیٹلاگ (541 فراہم کنندگان) `src/shared/constants/providers.ts` میں رہتے ہیں۔
+> نوٹ: فراہم کنندگان جو یہاں درج نہیں ہیں وہ `default.ts` کے ذریعہ عام OpenAI- موافق ایگزیکیوٹر کا استعمال کرتے ہوئے پیش کیے جاتے ہیں۔ مکمل فراہم کنندہ کیٹلاگ (590 فراہم کنندگان) `src/shared/constants/providers.ts` میں رہتے ہیں۔
 
 ### 4.3 `open-sse/translator/`
 

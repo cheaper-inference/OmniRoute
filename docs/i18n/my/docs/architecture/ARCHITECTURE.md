@@ -13,7 +13,7 @@ OmniRoute သည် Next.js ပေါ်တွင် တည်ဆောက်ထ
 
 အဓိကလုပ်ဆောင်ချက်များ-
 
-- CLI/tools များအတွက် OpenAI-compatible API surface (541 providers, 159 executor modules)
+- CLI/tools များအတွက် OpenAI-compatible API surface (590 providers, 159 executor modules)
 - Provider format များအကြား request/response ဘာသာပြန်ခြင်း
 - Model combo fallback (model အစဉ်လိုက် အများအပြား)
 - ဖွဲ့စည်းတည်ဆောက်ထားသော combo အဆင့်များ (`provider + model + connection`) နှင့် `compositeTiers` အပေါ် မူတည်သည့် runtime အစီအစဉ်ချခြင်း
@@ -33,7 +33,7 @@ OmniRoute သည် Next.js ပေါ်တွင် တည်ဆောက်ထ
 - တင်းကျပ်သော OpenAI SDK compatibility အတွက် response sanitization
 - Provider အမျိုးမျိုးနှင့် compatibility ရရှိစေရန် role normalization (developer→system, system→user)
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Provider များ၊ keys များ၊ aliases များ၊ combos များ၊ settings များနှင့် pricing များအတွက် local persistence (213 DB modules)
+- Provider များ၊ keys များ၊ aliases များ၊ combos များ၊ settings များနှင့် pricing များအတွက် local persistence (231 DB modules)
 - အသုံးပြုမှု/ကုန်ကျစရိတ် ခြေရာခံခြင်းနှင့် request logging
 - Device/state အများအပြားအကြား sync ပြုလုပ်ရန် optional cloud sync
 - API access control အတွက် IP allowlist/blocklist

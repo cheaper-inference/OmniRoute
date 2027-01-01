@@ -27,7 +27,8 @@
  *     wave, the release refresh, a translation-only PR) has each changed catalog judged against
  *     itself at the merge base (lib/touched-catalogs.mjs): no key or translation it had may be
  *     lost, no key en.json lacks may appear, no placeholder of an unchanged English value may
- *     break. A catalog new in the PR must carry exactly the key set of en.json.
+ *     break. A catalog new in the PR must carry exactly the key set of en.json. A sync-back of
+ *     main may carry the English texts main published; the gate counts and prints them.
  *
  * Usage:
  *   node scripts/i18n/check-key-completeness.mjs               # blocking (dashboard catalogs)
@@ -48,6 +49,7 @@ import { describeGateMode, resolveGateModeInfo } from "../check/lib/gateMode.mjs
 import { prModeSkipLine } from "./lib/release-mode.mjs";
 import { realpathSync } from "node:fs";
 import {
+  acceptPublishedEnglish,
   findCatalogRegressions,
   findTouchedCatalogs,
   formatRegressions,
@@ -153,7 +155,7 @@ async function loadUntranslatable(catalog) {
  */
 async function judgeChangedCatalogs({ dir, catalog, tag, warnOnly, modeInfo }) {
   const catalogRel = path.relative(ROOT, dir).split(path.sep).join("/");
-  const { base, baseEn, touched } = findTouchedCatalogs({ root: ROOT, catalogRel });
+  const { base, baseEn, synced, touched } = findTouchedCatalogs({ root: ROOT, catalogRel });
   if (!touched.length) {
     const why = base
       ? PR_MODE_MOTIVE
@@ -168,16 +170,30 @@ async function judgeChangedCatalogs({ dir, catalog, tag, warnOnly, modeInfo }) {
     `${tag} ${describeGateMode(modeInfo)} — judging the ${touched.length} locale catalog(s) this PR changed against the merge base ${base.ref} (${base.sha.slice(0, 8)}): ${codes}`
   );
   const regressed = [];
-  for (const { locale, rel, baseLocale } of touched) {
+  const acceptedPerCatalog = [];
+  for (const { locale, rel, baseLocale, publishedLocale, sharedLocale } of touched) {
     const headLocale = JSON.parse(await fs.readFile(path.join(ROOT, rel), "utf8"));
-    const report = findCatalogRegressions({
+    const found = findCatalogRegressions({
       baseEn: baseEn ?? headEn,
       headEn,
       baseLocale,
       headLocale,
       untranslatable,
     });
+    const { report, accepted } = acceptPublishedEnglish(found, {
+      headLocale,
+      baseLocale,
+      published: publishedLocale,
+      shared: sharedLocale,
+    });
+    if (accepted.length) acceptedPerCatalog.push(accepted.length);
     if (!isClean(report)) regressed.push({ locale, report });
+  }
+  if (acceptedPerCatalog.length) {
+    const texts = acceptedPerCatalog.reduce((sum, n) => sum + n, 0);
+    console.log(
+      `${tag} accepted ${texts} English text(s) in ${acceptedPerCatalog.length} catalog(s): this branch brings in ${synced.ref} (${synced.sha.slice(0, 8)}), which published them.`
+    );
   }
   if (!regressed.length) {
     console.log(

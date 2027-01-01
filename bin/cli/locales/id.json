@@ -5,6 +5,8 @@
     "authRequired": "Autentikasi diperlukan. Setel OMNIROUTE_API_KEY atau jalankan: omniroute setup",
     "rateLimited": "Batas permintaan terlampaui. Coba lagi dalam {seconds}d.",
     "timeout": "Permintaan habis waktu setelah {ms}ms.",
+    "timeoutWrite": "Waktu permintaan habis setelah {ms} ms. Tindakan tersebut mungkin sudah dilakukan. Periksa sebelum menjalankan perintah lagi.",
+    "timeoutInvalid": "Mengabaikan {name} {value}: harus berupa bilangan bulat dalam milidetik.",
     "success": "Selesai.",
     "yes": "ya",
     "no": "tidak",
@@ -13,12 +15,31 @@
     "cancelled": "Dibatalkan.",
     "jsonOpt": "Keluaran sebagai JSON",
     "yesOpt": "Lewati konfirmasi",
-    "positiveIntegerRequired": "Batas harus berupa bilangan bulat positif.",
+    "positiveIntegerRequired": "Itu harus berupa bilangan bulat positif.",
     "starHint": "★ OmniRoute gratis. Jika membantu, bintang membantu orang lain menemukannya: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` hanya berfungsi pada mesin ini, tetapi targetnya adalah {server}. Tidak ada yang berubah.",
+    "useThere": "  Untuk server itu, jalankan: `omniroute {alternative}`",
+    "runOnThatMachine": "  Untuk server itu, jalankan di mesin itu.",
+    "runHere": "  Untuk mesin ini, gunakan: --base-url {url}",
+    "actsHere": "`omniroute {command}` bertindak pada mesin ini, bukan pada {server}.",
+    "needsValue": "--base-url dan --context membutuhkan nilai. Tidak ada yang berubah."
   },
   "setup": {
     "title": "Penyiapan OmniRoute",
+    "database": "Basis data: {path}",
+    "askPassword": "Tetapkan kata sandi admin sekarang?",
     "passwordPrompt": "Kata sandi admin",
+    "confirmPassword": "Konfirmasikan kata sandi",
+    "passwordMismatch": "Kata sandi tidak cocok.",
+    "passwordTooShort": "Kata sandi minimal harus 8 karakter.",
+    "passwordSkipped": "Penyiapan kata sandi dilewati. Login dasbor tetap dinonaktifkan.",
+    "askProvider": "Tambahkan penyedia pertama Anda sekarang?",
+    "chooseProvider": "Pilih penyedia:",
+    "provider": "Penyedia",
+    "providerApiKey": "kunci akses API untuk {name}",
+    "providerApiKeyRequired": "Kunci API penyedia diperlukan. Gunakan --api-key atau setel OMNIROUTE_API_KEY.",
     "providerPrompt": "Penyedia default (biarkan kosong untuk melewati)",
     "done": "Penyiapan selesai",
     "passwordSet": "Kata sandi admin telah dikonfigurasi",
@@ -27,8 +48,10 @@
     "testPassed": "Pengujian penyedia berhasil",
     "testFailed": "Pengujian penyedia gagal: {error}",
     "loginEnabled": "Login: diaktifkan (kata sandi diperbarui)",
+    "loginUnchanged": "Login: diaktifkan",
     "loginDisabled": "Login: dinonaktifkan",
     "providerInfo": "Penyedia: {info}",
+    "providerSkipped": "Penyedia: dilewati",
     "opencode": "Instal dan konfigurasikan @omniroute/opencode-plugin bawaan untuk OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Kelola anggaran biaya",
+      "unknownKey": "Tidak ada kunci API yang memiliki nama atau ID \"{scope}\". Setiap anggaran dimiliki oleh satu kunci API.",
+      "ambiguousKey": "Beberapa kunci API diberi nama \"{scope}\". Gunakan salah satu dari IDs ini : {ids}",
       "set": {
-        "scope": "Cakupan anggaran (default: global)",
-        "period": "Periode anggaran: daily|weekly|monthly (default: monthly)"
+        "key": "Nama atau ID dari kunci API yang akan dibatasi",
+        "period": "Periode anggaran: daily|weekly|monthly (default: monthly)",
+        "invalidAmount": "Jumlah tidak valid: {amount}. Gunakan angka di atas 0, atau jalankan `omniroute usage budget reset <key>` untuk menghilangkan batasnya.",
+        "limitEnded": "Peringatan: batas {period} ${limit} pada \"{name}\" tidak berlaku lagi. Itu berasal dari batas harian. Untuk mengaturnya lagi, jalankan: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Hapus setiap batas anggaran \"{name}\"? Ambang batas peringatan dan waktu resetnya juga hilang."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filter log berdasarkan kunci API"
     },
     "utilization": {
-      "description": "Tampilkan metrik penggunaan kunci API",
-      "api_key": "Filter berdasarkan kunci API"
+      "description": "Tampilkan metrik penggunaan kunci API"
     },
     "history": {
       "description": "Tampilkan riwayat permintaan",
@@ -225,7 +254,7 @@
     "description": "Tampilkan laporan biaya dengan perincian berdasarkan provider, model, combo, atau kunci API",
     "period": "Rentang waktu: 1d|7d|30d|90d|ytd|all (default: 30d)",
     "since": "Tanggal mulai (format ISO, mis. 2026-01-01) — menggantikan --period",
-    "until": "Tanggal akhir (format ISO)",
+    "until": "Tanggal akhir (format ISO); jika hanya tanggal, misalnya 2026-01-31, seluruh hari itu dalam UTC ikut disertakan",
     "group_by": "Kelompokkan hasil berdasarkan: provider|model|api-key|combo|day (default: provider)",
     "api_key_filter": "Filter berdasarkan kunci API tertentu",
     "limit": "Jumlah maksimum baris yang akan ditampilkan (default: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Timpa data saat ini dengan cadangan dari {ts}?",
     "createDescription": "Buat cadangan data OmniRoute",
     "nameOpt": "Nama cadangan khusus",
-    "cloudOpt": "Unggah cadangan ke penyimpanan cloud",
     "encryptOpt": "Enkripsi cadangan dengan AES-256-GCM",
     "keyFileOpt": "Jalur ke file yang berisi frasa sandi enkripsi",
     "excludeOpt": "Kecualikan file yang cocok dengan pola (dapat diulangi)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Frasa sandi enkripsi:",
     "noPassphrase": "Frasa sandi diperlukan untuk cadangan terenkripsi.",
     "restoreDecryptFailed": "{name} cadangan tidak dapat didekripsi (frasa sandi salah atau file rusak); tidak ada yang berubah.",
-    "cloudFailed": "Peringatan: pengunggahan ke cloud gagal. Cadangan lokal telah disimpan.",
-    "cloudUploaded": "Cadangan cloud telah diunggah: {url}",
+    "cloudRefused": "--cloud tidak berfungsi dan sekarang ditolak. Tidak ada yang dilakukan. Tanpanya, cadangan disimpan di mesin ini.",
     "auto": {
       "title": "Jadwal Pencadangan",
       "enableDescription": "Aktifkan pencadangan otomatis terjadwal",
@@ -354,9 +381,18 @@
     "saved": "Hasil disimpan ke {path}",
     "compareTitle": "Perbandingan Model",
     "compareMinTwo": "Setidaknya dua model diperlukan untuk --compare (dipisahkan koma)",
-    "noProviders": "Tidak ada penyedia yang dikonfigurasi. Tambahkan dengan: omniroute keys add"
+    "noProviders": "Tidak ada penyedia yang dikonfigurasi. Tambahkan satu dengan: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Periksa atau terapkan pembaruan OmniRoute",
+    "title": "pembaruan OmniRoute",
+    "current": "Versi saat ini: {version}",
+    "latest": "Versi terbaru: {version}",
+    "currentUnknown": "Tidak dapat menentukan versi saat ini",
+    "latestUnknown": "Tidak dapat memeriksa versi terbaru. Apakah npm tersedia?",
+    "applyHint": "Jalankan `omniroute update --apply` untuk menginstal secara otomatis.",
+    "confirm": "Lanjutkan dengan pembaruan ke {latest}?",
+    "backupFailed": "Tidak dapat membuat cadangan. Pembaruan dibatalkan.",
     "checking": "Memeriksa pembaruan...",
     "upToDate": "Sudah menggunakan versi terbaru ({version}).",
     "available": "Pembaruan tersedia: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Kelola kebijakan otorisasi OmniRoute",
+    "description": "Lihat pengidentifikasi terkunci setelah upaya gagal",
     "list": {
-      "description": "Cantumkan kebijakan",
-      "kind": "Filter berdasarkan jenis (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filter berdasarkan cakupan (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Dapatkan detail kebijakan berdasarkan ID"
-    },
-    "create": {
-      "description": "Buat kebijakan dari file JSON",
-      "file": "Jalur ke file JSON kebijakan"
-    },
-    "update": {
-      "description": "Perbarui kebijakan dari file JSON",
-      "file": "Jalur ke file JSON kebijakan"
-    },
-    "delete": {
-      "description": "Hapus kebijakan berdasarkan ID",
-      "yes": "Lewati permintaan konfirmasi"
-    },
-    "evaluate": {
-      "description": "Evaluasi kebijakan uji coba (exit 0=diizinkan, 4=ditolak)",
-      "api_key": "Kunci API yang akan dievaluasi",
-      "action": "Tindakan yang akan diperiksa (misalnya chat, embed, admin)",
-      "resource": "Jalur atau pengenal sumber daya",
-      "context": "Konteks tambahan sebagai objek JSON"
+      "description": "Buat daftar pengidentifikasi yang terkunci"
     },
     "export": {
-      "description": "Ekspor semua kebijakan ke file JSON"
-    },
-    "import": {
-      "description": "Impor kebijakan dari file JSON",
-      "overwrite": "Timpa kebijakan yang ada dengan ID yang sama"
+      "description": "Ekspor pengidentifikasi yang terkunci ke file JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Jumlah baris log yang akan ditampilkan",
     "typeRequired": "Jenis terowongan wajib diisi.",
     "noLogs": "Tidak ada log yang tersedia.",
-    "notAvailable": "Informasi terowongan tidak tersedia.",
-    "noTunnels": "Tidak ada terowongan aktif.",
+    "approveFirst": "Tailscale memerlukan persetujuan Anda terlebih dahulu. Buka {url} dan coba lagi.",
+    "notOpened": "Terowongan itu tidak terbuka.",
+    "stillOpen": "Terowongan masih terbuka.",
+    "tailscaleStopWarning": "Ini menutup Funnel OmniRoute. Jika OmniRoute yang memulai Tailscale di mesin ini, Tailscale juga berhenti, dan Anda mungkin kehilangan akses jarak jauh melalui Tailscale. Tailscale yang sudah berjalan sebelumnya tetap berjalan.",
+    "openElsewhere": "Program lain menjaga port 443 mesin ini tetap terbuka ke internet.",
+    "closedPort": "Funnel sekarang tidak aktif untuk seluruh port 443, termasuk entri program lain.",
+    "daemonNeedsPassword": "Tailscale yang dimulai OmniRoute masih berjalan. Untuk menghentikannya, mulai dan hentikan Funnel di dashboard dengan kata sandi sudo terisi.",
+    "daemonUnverified": "Tailscale mungkin masih berjalan. OmniRoute menghentikannya hanya ketika ia dapat mengonfirmasi bahwa ia memulainya.",
+    "daemonKeptInUse": "Tailscale masih berjalan karena ada hal lain yang disajikan melaluinya.",
     "infoTitle": "Informasi terowongan: {type}",
     "rotated": "URL terowongan dirotasi: {url}",
     "confirmRotate": "Rotasi terowongan {type}? (URL baru akan dibuat)"
@@ -553,7 +568,7 @@
     "description": "Akses log audit kepatuhan dan MCP",
     "source": "Sumber log: all|compliance|mcp (default: all)",
     "since": "Tampilkan entri sejak stempel waktu ini (ISO 8601)",
-    "until": "Tampilkan entri hingga stempel waktu ini (ISO 8601)",
+    "until": "Hanya log kepatuhan: kembalikan entri hingga stempel waktu ini (ISO 8601); satu tanggal saja sudah termasuk sepanjang hari itu dalam UTC",
     "tail": {
       "description": "Tampilkan entri log audit terbaru",
       "follow": "Pantau entri baru secara terus-menerus (polling 2 detik)",
@@ -583,8 +598,7 @@
       "description": "Cantumkan skill yang terinstal",
       "type": "Filter berdasarkan jenis (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Tampilkan hanya skill yang diaktifkan",
-      "disabled": "Tampilkan hanya skill yang dinonaktifkan",
-      "api_key": "Filter berdasarkan kunci API"
+      "disabled": "Tampilkan hanya skill yang dinonaktifkan"
     },
     "get": {
       "description": "Dapatkan detail skill berdasarkan ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Mulai proses evaluasi untuk sebuah suite",
-      "model": "ID model yang akan dievaluasi (default: auto)",
+      "model": "Model ID untuk dievaluasi (default: model suite)",
       "combo": "Paksa kombinasi tertentu berdasarkan nama",
-      "concurrency": "Jumlah sampel serentak (default: 4)",
-      "tag": "Beri tag pada proses ini untuk pemfilteran nanti",
-      "watch": "Pantau progres proses hingga selesai"
+      "concurrency": "Diabaikan. Diterima agar skrip lama tetap berfungsi",
+      "tag": "Diabaikan. Diterima agar skrip lama tetap berfungsi",
+      "watch": "Diabaikan. Diterima agar skrip lama tetap berfungsi",
+      "waiting": "Menjalankan suite. Proses ini dapat memakan waktu beberapa menit. Ctrl + C menghentikan penantian, tetapi server menyelesaikan proses."
     },
     "list": {
       "description": "Cantumkan proses evaluasi",
@@ -846,7 +861,7 @@
     "output": "Format keluaran (table, json, jsonl, csv)",
     "quiet": "Sembunyikan output yang tidak penting",
     "no_color": "Nonaktifkan output berwarna",
-    "timeout": "Batas waktu permintaan HTTP dalam milidetik",
+    "timeout": "batas waktu permintaan HTTP dalam milidetik. Kecuali ini atau OMNIROUTE_HTTP_TIMEOUT_MS disetel, chat dan repl menunggu 21 menit, chat --stream menunggu header respons selama 30 detik, dan eval run tidak memiliki batas",
     "api_key": "Kunci API untuk server OmniRoute",
     "base_url": "URL dasar server OmniRoute",
     "context": "Konteks/profil server untuk perintah ini",
@@ -928,6 +943,75 @@
       "limit": "Hasil maksimum"
     }
   },
+  "review": {
+    "description": "Tinjau patch yang dipilih secara lokal atau buka permintaan penarikan melalui akun GitHub CLI Anda",
+    "local": "Buka patch Git di komputer ini tanpa menghubungi GitHub",
+    "list": "Tampilkan ulasan terkini, yang dipasangi pin, ditulis, atau diminta",
+    "filter": "Pilih `recent`, `pinned`, `authored` atau `requested`",
+    "show": "Buka permintaan tarik dan simpan perbedaan terverifikasi di penyimpanan lokal pribadi",
+    "pin": "Sematkan permintaan tarik ini untuk pengguna GitHub aktif",
+    "remove": "Lepas sematan permintaan tarik ini di komputer ini",
+    "expand": "Tampilkan tambalan file pengujian dan data pengujian",
+    "draft": "Simpan draf pribadi terhadap komit kepala yang ditampilkan",
+    "drafts": "Pulihkan draf tersimpan pada bagian awal ini atau revisi lama yang dipilih",
+    "discard": "Hapus satu draf lokal berdasarkan ID-nya",
+    "revision": "Komit kepala 40 karakter penuh dari `omniroute review show`",
+    "input": "file UTF-8 yang berisi komentar atau teks pengganti",
+    "path": "Jalur file saat ini dalam permintaan tarik",
+    "line": "Baris terakhir pada bongkahan yang dipilih",
+    "start": "Baris pertama untuk komentar multiline",
+    "side": "RIGHT untuk file saat ini atau LEFT untuk file sebelumnya",
+    "asSuggestion": "Perlakukan file masukan sebagai pengganti. File kosong mengusulkan penghapusan.",
+    "copy": "Cetak pengganti ID saran saat ini dari `omniroute review show`",
+    "submit": "Pratinjau ulasan dari draf yang disimpan dan kirimkan hanya setelah konfirmasi",
+    "event": "Pilih `comment`, `approve` atau `request-changes`",
+    "labels": "Cari label repositori yang ada",
+    "search": "Filter nama label berdasarkan teks",
+    "label": "Pratinjau penambahan atau penghapusan label yang ada",
+    "confirm": "Ulangi perintah dengan kode persis dari pratinjau",
+    "pending": "Periksa operasi GitHub yang luar biasa sebelum mencoba lagi",
+    "resolve": "Catat hasil yang diperiksa sebagai `applied` atau `not-applied`. Ini hanya mengubah negara bagian setempat.",
+    "localHeading": "Patch lokal · tindakan jarak jauh dinonaktifkan",
+    "collapsed": "Patch uji disembunyikan. Gunakan --expand-tests untuk menunjukkannya.",
+    "noPatch": "File biner atau patch teks tidak tersedia",
+    "stale": "Perbedaan basi · tindakan jarak jauh dinonaktifkan",
+    "current": "Commit terbaru",
+    "base": "Commit dasar",
+    "checks": "Pemeriksaan otomatis",
+    "activeLabels": "Label",
+    "depends": "Tergantung pada",
+    "partial": "Panel menunjukkan serangkaian pemeriksaan, label, atau diskusi terbatas. Buka GitHub untuk daftar lengkap.",
+    "readOnly": "Hanya baca",
+    "outstanding": "Diskusi yang belum terselesaikan",
+    "outdated": "Jangkar kedaluwarsa atau belum terverifikasi",
+    "suggestion": "Saran",
+    "original": "Baris saat ini",
+    "replacement": "Pengganti",
+    "deleteLines": "Hapus baris ini",
+    "command": "Memeriksa permintaan peninjauan.",
+    "loading": "Memverifikasi akun dan repositori GitHub yang aktif.",
+    "localOnly": "Membaca patch yang dipilih secara lokal.",
+    "confirmNotice": "Periksa akun, revisi dan konten. Ulangi perintah ini dengan --confirm dan kode yang ditampilkan untuk mengirimkannya.",
+    "submitted": "GitHub mengakui perubahan itu.",
+    "failedRefresh": "Tidak dapat menyegarkan perbedaan. Menampilkan komit terverifikasi terakhir.",
+    "error": {
+      "file": "Periksa file patch atau draft UTF-8 yang dipilih dan ukurannya.",
+      "target": "Gunakan owner/repository dan nomor permintaan tarik positif.",
+      "github": "GitHub tidak mengembalikan hasil yang dapat digunakan. Periksa akun gh Anda yang ada dan akses repositori.",
+      "owner": "Pengguna atau repositori GitHub aktif berubah. Buka ulasannya lagi.",
+      "anchor": "Pilih ID saran saat ini atau baris yang berdekatan dalam satu bongkahan. Saran memerlukan garis saat ini di sebelah kanan.",
+      "changed": "Komit, saran, atau baris yang dipilih berubah. Buka ulasan terbaru sebelum melanjutkan.",
+      "staleView": "Ulasan yang disimpan sudah basi. Tunggu hingga penyegaran berhasil sebelum menulis.",
+      "limit": "Tinjauan ini melampaui batas panel lokal. Buka di GitHub.",
+      "permission": "Akun ini tidak dapat melakukan tindakan tersebut di sini. Periksa akun dan tarik status permintaan.",
+      "event": "Pilih tindakan yang didukung. Persetujuan dan permintaan perubahan memerlukan rancangan umum.",
+      "label": "Pilih label yang sudah ada yang statusnya saat ini mengizinkan perubahan ini.",
+      "confirmation": "Konfirmasi tidak sesuai dengan ulasan saat ini. Minta pratinjau baru.",
+      "busy": "Tindakan peninjauan lainnya menahan kunci tanda terima. Tunggu sampai selesai. Jika terputus, ikuti langkah pemulihan di panduan review CLI.",
+      "unconfirmed": "Hasilnya tidak pasti. Gunakan `omniroute review pending`, periksa GitHub dan catat hasilnya dengan `omniroute review resolve` sebelum mencoba lagi.",
+      "failed": "Tidak dapat menyelesaikan tindakan peninjauan. Periksa input, izin lokal, dan akses GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Kelola data harga untuk model",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Buka kunci dengan GitHub. Masukkan {userCode} di {verificationUri}.",
       "unlocked": "Tidak terkunci sebagai @{login}. Terima kasih atas bintangnya.",
       "unlockedStatus": "Radar tidak terkunci.",
-      "locked": "Radar terkunci. Jalankan bintang radar omniroute untuk membukanya.",
+      "locked": "Radar terkunci. Untuk membukanya, jalankan: omniroute radar star",
       "announced": "Radar akan membutuhkan bintang GitHub dari {enforceAfter}.",
       "notRequired": "Radar saat ini tidak memerlukan bintang GitHub.",
       "forgotten": "Otorisasi bintang radar dihapus.",
@@ -974,9 +1058,9 @@
       "expired": "otorisasi GitHub kedaluwarsa. Jalankan perintah lagi.",
       "denied": "otorisasi GitHub ditolak.",
       "tryLater": "Verifikasi bintang radar untuk sementara tidak tersedia. Coba lagi nanti.",
-      "tokenInvalid": "Otorisasi GitHub lagi dengan bintang radar omniroute.",
+      "tokenInvalid": "Otorisasi GitHub lagi dengan: omniroute radar star",
       "notConfigured": "login GitHub tidak dikonfigurasi di server lokal.",
-      "loginRequired": "Jalankan bintang radar omniroute untuk mengotorisasi GitHub.",
+      "loginRequired": "Untuk mengotorisasi GitHub, jalankan: omniroute radar star",
       "conflictingOptions": "Pilih hanya satu dari --status, --forget, atau --recheck.",
       "error": "Tidak dapat menyelesaikan pembukaan kunci bintang Radar."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Hanya tampilkan node yang diaktifkan"
     },
     "add": {
-      "provider": "Nama penyedia",
+      "provider": "Awalan model node, seperti pada <prefix>/<model>",
       "baseUrl": "URL dasar untuk node",
-      "name": "Nama node",
-      "weight": "Bobot penyeimbangan beban",
-      "region": "Tag wilayah",
+      "name": "Nama node (default: nilai --provider)",
+      "type": "Yang mana API yang diucapkan node",
+      "apiType": "OpenAI API yang dilayani node (chat, responses, embeddings, ...)",
       "authHeader": "Header autentikasi khusus (key=value)"
     },
     "update": {
       "baseUrl": "URL dasar baru",
-      "name": "Nama baru",
-      "weight": "Bobot baru",
-      "region": "Wilayah baru",
-      "enabled": "Aktifkan atau nonaktifkan (true|false)"
+      "name": "Nama baru"
     },
     "remove": {
       "yes": "Lewati konfirmasi"
@@ -1156,11 +1237,8 @@
     "noCombos": "Tidak ada kombinasi yang dikonfigurasi.",
     "confirmDelete": "Hapus kombinasi {name}?",
     "suggest": {
-      "description": "Sarankan kombinasi terbaik untuk suatu tugas menggunakan penilaian AI",
-      "task": "Deskripsi tugas",
-      "maxCost": "Biaya maksimum per permintaan dalam USD",
-      "maxLatencyMs": "Latensi maksimum dalam milidetik",
-      "weights": "Bobot penilaian JSON, mis. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Sarankan kombo terbaik untuk suatu jenis tugas",
+      "task": "Jenis tugas: coding, review, planning, analysis, debugging, documentation",
       "top": "Jumlah kandidat teratas yang ditampilkan (default: 5)",
       "explain": "Cetak alasan ke stderr",
       "switch": "Aktifkan kombinasi berperingkat teratas"
@@ -1292,9 +1370,7 @@
     "filter": "Filter berdasarkan level (error,warn,info) — dipisahkan koma",
     "lines": "Jumlah baris yang akan diambil",
     "timeout": "Batas waktu koneksi dalam milidetik",
-    "baseUrl": "URL dasar API OmniRoute",
     "requestId": "Filter berdasarkan ID permintaan",
-    "apiKey": "Filter berdasarkan kunci API",
     "combo": "Filter berdasarkan nama kombinasi",
     "status": "Filter berdasarkan kode status HTTP",
     "durationMin": "Durasi minimum permintaan dalam milidetik",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Lakukan obrolan atau siapkan pohon kerja Git terpisah di komputer ini",
+    "worktree": "Garpu ke pohon kerja baru. Secara default, pratinjau pohon kerja bersih dari HEAD saat ini.",
+    "directory": "Buat pohon kerja di jalur baru ini di luar repositori mana pun",
+    "compare": "Bandingkan komit dasar dengan referensi pelacakan lokal untuk HEAD dari repositori jarak jauh",
+    "include": "Salin file yang diubah ini relatif ke root repositori. Ulangi untuk lebih banyak file.",
+    "confirm": "Konfirmasikan pratinjau yang tepat dengan mengulangi perintah dengan kodenya",
+    "status": "Verifikasi pohon kerja, cabang, file, dan snapshot terakhir yang disimpan",
+    "restore": "Selesaikan pohon kerja yang telah dikonfirmasi sebelumnya tanpa mengganti pengeditan lokal",
+    "chat": "Buatlah sesi Claude Code lokal atau mulai obrolan baru dengan kutipan yang disetujui.",
+    "resume": "Cabangkan sesi Claude Code lokal ini dari profil dan ruang kerja yang dipilih",
+    "resumeAt": "Telusuri pesan asisten Claude yang telah selesai ini. Defaultnya adalah giliran terakhir.",
+    "launch": "Mulai sesi Claude Code baru di pohon kerja terverifikasi",
+    "profile": "Profil Claude Code di bawah ~/.claude/profiles",
+    "model": "ID model OmniRoute",
+    "handoff": "File JSON yang hanya berisi percakapan terlihat yang disetujui muncul di pesan yang dipilih",
+    "review": "Tinjau pratinjaunya. Untuk melanjutkan, ulangi perintah ini dengan --confirm dan kode yang ditampilkan.",
+    "clean": "Pohon kerja baru tidak akan menyertakan perubahan apa pun yang tertunda.",
+    "transferNotice": "Hanya perubahan terdaftar yang akan disalin. Penghapusan hanya berlaku pada pohon kerja baru.",
+    "starting": "Memeriksa pratinjau sebelum memulai sesi Claude Code baru.",
+    "inspect": "Periksa `omniroute fork status` sebelum mencoba lagi. Pohon kerja yang tidak lengkap mungkin memerlukan `omniroute fork restore`.",
+    "progress": {
+      "setup": "Memeriksa sumber dan memesan pohon kerja baru.",
+      "reserve": "Memeriksa direktori tujuan.",
+      "register": "Mendaftarkan pohon kerja yang disetujui dengan Git.",
+      "registered": "Memverifikasi kepemilikan pohon kerja Git.",
+      "publish": "Menyimpan file yang dipilih setelah memverifikasi isinya.",
+      "checkout": "Memulihkan file terlacak yang hilang.",
+      "transfer": "Memeriksa dan menyalin perubahan yang dipilih.",
+      "verify": "Memverifikasi cabang, HEAD, indeks dan file.",
+      "restore": "Memeriksa pohon kerja yang disimpan dan pemiliknya."
+    },
+    "error": {
+      "name": "Gunakan nama sederhana dengan huruf, angka, titik, garis bawah, atau tanda hubung.",
+      "path": "Gunakan jalur lokal di sistem operasi saat ini.",
+      "git": "Git tidak dapat memverifikasi repositori atau pohon kerja ini. Periksa Git, akses repositori, dan operasi aktif apa pun.",
+      "repository": "Instal Git dan jalankan perintah ini di dalam repositori yang berfungsi.",
+      "base": "Repositori memerlukan komit HEAD yang valid.",
+      "submodules": "Komit yang dipilih berisi submodul. Pilih penerapan tanpa submodul atau kelola pohon kerja ini di Git.",
+      "restoreSource": "Jalankan `omniroute fork status` untuk melihat komit dan cabang sumber yang disimpan. Pulihkan cabang itu dan revisi sebelum mencoba lagi `omniroute fork restore`.",
+      "remote": "Repositori jarak jauh yang dipilih tidak memiliki referensi pelacakan default lokal yang dapat digunakan. Periksa HEAD-nya.",
+      "destination": "Pilih nama cabang baru dan jalur baru di luar semua repositori.",
+      "storage": "Setel DATA_DIR ke direktori pribadi di luar sumber dan tujuan.",
+      "receipt": "Tidak ada catatan yang dapat dilanjutkan yang cocok dengan pohon kerja dan sumber ini. Periksa `omniroute fork status` dan `git worktree list`.",
+      "exists": "Catatan sudah ada untuk nama itu. Centang `omniroute fork status` atau pilih nama lain.",
+      "stale": "Pratinjau berubah. Jalankan perintah lagi tanpa --confirm dan tinjau hasil baru.",
+      "file": "Pilih file biasa yang diubah. Jalur pribadi, yang dibuat, diabaikan, ditautkan, atau berukuran besar tidak termasuk.",
+      "changed": "Pohon kerja berbeda dari snapshot yang disimpan. Periksa di Git sebelum melanjutkan.",
+      "incomplete": "Pohon kerja tidak lengkap. Periksa `omniroute fork status`. Jika pembuatannya terganggu, gunakan `omniroute fork restore`.",
+      "locked": "Git sedang sibuk. Tunggu hingga operasi menahan kunci indeks selesai.",
+      "busy": "Operasi fork lainnya sedang berjalan. Tunggu hingga selesai, lalu centang `omniroute fork status`.",
+      "restart": "Restart desktop sedang berlangsung. Coba lagi setelah OmniRoute dibuka kembali.",
+      "review": "Periksa pemilik garpu, izin file, dan `git worktree list`. Simpan hasil edit apa pun. Coba lagi hanya setelah mengonfirmasi bahwa operasi sebelumnya telah dihentikan.",
+      "handoff": "Periksa kutipan yang terlihat, pesan terakhirnya ID dan ukurannya.",
+      "offerHandoff": "Tidak dapat memverifikasi sesi Claude, giliran yang dipilih, atau dukungan klien. Untuk sesi baru, hilangkan --resume dan --resume-session-at dan gunakan --handoff dengan kutipan yang disetujui.",
+      "model": "Pilih model OmniRoute yang valid ID.",
+      "gateway": "Periksa konteks yang dipilih. Gunakan gateway HTTPS atau server loopback lokal.",
+      "native": "Instal file executable native Claude Code di Windows.",
+      "child": "Claude Code keluar dengan kesalahan. Periksa instalasi asli dan profil yang dipilih.",
+      "failed": "Tidak dapat menyelesaikan operasi. Periksa izin file, format input, dan kunci aktif."
+    },
+    "debug": "Memeriksa permintaan garpu lokal.",
+    "debugHook": "Memeriksa acara startup dan identitas kutipan.",
+    "hookLoaded": "OmniRoute memuat kutipan yang disetujui di sesi baru ini.",
+    "hookRejected": "OmniRoute tidak dapat memverifikasi penyerahan ini. Pratinjau lagi."
+  },
   "repl": {
     "description": "REPL multi-giliran interaktif dengan LLM",
     "model": "Model yang akan digunakan (default: otomatis)",
@@ -1355,8 +1497,8 @@
     "token": "Token yang harus dikirim oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dijangkau di {port}. Jalankan dengan 'omniroute serve'.",
     "notFound": "CLI 'claude' tidak ditemukan di PATH.",
-    "toolsHelp": "Luncurkan alat pengkodean (memulai gateway secara otomatis, daftar model dari penyedia Anda yang terhubung): peluncuran omniroute <tool> [pilihan] [-- toolArgs...] peluncuran omniroute daftar --list alat yang dapat diluncurkan peluncuran omniroute <tool> --help opsi untuk peluncuran alat (--model, --all-models, ...) Tanpa nama alat, peluncuran dimulai Claude Code dengan opsi di atas (tidak digunakan lagi).",
-    "gatewayDescription": "Periksa atau kendalikan gateway tempat peluncuran omniroute dimulai"
+    "toolsHelp": "Luncurkan alat pengkodean (memulai gateway secara otomatis, daftar model dari penyedia Anda yang terhubung):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Buat daftar alat yang dapat diluncurkan\n  omniroute launch <tool> --help    Opsi untuk meluncurkan alat (--model, --all-models, ...)\n\nTanpa nama alat, `launch` memulai Claude Code dengan opsi di atas (tidak digunakan lagi).",
+    "gatewayDescription": "Periksa atau kendalikan gateway yang dimulai oleh omniroute launch"
   },
   "run": {
     "description": "Luncurkan target CLI yang didukung melalui OmniRoute"

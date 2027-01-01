@@ -345,7 +345,7 @@ Module de domeniu (fiecare deține unul sau mai multe tabele): `apiKeys.ts`, `ba
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` conține 281 fișiere `.sql` versionate (idempotente, tranzacționale) și este
+`migrations/` conține 291 fișiere `.sql` versionate (idempotente, tranzacționale) și este
 executat de `migrationRunner.ts` la pornire.
 
 Tabele create în cadrul migrărilor (123 în total):
@@ -496,7 +496,7 @@ open-sse/
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop` plus `claudeIdentity.ts` (asistent de identitate partajată) și `index.ts` (registru).
 
 > Notă: furnizorii care nu sunt enumerați aici sunt deserviți de `default.ts` folosind genericul
-> Executor compatibil cu OpenAI. Catalogul complet de furnizori (541 de furnizori) locuiește în
+> Executor compatibil cu OpenAI. Catalogul complet de furnizori (590 de furnizori) locuiește în
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

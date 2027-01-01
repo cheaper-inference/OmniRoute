@@ -1,1 +1,0 @@
-- **fix(usage):** two Responses WebSocket requests that start in the same millisecond with the same model, account, key and token counts now keep one usage row each. Before, the second row was skipped as a repeat, so its usage and cost were missing from the dashboard and from the key's dollar limit. Totals can go up slightly; rows already lost do not come back. (#18898)

@@ -13,7 +13,7 @@ OmniRoute என்பது Next.js அடிப்படையில் உர
 
 முக்கிய திறன்கள்:
 
-- CLI/tools-க்கான OpenAI-இணக்கமான API surface (541 providers, 159 executor modules)
+- CLI/tools-க்கான OpenAI-இணக்கமான API surface (590 providers, 159 executor modules)
 - Provider formats-க்கிடையேயான request/response translation
 - Model combo fallback (பல-model sequence)
 - Structured combo steps (`provider + model + connection`), `compositeTiers` மூலம் runtime ordering
@@ -33,7 +33,7 @@ OmniRoute என்பது Next.js அடிப்படையில் உர
 - Strict OpenAI SDK compatibility-க்கான response sanitization
 - Cross-provider compatibility-க்கான role normalization (developer→system, system→user)
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings மற்றும் pricing-க்கான local persistence (213 DB modules)
+- Providers, keys, aliases, combos, settings மற்றும் pricing-க்கான local persistence (231 DB modules)
 - Usage/cost tracking மற்றும் request logging
 - பல சாதனங்கள்/state sync-க்கான விருப்ப cloud sync
 - API access control-க்கான IP allowlist/blocklist

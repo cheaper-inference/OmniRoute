@@ -12,11 +12,11 @@
 
 **Készítette: [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Soha ne hagyd abba a kódolást. Minden AI-eszköz → 541 szolgáltató — közülük 140+ ingyenes ajánlattal — egyetlen végponton keresztül. Claude Code, Codex, Cursor, Cline, Copilot és Antigravity az INGYENES Claude / GPT / Gemini szolgáltatásokba automatikus tartalék útválasztással. Az RTK + Caveman egymásra épülő tömörítése 15–95%-kal kevesebb tokent használ (~89% átlagosan) — soha nem éred el a korlátokat. 541 AI-szolgáltató · 140+ ingyenes ajánlattal · 22 útválasztási stratégia · 0 dollártól indul. Havonta ~11,8 milliárd ingyenes token, a katalógus minden sorát összeadva, a lejárt ajánlatokat is beleértve"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Soha ne hagyd abba a kódolást. Minden AI-eszköz → 590 szolgáltató — közülük 140+ ingyenes ajánlattal — egyetlen végponton keresztül. Claude Code, Codex, Cursor, Cline, Copilot és Antigravity az INGYENES Claude / GPT / Gemini szolgáltatásokba automatikus tartalék útválasztással. Az RTK + Caveman egymásra épülő tömörítése 15–95%-kal kevesebb tokent használ (~89% átlagosan) — soha nem éred el a korlátokat. 590 AI-szolgáltató · 140+ ingyenes ajánlattal · 22 útválasztási stratégia · 0 dollártól indul. Havonta ~11,8 milliárd ingyenes token, a katalógus minden sorát összeadva, a lejárt ajánlatokat is beleértve"/>
 
 <br/>
 
-**~11,8 milliárd\* ingyenes token havonta. 541 szolgáltató, közülük 78 ingyenes hozzáféréssel. 311 különálló ingyenes modell.**
+**~11,8 milliárd\* ingyenes token havonta. 590 szolgáltató, közülük 78 ingyenes hozzáféréssel. 312 különálló ingyenes modell.**
 
 Az OmniRoute több tucat AI-szolgáltató ingyenes csomagjait egyetlen `/v1` API mögé helyezi, a fizetős kulcsaiddal és bármely egyéni OpenAI-kompatibilis vagy Anthropic-végponttal együtt. Minden kéréshez útvonalat választ, és a következő szolgáltatóra vált, amikor az egyik eléri a korlátját. Minden kvótát nyomon követ, így tudod, mennyi maradt, a prompttömörítés pedig tovább kitartóvá teszi az egyes kvótákat. Mindez ingyenes és nyílt forráskódú.
 
@@ -55,7 +55,7 @@ Az OmniRoute több tucat AI-szolgáltató ingyenes csomagjait egyetlen `/v1` API
 
 ## ~11,8 milliárd\* ingyenes token / hónap külső szolgáltatók ingyenes csomagjain keresztül
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Az OmniRoute ingyenes csomagjainak költségkeret-kártyája. Havonta ~11,8 milliárd ingyenes token, a katalógus minden sorát összeadva, a lejárt ajánlatokat is beleértve; ~135 millió havonta, minden megosztott kvótát csak egyszer számolva. Az első hónapodban akár ~266 millió is elérhető egyszeri regisztrációs jóváírásokkal. 34 közzétett kvótával rendelkező készlet és 369 ingyenes hozzáférést biztosító katalógussor egyetlen végpont mögött, a katalógus auditálása: 2026-12-16. A sáv azt mutatja, honnan származik a valós érték, készletenként egy szegmenssel. A regisztrációs jóváírások és a tokenkorláttal nem rendelkező ingyenes szolgáltatók külön vannak felsorolva, és soha nem számítanak bele. A felhasznált és fennmaradó tokenek élőben láthatók a /dashboard/free-tiers oldalon."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Az OmniRoute ingyenes csomagjainak költségkeret-kártyája. Havonta ~11,8 milliárd ingyenes token, a katalógus minden sorát összeadva, a lejárt ajánlatokat is beleértve; ~135 millió havonta, minden megosztott kvótát csak egyszer számolva. Az első hónapodban akár ~266 millió is elérhető egyszeri regisztrációs jóváírásokkal. 34 közzétett kvótával rendelkező készlet és 370 ingyenes hozzáférést biztosító katalógussor egyetlen végpont mögött, a katalógus auditálása: 2026-12-16. A sáv azt mutatja, honnan származik a valós érték, készletenként egy szegmenssel. A regisztrációs jóváírások és a tokenkorláttal nem rendelkező ingyenes szolgáltatók külön vannak felsorolva, és soha nem számítanak bele. A felhasznált és fennmaradó tokenek élőben láthatók a /dashboard/free-tiers oldalon."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Az ígéret
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Egy végpont és 541 szolgáltató. Az automatikus visszaállás fenntartja az útválasztást, amíg egy másik egészséges cél elérhető. Hat pillér: rugalmas visszaállás 541 szolgáltatón keresztül · akár 95%-os tokenmegtakarítás a jogosult munkaterheléseknél · $0 induláskor 140+ szolgáltatóval, amelyek közül egy ingyenes ajánlatot, 59 pedig ismétlődő/kulcs nélküli, örökre ingyenes hozzáférést biztosít · 39 CLI-/agent-integráció egyetlen konfiguráción keresztül · OpenAI, Claude, Gemini és Responses API-kompatibilitás a /v1 címen · éles környezethez használható vezérlők, köztük áramkör-megszakítók, TLS-álcázás, MCP 129 eszközzel, A2A, memória, korlátozások, kiértékelések és több mint 65 000 statikus tesztdeklaráció több mint 9500 nyomon követett tesztfájlban."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Egy végpont és 590 szolgáltató. Az automatikus visszaállás fenntartja az útválasztást, amíg egy másik egészséges cél elérhető. Hat pillér: rugalmas visszaállás 590 szolgáltatón keresztül · akár 95%-os tokenmegtakarítás a jogosult munkaterheléseknél · $0 induláskor 140+ szolgáltatóval, amelyek közül egy ingyenes ajánlatot, 60 pedig ismétlődő/kulcs nélküli, örökre ingyenes hozzáférést biztosít · 39 CLI-/agent-integráció egyetlen konfiguráción keresztül · OpenAI, Claude, Gemini és Responses API-kompatibilitás a /v1 címen · éles környezethez használható vezérlők, köztük áramkör-megszakítók, TLS-álcázás, MCP 133 eszközzel, A2A, memória, korlátozások, kiértékelések és több mint 65 000 statikus tesztdeklaráció több mint 9500 nyomon követett tesztfájlban."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ A letiltott, lejárt és felhasználható keret nélküli kapcsolatok termináli
 
 ## Mi különbözteti meg az OmniRoute-ot
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mi különbözteti meg az OmniRoute-ot — dátumozott funkció-pillanatkép a 9router, az OpenRouter, a CLIProxyAPI és a LiteLLM szolgáltatásokkal összehasonlítva 13 képesség mentén. OmniRoute: 541 szolgáltató, 140+ szolgáltató ingyenes ajánlattal, 22 útválasztási stratégia, 13 motoros tokenkompresszió, beépített MCP-szerver 129 eszközzel, A2A agentprotokoll, perzisztens memória, korlátozások, felhőben futó agentek, TLS-ujjlenyomat-álcázás, Desktop/Termux/PWA és 67 i18n felhasználói felületi nyelvi területi beállítás. Az OmniRoute MIT-licencű és saját üzemeltetésű. A versenytársak képességei és számai változhatnak; lásd a hivatkozott módszertant."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mi különbözteti meg az OmniRoute-ot — dátumozott funkció-pillanatkép a 9router, az OpenRouter, a CLIProxyAPI és a LiteLLM szolgáltatásokkal összehasonlítva 13 képesség mentén. OmniRoute: 590 szolgáltató, 140+ szolgáltató ingyenes ajánlattal, 22 útválasztási stratégia, 13 motoros tokenkompresszió, beépített MCP-szerver 133 eszközzel, A2A agentprotokoll, perzisztens memória, korlátozások, felhőben futó agentek, TLS-ujjlenyomat-álcázás, Desktop/Termux/PWA és 67 i18n felhasználói felületi nyelvi területi beállítás. Az OmniRoute MIT-licencű és saját üzemeltetésű. A versenytársak képességei és számai változhatnak; lásd a hivatkozott módszertant."/>
 
 <sub>📊 Teljes módszertan és funkciónkénti részletek a 9router, az OpenRouter, a CLIProxyAPI és a LiteLLM összehasonlításával → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ A deyin.ai és a Zoo Code nem szerepelnek a katalógusban vagy a CLI-manifesztbe
 
 <a id="ai-providers"></a>
 
-## 541 AI-szolgáltató, 78 ingyenes hozzáféréssel
+## 590 AI-szolgáltató, 78 ingyenes hozzáféréssel
 
 Minden szám mást számlál. Egyik sem adódik hozzá a másikhoz.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mit számít az egyes számok. 541 regisztrált szolgáltató. Több mint 140 ingyenes ajánlattal megjelölve. 78 ingyenes hozzáféréssel: 75 API-kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül és 0 webes chaten keresztül. 369 katalógussor ingyenes hozzáféréssel, 311 különböző ingyenes modell, 40 ismétlődő vagy kulcs nélküli szolgáltató, valamint 34 közzétett kvótával rendelkező készlet. Havonta körülbelül 11,8 milliárd ingyenes token az összes katalógussort összeadva, a lezárt ajánlatokat is beleértve; havonta körülbelül 135 millió, ha minden megosztott kvótát csak egyszer számítunk."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mit számít az egyes számok. 590 regisztrált szolgáltató. Több mint 140 ingyenes ajánlattal megjelölve. 78 ingyenes hozzáféréssel: 75 API-kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül és 0 webes chaten keresztül. 370 katalógussor ingyenes hozzáféréssel, 312 különböző ingyenes modell, 40 ismétlődő vagy kulcs nélküli szolgáltató, valamint 34 közzétett kvótával rendelkező készlet. Havonta körülbelül 11,8 milliárd ingyenes token az összes katalógussort összeadva, a lezárt ajánlatokat is beleértve; havonta körülbelül 135 millió, ha minden megosztott kvótát csak egyszer számítunk."/>
 
 <sub>Chatkatalógus: statikus modell-listák 255 szolgáltatótól, 3 335 szolgáltató/modell-pár, 1 614 különálló nyers modellazonosító.</sub>
 
@@ -769,7 +769,7 @@ Minden szám mást számlál. Egyik sem adódik hozzá a másikhoz.
   </tr>
 </table>
 
-<sub>A 541 regisztrált szolgáltatóból 18 látható. Tekintse meg mindet a [szolgáltatói referenciában](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>A 590 regisztrált szolgáltatóból 18 látható. Tekintse meg mindet a [szolgáltatói referenciában](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Teljes CLI, MCP és A2A
 
-> Az OmniRoute egy parancssori klienst tartalmaz **91 felső szintű paranccsal és parancscsoporttal** (az alparancsokat is beleszámítva 754 paranccsal), egy **129 eszközt és 34 hatókört biztosító MCP-szerverrel**, valamint egy **6 képességgel rendelkező A2A-ügynökkel**. A szkriptek, terminálok és AI-ügynökök ugyanazt az átjárót használhatják.
+> Az OmniRoute egy parancssori klienst tartalmaz **91 felső szintű paranccsal és parancscsoporttal** (az alparancsokat is beleszámítva 754 paranccsal), egy **133 eszközt és 34 hatókört biztosító MCP-szerverrel**, valamint egy **6 képességgel rendelkező A2A-ügynökkel**. A szkriptek, terminálok és AI-ügynökök ugyanazt az átjárót használhatják.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Egy ügynök vagy a saját kódja bármelyik alábbi felületen keresztül vezé
 | Felület                         | Végpont vagy parancs       | Erre használható                                                                        |
 | ------------------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
 | MCP stdio-n keresztül           | `omniroute --mcp`          | Claude Desktop, Cursor és más helyi MCP-kliensek                                        |
-| MCP Streamable HTTP-n keresztül | `/api/mcp/stream`          | Távoli MCP-kliensek: 129 eszköz, 34 hatókör, minden hívás bekerül az auditnaplóba       |
+| MCP Streamable HTTP-n keresztül | `/api/mcp/stream`          | Távoli MCP-kliensek: 133 eszköz, 34 hatókör, minden hívás bekerül az auditnaplóba       |
 | MCP SSE-n keresztül             | `/api/mcp/sse`             | Olyan kliensek, amelyek még az SSE-átvitelt használják                                  |
 | A2A-felderítés                  | `/.well-known/agent.json`  | Agent Card: tájékoztatja a többi ügynököt arról, mire képes az OmniRoute                |
 | A2A-végrehajtás                 | `POST /a2a`                | JSON-RPC 2.0-feladatok, szinkron módon vagy SSE-n keresztül streamelve, 6 képességen át |
@@ -1483,10 +1483,10 @@ Amire az OmniRoute épül, a [`package.json`](../../../package.json) szerint, a 
   <tr><td nowrap><b>Futási környezet</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a 22.22.2-es verziótól, valamint 24.x–26.x). A Bun 1.4.5 csak néhány buildszkript futtatásához és egy legjobb erőfeszítésű kompatibilitási útvonalhoz van rögzítve; nem támogatott futási környezet</td></tr>
   <tr><td nowrap><b>Nyelv</b></td><td>TypeScript 6 az alkalmazáshoz és a streamelési motorhoz (<code>src/</code> és <code>open-sse/</code>); a <code>omniroute</code> CLI a <code>bin/</code> könyvtárban ES-modulos JavaScript</td></tr>
   <tr><td nowrap><b>Keretrendszer</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, a beépített Keak CI UI Kit rendszerrel (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Adatbázis</b></td><td>SQLite WAL-naplózással a better-sqlite3-on keresztül, illesztőprogram-visszalépési lánccal — 213 modul a <code>src/lib/db/</code> könyvtárban, 281 migráció</td></tr>
+  <tr><td nowrap><b>Adatbázis</b></td><td>SQLite WAL-naplózással a better-sqlite3-on keresztül, illesztőprogram-visszalépési lánccal — 231 modul a <code>src/lib/db/</code> könyvtárban, 291 migráció</td></tr>
   <tr><td nowrap><b>Memória</b></td><td>SQLite FTS5 teljes szöveges keresés + int8-kvantált vektorbeágyazások típusos avulással; opcionális Qdrant</td></tr>
   <tr><td nowrap><b>Sémák</b></td><td>Zod 4 — API-szerződések, valamint az MCP-eszközök bemenetének és kimenetének érvényesítése</td></tr>
-  <tr><td nowrap><b>Protokollok</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 eszköz) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 klienskompatibilitással</td></tr>
+  <tr><td nowrap><b>Protokollok</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 eszköz) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 klienskompatibilitással</td></tr>
   <tr><td nowrap><b>Streamelés</b></td><td>Server-Sent Events (SSE) + WebSocket-híd (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Tömörítés</b></td><td>15 beépített motor, többek között RTK, Caveman, LLMLingua-2 (alapértelmezés szerint ONNX, TinyBERT), headroom és OmniGlyph</td></tr>
   <tr><td nowrap><b>Hitelesítés &amp; biztonság</b></td><td>OAuth 2.0 (PKCE) + JWT + API-kulcsok + hatókörrel rendelkező MCP-hitelesítés · opcionális Entra ID-, OIDC- és TOTP-bejelentkezés · AES-256-GCM nyugalmi állapotban · DOMPurify</td></tr>
@@ -1630,7 +1630,7 @@ Költségbecslés, kvótakövetés, csapatköltségvetések és az ingyenes csom
 | [Kulcssablonok](../../guides/KEY-TEMPLATES.md)                                           | Újrafelhasználható, titkoktól mentes pillanatképek az API-kulcsok beállításairól            | `docs/guides/KEY-TEMPLATES.md`             |
 | [Gyorsítótárazott bemenet jelentése](../../ops/CACHED_INPUT_REPORTING.md)                | Hogyan jelennek meg a gyorsítótárból olvasott tokenek az elemzésekben                       | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kvótatelemetria](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                     | A szolgáltatói kvótatelemetria és az elszámolás összehasonlítása                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Ingyenes csomagok és ingyenestoken-keret](docs/reference/FREE_TIERS.md)                 | 34 közzétett kvótával rendelkező készlet és 369 ingyenes hozzáférést biztosító katalógussor | `docs/reference/FREE_TIERS.md`             |
+| [Ingyenes csomagok és ingyenestoken-keret](docs/reference/FREE_TIERS.md)                 | 34 közzétett kvótával rendelkező készlet és 370 ingyenes hozzáférést biztosító katalógussor | `docs/reference/FREE_TIERS.md`             |
 | [Ingyenes szolgáltatók rangsora](docs/guides/FREE_PROVIDER_RANKINGS.md)                  | Arena ELO-rangsorok és az ingyenes szolgáltatók valós forgalom melletti megbízhatósága      | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitorozás és megfigyelhetőség](docs/ops/MONITORING_GUIDE.md)                          | Állapotvégpontok, metrikák és naplók                                                        | `docs/ops/MONITORING_GUIDE.md`             |
 | [A monitorozási és költségoldalak navigációja](docs/architecture/MONITORING_SECTIONS.md) | A monitorozási és költségoldalak struktúrája                                                | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1746,7 +1746,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP és felhőügynökök. Téma: **API-k és ügyn
 | [Gyorsindítási kódpéldák](../../../examples/quickstart/README.md)               | Másolható és beilleszthető Python-, Node.js-, PHP- és cURL-szkriptek   | `examples/quickstart/README.md`            |
 | [Relay-háttérszolgáltatási stratégia](docs/reference/RELAY_BACKEND_STRATEGY.md) | A `/api/v1/relay/chat/completions` három relay-üzemmódja               | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay-hibaelhárítás](docs/reference/RELAY_TROUBLESHOOTING.md)                  | Vercel-, Deno- és Cloudflare-relay-problémák                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server útmutató](docs/frameworks/MCP-SERVER.md)                            | Telepítés, átviteli módok és a 129 eszköz referenciája                 | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server útmutató](docs/frameworks/MCP-SERVER.md)                            | Telepítés, átviteli módok és a 133 eszköz referenciája                 | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP-szerver README](../../../open-sse/mcp-server/README.md)                    | MCP-eszközök, IDE-konfigurációk, Python/TS/Go-kliensek                 | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                          | Dokumentumból Markdownná alakító MCP-szerver integrációja              | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrációk indexe](../../integrations/README.md)                              | Az OmniRoute-tal integrálható külső szolgáltatások és eszközök         | `docs/integrations/README.md`              |

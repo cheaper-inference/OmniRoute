@@ -1,1 +1,0 @@
-- **fix(api):** `POST /api/resilience/reset` honours `provider`, `connectionId` and `model`. It ignored the body, so `omniroute resilience reset --provider openai` reset the breakers and lockouts of every provider. Without a body it still resets everything.

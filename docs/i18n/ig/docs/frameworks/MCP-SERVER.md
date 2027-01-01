@@ -4,7 +4,7 @@
 
 ---
 
-> Sava Model Context Protocol nwere ngwaọrụ 129 maka ọrụ ntụgharị ụzọ, cache, mkpakọ, ebe nchekwa, nka, proxy, pool, Radar, na isi mmalite context.
+> Sava Model Context Protocol nwere ngwaọrụ 133 maka ọrụ ntụgharị ụzọ, cache, mkpakọ, ebe nchekwa, nka, proxy, pool, Radar, na isi mmalite context.
 >
 > Isi mmalite nke eziokwu: `open-sse/mcp-server/server.ts` ji `countUniqueMcpTools()` gụta aha ngwá ọrụ dị iche iche. Ọ na-esonye na nkọwa nke canonical na `schemas/tools.ts` na ebe nchekwa, nka, nka onye nnọchi anya, nka GitHub, ọdọ mmiri, gamification, ngwa mgbakwunye, Notion, Obsidian, corpus mpaghara, mkpakọ na modul Rosebud. Ngwa akọwapụtara n'ihe karịrị otu modul na-agụta otu ugboro. Maka ọnụọgụgụ ugbu a, gbaa `npm run facts -- --key=code.mcpTools` site na ndenye ọpụpụ isi mmalite.
 
@@ -434,7 +434,7 @@ Ndebanye ngwaọrụ, prompt, na akụ MCP nwere ike ịchịkọta nkọwa n'og
 
 Mkpakọ nkọwa na-ebelata metadata nke ngwaọrụ ọ bụla; **mbelata ọnụọgụ ngwaọrụ** na-aga otu nzọụkwụ n'ihu site n'ibelata _ọnụọgụ_ ngwaọrụ a na-akpọsa kpamkpam. Ịkpọsa ngwaọrụ ole na ole na manifest `tools/list` na-ebelata ọnụ ahịa token kwa arịrịọ nke model nke klayenti na-akwụ maka katalọgụ ngwaọrụ (mkpakọ “layer 5”). Mmejuputa ya bụ nzacha dị ọcha, nke na-enweghị state na `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), nke etinyere n'ime loop ndebanye aha dị na `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**A ga-ahọrọrịrị iji ya, agbanyụrụ ya na ndabara.** Nzacha ahụ na-arụ ọrụ naanị mgbe edobere opekata mpe otu n'ime environment variables abụọ ahụ; mgbe edoghị nke ọ bụla, a na-akpọsa ngwaọrụ 129 niile n'enweghị mgbanwe.
+**A ga-ahọrọrịrị iji ya, agbanyụrụ ya na ndabara.** Nzacha ahụ na-arụ ọrụ naanị mgbe edobere opekata mpe otu n'ime environment variables abụọ ahụ; mgbe edoghị nke ọ bụla, a na-akpọsa ngwaọrụ 133 niile n'enweghị mgbanwe.
 
 | Variable         | Ụdị ọrụ                                                                                             |
 | :--------------- | :-------------------------------------------------------------------------------------------------- |

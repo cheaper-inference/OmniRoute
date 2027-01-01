@@ -39,7 +39,7 @@ OmniRoute ከፕሮፋይሎች (`base`, `web`, `cli`, `host`, `cliproxyapi`, `m
 
 - Docker Engine 24 + (ወይ Docker ዴስክቶፕ 4.30 +) ከጽህፈት v2 ተሰኪ ጋር።
 - ~ 2 GB RAM ነፃ ( [መጠንን](#sizing-the-container) ይመልከቱ)።
-- ከማንኛውም የሚደገፍ አቅራቢ (OpenAI፣ Anthropic፣ Google፣ ወይም ከ [78 አቅራቢዎች አንዱ ነፃ መዳረሻ ያለው](./FREE-TIERS-GUIDE.md) ) API ቁልፍ አቅራቢ።
+- ከማንኛውም የሚደገፍ አቅራቢ (OpenAI፣ Anthropic፣ Google፣ ወይም ከ [79 አቅራቢዎች አንዱ ነፃ መዳረሻ ያለው](./FREE-TIERS-GUIDE.md) ) API ቁልፍ አቅራቢ።
 
 ምንም የግንባታ መሣሪያ ሰንሰለት የለም፣ ምንም መስቀለኛ መንገድ የለም፣ ምንም git clone አያስፈልግም፡ ሁለት ፋይሎችን ያውርዱ (የጽሑፍ ፋይሉን እና የኢንቪ አብነት ደረጃ 1) እና ምስሉ ይሳባል።
 
@@ -128,7 +128,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-ለአገልግሎት አቅራቢ ምርጫ፣ [የነፃ ደረጃ መመሪያን](./FREE-TIERS-GUIDE.md) ይመልከቱ — OmniRoute 78 አቅራቢዎችን ነፃ መዳረሻ ከአንድ የመጨረሻ ነጥብ ጀርባ ያስቀምጣቸዋል፣ ስለዚህ በጥያቄ ምርጡን ነፃ አማራጭ ለመምረጥ `model: "auto"` ማሄድ ይችላሉ።
+ለአገልግሎት አቅራቢ ምርጫ፣ [የነፃ ደረጃ መመሪያን](./FREE-TIERS-GUIDE.md) ይመልከቱ — OmniRoute 79 አቅራቢዎችን ነፃ መዳረሻ ከአንድ የመጨረሻ ነጥብ ጀርባ ያስቀምጣቸዋል፣ ስለዚህ በጥያቄ ምርጡን ነፃ አማራጭ ለመምረጥ `model: "auto"` ማሄድ ይችላሉ።
 
 ---
 
@@ -313,6 +313,6 @@ docker compose --profile web up -d
 
 - [Docker መመሪያ](../guides/DOCKER_GUIDE.md) — መገለጫዎች፣ Caddy HTTPS፣ ዋሻዎች፣ የምስል መለያዎች
 - [ፈጣን ጀምር](./QUICK-START.md) — የ3-ደቂቃ መንገድ ለመጀመሪያ ጊዜ ተጠቃሚዎች
-- [ነፃ የደረጃ መመሪያ](./FREE-TIERS-GUIDE.md) — 78 አቅራቢዎች ከነፃ መዳረሻ ጋር
+- [ነፃ የደረጃ መመሪያ](./FREE-TIERS-GUIDE.md) — 79 አቅራቢዎች ከነፃ መዳረሻ ጋር
 - [የአቅራቢዎች መመሪያ](./PROVIDERS-GUIDE.md) — አቅራቢዎችን ማገናኘት እና ማዋቀር
 - — ጥልቅ የችግር አፈታት መላ [መፈለግ](../guides/TROUBLESHOOTING.md)

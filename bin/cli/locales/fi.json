@@ -5,6 +5,8 @@
     "authRequired": "Todennus vaaditaan. Aseta OMNIROUTE_API_KEY tai suorita: omniroute setup",
     "rateLimited": "Pyyntöraja ylitetty. Yritä uudelleen {seconds}s kuluttua.",
     "timeout": "Pyyntö aikakatkaistiin {ms}ms jälkeen.",
+    "timeoutWrite": "Pyyntö aikakatkaistiin {ms} ms jälkeen. Toimi voi olla jo tehty. Tarkista ennen kuin suoritat komennon uudelleen.",
+    "timeoutInvalid": "Ohitetaan {name} {value}: arvon on oltava kokonainen määrä millisekunteja.",
     "success": "Valmis.",
     "yes": "kyllä",
     "no": "ei",
@@ -13,12 +15,31 @@
     "cancelled": "Peruutettu.",
     "jsonOpt": "Tulosta JSON-muodossa",
     "yesOpt": "Ohita vahvistuspyyntö",
-    "positiveIntegerRequired": "Rajan on oltava positiivinen kokonaisluku.",
+    "positiveIntegerRequired": "Sen on oltava positiivinen kokonaisluku.",
     "starHint": "★ OmniRoute on ilmainen. Jos se auttoi, tähti auttaa muita löytämään sen: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` toimii vain tässä koneessa, mutta kohde on {server}. Mitään ei muutettu.",
+    "useThere": "  Suorita kyseiselle palvelimelle: `omniroute {alternative}`",
+    "runOnThatMachine": "  Suorita se kyseiselle palvelimelle kyseisessä koneessa.",
+    "runHere": "  Käytä tälle koneelle: --base-url {url}",
+    "actsHere": "`omniroute {command}` vaikuttaa tähän koneeseen, ei palvelimeen {server}.",
+    "needsValue": "--base-url ja --context tarvitsevat arvon. Mitään ei muutettu."
   },
   "setup": {
     "title": "OmniRoute-asennus",
+    "database": "Tietokanta: {path}",
+    "askPassword": "Asetetaanko järjestelmänvalvojan salasana nyt?",
     "passwordPrompt": "Ylläpitäjän salasana",
+    "confirmPassword": "Vahvista salasana",
+    "passwordMismatch": "Salasanat eivät täsmää.",
+    "passwordTooShort": "Salasanassa on oltava vähintään 8 merkkiä.",
+    "passwordSkipped": "Salasanan asetus ohitettu. Kojelautaan kirjautuminen pysyy poissa käytöstä.",
+    "askProvider": "Lisätäänkö ensimmäinen palveluntarjoajasi nyt?",
+    "chooseProvider": "Valitse palveluntarjoaja:",
+    "provider": "Palveluntarjoaja",
+    "providerApiKey": "API pääsyavain {name}:lle",
+    "providerApiKeyRequired": "Tarjoajan API-avain vaaditaan. Käytä --api-key tai aseta OMNIROUTE_API_KEY.",
     "providerPrompt": "Oletuspalveluntarjoaja (jätä tyhjäksi ohittaaksesi)",
     "done": "Asennus valmis",
     "passwordSet": "Ylläpitäjän salasana määritetty",
@@ -27,8 +48,10 @@
     "testPassed": "Palveluntarjoajan testi onnistui",
     "testFailed": "Palveluntarjoajan testi epäonnistui: {error}",
     "loginEnabled": "Kirjautuminen: käytössä (salasana päivitetty)",
+    "loginUnchanged": "Kirjautuminen: käytössä",
     "loginDisabled": "Kirjautuminen: poistettu käytöstä",
     "providerInfo": "Palveluntarjoaja: {info}",
+    "providerSkipped": "Palveluntarjoaja: ohitettu",
     "opencode": "Asenna ja määritä mukana toimitettu @omniroute/opencode-plugin OpenCodea varten"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Hallinnoi kustannusbudjetteja",
+      "unknownKey": "Millään API-avaimella ei ole nimeä tai tunnusta \"{scope}\". Jokainen budjetti kuuluu yhdelle API-avaimelle.",
+      "ambiguousKey": "Useilla API-avaimilla on nimi \"{scope}\". Käytä jotakin näistä tunnuksista: {ids}",
       "set": {
-        "scope": "Budjetin laajuus (oletus: global)",
-        "period": "Budjettijakso: daily|weekly|monthly (oletus: monthly)"
+        "key": "Rajoitettavan API-avaimen nimi tai tunnus",
+        "period": "Budjettijakso: daily|weekly|monthly (oletus: monthly)",
+        "invalidAmount": "Virheellinen summa: {amount}. Käytä lukua, joka on suurempi kuin 0, tai poista rajat suorittamalla `omniroute usage budget reset <key>`.",
+        "limitEnded": "Varoitus: kohteen \"{name}\" raja ${limit} ({period}) ei ole enää voimassa. Se tuli päivärajasta. Aseta se uudelleen suorittamalla: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Poistetaanko kaikki budjettirajat \"{name}\"? Myös sen varoituskynnys ja palautusaika menetetään."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Suodata lokit API-avaimen mukaan"
     },
     "utilization": {
-      "description": "Näytä API-avaimen käyttöastemittarit",
-      "api_key": "Suodata API-avaimen mukaan"
+      "description": "Näytä API-avaimen käyttöastemittarit"
     },
     "history": {
       "description": "Näytä pyyntöhistoria",
@@ -225,7 +254,7 @@
     "description": "Näytä kustannusraportti eriteltynä palveluntarjoajan, mallin, yhdistelmän tai API-avaimen mukaan",
     "period": "Aikaväli: 1d|7d|30d|90d|ytd|all (oletus: 30d)",
     "since": "Alkamispäivä (ISO-muoto, esim. 2026-01-01) — ohittaa --period-asetuksen",
-    "until": "Päättymispäivä (ISO-muoto)",
+    "until": "lopetuspäivä (ISO -muoto); pelkkä päivämäärä, esim. 2026-01-31, sisältää koko päivän UTC-ajassa",
     "group_by": "Ryhmittele tulokset seuraavasti: provider|model|api-key|combo|day (oletus: provider)",
     "api_key_filter": "Suodata tietyn API-avaimen mukaan",
     "limit": "Näytettävien rivien enimmäismäärä (oletus: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Korvataanko nykyiset tiedot varmuuskopiolla ajankohdalta {ts}?",
     "createDescription": "Luo varmuuskopio OmniRoute-tiedoista",
     "nameOpt": "Mukautettu varmuuskopion nimi",
-    "cloudOpt": "Lataa varmuuskopio pilvitallennustilaan",
     "encryptOpt": "Salaa varmuuskopio AES-256-GCM-salauksella",
     "keyFileOpt": "Salauslausetta sisältävän tiedoston polku",
     "excludeOpt": "Ohita tiedostot, jotka vastaavat kuviota (voidaan toistaa)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Salauslause:",
     "noPassphrase": "Salauslause vaaditaan salattua varmuuskopiota varten.",
     "restoreDecryptFailed": "Varmuuskopion {name} salausta ei voitu purkaa (väärä tunnuslause tai vahingoittunut tiedosto); mikään ei muuttunut.",
-    "cloudFailed": "Varoitus: lataus pilveen epäonnistui. Paikallinen varmuuskopio tallennettiin.",
-    "cloudUploaded": "Varmuuskopio ladattu pilveen: {url}",
+    "cloudRefused": "--cloud ei toimi ja on nyt hylätty. Mitään ei tehty. Ilman sitä varmuuskopio säilyy tällä koneella.",
     "auto": {
       "title": "Varmuuskopiointiaikataulu",
       "enableDescription": "Ota ajastetut automaattiset varmuuskopiot käyttöön",
@@ -354,9 +381,18 @@
     "saved": "Tulokset tallennettu polkuun {path}",
     "compareTitle": "Mallien vertailu",
     "compareMinTwo": "Valitsin --compare vaatii vähintään kaksi mallia (pilkuilla eroteltuina)",
-    "noProviders": "Palveluntarjoajia ei ole määritetty. Lisää palveluntarjoaja komennolla: omniroute keys add"
+    "noProviders": "Palveluntarjoajia ei ole määritetty. Lisää yksi: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Tarkista OmniRoute päivitykset tai ota ne käyttöön",
+    "title": "OmniRoute-päivitys",
+    "current": "Nykyinen versio: {version}",
+    "latest": "Uusin versio: {version}",
+    "currentUnknown": "Nykyistä versiota ei voitu määrittää",
+    "latestUnknown": "Uusinta versiota ei voitu tarkistaa. Onko npm saatavilla?",
+    "applyHint": "Suorita `omniroute update --apply` asentaaksesi automaattisesti.",
+    "confirm": "Jatketaanko päivitystä {latest}?",
+    "backupFailed": "Varmuuskopiota ei voitu luoda. Päivitys peruttiin.",
     "checking": "Tarkistetaan päivityksiä...",
     "upToDate": "Käytössä on jo uusin versio ({version}).",
     "available": "Päivitys saatavilla: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Hallinnoi OmniRoute-valtuutuskäytäntöjä",
+    "description": "Katso epäonnistuneiden yritysten jälkeen lukitut tunnisteet",
     "list": {
-      "description": "Luettele käytännöt",
-      "kind": "Suodata tyypin mukaan (allow|deny|rate-limit|cost-cap)",
-      "scope": "Suodata käyttöalueen mukaan (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Hae käytännön tiedot tunnuksen perusteella"
-    },
-    "create": {
-      "description": "Luo käytäntö JSON-tiedostosta",
-      "file": "Käytännön JSON-tiedoston polku"
-    },
-    "update": {
-      "description": "Päivitä käytäntö JSON-tiedostosta",
-      "file": "Käytännön JSON-tiedoston polku"
-    },
-    "delete": {
-      "description": "Poista käytäntö tunnuksen perusteella",
-      "yes": "Ohita vahvistuskehote"
-    },
-    "evaluate": {
-      "description": "Käytännön arvioinnin kuiva-ajo (poistumiskoodi 0=sallittu, 4=estetty)",
-      "api_key": "Arvioitava API-avain",
-      "action": "Tarkistettava toiminto (esim. chat, embed, admin)",
-      "resource": "Resurssipolku tai tunniste",
-      "context": "Lisäkonteksti JSON-objektina"
+      "description": "Listaa lukitut tunnisteet"
     },
     "export": {
-      "description": "Vie kaikki käytännöt JSON-tiedostoon"
-    },
-    "import": {
-      "description": "Tuo käytännöt JSON-tiedostosta",
-      "overwrite": "Korvaa olemassa olevat käytännöt, joilla on sama tunnus"
+      "description": "Vie lukitut tunnisteet JSON tiedostoon"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Näytettävien lokirivien määrä",
     "typeRequired": "Tunnelin tyyppi vaaditaan.",
     "noLogs": "Lokeja ei ole saatavilla.",
-    "notAvailable": "Tunnelin tietoja ei ole saatavilla.",
-    "noTunnels": "Ei aktiivisia tunneleita.",
+    "approveFirst": "Tailscale tarvitsee ensin hyväksynnän. Avaa {url} ja yritä uudelleen.",
+    "notOpened": "Tunneli ei avautunut.",
+    "stillOpen": "Tunneli on edelleen auki.",
+    "tailscaleStopWarning": "Tämä sulkee OmniRoute Funnel -yhteyden. Jos OmniRoute käynnisti palvelun Tailscale tällä koneella, myös Tailscale pysähtyy, ja saatat menettää sen kautta kulkevan etäyhteyden. Jo ennestään käynnissä ollut Tailscale jatkaa toimintaansa.",
+    "openElsewhere": "Toinen ohjelma pitää tämän koneen portin 443 avoimena Internetiä varten.",
+    "closedPort": "Funnel on nyt pois päältä koko portissa 443, mukaan lukien muiden ohjelmien merkinnät.",
+    "daemonNeedsPassword": "Tailscale, jonka OmniRoute käynnisti, on edelleen käynnissä. Pysäytä se käynnistämällä ja pysäyttämällä Funnel kojelaudassa, kun sudo-salasana on täytetty.",
+    "daemonUnverified": "Tailscale saattaa silti olla käynnissä. OmniRoute pysäyttää sen vasta, kun se voi vahvistaa aloittaneensa sen.",
+    "daemonKeptInUse": "Tailscale on edelleen käynnissä, koska sen kautta tarjotaan jotain muuta.",
     "infoTitle": "Tunnelin tiedot: {type}",
     "rotated": "Tunnelin URL-osoite vaihdettu: {url}",
     "confirmRotate": "Vaihdetaanko tunnelin {type} URL-osoite? (uusi URL-osoite luodaan)"
@@ -553,7 +568,7 @@
     "description": "Käytä vaatimustenmukaisuuden ja MCP:n valvontalokeja",
     "source": "Lokilähde: all|compliance|mcp (oletus: all)",
     "since": "Palauta merkinnät tästä aikaleimasta alkaen (ISO 8601)",
-    "until": "Palauta merkinnät tähän aikaleimaan asti (ISO 8601)",
+    "until": "Vain vaatimustenmukaisuusloki: palauta merkinnät tähän aikaleimaan asti (ISO 8601); pelkkä päivämäärä sisältää koko päivän UTC-ajassa",
     "tail": {
       "description": "Näytä viimeisimmät valvontalokimerkinnät",
       "follow": "Seuraa jatkuvasti uusia merkintöjä (kysely 2 s:n välein)",
@@ -583,8 +598,7 @@
       "description": "Luettele asennetut taidot",
       "type": "Suodata tyypin perusteella (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Näytä vain käytössä olevat taidot",
-      "disabled": "Näytä vain käytöstä poistetut taidot",
-      "api_key": "Suodata API-avaimen perusteella"
+      "disabled": "Näytä vain käytöstä poistetut taidot"
     },
     "get": {
       "description": "Hae taidon tiedot tunnuksen perusteella"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Aloita kokonaisuuden arviointiajo",
-      "model": "Arvioitavan mallin tunnus (oletus: auto)",
+      "model": "Arvioitava malli ID (oletus: sarjan mallit)",
       "combo": "Pakota tietty yhdistelmä nimen perusteella",
-      "concurrency": "Samanaikaisten näytteiden määrä (oletus: 4)",
-      "tag": "Merkitse tämä ajo tunnisteella myöhempää suodatusta varten",
-      "watch": "Seuraa ajon etenemistä valmistumiseen asti"
+      "concurrency": "Ohitettu. Hyväksytty, jotta vanhat skriptit jatkavat toimintaansa",
+      "tag": "Ohitettu. Hyväksytty, jotta vanhat skriptit jatkavat toimintaansa",
+      "watch": "Ohitettu. Hyväksytty, jotta vanhat skriptit jatkavat toimintaansa",
+      "waiting": "Sviitin pyörittäminen. Tämä voi kestää useita minuutteja. Ctrl + C pysäyttää odottamisen, mutta palvelin päättää ajon."
     },
     "list": {
       "description": "Listaa arviointiajot",
@@ -846,7 +861,7 @@
     "output": "Tulostusmuoto (table, json, jsonl, csv)",
     "quiet": "Piilota epäolennaiset tulosteet",
     "no_color": "Poista väritulostus käytöstä",
-    "timeout": "HTTP-pyyntöjen aikakatkaisu millisekunteina",
+    "timeout": "HTTP-pyynnön aikakatkaisu millisekunteina. Jos tätä tai muuttujaa OMNIROUTE_HTTP_TIMEOUT_MS ei ole asetettu, chat ja repl odottavat 21 minuuttia, chat --stream odottaa vastauksen otsakkeita 30 sekuntia, ja komennolla eval run ei ole rajaa",
     "api_key": "API-avain OmniRoute-palvelimelle",
     "base_url": "OmniRoute-palvelimen perus-URL",
     "context": "Palvelimen konteksti/profiili tälle komennolle",
@@ -928,6 +943,75 @@
       "limit": "Tulosten enimmäismäärä"
     }
   },
+  "review": {
+    "description": "Tarkista valittu korjaustiedosto paikallisesti tai avaa vetopyyntö GitHub CLI-tilisi kautta",
+    "local": "Avaa Git-korjaus tällä tietokoneella ottamatta yhteyttä GitHub",
+    "list": "Näytä viimeisimmät, kiinnitetyt, kirjoittamat tai pyydetyt arvostelut",
+    "filter": "Valitse `recent`, `pinned`, `authored` tai `requested`",
+    "show": "Avaa vetopyyntö ja tallenna vahvistettu ero yksityiseen paikalliseen tallennustilaan",
+    "pin": "Kiinnitä tämä vetopyyntö aktiiviselle GitHub käyttäjälle",
+    "remove": "Irrota vetopyyntö tältä tietokoneelta",
+    "expand": "Näytä testitiedostojen ja testitietojen paikat",
+    "draft": "Tallenna yksityinen luonnos näytettävälle head-commitille",
+    "drafts": "Palauta tallennetut luonnokset tälle head-commitille tai valitulle vanhemmalle versiolle",
+    "discard": "Poista yksi paikallinen luonnos sen ID",
+    "revision": "Täysi 40-merkkinen head-commit komennosta `omniroute review show`",
+    "input": "UTF-8-tiedosto, joka sisältää kommentin tai korvaavan tekstin",
+    "path": "Nykyinen tiedostopolku vetopyynnössä",
+    "line": "Viimeinen rivi valitussa kappaleessa",
+    "start": "Ensimmäinen rivi moniriviselle kommentille",
+    "side": "RIGHT nykyiselle tiedostolle tai LEFT edelliselle tiedostolle",
+    "asSuggestion": "Käsittele syöttötiedostoa korvaavana tiedostona. Tyhjä tiedosto ehdottaa poistoa.",
+    "copy": "Tulosta nykyisen ehdotuksen ID korvaava versio `omniroute review show`:stä",
+    "submit": "Esikatsele arvostelua tallennetusta luonnoksesta ja lähetä se vasta vahvistuksen jälkeen",
+    "event": "Valitse `comment`, `approve` tai `request-changes`",
+    "labels": "Hae olemassa olevien arkiston tunnisteita",
+    "search": "Suodata tunnisteiden nimet tekstin mukaan",
+    "label": "Esikatsele olemassa olevan tunnisteen lisäämistä tai poistamista",
+    "confirm": "Toista komento tarkalla esikatselun koodilla",
+    "pending": "Tarkista kesken oleva GitHub-toiminto ennen kuin yrität uudelleen",
+    "resolve": "Tallenna tarkistettu tulos muodossa `applied` tai `not-applied`. Tämä muuttaa vain paikallista tilaa.",
+    "localHeading": "Paikallinen korjaustiedosto · etätoiminnot pois käytöstä",
+    "collapsed": "Testikorjaus piilotettu. Käytä --expand-tests sen näyttämiseen.",
+    "noPatch": "Binaaritiedosto tai tekstikorjaus ei ole käytettävissä",
+    "stale": "Vanhentunut ero · etätoiminnot pois käytöstä",
+    "current": "Uusin commit",
+    "base": "Peruscommit",
+    "checks": "Automaattiset tarkastukset",
+    "activeLabels": "Tunnisteet",
+    "depends": "Riippuu",
+    "partial": "Paneeli näyttää rajoitetun joukon tarkistuksia, tunnisteita tai keskusteluja. Avaa GitHub nähdäksesi täydellisen luettelon.",
+    "readOnly": "Vain luku",
+    "outstanding": "Ratkaisemattomia keskusteluja",
+    "outdated": "Vanhentunut tai vahvistamaton ankkuri",
+    "suggestion": "Ehdotus",
+    "original": "Nykyiset rivit",
+    "replacement": "Korvaava teksti",
+    "deleteLines": "Poista nämä rivit",
+    "command": "Tarkistetaan tarkistuspyyntöä.",
+    "loading": "Aktiivisen GitHub-tilin ja tietovaraston vahvistaminen.",
+    "localOnly": "Valitun korjaustiedoston lukeminen paikallisesti.",
+    "confirmNotice": "Tarkista tili, versio ja sisältö. Toista tämä komento --confirm ja näytettävän koodin kanssa lähettääksesi sen.",
+    "submitted": "GitHub myönsi muutoksen.",
+    "failedRefresh": "Diffiä ei voitu päivittää. Näytetään viimeisin vahvistettu commit.",
+    "error": {
+      "file": "Tarkista valittu UTF-8-korjaustiedosto tai luonnostiedosto ja sen koko.",
+      "target": "Käytä owner/repository ja positiivista vetopyyntönumeroa.",
+      "github": "GitHub ei palauttanut käyttökelpoista tulosta. Tarkista nykyinen gh-tilisi ja tietovaraston käyttöoikeus.",
+      "owner": "Aktiivinen GitHub-käyttäjä tai -tietovarasto muuttui. Avaa tarkistus uudelleen.",
+      "anchor": "Valitse nykyinen ehdotus ID tai vierekkäiset rivit yhdessä osassa. Ehdotukset tarvitsevat nykyiset rivit oikealla.",
+      "changed": "Commit, ehdotus tai valitut rivit ovat muuttuneet. Avaa viimeisin tarkistus ennen kuin jatkat.",
+      "staleView": "Tallennettu arvostelu on vanhentunut. Odota onnistunutta päivitystä ennen kirjoittamista.",
+      "limit": "Tämä arvostelu ylittää paikalliset paneelirajat. Avaa se GitHub.",
+      "permission": "Tämä tili ei voi suorittaa tätä toimintoa täällä. Tarkista tilin ja vetopyynnön tila.",
+      "event": "Valitse tuettu toiminto. Hyväksynnät ja muutospyynnöt vaativat yleisluonnoksen.",
+      "label": "Valitse olemassa oleva tunniste, jonka nykyinen tila sallii tämän muutoksen.",
+      "confirmation": "Vahvistus ei vastaa nykyistä arvostelua. Pyydä uusi esikatselu.",
+      "busy": "Toinen tarkistustoiminto pitää kuitin lukituksen. Odota sen päättymistä. Jos se keskeytyy, noudata CLI tarkistusoppaan palautusvaiheita.",
+      "unconfirmed": "Tulos on epävarma. Käytä `omniroute review pending`, tarkista GitHub ja kirjaa tulos komennolla `omniroute review resolve` ennen kuin yrität uudelleen.",
+      "failed": "Tarkistustoimintoa ei voitu suorittaa loppuun. Tarkista syötteet, paikalliset käyttöoikeudet ja GitHub CLI:n käyttöoikeus."
+    }
+  },
   "pricing": {
     "description": "Hallitse mallien hintatietoja",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Avaa lukitus GitHub:lla. Kirjoita {userCode} kohtaan {verificationUri}.",
       "unlocked": "Avattu nimellä @{login}. Kiitos tähdestä.",
       "unlockedStatus": "Tutka on auki.",
-      "locked": "Tutka on lukittu. Suorita omniroute tutkatähti avataksesi sen.",
+      "locked": "Radar on lukittu. Avaa lukitus komennolla: omniroute radar star",
       "announced": "Tutka vaatii GitHub tähden {enforceAfter} ltä.",
       "notRequired": "Tutka ei tällä hetkellä vaadi GitHub -tähteä.",
       "forgotten": "Tutkatähtien valtuutus poistettu.",
@@ -974,7 +1058,7 @@
       "expired": "GitHub -valtuutus vanhentunut. Suorita komento uudelleen.",
       "denied": "GitHub -lupa evättiin.",
       "tryLater": "Tutkatähtivahvistus ei ole tilapäisesti käytettävissä. Yritä myöhemmin uudelleen.",
-      "tokenInvalid": "Valtuuta GitHub uudelleen omniroute-tutkatähdellä.",
+      "tokenInvalid": "Valtuuta GitHub uudelleen komennolla: omniroute radar star",
       "notConfigured": "GitHub -kirjautumista ei ole määritetty paikallisessa palvelimessa.",
       "loginRequired": "Suorita omniroute radar star valtuuttamaan GitHub.",
       "conflictingOptions": "Valitse vain yksi seuraavista: --status, --forget tai --recheck.",
@@ -1024,19 +1108,16 @@
       "enabled": "Näytä vain käytössä olevat solmut"
     },
     "add": {
-      "provider": "Palveluntarjoajan nimi",
+      "provider": "Solmun mallien etuliite, kuten <prefix>/<model>",
       "baseUrl": "Solmun perus-URL",
-      "name": "Solmun nimi",
-      "weight": "Kuormantasauksen painoarvo",
-      "region": "Aluetunniste",
+      "name": "Solmun nimi (oletus: --provider arvo)",
+      "type": "Mitä API solmu puhuu",
+      "apiType": "OpenAI API, jota solmu palvelee (chat, responses, embeddings, ...)",
       "authHeader": "Mukautettu todennusotsake (key=value)"
     },
     "update": {
       "baseUrl": "Uusi perus-URL",
-      "name": "Uusi nimi",
-      "weight": "Uusi painotus",
-      "region": "Uusi alue",
-      "enabled": "Ota käyttöön tai poista käytöstä (true|false)"
+      "name": "Uusi nimi"
     },
     "remove": {
       "yes": "Ohita vahvistus"
@@ -1156,11 +1237,8 @@
     "noCombos": "Yhdistelmiä ei ole määritetty.",
     "confirmDelete": "Poistetaanko yhdistelmä {name}?",
     "suggest": {
-      "description": "Ehdota tehtävään parasta yhdistelmää tekoälypisteytyksen avulla",
-      "task": "Tehtävän kuvaus",
-      "maxCost": "Enimmäiskustannus pyyntöä kohden Yhdysvaltain dollareina",
-      "maxLatencyMs": "Enimmäisviive millisekunteina",
-      "weights": "JSON-pisteytyspainot, esim. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Ehdota parasta yhdistelmää tietyntyyppiseen tehtävään",
+      "task": "Tehtävän tyyppi: coding, review, planning, analysis, debugging, documentation",
       "top": "Näytettävien parhaiden ehdokkaiden määrä (oletus: 5)",
       "explain": "Tulosta perustelut vakiovirhetulosteeseen",
       "switch": "Aktivoi parhaaksi sijoittunut yhdistelmä"
@@ -1292,9 +1370,7 @@
     "filter": "Suodata tason mukaan (error,warn,info) — pilkuilla eroteltuina",
     "lines": "Haettavien rivien määrä",
     "timeout": "Yhteyden aikakatkaisu millisekunteina",
-    "baseUrl": "OmniRoute API:n perus-URL-osoite",
     "requestId": "Suodata pyynnön tunnuksen mukaan",
-    "apiKey": "Suodata API-avaimen mukaan",
     "combo": "Suodata yhdistelmän nimen mukaan",
     "status": "Suodata HTTP-tilakoodin mukaan",
     "durationMin": "Pyynnön vähimmäiskesto millisekunteina",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Haaroita keskustelu tai valmistele erillinen Git-työpuu tällä tietokoneella",
+    "worktree": "Haaroita uuteen työpuuhun. Oletuksena esikatsellaan nykyisen HEADin puhdasta työpuuta.",
+    "directory": "Luo työpuu tälle uudelle polulle minkä tahansa arkiston ulkopuolella",
+    "compare": "Vertaa peruscommitia paikalliseen seurantaviitteeseen, joka vastaa etärepositorion kohtaa HEAD",
+    "include": "Kopioi tämä muuttunut tiedosto suhteessa arkiston juureen. Toista lisää tiedostoille.",
+    "confirm": "Vahvista tarkka esikatselu toistamalla komento sen koodin kanssa",
+    "status": "Tarkista työpuu, haara, tiedostot ja viimeisin tallennettu tilannekuva",
+    "restore": "Viimeistele aiemmin vahvistettu työpuu korvaamatta paikallisia muokkauksia",
+    "chat": "Haaroita paikallinen Claude Code -istunto tai aloita uusi chat hyväksytyllä katkelmalla.",
+    "resume": "Haaroita tämä paikallinen Claude Code -istunto valitusta profiilista ja työtilasta",
+    "resumeAt": "Haaroita tähän valmiiseen Claude-assistentin viestiin asti. Oletuksena on viimeisin vuoro.",
+    "launch": "Aloita uusi Claude Code-istunto vahvistetussa työpuussa",
+    "profile": "Claude Code -profiili hakemistossa ~/.claude/profiles",
+    "model": "OmniRoute-mallin tunnus",
+    "handoff": "JSON-tiedosto, joka sisältää vain hyväksytyt näkyvät keskusteluvuorot valittuun viestiin asti",
+    "review": "Tarkista esikatselu. Jatka toistamalla tämä komento valitsimella --confirm ja näytettävällä koodilla.",
+    "clean": "Uusi työpuu ei sisällä vireillä olevia muutoksia.",
+    "transferNotice": "Vain luetellut muutokset kopioidaan. Poistot koskevat vain uutta työpuuta.",
+    "starting": "Esikatselun tarkistaminen ennen uuden Claude Code-istunnon aloittamista.",
+    "inspect": "Tarkista `omniroute fork status` ennen kuin yrität uudelleen. Epätäydellinen työpuu saattaa tarvita `omniroute fork restore`.",
+    "progress": {
+      "setup": "Lähteen tarkistaminen ja uuden työpuun varaus.",
+      "reserve": "Tarkistetaan kohdehakemistoa.",
+      "register": "Hyväksytyn työpuun rekisteröinti Gitissä.",
+      "registered": "Vahvistetaan Git-työpuun omistajuus.",
+      "publish": "Valitun tiedoston tallentaminen sen sisällön tarkistamisen jälkeen.",
+      "checkout": "Puuttuvien jäljitettyjen tiedostojen palauttaminen.",
+      "transfer": "Valittujen muutosten tarkistaminen ja kopioiminen.",
+      "verify": "Haaran, HEAD, indeksin ja tiedostojen tarkistaminen.",
+      "restore": "Tarkistetaan tallennettu työpuu ja sen omistaja."
+    },
+    "error": {
+      "name": "Käytä yksinkertaista nimeä, jossa on kirjaimia, numeroita, pisteitä, alaviivoja tai yhdysmerkkejä.",
+      "path": "Käytä paikallista polkua nykyisessä käyttöjärjestelmässä.",
+      "git": "Git ei voinut vahvistaa tätä arkistoa tai työpuuta. Tarkista Git, tietovaraston käyttöoikeudet ja kaikki aktiiviset toiminnot.",
+      "repository": "Asenna Git ja suorita tämä komento toimivassa arkistossa.",
+      "base": "Tietovarastossa on oltava kelvollinen HEAD-commit.",
+      "submodules": "Valittu commit sisältää alimoduuleja. Valitse commit, jossa ei ole alimoduuleja, tai hallitse tätä työpuuta Gitissä.",
+      "restoreSource": "Suorita `omniroute fork status` nähdäksesi tallennetun commitin ja lähdehaaran. Palauta kyseinen haara ja versio ennen kuin suoritat komennon `omniroute fork restore` uudelleen.",
+      "remote": "Valitulla etävarastolla ei ole käytettävissä olevaa paikallista oletusseurantaviitettä. Tarkista sen HEAD.",
+      "destination": "Valitse uusi haaran nimi ja uusi polku kaikkien arkiston ulkopuolelta.",
+      "storage": "Aseta DATA_DIR yksityiseen hakemistoon lähteen ja määränpään ulkopuolella.",
+      "receipt": "Yksikään jatkettava tietue ei vastaa tätä työpuuta ja lähdettä. Tarkista `omniroute fork status` ja `git worktree list`.",
+      "exists": "Tälle nimelle on jo tietue. Tarkista `omniroute fork status` tai valitse toinen nimi.",
+      "stale": "Esikatselu muuttui. Suorita komento uudelleen ilman --confirm ja tarkista uusi tulos.",
+      "file": "Valitse muutetut tavalliset tiedostot. Yksityiset, luodut, ohitetut, linkitetyt tai ylisuuret polut jätetään pois.",
+      "changed": "Työpuu eroaa sen tallennetusta tilannekuvasta. Tarkista se Gitissä ennen kuin jatkat.",
+      "incomplete": "Työpuu on epätäydellinen. Tarkista `omniroute fork status`. Jos sen luominen keskeytettiin, käytä `omniroute fork restore`.",
+      "locked": "Gitillä on kiire. Odota, että indeksilukitustoiminto on päättynyt.",
+      "busy": "Toinen fork-toiminto on käynnissä. Odota sen päättymistä ja tarkista sitten `omniroute fork status`.",
+      "restart": "Työpöydän uudelleenkäynnistys on meneillään. Yritä uudelleen, kun OmniRoute avautuu uudelleen.",
+      "review": "Tarkista forkin omistaja, tiedostojen käyttöoikeudet ja `git worktree list`. Säilytä mahdolliset muokkaukset. Yritä uudelleen vasta sen jälkeen, kun olet vahvistanut, että edellinen toiminto pysähtyi.",
+      "handoff": "Tarkista näkyvä ote, sen lopullinen viesti ID ja sen koko.",
+      "offerHandoff": "Claude-istuntoa, valittua vuoroa tai asiakasohjelman tukea ei voitu vahvistaa. Jätä uutta istuntoa varten pois --resume ja --resume-session-at ja käytä --handoff hyväksytyn otteen kanssa.",
+      "model": "Valitse kelvollinen OmniRoute malli ID.",
+      "gateway": "Tarkista valittu konteksti. Käytä HTTPS-yhdyskäytävää tai paikallista loopback-palvelinta.",
+      "native": "Asenna Claude Coden natiivi suoritettava tiedosto Windows-järjestelmään.",
+      "child": "Claude Code poistui virheestä. Tarkista alkuperäinen asennus ja valittu profiili.",
+      "failed": "Toimintoa ei voitu suorittaa loppuun. Tarkista tiedostojen käyttöoikeudet, syöttömuoto ja aktiiviset lukot."
+    },
+    "debug": "Tarkistetaan paikallista fork-pyyntöä.",
+    "debugHook": "Käynnistystapahtuman ja otteen henkilöllisyyden tarkistaminen.",
+    "hookLoaded": "OmniRoute latasi hyväksytyn otteen tässä uudessa istunnossa.",
+    "hookRejected": "OmniRoute ei voinut vahvistaa tätä kanavanvaihtoa. Esikatsele uudelleen."
+  },
   "repl": {
     "description": "Interaktiivinen monivaiheinen REPL LLM:n kanssa",
     "model": "Käytettävä malli (oletus: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Tunnus, joka Claude-asiakasohjelman tulee lähettää (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole tavoitettavissa portissa {port}. Käynnistä se komennolla 'omniroute serve'.",
     "notFound": "'claude'-CLI:tä ei löytynyt PATH-ympäristömuuttujasta.",
-    "toolsHelp": "Käynnistä koodaustyökalu (käynnistää yhdyskäytävän automaattisesti, malliluettelo liitetyiltä palveluntarjoajilta): omniroute launch <tool> [valinnat] [-- toolArgs...] omniroute launch --list luettelo käynnistettävät työkalut omniroute launch <tool> --help asetukset työkalun käynnistykselle (--model, --all-models asetukset edellä olevan työkalun kanssa, aloita koodi , ...) (poistettu käytöstä).",
-    "gatewayDescription": "Tarkasta tai ohjaa yhdyskäytävää, jonka omniroute-käynnistys aloitti"
+    "toolsHelp": "Käynnistä koodaustyökalu (käynnistää yhdyskäytävän automaattisesti; malliluettelo tulee yhdistetyiltä palveluntarjoajiltasi):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Listaa työkalut, jotka voidaan käynnistää\n  omniroute launch <tool> --help    Vaihtoehdot työkalun käynnistämiseen (--model, --all-models, ...)\n\nIlman työkalun nimeä `launch` käynnistää Claude Coden yllä olevilla asetuksilla (vanhentunut).",
+    "gatewayDescription": "Tarkista tai ohjaa komennon omniroute launch käynnistämää yhdyskäytävää"
   },
   "run": {
     "description": "Käynnistä tuettu CLI-kohde OmniRouten kautta"

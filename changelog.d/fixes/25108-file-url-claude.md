@@ -1,1 +1,0 @@
-- A PDF given by `file_url` (Chat or Responses) now reaches Claude targets as a URL document. Before, the file was removed without a message. A provider that does not accept links, such as Claude on Vertex AI, can now return an error instead of answering without the file. ([#25108](https://github.com/cheaper-inference/OmniRoute/pull/25108)) — thanks @serenity-X

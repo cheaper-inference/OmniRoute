@@ -4,7 +4,7 @@
 
 ---
 
-> Marşrutlaşdırma, keş, sıxılma, yaddaş, bacarıqlar, proksi, hovuz, Radar və kontekst mənbəyi əməliyyatları üzrə 129 alətə malik Model Context Protocol serveri.
+> Marşrutlaşdırma, keş, sıxılma, yaddaş, bacarıqlar, proksi, hovuz, Radar və kontekst mənbəyi əməliyyatları üzrə 133 alətə malik Model Context Protocol serveri.
 >
 > Həqiqət mənbəyi: `open-sse/mcp-server/server.ts` fərqli alət adlarını `countUniqueMcpTools()` ilə hesablayır. O, yaddaş, bacarıq, agent bacarıqları, GitHub bacarıqları, hovuz, oyunlaşdırma, plagin, Notion, Obsidian, yerli korpus, sıxılma və Rosebud modulları ilə `schemas/tools.ts` -də kanonik təriflərə qoşulur. Birdən çox modulda müəyyən edilmiş alət bir dəfə sayılır. Cari nömrə üçün mənbə yoxlamasından `npm run facts -- --key=code.mcpTools` işlədin.
 
@@ -433,7 +433,7 @@ MCP alət, sorğu və resurs reyestrləri müştərilərə təqdim edilən metad
 
 Təsvirin sıxılması hər bir alətin metadatasını kiçildir; **alət sayının azaldılması** isə ümumiyyətlə elan edilən alətlərin _sayını_ azaltmaqla bir addım daha irəli gedir. `tools/list` manifestində daha az alətin təqdim edilməsi müştəri modelinin alət kataloqu üçün hər sorğu üzrə ödədiyi token xərcini azaldır ("layer 5" sıxılması). İcra `open-sse/mcp-server/toolCardinality.ts` faylında (`reduceToolManifest`) saf, vəziyyətsiz filtrdir və `createMcpServer()` daxilindəki qeydiyyat dövrünə (`open-sse/mcp-server/server.ts`) qoşulub.
 
-**Könüllü aktivləşdirilir, standart olaraq deaktivdir.** Filtr yalnız iki mühit dəyişənindən ən azı biri təyin edildikdə işləyir; heç biri təyin edilmədikdə bütün 129 alət dəyişdirilmədən elan olunur.
+**Könüllü aktivləşdirilir, standart olaraq deaktivdir.** Filtr yalnız iki mühit dəyişənindən ən azı biri təyin edildikdə işləyir; heç biri təyin edilmədikdə bütün 133 alət dəyişdirilmədən elan olunur.
 
 | Dəyişən          | Rejim                                                                                         |
 | :--------------- | :-------------------------------------------------------------------------------------------- |

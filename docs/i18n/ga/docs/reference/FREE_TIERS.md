@@ -75,7 +75,7 @@ Má dhéantar achoimre ar chuóta amháin in aghaidh an tsraith, méadaítear ao
 
 Cad a chiallaíonn gach comhaireamh poiblí:
 
-- **Soláthraithe le rochtain saor in aisce** (78 inniu: 75 le heochair API, 1 gan eochair, 2 trí chuntas uirlisí): soláthraithe a bhfuil sraith catalóige amháin ar a laghad acu a thugann rochtain saor in aisce, ar an gcaoi a sroicheann tú é.
+- **Soláthraithe le rochtain saor in aisce** (79 inniu: 76 le heochair API, 1 gan eochair, 2 trí chuntas uirlisí): soláthraithe a bhfuil sraith catalóige amháin ar a laghad acu a thugann rochtain saor in aisce, ar an gcaoi a sroicheann tú é.
 - **Sraitheanna catalóg le rochtain saor in aisce** (214 inniu): sraith amháin in aghaidh an tsoláthraí agus an tsamhail.
 - **Linnte le cuóta foilsithe** (12 inniu): na cuótaí roinnte taobh thiar den fhíorfhigiúr, gach ceann díobh á chomhaireamh uair amháin.
 - **Samhlacha ar leith saor in aisce,** (185 inniu): na sraitheanna grúpáilte de réir samhail ID.

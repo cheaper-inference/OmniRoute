@@ -75,7 +75,7 @@ Ringiela tgħodd għall-figuri ħielsa meta dan kollu jgħodd:
 
 Xi jfisser kull għadd pubbliku:
 
-- **Fornituri b'aċċess b'xejn** (78 illum: 75 b'ċavetta API, 1 mingħajr ċavetta, 2 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
+- **Fornituri b'aċċess b'xejn** (79 illum: 76 b'ċavetta API, 1 mingħajr ċavetta, 2 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
 - **Ringieli tal-katalogu b'aċċess ħieles** (214 illum): ringiela waħda għal kull fornitur u mudell.
 - **Pools bi kwota ppubblikata** (12 illum): il-kwoti kondiviżi wara ċ-ċifra reali, kull waħda magħduda darba.
 - **Mudelli distinti b'xejn** (185 illum): ir-ringieli miġbura skond il-mudell ID.

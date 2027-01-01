@@ -39,7 +39,7 @@ OmniRoute profilləri (`base`, `web`, `cli`, `host`, `cliproxyapi`, `memory`, `b
 
 - Docker Engine 24 + (və ya Docker Desktop 4.30 +) Compose v2 plagini ilə.
 - ~ 2 GB RAM pulsuz ( [ölçüyə](#sizing-the-container) baxın).
-- İstənilən dəstəklənən provayderdən (OpenAI, Anthropic, Google və ya [pulsuz girişi olan 78 provayderdən](./FREE-TIERS-GUIDE.md) biri ) provayder API açarı.
+- İstənilən dəstəklənən provayderdən (OpenAI, Anthropic, Google və ya [pulsuz girişi olan 79 provayderdən](./FREE-TIERS-GUIDE.md) biri ) provayder API açarı.
 
 Quraşdırma alətləri silsiləsi, Node, git klonu tələb olunmur: siz iki fayl (tərtibat faylı və env şablonu, Addım 1) yükləyirsiniz və şəkil çəkilir.
 
@@ -128,7 +128,7 @@ Hər üçü bağlanır** yalnız geri dönmə** default olaraq. Redis edir** yox
 http://127.0.0.1:20128/v1
 ```
 
-Provayder seçimi üçün [Pulsuz Tiers Bələdçisinə](./FREE-TIERS-GUIDE.md) baxın — OmniRoute pulsuz çıxışı olan 78 provayderi bir son nöqtənin arxasına qoyur, beləliklə, hər sorğu üçün ən yaxşı pulsuz seçimi seçmək üçün `model: "auto"` işə sala bilərsiniz.
+Provayder seçimi üçün [Pulsuz Tiers Bələdçisinə](./FREE-TIERS-GUIDE.md) baxın — OmniRoute pulsuz çıxışı olan 79 provayderi bir son nöqtənin arxasına qoyur, beləliklə, hər sorğu üçün ən yaxşı pulsuz seçimi seçmək üçün `model: "auto"` işə sala bilərsiniz.
 
 ---
 
@@ -313,6 +313,6 @@ Tam təchizat zənciri / şəkil / asılılıq audit ölçüsü üçün [SECURIT
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profilləri, Caddy HTTPS, tunellər, şəkil etiketləri
 - İlk dəfə istifadəçilər üçün [Quick Start](./QUICK-START.md) — 3 dəqiqəlik yol
-- [Pulsuz Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 provayderləri pulsuz çıxışı ilə
+- [Pulsuz Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 provayderləri pulsuz çıxışı ilə
 - [Provayderlər Bələdçisi](./PROVIDERS-GUIDE.md) — provayderləri birləşdirən və konfiqurasiya edir
 - Problemin daha dərindən [həlli](../guides/TROUBLESHOOTING.md) — problemlərin həlli

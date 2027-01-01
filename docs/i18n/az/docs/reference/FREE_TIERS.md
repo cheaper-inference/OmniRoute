@@ -75,7 +75,7 @@ Bütün bunlar olduqda bir sıra sərbəst rəqəmlərə hesablanır:
 
 Hər bir ictimai hesab nə deməkdir:
 
-- **Pulsuz çıxışı olan provayderlər** (bu gün 78: API açarı ilə 75, açarsız 1, alət hesabı vasitəsilə 2): ona necə çatdığınıza görə pulsuz giriş imkanı verən ən azı bir kataloq sırası olan provayderlər.
+- **Pulsuz çıxışı olan provayderlər** (bu gün 79: API açarı ilə 76, açarsız 1, alət hesabı vasitəsilə 2): ona necə çatdığınıza görə pulsuz giriş imkanı verən ən azı bir kataloq sırası olan provayderlər.
 - **Pulsuz giriş ilə kataloq sətirləri** (214 bu gün): hər provayder və model üçün bir sıra.
 - **Dərc edilmiş kvota ilə hovuzlar** (12 bu gün): real rəqəmin arxasında paylaşılan kvotalar, hər biri bir dəfə sayılır.
 - **Fərqli pulsuz modellər** (185 bu gün): ID modelinə görə qruplaşdırılmış sıralar.

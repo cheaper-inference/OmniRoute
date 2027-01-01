@@ -75,7 +75,7 @@ Jeri yana ƙirga zuwa alkaluman kyauta lokacin da duk wannan yana riƙe:
 
 Abin da kowace jama'a ke nufi:
 
-- **Masu ba da damar shiga kyauta** (78 yau: 75 tare da maɓallin API, 1 ba tare da maɓalli ba, 2 ta hanyar asusun kayan aiki): masu samar da aƙalla jeri ɗaya na kasida wanda ke ba da damar shiga kyauta, ta yadda kuka isa gare shi.
+- **Masu ba da damar shiga kyauta** (79 yau: 76 tare da maɓallin API, 1 ba tare da maɓalli ba, 2 ta hanyar asusun kayan aiki): masu samar da aƙalla jeri ɗaya na kasida wanda ke ba da damar shiga kyauta, ta yadda kuka isa gare shi.
 - **Layukan kasida tare da shiga kyauta** (214 a yau): jere ɗaya ga kowane mai bayarwa da samfuri.
 - **Pools tare da adadin da aka buga** (12 a yau): rabon da aka raba a bayan ainihin adadi, kowanne an ƙidaya sau ɗaya.
 - **Samfuran kyauta masu bambanta** (185 a yau): Layukan da aka haɗa ta hanyar ƙirar ID.
