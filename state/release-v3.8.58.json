@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b3",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.58/b3-b1f651593bbf",
+    "candidateSha": "b1f651593bbf6ad220b3b1322c253fce15cee824",
+    "baseSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
+    "treeSha": "c72f8391b39ea5526d462579ccb0d3a971eb2e8b",
+    "prs": [
+      {
+        "n": 25459,
+        "head": "63628edd79df284f64e0fbe3e92afdcadd146a0f",
+        "title": "chore(release): sync the published v3.8.57 back into release/v3.8.58",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T15:34:56Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-01T15:35:56.652Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
@@ -23,8 +43,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 2,
-    "ciRuns": 2,
+    "batchSeq": 3,
+    "ciRuns": 3,
     "landedPrs": 6,
     "landedBatches": 2,
     "redBatches": 0,
@@ -145,7 +165,23 @@
       ],
       "sha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53115957646"
+    },
+    {
+      "at": "2027-01-01T15:36:00.220Z",
+      "type": "batch-started",
+      "batchId": "b3",
+      "prs": [
+        25459
+      ],
+      "sha": "b1f651593bbf6ad220b3b1322c253fce15cee824",
+      "detail": "1 PR(s) on cca4562deb8b; window 6",
+      "labeledAt": {
+        "25459": "2027-01-01T15:34:56Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53159594511"
     }
   ],
-  "updatedAt": "2027-01-01T08:56:43.753Z"
+  "updatedAt": "2027-01-01T15:36:01.770Z"
 }
