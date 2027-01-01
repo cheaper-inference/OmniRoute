@@ -180,6 +180,7 @@ export function defaultBackgroundRefreshScheduler(task: () => Promise<unknown>):
  * dimensions; the last two are injection points with production defaults.
  */
 export type CatalogCacheOptions = {
+  providerServices?: boolean;
   hideAutoCombos?: boolean;
   hideNoThinkVariants?: boolean;
   /** Public listing advertises only combos (`settings.exposeCombosOnly`). */
@@ -408,7 +409,8 @@ function catalogOptionSuffix(catalogSettings?: CatalogCacheOptions): string {
   const combosOnly = catalogSettings?.exposeCombosOnly ? "|combosOnly" : "";
   const lean = catalogSettings?.leanCatalog ? "|lean" : "";
   const providerInName = catalogSettings?.providerInName ? "|providerInName" : "";
-  return `${reveal}${combosOnly}${lean}${providerInName}`;
+  const services = catalogSettings?.providerServices ? "|providerServices" : "";
+  return `${reveal}${combosOnly}${lean}${providerInName}${services}`;
 }
 
 /** The credential dimension plus the launch view suffix ("" without a launch session). */

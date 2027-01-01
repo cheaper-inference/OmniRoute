@@ -2353,9 +2353,83 @@
       "sourceUrl": "https://docs.flatkey.ai/api-reference/overview",
       "checkedAt": "2026-12-28",
       "checkedExcerpt": "The Flatkey API is a REST API that is fully compatible with the OpenAI API specification. API requests go to `https://router.flatkey.ai/v1`"
+    },
+    {
+      "providerId": "scenepond",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://open.scenepond.ai/en/docs",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Connect your application to an enabled model using the gateway URL and a Scenepond API key.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://open.scenepond.ai/en/user-agreement",
+        "checkedAt": "2026-12-29"
+      }
+    },
+    {
+      "providerId": "ainestra",
+      "addedOn": "2026-12-27",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+      "checkedAt": "2026-12-27",
+      "checkedExcerpt": "call GET https://api.ainestracloud.com/v1/models with your key to inspect your real-time model allowlist",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://ainestracloud.com/terms/",
+        "checkedAt": "2026-12-27"
+      }
+    },
+    {
+      "providerId": "popnow",
+      "addedOn": "2026-12-27",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://popnow.ai/docs/chat",
+      "checkedAt": "2026-12-27",
+      "checkedExcerpt": "Point any OpenAI SDK at https://api.popnow.ai/v1 with a sk-popnow-... Bearer key for frontier chat models billed in USD.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://popnow.ai/terms",
+        "checkedAt": "2026-12-29"
+      }
+    },
+    {
+      "providerId": "sparkray",
+      "addedOn": "2026-12-26",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "One API and Studio for image, video, audio and language models. Pay as you go from one USD balance, with no subscription.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://sparkray.ai/legal/terms",
+        "checkedAt": "2026-12-26"
+      }
+    },
+    {
+      "providerId": "openkodo",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://openkodo.ai/pricing",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Go $9.9 covers up to $120 of usage a month",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://openkodo.ai/legal/terms",
+        "checkedAt": "2026-12-19"
+      }
+    },
+    {
+      "providerId": "nodehelix",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Public surface of the NodeHelix AI Gateway. Chat follows the OpenAI Chat Completions format, so OpenAI client libraries work by changing the base URL and the API key."
     }
   ],
   "contributorPending": [
+    "crowllm",
     "atlascloud",
     "jembatanai",
     "qwenwork",
@@ -2391,6 +2465,7 @@
     "wavespeed",
     "mistral-vibe",
     "deepseek-search",
+    "olostep-search",
     "epochal-search",
     "fluence",
     "atlara",
@@ -2398,7 +2473,9 @@
     "contextdev-search",
     "rapid-mlx",
     "hengpan",
-    "imagineart"
+    "imagineart",
+    "voight",
+    "sidehop"
   ],
   "factsByProvider": {
     "nutrient": {
@@ -14385,6 +14462,1585 @@
           "source": "official-doc",
           "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
           "checkedAt": "2026-12-28"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "scenepond": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/user-agreement",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/docs",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/openapi.json",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/docs",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6.1-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ainestra": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ainestracloud.com/terms/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-terra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "kimi-k3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "popnow": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/terms",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "sparkray": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/legal/terms",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "openkodo": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/legal/terms",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.openkodo.ai/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "nodehelix": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
         }
       ],
       "historicalGaps": []

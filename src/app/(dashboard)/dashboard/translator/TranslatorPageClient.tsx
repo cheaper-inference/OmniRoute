@@ -40,7 +40,7 @@ function TranslatorPageClientInner() {
   const tSidebar = useTranslations("sidebar");
   const tHeader = useTranslations("header");
   const [sharedInputContent, setSharedInputContent] = useState("");
-  const { state, setTab, setAdvanced } = useTranslateDeepLink();
+  const { state, setTab, setMode, setAdvanced } = useTranslateDeepLink();
 
   // Lift session to shell so PipelineView can receive real steps
   const session = useTranslateSession();
@@ -214,7 +214,9 @@ function TranslatorPageClientInner() {
       <SegmentedPanel value="translate" className="space-y-6">
         <TranslateTab
           forceOpenAdvancedSlug={state.advanced}
-          onAdvancedSlugChange={(slug) => setAdvanced(slug)}
+          onAdvancedSlugChange={setAdvanced}
+          linkMode={state.mode}
+          onModeChange={setMode}
           session={session}
           onInputChange={setSharedInputContent}
           onSeeTranslatedJson={handleSeeTranslatedJson}

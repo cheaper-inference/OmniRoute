@@ -88,7 +88,7 @@ const ZAI_USAGE_CAP_CODES = new Set(["1308", "1310"]);
 const ZAI_PROVIDERS = new Set(["glm", "glm-cn", "glmt", "zai", "bigmodel"]);
 
 /** The global and the China site of the MiniMax API (same error codes). */
-export const MINIMAX_API_PROVIDERS: ReadonlySet<string> = new Set(["minimax", "minimax-cn"]);
+const MINIMAX_API_PROVIDERS: ReadonlySet<string> = new Set(["minimax", "minimax-cn"]);
 
 /**
  * MiniMax code 2056, written as "(2056)" in the message: a 5-hour usage window of the plan is

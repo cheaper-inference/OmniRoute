@@ -42,17 +42,7 @@ async function send(provider: string, model: string, reply: () => Response) {
     /\/oauth\/|\/token\b/.test(String(url))
       ? Response.json({ access_token: "test-token-0001", expires_in: 3600 })
       : reply()) as typeof fetch;
-  const res = await POST(
-    new Request("http://localhost/v1/chat/completions", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        model: `${provider}/${model}`,
-        stream: false,
-        messages: [{ role: "user", content: "hi" }],
-      }),
-    })
-  );
+  const res = await ask(provider, model);
   await res.text();
   assert.notEqual(res.status, 200);
   const row = await providersDb.getProviderConnectionById(String(conn.id));
@@ -64,6 +54,18 @@ const html403 = () =>
   new Response(HTML_PAGE, { status: 403, headers: { "content-type": "text/html" } });
 const errorReply = (status: number, message: string) => () =>
   Response.json({ error: { message } }, { status });
+const ask = (provider: string, model: string) =>
+  POST(
+    new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: `${provider}/${model}`,
+        stream: false,
+        messages: [{ role: "user", content: "hi" }],
+      }),
+    })
+  );
 
 for (const [provider, model] of [
   ["claude", "claude-sonnet-4-5"],
@@ -87,10 +89,29 @@ test("a 400 that quotes a ban phrase from the request does not ban the account",
   assert.notEqual(row.status, "banned");
 });
 
-test("control: the provider's own ban text still bans", async () => {
-  const row = await send("claude", "claude-sonnet-4-5", errorReply(403, "account_deactivated"));
-  assert.equal(row.active, false);
-});
+// The status keeps a banned account out of routing; the switch only moves when the operator's
+// "auto-disable banned accounts" setting is on.
+for (const autoDisable of [false, true]) {
+  test(`control: the provider's own ban text still bans, auto-disable ${autoDisable ? "on" : "off"}`, async () => {
+    await harness.settingsDb.updateSettings({
+      autoDisableBannedAccounts: autoDisable,
+      autoDisableBannedScope: "all",
+    });
+    const row = await send("claude", "claude-sonnet-4-5", errorReply(403, "account_deactivated"));
+    assert.equal(row.status, "banned");
+    assert.equal(row.active, !autoDisable);
+
+    let chats = 0;
+    globalThis.fetch = (async (url: unknown) => {
+      if (String(url).includes("/messages")) chats += 1;
+      return Response.json({ error: { message: "unused" } }, { status: 500 });
+    }) as typeof fetch;
+    const next = await ask("claude", "claude-sonnet-4-5");
+    await next.text();
+    assert.notEqual(next.status, 200);
+    assert.equal(chats, 0, "a banned account gets no traffic");
+  });
+}
 
 test("quoted text is not a ban phrase; the provider's own text and codes are", () => {
   for (const text of [

@@ -502,6 +502,7 @@ export async function runProviderExecutionPipeline(
   // where a refresh that returned no token can be tried again.
   const singleAuthRefresh = isCodeBuddyProviderFamily(target.provider);
   let modelFallbackPending = false;
+  let overflowResent = false;
   const resolveFamilyFallback = async (
     currentModel: string,
     triedModels: Set<string>,
@@ -864,8 +865,14 @@ export async function runProviderExecutionPipeline(
         }
       }
       // A 400 context overflow is recoverable on a larger-context sibling. The streaming path and
-      // the leg's own branch already do this; the pipeline outcome skipped the leg branch.
-      if (isContextOverflowError(status, overflowMessage) && input.getContextOverflowFallback) {
+      // the leg's own branch already do this; the pipeline outcome skipped the leg branch. Like them,
+      // it resends once; the sibling with the largest known window is the first choice.
+      if (
+        !overflowResent &&
+        isContextOverflowError(status, overflowMessage) &&
+        input.getContextOverflowFallback
+      ) {
+        overflowResent = true;
         const nextModel = await input.getContextOverflowFallback(
           wire.currentModel,
           wire.triedModels

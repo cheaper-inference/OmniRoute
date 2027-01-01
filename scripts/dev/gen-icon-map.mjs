@@ -36,6 +36,7 @@ const TERNARY_RE = /\?\s*\"([a-z][a-z0-9_]+)\"\s*:\s*\"([a-z][a-z0-9_]+)\"/g;
 export const NOT_ICON_NAMES = new Set([
   "anthropic", // RoutingTab PROVIDER_TILE_DISPLAY.icon (field unused)
   "dahl", // provider catalog logo keys (src/shared/constants/providers/**) ↓
+  "crowllm",
   "opencode",
   "openference",
   "proxy",

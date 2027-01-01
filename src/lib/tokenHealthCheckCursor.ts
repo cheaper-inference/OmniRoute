@@ -11,7 +11,7 @@
  * owning db/ module (Hard Rule #2).
  */
 
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
 import {
   renewCursorConnection,
   buildCursorRenewedUpdate,
@@ -50,6 +50,8 @@ export async function checkCursorConnectionIfNeeded(params: {
       {
         accessToken: conn.accessToken,
         machineId: conn.providerSpecificData?.machineId ?? null,
+        accountId: conn.providerSpecificData?.accountId ?? conn.providerSpecificData?.userId,
+        onlyConnection: (await getProviderConnections({ provider: "cursor" })).length === 1,
       },
       deps
     );
@@ -67,7 +69,7 @@ export async function checkCursorConnectionIfNeeded(params: {
         const message =
           result.status === "error"
             ? `Cursor session renewal failed: ${result.error}`
-            : "Cursor session unchanged — no newer token found on this host.";
+            : "Cursor session unchanged — no newer token for this account found on this host.";
         await updateProviderConnection(
           conn.id,
           buildRefreshFailureUpdate(conn, now, {

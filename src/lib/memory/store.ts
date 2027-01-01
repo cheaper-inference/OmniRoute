@@ -4,11 +4,11 @@
 
 import { getDbInstance } from "../db/core";
 import {
-  upsertSemanticMemoryPoint,
-  syncSemanticMemoryPoint,
-  deleteSemanticMemoryPoint,
-  type SemanticMemoryPointInput,
-} from "./qdrant";
+  runWithQdrantDeleteGuard,
+  scheduleQdrantCreateSync,
+  scheduleQdrantUpdateSync,
+  waitForQdrantSync,
+} from "./qdrantSyncQueue";
 import { MemoryKeyConflictError } from "./errors";
 import { Memory, MemoryType } from "./types";
 import { logger } from "../../../open-sse/utils/logger.ts";
@@ -47,68 +47,6 @@ const MEMORY_MAX_CACHE_SIZE = 500;
 
 // Cache for recently accessed memories
 const _memoryCache = new Map<string, CacheEntry<Memory | null>>();
-
-// Per-memory-id FIFO chain so concurrent Qdrant writes/deletes for the same memory cannot
-// interleave out of order and revert ownership (`apiKeyId`) to a stale snapshot.
-const _qdrantSyncChains = new Map<string, Promise<void>>();
-
-function enqueueQdrantSync(id: string, task: () => Promise<void>): Promise<void> {
-  const previous = _qdrantSyncChains.get(id) ?? Promise.resolve();
-  const next = previous
-    .catch(() => {
-      // intentional swallow — prior chain error must not block subsequent syncs for this id
-    })
-    .then(task);
-  let tracked: Promise<void>;
-  tracked = next.finally(() => {
-    if (_qdrantSyncChains.get(id) === tracked) {
-      _qdrantSyncChains.delete(id);
-    }
-  });
-  _qdrantSyncChains.set(id, tracked);
-  return tracked;
-}
-
-// Qdrant is optional and SQLite is the source of truth, so a request waits this long at most. The
-// sync itself keeps its place in the chain and finishes later.
-const QDRANT_SYNC_WAIT_MS = 5_000;
-
-async function waitForQdrantSync(sync: Promise<void>): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, QDRANT_SYNC_WAIT_MS);
-  });
-  try {
-    await Promise.race([sync, limit]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function readLatestPointInput(id: string): SemanticMemoryPointInput | null {
-  try {
-    const db = getDbInstance();
-    const row = db.prepare("SELECT * FROM memories WHERE id = ?").get(id) as MemoryRow | undefined;
-    if (!row) return null;
-    return {
-      id: String(row.id),
-      apiKeyId: String(row.api_key_id || ""),
-      sessionId: typeof row.session_id === "string" ? row.session_id : "",
-      key: typeof row.key === "string" ? row.key : "",
-      content: String(row.content),
-      metadata: parseJSON(row.metadata),
-      createdAt: String(row.created_at),
-      expiresAt: row.expires_at ?? null,
-    };
-  } catch (err: unknown) {
-    // DB may be closed during test teardown or temporarily unavailable; log at debug and skip.
-    log.debug("memory.qdrant.read_latest.skip", {
-      id,
-      error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)),
-    });
-    return null;
-  }
-}
 
 // Helper function to safely parse JSON strings
 function parseJSON(value: unknown): Record<string, unknown> {
@@ -391,19 +329,8 @@ export async function createMemory(
   // Best-effort vector upsert (fire-and-forget)
   scheduleVectorUpsert(savedMemory.id, memory.content);
 
-  // Best-effort sync to semantic memory store (Qdrant, serialized per memory id).
-  void enqueueQdrantSync(savedMemory.id, async () => {
-    const latest = readLatestPointInput(savedMemory.id);
-    if (!latest) return;
-    try {
-      const r = await upsertSemanticMemoryPoint(latest);
-      if (r.ok) log.debug?.("qdrant.upsert.ok", { id: savedMemory.id, latencyMs: r.latencyMs });
-      else if (r.error && r.error !== "not_configured")
-        log.warn?.("qdrant.upsert.fail", { id: savedMemory.id, error: r.error });
-    } catch (e) {
-      log.warn?.("qdrant.upsert.error", { id: savedMemory.id, error: String(e) });
-    }
-  });
+  // Best-effort sync to semantic memory store (Qdrant, serialized and bounded per memory id).
+  void scheduleQdrantCreateSync(savedMemory.id);
 
   return savedMemory;
 }
@@ -547,8 +474,8 @@ export async function updateMemory(
     scheduleVectorUpsert(id, nextContent);
   }
 
-  // Best-effort Qdrant re-sync serialized per memory id, always reading the latest SQLite row
-  // when its turn runs so concurrent updates can never revert ownership to an older snapshot.
+  // Best-effort Qdrant re-sync serialized per memory id with abortable timeouts and bounded
+  // late-write reconciliation, reading the latest SQLite row when its turn runs.
   const qdrantSyncNeeded =
     apiKeyIdChanged ||
     contentChanged ||
@@ -557,19 +484,8 @@ export async function updateMemory(
     updates.expiresAt !== undefined;
   if (qdrantSyncNeeded) {
     const shouldReembed = contentChanged || keyChanged;
-    const sync = enqueueQdrantSync(id, async () => {
-      const latest = readLatestPointInput(id);
-      if (!latest) return;
-      try {
-        const r = await syncSemanticMemoryPoint(latest, { reembed: shouldReembed });
-        if (r.ok) log.debug?.("qdrant.sync.ok", { id, mode: r.mode, latencyMs: r.latencyMs });
-        else if (r.error && r.error !== "not_configured")
-          log.warn?.("qdrant.sync.fail", { id, error: r.error });
-      } catch (e) {
-        log.warn?.("qdrant.sync.error", { id, error: String(e) });
-      }
-    });
-    // Only a new owner waits, because Qdrant filters by it. Other edits return right away.
+    const sync = scheduleQdrantUpdateSync(id, shouldReembed);
+    // Only a new owner waits (bounded to waitMs), because Qdrant filters by it. Other edits return right away.
     if (apiKeyIdChanged) await waitForQdrantSync(sync);
   }
 
@@ -584,44 +500,38 @@ export async function updateMemory(
 export async function deleteMemory(id: string): Promise<boolean> {
   if (!id || typeof id !== "string") return false;
 
-  // 1. Delete from sqlite-vec (best-effort — does not fail if vec not loaded)
-  const vec = getVectorStore();
-  if (vec) {
-    await vec.deleteVector(id).catch((e: unknown) =>
-      log.warn("memory.vec.delete.fail", {
-        id,
-        error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
-      })
-    );
-  }
+  return await runWithQdrantDeleteGuard(
+    id,
+    async () => {
+      // 1. Delete from sqlite-vec (best-effort — does not fail if vec not loaded)
+      const vec = getVectorStore();
+      if (vec) {
+        await vec.deleteVector(id).catch((e: unknown) =>
+          log.warn("memory.vec.delete.fail", {
+            id,
+            error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
+          })
+        );
+      }
+    },
+    () => {
+      // 3. Delete from SQLite
+      const db = getDbInstance();
+      const stmt = db.prepare("DELETE FROM memories WHERE id = ?");
+      const result = stmt.run(id);
 
-  // 2. Delete from Qdrant (best-effort, serialized after any in-flight syncs for this id)
-  await waitForQdrantSync(
-    enqueueQdrantSync(id, async () => {
-      await deleteSemanticMemoryPoint(id).catch((e: unknown) =>
-        log.warn("memory.qdrant.delete.fail", {
-          id,
-          error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
-        })
-      );
-    })
+      if (result.changes === 0) {
+        return false;
+      }
+
+      // Invalidate cache for this memory
+      invalidateMemoryCache(id);
+
+      log.info("memory.deleted", { id });
+
+      return true;
+    }
   );
-
-  // 3. Delete from SQLite
-  const db = getDbInstance();
-  const stmt = db.prepare("DELETE FROM memories WHERE id = ?");
-  const result = stmt.run(id);
-
-  if (result.changes === 0) {
-    return false;
-  }
-
-  // Invalidate cache for this memory
-  invalidateMemoryCache(id);
-
-  log.info("memory.deleted", { id });
-
-  return true;
 }
 
 /**

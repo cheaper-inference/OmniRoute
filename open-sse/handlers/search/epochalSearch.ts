@@ -13,7 +13,7 @@
 import { EPOCHAL_SEARCH_PROVIDER_ID, EPOCHAL_SEARCH_URL } from "../../config/epochal.ts";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import type { SearchResult } from "../search.ts";
-import { createDomainFilter, domainHost } from "./domainFilter.ts";
+import { createDomainFilter, domainHostLists } from "./domainFilter.ts";
 
 interface EpochalSearchParams {
   query: string;
@@ -35,20 +35,6 @@ type MakeResult = (
   now: string
 ) => SearchResult;
 
-/** Split a domainFilter into bare-host `domains` and `exclude_domains` lists. */
-function epochalDomainLists(domainFilter?: string[]): { includes: string[]; excludes: string[] } {
-  const includes: string[] = [];
-  const excludes: string[] = [];
-  for (const entry of domainFilter ?? []) {
-    if (typeof entry !== "string") continue;
-    const trimmed = entry.trim();
-    const excluded = trimmed.startsWith("-");
-    const host = domainHost(excluded ? trimmed.slice(1).trim() : trimmed);
-    if (host) (excluded ? excludes : includes).push(host);
-  }
-  return { includes, excludes };
-}
-
 /**
  * Build the Live Search request against the fixed Epochal endpoint.
  * @param config - Registry entry (baseUrl deliberately ignored).
@@ -61,7 +47,7 @@ export function buildEpochalSearchRequest(
   if (!token) throw new Error("Epochal Search requires an API key");
   const numResults = Math.min(Math.max(Math.trunc(maxResults) || 1, 1), config.maxMaxResults);
   const body: Record<string, unknown> = { query, num_results: numResults };
-  const { includes, excludes } = epochalDomainLists(domainFilter);
+  const { includes, excludes } = domainHostLists(domainFilter);
   if (includes.length) body.domains = includes;
   if (excludes.length) body.exclude_domains = excludes;
 
