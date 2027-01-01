@@ -1,10 +1,9 @@
-import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
+import { requiresStatelessResponses } from "@/lib/providers/responsesStoragePolicy";
 import {
   DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE,
   RESPONSES_PREVIOUS_RESPONSE_ID_MODES,
   type ResponsesPreviousResponseIdMode,
 } from "@/shared/constants/responsesPreviousResponseId";
-import { CHATGPT_WEB_CODEX_PROVIDER_ID } from "@/shared/constants/chatgptWebCodex";
 import { FORMATS } from "../translator/formats.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -18,10 +17,6 @@ type ApplyResponsesPreviousResponseIdPolicyOptions = {
 };
 
 const MODE_SET = new Set<string>(RESPONSES_PREVIOUS_RESPONSE_ID_MODES);
-
-function toRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
 
 export function normalizeResponsesPreviousResponseIdMode(
   value: unknown
@@ -42,17 +37,11 @@ export function shouldStripPreviousResponseId({
   const normalizedMode = normalizeResponsesPreviousResponseIdMode(mode);
   if (normalizedMode === "preserve") return false;
   if (normalizedMode === "strip") return true;
-  if (provider === CHATGPT_WEB_CODEX_PROVIDER_ID) return false;
-
-  const isResponsesSource = sourceFormat === FORMATS.OPENAI_RESPONSES;
-  const isResponsesTarget = targetFormat === FORMATS.OPENAI_RESPONSES;
-  if (!isResponsesSource && !isResponsesTarget) return false;
-
-  // `previous_response_id` is only safe when the upstream actually keeps
-  // Responses state. OmniRoute defaults to stateless upstream calls, so auto
-  // strips unless the connection explicitly opts into OpenAI Responses storage.
-  const providerSpecificData = toRecord(toRecord(credentials).providerSpecificData);
-  return !isOpenAIResponsesStoreEnabled(providerSpecificData);
+  return requiresStatelessResponses(provider, credentials, () => {
+    const isResponsesSource = sourceFormat === FORMATS.OPENAI_RESPONSES;
+    const isResponsesTarget = targetFormat === FORMATS.OPENAI_RESPONSES;
+    return isResponsesSource || isResponsesTarget;
+  });
 }
 
 export function applyResponsesPreviousResponseIdPolicy(
