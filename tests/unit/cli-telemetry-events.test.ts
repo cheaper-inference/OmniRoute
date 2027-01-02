@@ -75,6 +75,17 @@ test("telemetry summary counts the requests of the period", async (t) => {
   assert.equal(await total("7d"), 2);
 });
 
+test("telemetry summary says that --compare-to has no effect", async (t) => {
+  let warning = "";
+  t.mock.method(process.stderr, "write", (chunk: string) => {
+    warning += chunk;
+    return true;
+  });
+  const rows = JSON.parse(await telemetry(t, "summary", "--compare-to", "7d"));
+  assert.match(warning, /--compare-to has no effect/);
+  assert.equal(rows[0].metric, "count");
+});
+
 test("telemetry summary refuses a period it cannot read", async () => {
   const response = await GET(new Request("http://localhost/api/telemetry/summary?period=soon"));
   assert.equal(response.status, 400);

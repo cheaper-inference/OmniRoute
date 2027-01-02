@@ -348,10 +348,9 @@ in the Antigravity CLI settings for an eligible personal account to spend credit
 ```bash
 omniroute pricing list [--provider <p>] [--model <m>] [--limit 200]
 omniroute pricing get <model>
-omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
+omniroute pricing sync   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
 > `pricing list` matches `--provider` by id or alias and `--model` by part of the model id.

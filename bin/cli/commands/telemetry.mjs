@@ -38,7 +38,10 @@ export function registerTelemetry(program) {
     .option("--compare-to <p>", t("telemetry.summary.compareTo"))
     .action(async (opts, cmd) => {
       const params = new URLSearchParams({ period: opts.period });
-      if (opts.compareTo) params.set("compareTo", opts.compareTo);
+      if (opts.compareTo) {
+        params.set("compareTo", opts.compareTo);
+        process.stderr.write(`${t("telemetry.summary.compareToIgnored")}\n`);
+      }
       const res = await apiFetch(`/api/telemetry/summary?${params}`);
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);

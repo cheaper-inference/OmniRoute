@@ -47,13 +47,12 @@ test("runPricingSync chama POST /api/pricing/sync", async () => {
   }) as any;
 
   const { runPricingSync } = await import("../../bin/cli/commands/pricing.mjs");
-  await captureStdout(() => runPricingSync({ provider: "openai", force: true }, makeCmd() as any));
+  await captureStdout(() => runPricingSync({}, makeCmd() as any));
 
   globalThis.fetch = origFetch;
   assert.ok(capturedUrl.includes("/api/pricing/sync"));
   assert.equal(capturedMethod, "POST");
-  assert.equal(capturedBody.provider, "openai");
-  assert.equal(capturedBody.force, true);
+  assert.deepEqual(capturedBody, {});
 });
 
 test("runPricingList busca /api/pricing com filtros", async () => {
@@ -101,27 +100,6 @@ test("pricing defaults show busca /api/pricing/defaults", async () => {
 
   globalThis.fetch = origFetch;
   assert.ok(capturedUrl.includes("/api/pricing/defaults"));
-});
-
-test("pricing defaults set envia body correto", async () => {
-  let capturedBody: any = null;
-  let capturedMethod = "";
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = ((_url: string, opts: any) => {
-    capturedMethod = opts?.method ?? "GET";
-    if (opts?.body) capturedBody = JSON.parse(opts.body);
-    return Promise.resolve(makeResp({ inputPer1M: 1.5, outputPer1M: 5.0 }));
-  }) as any;
-
-  await (globalThis.fetch as any)("/api/pricing/defaults", {
-    method: "PUT",
-    body: JSON.stringify({ inputPer1M: 1.5, outputPer1M: 5.0 }),
-  });
-
-  globalThis.fetch = origFetch;
-  assert.equal(capturedMethod, "PUT");
-  assert.equal(capturedBody.inputPer1M, 1.5);
-  assert.equal(capturedBody.outputPer1M, 5.0);
 });
 
 test("pricing diff passa diff=true na query", async () => {

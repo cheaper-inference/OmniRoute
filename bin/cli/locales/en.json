@@ -1016,9 +1016,7 @@
   "pricing": {
     "description": "Manage pricing data for models",
     "sync": {
-      "description": "Sync prices from upstream sources",
-      "provider": "Filter by provider",
-      "force": "Force re-sync"
+      "description": "Sync prices from upstream sources"
     },
     "list": {
       "provider": "Filter by provider",
@@ -1026,11 +1024,7 @@
       "limit": "Max results"
     },
     "defaults": {
-      "description": "Manage default pricing",
-      "input": "Input cost per 1M tokens (USD)",
-      "output": "Output cost per 1M tokens (USD)",
-      "cacheRead": "Cache read cost per 1M tokens (USD)",
-      "cacheWrite": "Cache write cost per 1M tokens (USD)"
+      "description": "Show the default prices"
     },
     "diff": {
       "description": "Show divergence from upstream prices",
@@ -1281,7 +1275,8 @@
     "summary": {
       "description": "Show aggregated telemetry summary",
       "period": "Time period: 24h|7d|30d (default: 24h)",
-      "compareTo": "Compare to previous period"
+      "compareTo": "Compare to previous period",
+      "compareToIgnored": "The server does not compare periods yet, so --compare-to has no effect."
     },
     "export": {
       "description": "Export telemetry events to JSONL",
