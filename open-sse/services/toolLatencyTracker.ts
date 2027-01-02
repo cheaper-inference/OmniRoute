@@ -13,6 +13,22 @@ interface ToolLatencyEntry {
 
 const metrics = new Map<string, ToolLatencyEntry>();
 
+function countToolRequest(provider: string): ToolLatencyEntry {
+  let entry = metrics.get(provider);
+  if (!entry) {
+    entry = {
+      totalRequests: 0,
+      ttftAfterToolSum: 0,
+      gapAfterToolSum: 0,
+      ttftCount: 0,
+      gapCount: 0,
+    };
+    metrics.set(provider, entry);
+  }
+  entry.totalRequests++;
+  return entry;
+}
+
 export function recordToolLatency(
   provider: string,
   ttftAfterToolMs: number | null,
@@ -20,18 +36,7 @@ export function recordToolLatency(
 ): void {
   if (!provider) return;
 
-  if (!metrics.has(provider)) {
-    metrics.set(provider, {
-      totalRequests: 0,
-      ttftAfterToolSum: 0,
-      gapAfterToolSum: 0,
-      ttftCount: 0,
-      gapCount: 0,
-    });
-  }
-
-  const entry = metrics.get(provider)!;
-  entry.totalRequests++;
+  const entry = countToolRequest(provider);
 
   if (ttftAfterToolMs != null && ttftAfterToolMs >= 0) {
     entry.ttftAfterToolSum += ttftAfterToolMs;
@@ -68,18 +73,7 @@ export function getToolLatencyByProvider(): Record<
 export function recordToolTtft(provider: string, ttftMs: number): void {
   if (!provider || ttftMs < 0) return;
 
-  if (!metrics.has(provider)) {
-    metrics.set(provider, {
-      totalRequests: 0,
-      ttftAfterToolSum: 0,
-      gapAfterToolSum: 0,
-      ttftCount: 0,
-      gapCount: 0,
-    });
-  }
-
-  const entry = metrics.get(provider)!;
-  entry.totalRequests++;
+  const entry = countToolRequest(provider);
   entry.ttftAfterToolSum += ttftMs;
   entry.ttftCount++;
 }

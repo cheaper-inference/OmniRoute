@@ -8,15 +8,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const {
-  recordToolLatency,
-  getToolLatencyByProvider,
-  recordToolTtft,
-  resetToolLatency,
-} = await import("../../open-sse/services/toolLatencyTracker.ts");
-const { markToolFinish, consumeToolFinishTime } = await import(
-  "../../open-sse/services/sessionManager.ts"
-);
+const { recordToolLatency, getToolLatencyByProvider, recordToolTtft, resetToolLatency } =
+  await import("../../open-sse/services/toolLatencyTracker.ts");
+const { markToolFinish, consumeToolFinishTime } =
+  await import("../../open-sse/services/sessionManager.ts");
 
 test("recordToolLatency averages TTFT/gap per provider and counts requests", () => {
   resetToolLatency();
@@ -58,4 +53,21 @@ test("markToolFinish/consumeToolFinishTime is a one-shot per session", () => {
   assert.equal(consumeToolFinishTime(null), null);
   // unknown session (never touched) → null
   assert.equal(consumeToolFinishTime("sess-never-seen-xyz"), null);
+});
+
+test("both recorders share request counts but average only their own valid samples", () => {
+  resetToolLatency();
+  recordToolTtft("first", -1);
+  assert.deepEqual(getToolLatencyByProvider(), {});
+
+  recordToolTtft("first", 80);
+  recordToolLatency("first", 120, 40);
+  recordToolLatency("first", null, 60);
+  recordToolLatency("second", 0, null);
+  recordToolTtft("second", 20);
+
+  assert.deepEqual(getToolLatencyByProvider(), {
+    first: { avgTtftAfterToolMs: 100, avgGapAfterToolMs: 50, measurementCount: 3 },
+    second: { avgTtftAfterToolMs: 10, avgGapAfterToolMs: 0, measurementCount: 2 },
+  });
 });
