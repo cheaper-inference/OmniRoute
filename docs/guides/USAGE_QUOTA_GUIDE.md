@@ -350,7 +350,7 @@ Usage data is accessed via the dashboard or MCP tools, not direct REST export en
 
 - **`/api/usage/analytics`** — aggregated usage metrics (group by model, provider, key)
 - **`/api/usage/quota`** — current quota status per API key
-- **`/api/usage/history`** — request history logs
+- **`/api/usage/history`** — totals of the recorded usage (by provider, model, account, key)
 
 ---
 

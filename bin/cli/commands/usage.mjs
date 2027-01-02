@@ -27,6 +27,12 @@ const analyticsSchema = [
   { key: "costUsd", header: "Cost (USD)", formatter: fmtCost },
 ];
 
+const historySchema = [
+  { key: "model", header: "Model", width: 30 },
+  ...analyticsSchema,
+  { key: "lastUsed", header: "Last Used", formatter: (v) => (Date.parse(v) ? fmtTs(v) : "-") },
+];
+
 const budgetSchema = [
   { key: "scope", header: "Scope", width: 25 },
   { key: "period", header: "Period" },
@@ -407,13 +413,24 @@ export async function runUsageUtilization(opts, cmd) {
   emit(rows, globalOpts, null);
 }
 
+/** The server sends totals per model, not requests: the model used last comes first. */
 export async function runUsageHistory(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const p = new URLSearchParams({ limit: String(opts.limit ?? 100) });
-  const res = await fetchOrExit(`/api/usage/history?${p}`, globalOpts);
+  const res = await fetchOrExit("/api/usage/history", globalOpts);
   const data = await res.json();
-  const rows = toArray(data.items ?? data.history ?? (Array.isArray(data) ? data : []));
-  emit(rows, globalOpts, null);
+  const usedAt = (row) => Date.parse(row.lastUsed) || 0;
+  const rows = Object.values(data.byModel ?? {})
+    .map((r) => ({
+      model: r.rawModel,
+      provider: r.provider,
+      requests: r.requests,
+      tokensIn: r.promptTokens,
+      tokensOut: r.completionTokens,
+      costUsd: r.cost,
+      lastUsed: r.lastUsed,
+    }))
+    .sort((a, b) => usedAt(b) - usedAt(a));
+  emit(rows.slice(0, opts.limit ?? 100), globalOpts, historySchema);
 }
 
 export async function runUsageProxyLogs(opts, cmd) {

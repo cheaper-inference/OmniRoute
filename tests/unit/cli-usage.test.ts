@@ -53,7 +53,20 @@ const LOGS_DATA = {
   ],
 };
 const UTILIZATION_DATA = [{ apiKey: "sk-test-key", requests: 150, cost: 0.5, avgLatency: 450 }];
-const HISTORY_DATA = { items: [{ id: "a", model: "gpt-4o", provider: "openai", cost: 0.01 }] };
+const HISTORY_DATA = {
+  totalRequests: 3,
+  byModel: {
+    "gpt-4o (openai)": {
+      requests: 3,
+      promptTokens: 30,
+      completionTokens: 12,
+      cost: 0.01,
+      rawModel: "gpt-4o",
+      provider: "openai",
+      lastUsed: "2026-05-15T10:00:00.000Z",
+    },
+  },
+};
 const PROXY_LOGS_DATA = {
   logs: [{ id: "p1", path: "/v1/chat/completions", method: "POST", status: 200 }],
 };
