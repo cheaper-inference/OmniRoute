@@ -93,6 +93,24 @@ interface Message {
   model?: string;
 }
 
+export interface PlaygroundRequestMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Project UI/persisted playground messages down to the wire-safe `{ role, content }`
+ * shape before sending to `/api/v1/chat/completions` or `/api/v1/responses`.
+ * Assistant messages retain UI-only metadata such as `model` in React state and
+ * localStorage (for the model badge and #15097 persistence), which strict
+ * OpenAI-compatible gateways reject with HTTP 400 if serialized in `messages[]` (#25796).
+ */
+export function toPlaygroundRequestMessages<T extends PlaygroundRequestMessage>(
+  messages: readonly T[]
+): PlaygroundRequestMessage[] {
+  return messages.map(({ role, content }) => ({ role, content }));
+}
+
 interface Stats {
   tokensIn: number;
   tokensOut: number;
@@ -293,7 +311,7 @@ export function LlmChatCard({
       const nativeCodex = isNativeCodexPlaygroundModel(qualifiedModel);
       const turnId = nativeCodex ? crypto.randomUUID() : "";
       if (nativeCodex) headers.Originator = "codex_omniroute_provider_playground";
-      const requestMessages = [...messages, userMsg];
+      const requestMessages = toPlaygroundRequestMessages([...messages, userMsg]);
       const requestBody = nativeCodex
         ? buildNativeCodexPlaygroundRequest({
             model: qualifiedModel,
