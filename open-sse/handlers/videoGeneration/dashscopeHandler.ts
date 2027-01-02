@@ -68,10 +68,7 @@ export async function handleDashscopeVideoGeneration({
   const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 2500);
   const token = credentials?.apiKey || credentials?.accessToken;
   const isAlibabaManagedMediaProvider =
-    provider === "alibaba" ||
-    provider === "bailian-coding-plan" ||
-    provider === "qwen-cloud" ||
-    provider === "qwen-cloud-token-plan";
+    provider === "alibaba" || provider === "qwen-cloud-token-plan" || provider === "qwen-cloud";
   const isRegisteredAlibabaMediaModel =
     !isAlibabaManagedMediaProvider ||
     providerConfig.models?.some((entry) => entry.id === model) === true;
@@ -103,12 +100,9 @@ export async function handleDashscopeVideoGeneration({
     return { success: false, status: 401, error: "Alibaba DashScope API key is required" };
   }
 
-  const payload =
-    provider === "qwen-cloud" || provider === "alibaba"
-      ? buildAlibabaMediaPayload(provider, model, prompt, body)
-      : provider === "qwen-cloud-token-plan" || provider === "bailian-coding-plan"
-        ? buildHappyHorsePayload(model, prompt, body)
-        : buildLegacyDashscopePayload(model, prompt, body);
+  const payload = isAlibabaManagedMediaProvider
+    ? buildAlibabaMediaPayload(provider, model, prompt, body)
+    : buildLegacyDashscopePayload(model, prompt, body);
   if ("error" in payload) {
     return { success: false, status: 400, error: payload.error };
   }
@@ -260,6 +254,58 @@ function buildHappyHorsePayload(
   };
 }
 
+const ALL_IN_ONE_MEDIA_TYPES: Partial<Record<DashscopeMediaType, DashscopeMediaType>> = {
+  video: "reference_video",
+  first_clip: "reference_video",
+  driving_audio: "reference_audio",
+};
+
+/**
+ * One model for text, frames and references: what the request carries decides the task.
+ * https://docs.modelstudio.console.alibabacloud.com/en/model-studio/wan3-video-generation-api-reference
+ * https://docs.modelstudio.console.alibabacloud.com/en/model-studio/happywan-video-generation-api-reference
+ */
+function buildAllInOnePayload(
+  model: string,
+  prompt: string,
+  body: Record<string, unknown>
+): Record<string, unknown> | { error: string } {
+  const isFrame = ({ type }: DashscopeMediaItem) => type === "first_frame" || type === "last_frame";
+  const asRole = (item: DashscopeMediaItem, frames: boolean) => {
+    if (frames) return isFrame(item) ? item : { ...item, type: "first_frame" };
+    return isFrame(item) ? { ...item, type: "reference_image" } : item;
+  };
+  const media = collectDashscopeMedia(body).map(({ type, url }) => ({
+    type: ALL_IN_ONE_MEDIA_TYPES[type] ?? type,
+    url,
+  }));
+  if (!prompt && media.length === 0) {
+    return { error: `A prompt or a media input is required for video model: ${model}` };
+  }
+  // One plain image is the first frame. Upstream refuses frames next to references, so next to a
+  // reference a frame becomes one too.
+  const { media: listed, reference_images } = body;
+  const plainImage =
+    media.length === 1 && collectDashscopeMedia({ media: listed, reference_images }).length === 0;
+  const frames = media.every(isFrame) || (plainImage && media[0].type === "reference_image");
+  const parameters = buildModernDashscopeParameters(body, true);
+  if (typeof body.resolution === "string" && /^480p$/i.test(body.resolution.trim())) {
+    parameters.resolution = "480P";
+  }
+  if (typeof body.audio === "boolean") parameters.audio = body.audio;
+  if (typeof body.reference_task_type === "string" && model === "happywan") {
+    parameters.reference_task_type = body.reference_task_type;
+  }
+  return {
+    model,
+    input: {
+      ...(prompt ? { prompt } : {}),
+      ...(media.length > 0 ? { media: media.map((item) => asRole(item, frames)) } : {}),
+    },
+    parameters,
+  };
+}
+
 function buildAlibabaMediaPayload(
   provider: string,
   model: string,
@@ -272,6 +318,9 @@ function buildAlibabaMediaPayload(
     model === "happyhorse-1.1-r2v"
   ) {
     return buildHappyHorsePayload(model, prompt, body);
+  }
+  if (model === "wan3.0-video" || model === "happywan") {
+    return buildAllInOnePayload(model, prompt, body);
   }
   if (model === "happyhorse-1.0-video-edit" || model === "wan2.7-videoedit") {
     return buildModernDashscopeVideoEditPayload(model, prompt, body);
@@ -395,7 +444,10 @@ type DashscopeMediaType =
   | "reference_image"
   | "reference_video"
   | "video"
-  | "driving_audio";
+  | "driving_audio"
+  | "reference_audio"
+  | "file"
+  | "link";
 
 type DashscopeMediaItem = {
   type: DashscopeMediaType;
@@ -411,6 +463,9 @@ const DASHSCOPE_MEDIA_TYPES = new Set<DashscopeMediaType>([
   "reference_video",
   "video",
   "driving_audio",
+  "reference_audio",
+  "file",
+  "link",
 ]);
 
 function buildDashscopeInput(prompt: string, body: Record<string, unknown>) {

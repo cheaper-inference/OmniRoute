@@ -7,6 +7,7 @@
  */
 
 import type { ComboDeleteOptions, ComboRecord } from "@/domain/persistence/comboRepositories";
+import { storedQuotaModelName } from "@/lib/quota/quotaModelNaming";
 import { backupDbFile, backupDbFileAwaited } from "./backup";
 import { pruneDeletedComboConnectionRefs } from "./comboConnectionRefs";
 import { clearSessionModelHistoryForCombo } from "./contextHandoffs";
@@ -40,11 +41,11 @@ registerDbReadCacheLoaders({
 });
 
 export function getComboByName(name: string): Promise<ComboRecord | null> {
-  return repository.findByName(name);
+  return repository.findByName(storedQuotaModelName(name));
 }
 
 export function getComboByNameInsensitive(name: string): Promise<ComboRecord | null> {
-  return repository.findByNameInsensitive(name);
+  return repository.findByNameInsensitive(storedQuotaModelName(name));
 }
 
 export async function createCombo(data: ComboRecord): Promise<ComboRecord> {

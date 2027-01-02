@@ -121,6 +121,7 @@ import { useGitHubCreditLimitDraft } from "./GitHubCreditLimitField";
 import ConnectionEmailCard from "./ConnectionEmailCard";
 import GlmTeamQuotaFields, { EMPTY_GLM_TEAM_QUOTA_FIELDS } from "./GlmTeamQuotaFields";
 import ProviderRegionField, { getProviderRegionConfig } from "./AlibabaProviderRegionField";
+import { ProviderProtocolField } from "./ProviderProtocolField";
 import PeakHourProtectionEditor, {
   EMPTY_PEAK_HOUR_PROTECTION,
   formatPeakHourSummary,
@@ -293,8 +294,7 @@ export default function EditConnectionModal({
   );
   const usesBaseUrl = isConfigurableBaseUrl || (isBaseUrlOverrideEligible && showBaseUrlOverride);
   // Protocol selector: only for providers that declare alternatives.
-  const alternateFormats = getAlternateFormats(provider);
-  const showProtocolSelector = alternateFormats.length > 0;
+  const showProtocolSelector = getAlternateFormats(provider).length > 0;
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
   const isJamaiBase = provider === "jamaibase";
@@ -1591,7 +1591,7 @@ export default function EditConnectionModal({
                   label={t("perModelQuotaLabel")}
                   description={t("perModelQuotaDescription")}
                 />
-                {provider === "bailian-coding-plan" && (
+                {provider === "qwen-cloud-token-plan" && (
                   <Input
                     label={t("consoleApiKeyOracleLabel")}
                     value={formData.consoleApiKey}
@@ -1804,25 +1804,12 @@ export default function EditConnectionModal({
             onChange={(e) => setFormData({ ...formData, azureDeploymentNames: e.target.value })}
           />
         )}
-        {showProtocolSelector && (
-          <Select
-            label={providerText(t, "apiProtocolLabel", "API protocol")}
-            value={formData.targetFormat}
-            options={[
-              {
-                value: "",
-                label: providerText(t, "apiProtocolDefault", "OpenAI-compatible (default)"),
-              },
-              ...alternateFormats.map((alt) => ({ value: alt.format, label: alt.label })),
-            ]}
-            onChange={(e) => setFormData({ ...formData, targetFormat: e.target.value })}
-            hint={providerText(
-              t,
-              "apiProtocolHint",
-              "Some providers publish the same models over more than one protocol. Leave the default unless you need the alternative."
-            )}
-          />
-        )}
+        <ProviderProtocolField
+          provider={provider}
+          baseUrl={formData.baseUrl}
+          value={formData.targetFormat}
+          onChange={(targetFormat) => setFormData({ ...formData, targetFormat })}
+        />
         {isJamaiBase && (
           <Input
             label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}

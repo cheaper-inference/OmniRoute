@@ -1,3 +1,7 @@
+import {
+  canonicalMergedProvider,
+  mergedProviderNames,
+} from "@omniroute/open-sse/config/mergedProviders.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import type { CatalogModelPricing } from "@/shared/utils/catalogModelPricing";
 import { readStoredCatalogPricing } from "@/shared/utils/catalogModelPricing";
@@ -14,10 +18,14 @@ export function usesCatalogPricing(providerId: string | undefined): boolean {
 
 /**
  * The names a provider's prices can be saved under, the one the pricing page uses first. Only
- * providers with catalog prices have two: for them a table under one name would hide the other.
+ * providers with catalog prices and merged ones have several: for them a table under one name would
+ * hide the other.
  */
 export function pricingKeysOf(provider: string): string[] {
+  const names = mergedProviderNames(canonicalMergedProvider(provider));
+  const isMerged = names.length > 1;
   for (const { id, alias, catalogPricing } of Object.values(REGISTRY)) {
+    if (isMerged && alias && id === names[0]) return [alias, ...names];
     if (catalogPricing && alias && (provider === id || provider === alias)) return [alias, id];
   }
   return [provider];
@@ -29,7 +37,7 @@ export function withPricingAliases<T extends object>(layer: Record<string, T>): 
   for (const key of Object.keys(layer)) {
     const [alias] = pricingKeysOf(key);
     if (alias === key) continue;
-    result[alias] = { ...layer[key], ...layer[alias] };
+    result[alias] = { ...layer[key], ...result[alias] };
     delete result[key];
   }
   return result;

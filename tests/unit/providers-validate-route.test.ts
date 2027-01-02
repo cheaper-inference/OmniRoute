@@ -13,6 +13,8 @@ const originalAllowLocalProviderUrls = process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDE
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
 const validateRoute = await import("../../src/app/api/providers/validate/route.ts");
+const { buildProviderValidateRequestBody } =
+  await import("../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/providerValidateRequestBody.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -82,6 +84,52 @@ test("providers validate route returns 400 for invalid provider type", async () 
   // instead of a hard "Invalid" block.
   const body = await response.json();
   assert.equal(body.unsupported, true);
+});
+
+test("providers validate route checks the key over the protocol chosen in the form", async () => {
+  await resetStorage();
+  const form = {
+    customUserAgent: "",
+    baseUrl: "https://gateway.example/v1",
+    region: "global-sg",
+    awsAccessKeyId: "",
+    awsSessionToken: "",
+    cx: "",
+    runtimeKey: "",
+    tunnelId: "",
+    connectorName: "",
+  };
+  const originalFetch = globalThis.fetch;
+  // A server that only speaks Anthropic.
+  globalThis.fetch = (async (url: string | URL | Request, init: RequestInit = {}) => {
+    const accepted =
+      String(url).endsWith("/messages") && new Headers(init.headers).get("x-api-key") === "own-key";
+    return Response.json({}, { status: accepted ? 200 : 401 });
+  }) as typeof fetch;
+  const check = async (targetFormat: string) => {
+    const body = buildProviderValidateRequestBody({
+      provider: "qwen-cloud-token-plan",
+      apiKey: "own-key",
+      formData: { ...form, targetFormat },
+      isAwsPolly: false,
+      showsRegion: true,
+      defaultRegion: "global-sg",
+      isChatGptWebCodex: false,
+    });
+    const response = await validateRoute.POST(
+      new Request("http://localhost/api/providers/validate", {
+        method: "POST",
+        body: JSON.stringify(body),
+      })
+    );
+    return ((await response.json()) as { valid?: boolean }).valid;
+  };
+  try {
+    assert.equal(await check("claude"), true);
+    assert.equal(await check(""), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("providers validate route forwards baseUrl to built-in specialty validators", async () => {

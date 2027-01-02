@@ -129,10 +129,10 @@ test("an address of the provider itself keeps the balance", async () => {
 test("a console credential reads the balance, and the connection's key stays home", async () => {
   const cases: Array<[string, string, string]> = [
     ["agentrouter", "consoleApiKey", "agentrouter.org"],
-    ["bailian-coding-plan", "consoleApiKey", "modelstudio.console.alibabacloud.com"],
+    ["qwen-cloud-token-plan", "consoleApiKey", "modelstudio.console.alibabacloud.com"],
     ["volcengine-agent-plan", "volcConsoleCookie", "console.volcengine.com"],
     ["volcengine-coding-plan", "volcConsoleCookie", "console.volcengine.com"],
-    ["bailian-coding-plan", "alibabaConsoleCookie", "modelstudio.console.alibabacloud.com"],
+    ["qwen-cloud-token-plan", "alibabaConsoleCookie", "modelstudio.console.alibabacloud.com"],
     ["ollama-cloud", "ollamaCloudCookie", "ollama.com"],
   ];
   for (const [provider, field, host] of cases) {

@@ -9,6 +9,7 @@ interface AlibabaImageOptions {
   providerConfig: {
     baseUrl: string;
     models?: Array<{ id: string }>;
+    routingAliases?: readonly string[];
   };
   body: Record<string, unknown> & {
     prompt?: unknown;
@@ -97,7 +98,9 @@ export async function handleAlibabaImageGeneration({
   credentials,
   log,
 }: AlibabaImageOptions) {
-  const isRegisteredModel = providerConfig.models?.some((entry) => entry.id === model) === true;
+  const isRegisteredModel =
+    providerConfig.models?.some((entry) => entry.id === model) ||
+    providerConfig.routingAliases?.includes(model);
   if (!isRegisteredModel) {
     return {
       success: false as const,

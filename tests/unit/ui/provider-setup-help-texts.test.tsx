@@ -100,7 +100,7 @@ it("names the server and its default URL in the Add and Edit forms of a local pr
 
 it("says what to enter as the base URL of hosted and self-hosted providers", () => {
   const expected = {
-    "bailian-coding-plan": /adds \/messages\.$/,
+    "qwen-cloud-token-plan": /adds the path of the API protocol that you choose\.$/,
     databricks: /ending in \/serving-endpoints\. .* adds \/chat\/completions\.$/,
     heroku: /https:\/\/us\.inference\.heroku\.com\. .* adds \/v1\/chat\/completions\.$/,
     snowflake: /snowflakecomputing\.com\. .* adds \/api\/v2\/cortex\/inference:complete\.$/,

@@ -14,11 +14,13 @@ import assert from "node:assert/strict";
 // cannot parse ("SyntaxError: Unexpected token 'export'").
 import {
   EMPTY_QUOTA_SCRAPING_FIELDS,
+  QWEN_TOKEN_PLAN_PROVIDERS,
   assignQuotaScrapingProviderData,
 } from "../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/quotaScrapingFieldValues.ts";
 const { updateProviderConnectionSchema } = await import("../../src/shared/validation/schemas.ts");
 
 test("qwen-cloud-token-plan persists the console cookie and optional sec_token", () => {
+  assert.deepEqual([...QWEN_TOKEN_PLAN_PROVIDERS], ["qwen-cloud-token-plan"]);
   const target: Record<string, unknown> = {};
 
   assignQuotaScrapingProviderData(
@@ -33,18 +35,6 @@ test("qwen-cloud-token-plan persists the console cookie and optional sec_token",
 
   assert.equal(target.qwenCloudCookie, "token=abc123; aux=1", "cookie must be stored trimmed");
   assert.equal(target.qwenCloudSecToken, "sec-tok", "sec_token must be stored trimmed");
-});
-
-test("bailian-coding-plan reuses the same console cookie field", () => {
-  const target: Record<string, unknown> = {};
-
-  assignQuotaScrapingProviderData(
-    "bailian-coding-plan",
-    { ...EMPTY_QUOTA_SCRAPING_FIELDS, qwenCloudCookie: "token=xyz" },
-    target
-  );
-
-  assert.equal(target.qwenCloudCookie, "token=xyz");
 });
 
 test("a blank cookie does not overwrite the stored one", () => {
@@ -64,14 +54,14 @@ test("a blank cookie does not overwrite the stored one", () => {
 });
 
 test("a form object without the newer cookie fields does not throw", () => {
-  // Regression: adding bailian-coding-plan to the qwen branch made older callers
+  // Regression: adding a provider to the qwen branch made older callers
   // (which build a partial form object) reach code that assumed the fields exist.
   const target: Record<string, unknown> = {};
   const partial = { ...EMPTY_QUOTA_SCRAPING_FIELDS } as Record<string, string>;
   delete partial.qwenCloudCookie;
   delete partial.qwenCloudSecToken;
 
-  for (const provider of ["bailian-coding-plan", "qwen-cloud-token-plan"]) {
+  for (const provider of ["qwen-cloud-token-plan"]) {
     assert.doesNotThrow(() =>
       assignQuotaScrapingProviderData(
         provider,

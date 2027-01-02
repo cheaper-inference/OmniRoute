@@ -83,7 +83,7 @@ test("Qwen Cloud and Token Plan keep independent video model lists", () => {
   );
   assert.deepEqual(
     VIDEO_PROVIDERS["qwen-cloud-token-plan"].models.map((model) => model.id),
-    ["happyhorse-1.1-i2v", "happyhorse-1.1-t2v", "happyhorse-1.1-r2v"]
+    ["happywan", "wan3.0-video", "happyhorse-1.1-i2v", "happyhorse-1.1-t2v", "happyhorse-1.1-r2v"]
   );
   assert.equal(
     VIDEO_PROVIDERS["qwen-cloud"].models.some((model) => model.id === "wan2.1-vace-plus"),
@@ -93,7 +93,7 @@ test("Qwen Cloud and Token Plan keep independent video model lists", () => {
     provider: "qwen-cloud",
     model: "wan2.7-videoedit",
   });
-  assert.deepEqual(parseVideoModel("qct/happyhorse-1.1-t2v"), {
+  assert.deepEqual(parseVideoModel("bcp/happyhorse-1.1-t2v"), {
     provider: "qwen-cloud-token-plan",
     model: "happyhorse-1.1-t2v",
   });

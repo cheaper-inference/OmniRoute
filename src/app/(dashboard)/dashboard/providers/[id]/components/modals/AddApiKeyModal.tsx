@@ -78,6 +78,7 @@ import QuotaScrapingFields from "./QuotaScrapingFields";
 import GlmTeamQuotaFields from "./GlmTeamQuotaFields";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import * as ProviderRegion from "./AlibabaProviderRegionField";
+import { ProviderProtocolField } from "./ProviderProtocolField";
 export interface AddApiKeyModalProps {
   isOpen: boolean;
   provider?: string;
@@ -1166,7 +1167,7 @@ export default function AddApiKeyModal({
                   label={t("perModelQuotaLabel")}
                   description={t("perModelQuotaDescription")}
                 />
-                {provider === "bailian-coding-plan" && (
+                {provider === "qwen-cloud-token-plan" && (
                   <Input
                     label={t("consoleApiKeyOracleLabel")}
                     value={formData.consoleApiKey}
@@ -1220,6 +1221,12 @@ export default function AddApiKeyModal({
               provider={provider}
               value={formData.region}
               onChange={(region) => setFormData({ ...formData, region })}
+            />
+            <ProviderProtocolField
+              provider={provider}
+              baseUrl={formData.baseUrl}
+              value={formData.targetFormat}
+              onChange={(targetFormat) => setFormData({ ...formData, targetFormat })}
             />
             {isCloudflare && (
               <Input

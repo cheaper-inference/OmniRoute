@@ -26,27 +26,28 @@ function immediateTimeout(callback, _ms, ...args) {
   return 0;
 }
 
-test("Qwen Cloud Token Plan registers Wan image and HappyHorse video models", () => {
+test("Qwen Cloud Token Plan registers its image and video models", () => {
   assert.deepEqual(
     IMAGE_PROVIDERS["qwen-cloud-token-plan"].models.map((model) => model.id),
-    ["wan2.7-image", "wan2.7-image-pro"]
+    ["qwen-image-3.5", "qwen-image-3.0-pro"]
   );
   assert.deepEqual(
     VIDEO_PROVIDERS["qwen-cloud-token-plan"].models.map((model) => model.id),
-    ["happyhorse-1.1-i2v", "happyhorse-1.1-t2v", "happyhorse-1.1-r2v"]
+    ["happywan", "wan3.0-video", "happyhorse-1.1-i2v", "happyhorse-1.1-t2v", "happyhorse-1.1-r2v"]
   );
-  assert.deepEqual(parseImageModel("qct/wan2.7-image-pro"), {
+  assert.deepEqual(parseImageModel("bcp/wan2.7-image-pro"), {
     provider: "qwen-cloud-token-plan",
     model: "wan2.7-image-pro",
   });
-  assert.deepEqual(parseVideoModel("qct/happyhorse-1.1-t2v"), {
+  assert.deepEqual(parseVideoModel("bcp/happyhorse-1.1-t2v"), {
     provider: "qwen-cloud-token-plan",
     model: "happyhorse-1.1-t2v",
   });
-  // "tts" comes from the qwen-audio-3.0-tts-plus speech registry entry.
+  // "stt" and "tts" come from the Qwen Audio 3.0 entries of the audio registries.
   assert.deepEqual(resolveProviderServiceKinds("qwen-cloud-token-plan", ["llm"]).sort(), [
     "image",
     "llm",
+    "stt",
     "tts",
     "video",
   ]);
@@ -55,13 +56,13 @@ test("Qwen Cloud Token Plan registers Wan image and HappyHorse video models", ()
 test("Qwen Cloud Token Plan media URLs follow the saved region", () => {
   assert.equal(
     resolveAlibabaProviderMediaBaseUrl("qwen-cloud-token-plan", { region: "global-sg" }),
-    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1"
+    "https://token-plan.maas.qwencloudapi.com/api/v1"
   );
   assert.equal(
     resolveAlibabaProviderMediaBaseUrl("qwen-cloud-token-plan", {
       region: "china-beijing",
     }),
-    "https://token-plan.cn-beijing.maas.aliyuncs.com/api/v1"
+    "https://token-plan.maas.qianwenaiapi.com/api/v1"
   );
 });
 
@@ -108,7 +109,7 @@ test("Wan image generation uses the Token Plan multimodal endpoint and normalize
 
     assert.equal(
       captured.url,
-      "https://token-plan.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+      "https://token-plan.maas.qianwenaiapi.com/api/v1/services/aigc/multimodal-generation/generation"
     );
     assert.equal(captured.headers.Authorization, "Bearer token-plan-key");
     assert.equal(captured.body.model, "wan2.7-image-pro");
@@ -178,7 +179,7 @@ test("HappyHorse T2V uses resolution, ratio, and async Token Plan polling", asyn
 
   assert.equal(
     captured.url,
-    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
+    "https://token-plan.maas.qwencloudapi.com/api/v1/services/aigc/video-generation/video-synthesis"
   );
   assert.deepEqual(captured.body.input, { prompt: "A horse running through clouds" });
   assert.deepEqual(captured.body.parameters, {
@@ -208,6 +209,73 @@ test("HappyHorse I2V maps an image URL to a first-frame media item", async () =>
     resolution: "720P",
     duration: 5,
   });
+});
+
+test("Wan 3.0 and HappyWan take text, frames or references in one format", async () => {
+  const url = (name) => `https://cdn.example.com/${name}`;
+  const request = (body) =>
+    captureHappyHorseRequest({ model: "qwen-cloud-token-plan/wan3.0-video", ...body });
+
+  const text = await request({ prompt: "A kitten runs", resolution: "480p", audio: false });
+  assert.deepEqual(text.captured.body, {
+    model: "wan3.0-video",
+    input: { prompt: "A kitten runs" },
+    parameters: { resolution: "480P", audio: false },
+  });
+
+  for (const field of ["image", "image_url"]) {
+    const frame = await request({ [field]: url("first.png"), duration: 5 });
+    assert.deepEqual(frame.captured.body.input, {
+      media: [{ type: "first_frame", url: url("first.png") }],
+    });
+  }
+  // An empty list, or one without an address, is not a reference.
+  for (const empty of [{ media: [] }, { reference_images: [] }, { media: [{}] }]) {
+    const frame = await request({ image_url: url("first.png"), ...empty });
+    assert.deepEqual(
+      frame.captured.body.input.media,
+      [{ type: "first_frame", url: url("first.png") }],
+      JSON.stringify(empty)
+    );
+  }
+  const reference = await request({ prompt: "Image 1 waves", reference_images: [url("a.png")] });
+  assert.deepEqual(reference.captured.body.input.media, [
+    { type: "reference_image", url: url("a.png") },
+  ]);
+
+  const frames = [
+    { type: "first_frame", url: url("first.png") },
+    { type: "last_frame", url: url("last.png") },
+  ];
+  const both = await request({ prompt: "A pumpkin opens", media: frames });
+  assert.deepEqual(both.captured.body.input.media, frames);
+
+  // Upstream refuses frames next to references.
+  const references = await captureHappyHorseRequest({
+    model: "qwen-cloud-token-plan/happywan",
+    prompt: "Image 1 sings in Video 1",
+    image_url: url("singer.png"),
+    video_url: url("stage.mp4"),
+    audio_url: url("voice.mp3"),
+    reference_task_type: "reference",
+  });
+  assert.deepEqual(references.captured.body, {
+    model: "happywan",
+    input: {
+      prompt: "Image 1 sings in Video 1",
+      media: [
+        { type: "reference_image", url: url("singer.png") },
+        { type: "reference_video", url: url("stage.mp4") },
+        { type: "reference_audio", url: url("voice.mp3") },
+      ],
+    },
+    parameters: { reference_task_type: "reference" },
+  });
+
+  const empty = await request({});
+  assert.equal(empty.captured, undefined);
+  assert.equal(empty.result.status, 400);
+  assert.match(empty.result.error, /prompt or a media input is required/);
 });
 
 test("HappyHorse R2V maps reference images in order", async () => {

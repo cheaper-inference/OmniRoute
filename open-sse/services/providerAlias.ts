@@ -1,3 +1,4 @@
+import { MERGED_PROVIDER_IDS } from "../config/mergedProviders.ts";
 import { PROVIDER_ID_TO_ALIAS } from "../config/providerModels.ts";
 
 // Derive alias→provider mapping from the single source of truth (PROVIDER_ID_TO_ALIAS)
@@ -49,6 +50,7 @@ ALIAS_TO_PROVIDER_ID["aq"] = "amazon-q";
 ALIAS_TO_PROVIDER_ID["wbai"] = "workbuddy";
 // horde/ is the AI Horde prefix used by the dashboard and combo builder.
 ALIAS_TO_PROVIDER_ID["horde"] = "aihorde";
+Object.assign(ALIAS_TO_PROVIDER_ID, MERGED_PROVIDER_IDS);
 
 /**
  * Resolve provider alias to provider ID

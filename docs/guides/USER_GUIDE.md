@@ -1255,6 +1255,7 @@ through OpenRouter if only OpenRouter has a key.
 - `speechflow/` (reads the audio as English unless the request names a language)
 - `voicegain/` (up to 60 seconds of audio)
 - `google-cloud-speech/` (about one minute of audio, and no MP3)
+- `qwen-cloud-token-plan/` (up to 5 minutes of audio)
 
 **Text-to-Speech (`POST /v1/audio/speech`)** providers:
 

@@ -1,7 +1,7 @@
 /**
  * bailianQuotaFetcher.ts — Alibaba Coding Plan (Bailian) Triple-Window Quota Fetcher
  *
- * Implements QuotaFetcher for the bailian-coding-plan provider (quotaPreflight.ts + quotaMonitor.ts).
+ * Implements QuotaFetcher for the qwen-cloud-token-plan provider (quotaPreflight.ts + quotaMonitor.ts).
  * This fetcher is specific to the Alibaba Coding Plan quota API.
  *
  * Bailian Coding Plan has THREE independent quota windows:
@@ -12,11 +12,11 @@
  * We return percentUsed = max(5h%, weekly%, monthly%) so the system switches accounts when
  * ANY window approaches exhaustion (95% threshold).
  *
- * [Oracle CONDITIONAL] consoleApiKey is bailian-coding-plan specific. Do NOT reuse for other providers.
+ * [Oracle CONDITIONAL] consoleApiKey is qwen-cloud-token-plan specific. Do NOT reuse for other providers.
  *
  * Cache: in-memory TTL (60s) to avoid hammering the usage API on every request.
  *
- * Registration: call registerBailianCodingPlanQuotaFetcher() once at server startup.
+ * Registration: call registerQwenTokenPlanQuotaFetcher() once at server startup.
  */
 
 import {
@@ -29,6 +29,10 @@ import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { createQuotaCache } from "./quotaFetcherCache.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import {
+  fetchQwenTokenPlanQuota,
+  invalidateQwenTokenPlanQuotaCache,
+} from "./qwenTokenPlanQuotaFetcher.ts";
 import { usesCustomAddress } from "./usage/customAddress.ts";
 
 // Bailian quota hosts (international / china fallback)
@@ -46,7 +50,7 @@ export const BAILIAN_WINDOW_WEEKLY = "window_weekly";
 export const BAILIAN_WINDOW_MONTHLY = "window_monthly";
 
 // Triple-window quota info (richer than QuotaInfo — includes all 3 windows)
-// [Oracle CONDITIONAL] bailian-coding-plan only — do not reuse for other providers
+// [Oracle CONDITIONAL] qwen-cloud-token-plan only — do not reuse for other providers
 export interface BailianTripleWindowQuota extends QuotaInfo {
   windows: Record<string, { percentUsed: number; resetAt: string | null }>;
   window5h: { percentUsed: number; resetAt: string | null };
@@ -77,7 +81,7 @@ function getAuthKey(
   providerSpecificData: Record<string, unknown> | undefined,
   apiKey: string
 ): string {
-  // [Oracle CONDITIONAL] consoleApiKey is bailian-coding-plan specific only
+  // [Oracle CONDITIONAL] consoleApiKey is qwen-cloud-token-plan specific only
   const consoleKey = providerSpecificData?.consoleApiKey;
   if (typeof consoleKey === "string" && consoleKey.trim().length > 0) {
     return consoleKey;
@@ -213,7 +217,7 @@ export async function fetchBailianQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
-  if (usesCustomAddress("bailian-coding-plan", connection)) return null;
+  if (usesCustomAddress("qwen-cloud-token-plan", connection)) return null;
 
   // Check cache first
   const cached = quotaCache.get(connectionId);
@@ -311,14 +315,33 @@ export function invalidateBailianQuotaCache(connectionId: string): void {
 // ─── Registration ─────────────────────────────────────────────────────────────
 
 /**
+ * Quota of a Token Plan connection: the Token Plan console when the connection has a
+ * console cookie, otherwise the Coding Plan API that its key or console key can read.
+ */
+export async function fetchAlibabaPlanQuota(
+  connectionId: string,
+  connection?: Record<string, unknown>
+): Promise<QuotaInfo | null> {
+  return (
+    (await fetchQwenTokenPlanQuota(connectionId, connection)) ??
+    (await fetchBailianQuota(connectionId, connection))
+  );
+}
+
+function invalidateAlibabaPlanQuotaCache(connectionId: string): void {
+  invalidateBailianQuotaCache(connectionId);
+  invalidateQwenTokenPlanQuotaCache(connectionId);
+}
+
+/**
  * Register the Bailian quota fetcher with the preflight and monitor systems.
  * Call this once at server startup (in chat.ts or app entry point).
  */
-export function registerBailianCodingPlanQuotaFetcher(): void {
-  registerQuotaFetcher("bailian-coding-plan", fetchBailianQuota);
-  registerQuotaCacheInvalidator("bailian-coding-plan", invalidateBailianQuotaCache);
-  registerMonitorFetcher("bailian-coding-plan", fetchBailianQuota);
-  registerQuotaWindows("bailian-coding-plan", [
+export function registerQwenTokenPlanQuotaFetcher(): void {
+  registerQuotaFetcher("qwen-cloud-token-plan", fetchAlibabaPlanQuota);
+  registerQuotaCacheInvalidator("qwen-cloud-token-plan", invalidateAlibabaPlanQuotaCache);
+  registerMonitorFetcher("qwen-cloud-token-plan", fetchAlibabaPlanQuota);
+  registerQuotaWindows("qwen-cloud-token-plan", [
     BAILIAN_WINDOW_5H,
     BAILIAN_WINDOW_WEEKLY,
     BAILIAN_WINDOW_MONTHLY,

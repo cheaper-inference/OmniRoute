@@ -64,7 +64,7 @@ test("the throttle is a rate limit, by the link or by the code", () => {
   for (const [text, provider] of [
     [body(SENTENCE + ANCHOR, "insufficient_quota"), "alibaba"],
     [body(SENTENCE, "insufficient_quota"), "alibaba"],
-    [body(SENTENCE, "Throttling.AllocationQuota"), "bailian-coding-plan"],
+    [body(SENTENCE, "Throttling.AllocationQuota"), "qwen-cloud-token-plan"],
     [body(SENTENCE, "insufficient_quota"), "qwen-cloud"],
     [SENTENCE + ANCHOR, "openai-compatible-chat-test"],
   ] as const) {
@@ -78,7 +78,7 @@ test("the same sentence from another provider, or with no sign of a throttle, st
   assert.equal(read(body(SENTENCE, "insufficient_quota"), "openai").reason, "quota_exhausted");
   assert.equal(read(SENTENCE, "alibaba").reason, "quota_exhausted");
   assert.equal(
-    read(body(SENTENCE, "insufficient_quota"), "bailian-coding-plan").reason,
+    read(body(SENTENCE, "insufficient_quota"), "qwen-cloud-token-plan").reason,
     "quota_exhausted"
   );
 });

@@ -1,4 +1,5 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { mergeKimiPricingTables, normalizeKimiPricingLayer } from "../../kimiPricing";
 /**
  * db/settings/pricing.ts — Pricing data CRUD (user overrides, LiteLLM sync, models.dev sync,
@@ -197,7 +198,7 @@ export function findProviderPricing(
   provider: string,
   find: PricingKeyFinder = findKeyInsensitive
 ): PricingModels | null {
-  const pLower = canonicalKimiProvider((provider || "").toLowerCase());
+  const pLower = canonicalMergedProvider(canonicalKimiProvider((provider || "").toLowerCase()));
   let providerPricing =
     pLower === "kimi"
       ? mergeKimiPricingTables(

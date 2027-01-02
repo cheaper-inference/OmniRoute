@@ -15,12 +15,27 @@ const { filterTargetsByRequestCompatibility } = await import("../../open-sse/ser
 test("#14232 qwen-cloud-token-plan image-accepting leaves resolve as vision-capable", () => {
   for (const id of [
     "qwen-cloud-token-plan/qwen3.8-flash",
-    "qwen-cloud-token-plan/deepseek-v4.1-flash",
+    "qwen-cloud-token-plan/deepseek-v4.1-flash-1214",
   ]) {
     const resolved = getResolvedModelCapabilities(id);
     assert.equal(resolved.supportsVision, true, `${id} should be vision-capable`);
     assert.equal(resolved.reasoning, true, `${id} should be a reasoning model`);
   }
+});
+
+// The static list does not have these anymore, and a request or a saved combo may still name them.
+test("#14232 the older image-accepting leaves stay vision-capable without a catalog entry", () => {
+  const vision = (model: string) =>
+    getResolvedModelCapabilities(`qwen-cloud-token-plan/${model}`).supportsVision;
+  for (const model of ["qwen3.7-plus", "qwen3.6-flash", "deepseek-v4.1-flash"]) {
+    assert.equal(vision(model), true, model);
+  }
+  assert.notEqual(vision("glm-5.3"), true);
+  // The evidence is for the Token Plan alone.
+  assert.notEqual(
+    getResolvedModelCapabilities("codearts/deepseek-v4.1-flash").supportsVision,
+    true
+  );
 });
 
 const target = (modelStr: string) => ({
@@ -54,8 +69,9 @@ test("#14232 an image request keeps the qwen-cloud-token-plan leaf in the combo 
     noopLog
   ).map((t) => t.modelStr);
   assert.equal(getResolvedModelCapabilities("groq/llama-3.1-8b-instant").supportsVision, null);
-  assert.deepEqual(kept, [
-    "qwen-cloud-token-plan/qwen3.8-flash",
-    "groq/llama-3.1-8b-instant",
-  ], "vision-confirmed leaf must stay first; unknown remains a last-resort fallback");
+  assert.deepEqual(
+    kept,
+    ["qwen-cloud-token-plan/qwen3.8-flash", "groq/llama-3.1-8b-instant"],
+    "vision-confirmed leaf must stay first; unknown remains a last-resort fallback"
+  );
 });

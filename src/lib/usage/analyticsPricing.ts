@@ -1,4 +1,5 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { mergeKimiPricingTables } from "../kimiPricing";
 import { isFlatRateProvider } from "./flatRateProviders";
 import { toNumber } from "@/shared/utils/numeric";
@@ -86,7 +87,7 @@ function resolveProviderPricing(
   providerAliasMap: Record<string, string>,
   providerRaw: string
 ): ModelPrices | null {
-  const lower = canonicalKimiProvider(providerRaw.toLowerCase());
+  const lower = canonicalMergedProvider(canonicalKimiProvider(providerRaw.toLowerCase()));
   const direct =
     lower === "kimi"
       ? mergeKimiPricingTables(

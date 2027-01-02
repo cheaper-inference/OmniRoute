@@ -503,7 +503,7 @@ const QWEN_CLOUD_TEXT_MODELS_CONFIG: ProviderModelsConfigEntry = {
 
 const QWEN_CLOUD_TOKEN_PLAN_TEXT_MODELS_CONFIG: ProviderModelsConfigEntry = {
   ...DASHSCOPE_TEXT_MODELS_CONFIG,
-  url: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models",
+  url: "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/models",
   parseResponse: parseDashscopeTextModels,
 };
 

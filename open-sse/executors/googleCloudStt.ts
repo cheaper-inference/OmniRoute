@@ -1,6 +1,6 @@
 import {
-  AudioAdapterError,
   audioAdapter,
+  audioFormat,
   base64File,
   postJson,
   refuseSubtitles,
@@ -20,20 +20,6 @@ const CODECS: Record<string, { encoding: string; sampleRateHertz: number }> = {
   amr: { encoding: "AMR", sampleRateHertz: 8_000 },
   awb: { encoding: "AMR_WB", sampleRateHertz: 16_000 },
 };
-
-/** The kind of audio by its file extension, or by its MIME type when the name does not tell. */
-function audioFormat({ providerConfig, file }: TranscriptionRequest): string {
-  const { id, supportedFormats = [] } = providerConfig;
-  const extension = String(file.name).split(".").pop();
-  const subtype = file.type.split(";")[0].replace(/^\w+\/(?:x-)?/, "");
-  const format = [extension, subtype]
-    .map((value) => value.toLowerCase())
-    .find((value) => supportedFormats.includes(value));
-  if (!format) {
-    throw new AudioAdapterError(400, `${id} audio must be one of: ${supportedFormats.join(", ")}`);
-  }
-  return format;
-}
 
 /** Google needs a region, so a bare language gets its most common one: "pt" is "pt-BR". */
 function languageWithRegion(language: string): string {

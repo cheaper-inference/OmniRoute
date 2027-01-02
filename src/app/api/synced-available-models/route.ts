@@ -1,3 +1,4 @@
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { isCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy";
 import { getAllSyncedAvailableModels } from "@/lib/db/models";
 import { enrichCursorCatalog, getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const provider = searchParams.get("provider");
+    const provider = canonicalMergedProvider(searchParams.get("provider") ?? "");
 
     if (provider) {
       // The dashboard merges operator-owned custom rows separately. Do not let

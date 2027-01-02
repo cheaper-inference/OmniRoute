@@ -7,6 +7,7 @@
  * - /v1/audio/speech (TTS API)
  */
 
+import { renameMergedProviderPrefix } from "./mergedProviders.ts";
 import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
 import { isCustomSpeechModel } from "./customSpeechModel.ts";
@@ -512,6 +513,22 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     autoSelect: false,
     models: [{ id: "cloud-speech-to-text-v1", name: "Cloud Speech-to-Text v1" }],
   },
+  // Qwen (Alibaba) Token Plan, up to 5 minutes of audio. The host follows the connection's region.
+  // The plan also has qwen-audio-3.0-realtime-plus, a voice chat over a WebSocket (/v1/realtime).
+  "qwen-cloud-token-plan": {
+    id: "qwen-cloud-token-plan",
+    alias: "qct",
+    baseUrl:
+      "https://token-plan.maas.qwencloudapi.com/api/v1/services/aigc/multimodal-generation/generation",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "dashscope-asr",
+    // What it takes, not what it returns.
+    supportedFormats:
+      "aac amr avi flac flv m4a mkv mov mp3 mp4 mpeg ogg opus wav webm wma wmv".split(" "),
+    modelScoped: true,
+    models: [{ id: "qwen-audio-3.0-asr-flash", name: "Qwen Audio 3.0 ASR Flash" }],
+  },
 };
 
 /**
@@ -745,13 +762,12 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     models: [{ id: "qwen3-tts", name: "Qwen3 TTS" }],
   },
 
-  // Qwen Cloud Token Plan — DashScope SpeechSynthesizer (JSON → inline base64 or an
+  // Qwen (Alibaba) Token Plan — DashScope SpeechSynthesizer (JSON → inline base64 or an
   // expiring audio URL). The host follows the connection's region (Singapore/Beijing).
   "qwen-cloud-token-plan": {
     id: "qwen-cloud-token-plan",
     alias: "qct",
-    baseUrl:
-      "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer",
+    baseUrl: "https://token-plan.maas.qwencloudapi.com/api/v1/services/audio/tts/SpeechSynthesizer",
     authType: "apikey",
     authHeader: "bearer",
     format: "dashscope-tts",
@@ -1252,6 +1268,7 @@ function parseAudioModel(
   dynamicProviders?: AudioProvider[]
 ): { provider: string | null; model: string | null } {
   if (!modelStr || hasUnsafeModelIdSyntax(modelStr)) return { provider: null, model: null };
+  modelStr = renameMergedProviderPrefix(modelStr);
 
   // Phase 1: prefix match in hardcoded registry
   for (const [providerId] of Object.entries(registry)) {

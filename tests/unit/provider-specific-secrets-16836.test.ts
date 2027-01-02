@@ -174,7 +174,8 @@ test("#16836 invalid nested ciphertext sets the existing credential recovery fla
   const encrypted = metadata.consoleApiKey;
   assert.equal(looksEncrypted(encrypted), true);
   metadata.consoleApiKey = encrypted.slice(0, -1) + (encrypted.endsWith("0") ? "1" : "0");
-  const restored: NonNullable<ReturnType<typeof decryptConnectionFields>> = decryptConnectionFields(row);
+  const restored: NonNullable<ReturnType<typeof decryptConnectionFields>> =
+    decryptConnectionFields(row);
   assert.equal(restored.credentialDecryptFailed, true);
   assert.equal(
     (restored.providerSpecificData as Record<string, unknown>).consoleApiKey,

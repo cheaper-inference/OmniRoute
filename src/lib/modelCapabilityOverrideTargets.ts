@@ -95,7 +95,7 @@ const FILTERED_MODEL_OVERRIDE_TARGET_WINDOW = 300;
  * Relevance tiers for a query match; higher sorts first.
  *
  * The picker's search is a plain substring match across provider/model/label,
- * so a short query like `bai` also matches `baichuan`, `bailian-coding-plan`,
+ * so a short query like `bai` also matches `baichuan`,
  * `baidu`, and `bailing` — and the old fixed `slice(0, 80)` cut in catalog
  * order, hiding the intended provider (provider #233 of 413) behind its
  * alphabetically-lucky neighbors. Scoring encodes operator intent:

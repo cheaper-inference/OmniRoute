@@ -11,7 +11,6 @@
 
 import {
   fetchQwenTokenPlanQuota,
-  resolveConsoleSite,
   QWEN_TOKEN_PLAN_WINDOW_5H,
   QWEN_TOKEN_PLAN_WINDOW_WEEKLY,
   QWEN_TOKEN_PLAN_WINDOW_MONTHLY,
@@ -45,37 +44,27 @@ function windowToQuota(
 export async function getQwenTokenPlanUsage(
   connectionId: string,
   apiKey: string,
-  providerSpecificData?: Record<string, unknown>,
-  provider = "qwen-cloud-token-plan"
+  providerSpecificData?: Record<string, unknown>
 ) {
   try {
     const quota = await fetchQwenTokenPlanQuota(connectionId, {
       apiKey,
       providerSpecificData,
-      provider,
+      provider: "qwen-cloud-token-plan",
     });
 
     if (!quota) {
-      // The same plan is sold through two consoles with different portals, gateway
-      // hosts and login tickets — instructions for the wrong console produce a cookie
-      // the gateway rejects (console mismatch → NotLogined). With no cookie stored the
-      // console is inferred from the provider id, same rule the fetcher applies.
-      const site = resolveConsoleSite("", provider);
-      const guide =
-        site.consoleSite === "ALIYUN"
-          ? "Get it at modelstudio.console.alibabacloud.com (logged in): F12 › Network, " +
-            "reload, filter by api.json, click a request to " +
-            "bailian-singapore-cs.alibabacloud.com and copy the whole Cookie value from " +
-            "Request Headers (it contains login_aliyunid_ticket)."
-          : "Get it at home.qwencloud.com › Billing › Subscription (logged in): F12 › " +
-            "Network, reload, filter by api.json, click a request to " +
-            "cs-data.qwencloud.com and copy the whole Cookie value from Request Headers " +
-            "(it contains login_qwencloud_ticket).";
-      const brand = site.consoleSite === "ALIYUN" ? "Alibaba" : "Qwen";
+      // The plan is sold through two consoles. Each one has its own portal, gateway host and login
+      // ticket, and the fetcher reads the console from the ticket in the cookie.
       return {
         message:
-          `${brand} Token Plan connected. Quota needs a console session cookie — the ` +
-          `inference API key cannot read it. ${guide} Paste it into the connection's ` +
+          "Qwen (Alibaba) Token Plan connected. Quota needs a console session cookie — the inference " +
+          "API key cannot read it. Log in to the console where you bought the plan: F12 › " +
+          "Network, reload, filter by api.json and copy the whole Cookie value from Request " +
+          "Headers. At modelstudio.console.alibabacloud.com, take it from a request to " +
+          "bailian-singapore-cs.alibabacloud.com (it contains login_aliyunid_ticket). At " +
+          "home.qwencloud.com, take it from a request to cs-data.qwencloud.com (it contains " +
+          "login_qwencloud_ticket). Paste it into the connection's " +
           "'Qwen / Model Studio console cookie' field, or set QWEN_CLOUD_COOKIE. " +
           "The cookie expires with the browser session — re-paste it when this message returns.",
       };

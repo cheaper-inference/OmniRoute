@@ -72,7 +72,7 @@ it("names the grouping and routing fields of the connection form", () => {
 });
 
 it("names the advanced fields of a Bailian connection", () => {
-  openForm("bailian-coding-plan");
+  openForm("qwen-cloud-token-plan");
   fireEvent.click(screen.getByRole("button", { name: /Advanced Settings/ }));
   expect(document.body.textContent).not.toMatch(/(User Agent|Api Key Oracle) (Label|Hint)/);
   expect(field("Custom User-Agent").placeholder).toBe("my-app/1.0");

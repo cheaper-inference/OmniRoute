@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isDashscopeTextModelId } from "../../../open-sse/services/dashscopeTextModels.ts";
 import {
   ALIBABA_PROVIDER_ENDPOINTS,
+  customAlibabaProviderBaseUrl,
   resolveAlibabaProviderRegion,
 } from "../../shared/constants/alibabaProviderRegions.ts";
 
@@ -9,8 +10,15 @@ import {
 // This is a product catalog, not an account entitlement or quota check.
 const MODEL_LIST_API = "zeldaEasy.bmp.bmpTokenPlanServcie.modelIdList";
 
-export function isTokenPlanCatalogProvider(provider: string): boolean {
-  return provider === "bailian-coding-plan";
+/** A connection with an address of its own lists the models of that server, with that key. */
+export function isTokenPlanCatalogProvider(
+  provider: string,
+  providerSpecificData?: unknown
+): boolean {
+  return (
+    provider === "qwen-cloud-token-plan" &&
+    customAlibabaProviderBaseUrl(provider, providerSpecificData) === ""
+  );
 }
 
 type TokenPlanCatalogScope = "connection" | "product";
@@ -24,11 +32,8 @@ export function buildTokenPlanCatalogRequest(
   if (resolveAlibabaProviderRegion(provider, providerSpecificData) === "global-sg") {
     if (!apiKey)
       throw Object.assign(new Error("Token Plan key required"), { code: "NO_CREDENTIAL" });
-    // Both Singapore products list models on the OpenAI-compatible host,
-    // including connections that send inference to the Anthropic-compatible API.
-    const baseUrl = ALIBABA_PROVIDER_ENDPOINTS["qwen-cloud-token-plan"]["global-sg"];
     return {
-      url: `${baseUrl}/models`,
+      url: `${ALIBABA_PROVIDER_ENDPOINTS["qwen-cloud-token-plan"]["global-sg"]}/models`,
       init: {
         method: "GET",
         headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },

@@ -52,6 +52,7 @@ type FormData = QuotaScrapingFieldValues &
     region: string;
     routingTags: string;
     tag?: string;
+    targetFormat?: string;
     validationModelId?: string;
     tunnelId: string;
     connectorName: string;
@@ -63,11 +64,11 @@ type FormData = QuotaScrapingFieldValues &
   };
 type ProviderSpecificData = Record<string, unknown>;
 
-// bailian-coding-plan reuses consoleApiKey as its console token; agentrouter (#6850)
+// qwen-cloud-token-plan reuses consoleApiKey as its console token; agentrouter (#6850)
 // reuses the same generic field for its New-API System Access Token, paired with
 // newApiUserId (the New-Api-User header value). See agentrouterQuotaFetcher.ts.
 // tokenrouter stores its optional Management Key here (open-sse/services/usage/tokenrouter.ts).
-const CONSOLE_API_KEY_PROVIDERS = new Set(["bailian-coding-plan", "agentrouter", "tokenrouter"]);
+const CONSOLE_API_KEY_PROVIDERS = new Set(["qwen-cloud-token-plan", "agentrouter", "tokenrouter"]);
 
 export function getByteplusConnectionSettings(
   provider: string | undefined,
@@ -106,7 +107,7 @@ export function assignM365RefreshToken(
   if (token) target.refreshToken = token;
 }
 
-/** The provider-specific settings a new connection starts from (BytePlus surface, Azure pool). */
+/** The provider-specific settings a new connection starts from (BytePlus surface, Azure pool, protocol). */
 function initialAddProviderSpecificData(
   provider: string | undefined,
   formData: FormData
@@ -114,6 +115,7 @@ function initialAddProviderSpecificData(
   return {
     ...getByteplusConnectionSettings(provider, formData),
     ...azureDeploymentPoolPatch(provider, formData),
+    ...(formData.targetFormat ? { targetFormat: formData.targetFormat } : {}),
   };
 }
 

@@ -48,7 +48,7 @@ test("getBailianCodingPlanUsage picks the most restrictive window as the surface
       remainingPercentage?: number;
       unlimited?: boolean;
     };
-    assert.equal(r.plan, "Alibaba Token Plan");
+    assert.equal(r.plan, "Qwen (Alibaba) Token Plan");
     assert.equal(r.unlimited, false);
     // weekly 80% is the most restrictive → used/total = 0.8
     assert.equal(r.used! / r.total!, 0.8);

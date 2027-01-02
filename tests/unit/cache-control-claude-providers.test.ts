@@ -15,7 +15,7 @@ describe("Cache Control Policy - Claude Protocol Providers", () => {
 
     // Claude-protocol providers NOT in CACHING_PROVIDERS set
     // These should be detected via targetFormat
-    assert.equal(providerSupportsCaching("bailian-coding-plan", "claude"), true);
+    assert.equal(providerSupportsCaching("qwen-cloud-token-plan", "claude"), true);
     assert.equal(providerSupportsCaching("glm", "claude"), true);
     // minimax/minimax-cn use openai format (#3110 / image 403 fix);
     // caching support for their OpenAI-compatible endpoint is TBD
@@ -39,7 +39,7 @@ describe("Cache Control Policy - Claude Protocol Providers", () => {
       shouldPreserveCacheControl({
         userAgent: claudeCodeUA,
         isCombo: false,
-        targetProvider: "bailian-coding-plan",
+        targetProvider: "qwen-cloud-token-plan",
         targetFormat: "claude",
         settings: { alwaysPreserveClientCache: "auto" },
       }),
@@ -90,7 +90,7 @@ describe("Cache Control Policy - Claude Protocol Providers", () => {
       shouldPreserveCacheControl({
         userAgent: regularUA,
         isCombo: false,
-        targetProvider: "bailian-coding-plan",
+        targetProvider: "qwen-cloud-token-plan",
         targetFormat: "claude",
         settings: { alwaysPreserveClientCache: "always" },
       }),
@@ -106,7 +106,7 @@ describe("Cache Control Policy - Claude Protocol Providers", () => {
       shouldPreserveCacheControl({
         userAgent: claudeCodeUA,
         isCombo: false,
-        targetProvider: "bailian-coding-plan",
+        targetProvider: "qwen-cloud-token-plan",
         targetFormat: "claude",
         settings: { alwaysPreserveClientCache: "never" },
       }),
@@ -121,7 +121,7 @@ describe("Cache Control Policy - Claude Protocol Providers", () => {
       shouldPreserveCacheControl({
         userAgent: regularUA,
         isCombo: false,
-        targetProvider: "bailian-coding-plan",
+        targetProvider: "qwen-cloud-token-plan",
         targetFormat: "claude",
         settings: { alwaysPreserveClientCache: "auto" },
       }),

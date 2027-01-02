@@ -39,7 +39,7 @@ for (const provider of [
   "zai",
   "kimi-coding",
   "opencode-go",
-  "bailian-coding-plan",
+  "qwen-cloud-token-plan",
   "github",
   "anthropic-compatible-node",
 ]) {

@@ -207,7 +207,7 @@ test("DefaultExecutor.buildUrl handles openai-compatible and anthropic-compatibl
 });
 
 test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base URLs", () => {
-  const bailian = new DefaultExecutor("bailian-coding-plan");
+  const bailian = new DefaultExecutor("qwen-cloud-token-plan");
   const heroku = new DefaultExecutor("heroku");
   const databricks = new DefaultExecutor("databricks");
   const azureAi = new DefaultExecutor("azure-ai");
@@ -223,10 +223,10 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
   assert.equal(
     bailian.buildUrl("qwen3-coder-plus", true, 0, {
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
       },
     }),
-    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1/messages"
+    "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions"
   );
   assert.equal(
     heroku.buildUrl("claude-4-sonnet", true, 0, {

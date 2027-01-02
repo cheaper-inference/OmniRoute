@@ -67,7 +67,8 @@ const MODEL_TO_PROVIDERS = new Map<string, string[]>();
 const PREFIX_ONLY_MODEL_PROVIDERS = new Map<string, Set<string>>();
 for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
   const providerId = ALIAS_TO_PROVIDER_ID[aliasOrId] || aliasOrId;
-  for (const modelEntry of models || []) {
+  const unlisted = getRegistryEntry(providerId)?.unlistedModels ?? [];
+  for (const modelEntry of [...(models || []), ...unlisted]) {
     if (modelEntry?.requiresProviderPrefix) {
       for (const modelId of [modelEntry.id, ...(modelEntry.aliases || [])]) {
         if (!modelId) continue;
@@ -77,6 +78,7 @@ for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
       }
       continue;
     }
+    if (modelEntry?.bareIdNeedsImport) continue;
     // Registry aliases are routable ids too: a client pinned to a legacy id must
     // still infer the provider that declares it, even when the catalog dropped
     // the standalone row (e.g. opencode-zen's deepseek-v4-flash-free alias).

@@ -19,6 +19,7 @@
 //     cause false-positive rejections.
 //   - Live REGISTRY entries remain case-sensitive. Retired ids use their retirement
 //     normalizer (trim + lowercase), so casing cannot revive a removed provider.
+import { MERGED_PROVIDER_IDS } from "./mergedProviders";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 
 import {
@@ -46,6 +47,8 @@ function buildReservedProviderPrefixes(): Set<string> {
   }
   for (const providerId of RUNTIME_RETIRED_PROVIDER_IDS) reserved.add(providerId);
   for (const retiredId of RETIRED_COMMON_CHATGPT_WEB_PROVIDER_IDS) reserved.add(retiredId);
+  // The names of a merged provider still route to the provider that serves its models now.
+  for (const formerName of Object.keys(MERGED_PROVIDER_IDS)) reserved.add(formerName);
   _reserved = reserved;
   return reserved;
 }

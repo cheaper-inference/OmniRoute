@@ -321,7 +321,6 @@ const LOBE_PROVIDER_ALIASES = {
   "azure-speech": "AzureAI",
   bai: "Baichuan",
   baidu: "Baidu",
-  "bailian-coding-plan": "Bailian",
   baseten: "Baseten",
   bedrock: "Bedrock",
   bfl: "Bfl",

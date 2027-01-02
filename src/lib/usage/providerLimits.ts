@@ -189,7 +189,6 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   // OpenAdapter API key → GET /v1/usage plan windows
   "openadapter",
   // Alibaba Coding Plan (console API key) + Qwen personal Token Plan (console cookie) — #9603
-  "bailian-coding-plan",
   "qwen-cloud-token-plan",
   // AgentRouter (New-API) console System Access Token + New-Api-User id (providerSpecificData)
   "agentrouter",

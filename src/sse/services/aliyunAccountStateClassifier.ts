@@ -33,7 +33,7 @@ const ALIYUN_ACCOUNT_STATE_PATTERNS: ReadonlyArray<RegExp> = [
 /**
  * The Aliyun-family providers that front the same account-state checks:
  * ModelScope API-Inference, Model Studio (international + China), and the
- * Alibaba Token Plan coding key. Each of them can answer any 403 in this
+ * Qwen (Alibaba) Token Plan coding key. Each of them can answer any 403 in this
  * family with one of the account-state bodies above.
  */
 const ALIYUN_FAMILY_PROVIDER_IDS: ReadonlySet<string> = new Set([
@@ -41,13 +41,13 @@ const ALIYUN_FAMILY_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "alibaba",
   "alibaba-cn",
   "ali",
-  "bailian-coding-plan",
+  "qwen-cloud-token-plan",
 ]);
 
 /**
  * Whether `provider` is one of the Aliyun-family connection kinds that share
  * the account-state checks above (ModelScope API-Inference, Model Studio, and
- * the Alibaba Token Plan coding key).
+ * the Qwen (Alibaba) Token Plan coding key).
  *
  * @param provider The provider identifier of the failing connection, if known.
  * @returns True only for the ids in `ALIYUN_FAMILY_PROVIDER_IDS`; anything

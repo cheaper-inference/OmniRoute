@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { renameMergedProviderPrefix } from "./mergedProviders.ts";
 import { randomUUID } from "crypto";
 /**
  * Shared Registry Utilities
@@ -11,6 +12,8 @@ import { randomUUID } from "crypto";
 export interface BaseModel {
   id: string;
   name: string;
+  /** Reachable only as `<provider>/<id>`: the bare id keeps the provider that already owns it. */
+  requireProviderPrefix?: boolean;
 }
 
 export interface BaseProvider<M extends BaseModel = BaseModel> {
@@ -38,7 +41,8 @@ function getRegistryModelIndex<P extends BaseProvider>(
     index = new Map<string, string>();
     for (const [providerId, config] of Object.entries(registry)) {
       for (const model of config.models) {
-        if (!index.has(model.id)) index.set(model.id, providerId);
+        if (model.requireProviderPrefix || index.has(model.id)) continue;
+        index.set(model.id, providerId);
       }
     }
     registryModelIndexCache.set(registry, index);
@@ -55,6 +59,7 @@ export function parseModelFromRegistry<P extends BaseProvider>(
   registry: Record<string, P>
 ): { provider: string | null; model: string | null } {
   if (!modelStr || hasUnsafeModelIdSyntax(modelStr)) return { provider: null, model: null };
+  modelStr = renameMergedProviderPrefix(modelStr);
 
   // Try each provider prefix
   for (const [providerId, config] of Object.entries(registry)) {

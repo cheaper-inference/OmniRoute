@@ -20,6 +20,7 @@ import {
   IconChip,
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import ProviderInfoNotice from "@/shared/components/ProviderInfoNotice";
 import ProviderTosNotice from "@/shared/components/ProviderTosNotice";
 
 import ProviderOnboardingHeader from "./ProviderOnboardingHeader";
@@ -594,7 +595,10 @@ export default function ProviderOnboardingWizard() {
       <NotSavedNotice step={step} error={error} t={t} />
 
       {selectedProvider && (step === "credentials" || step === "oauth") && (
-        <ProviderTosNotice providerId={selectedProvider.id} />
+        <>
+          <ProviderTosNotice providerId={selectedProvider.id} />
+          <ProviderInfoNotice providerId={selectedProvider.id} />
+        </>
       )}
 
       {step === "type" && (

@@ -12,6 +12,7 @@
  * model id) and `targetFormat`.
  */
 
+import { customAlibabaProviderBaseUrl } from "../../executors/default/alternateUrl.ts";
 import { detectAzureUrlFormat } from "../../config/azureAi.ts";
 import { PROVIDER_ID_TO_ALIAS, getModelTargetFormat } from "../../config/providerModels.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
@@ -22,14 +23,23 @@ import { FORMATS } from "../../translator/formats.ts";
 
 const AGENTROUTER_RESPONSES_MODELS = new Set(["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol"]);
 
+/** Whether a request to this provider may keep the protocol of its client. */
+function mayFollowClient(provider: string, sourceFormat: string): boolean {
+  if (getRegistryEntry(provider)?.followsClientProtocol) return true;
+  return (
+    sourceFormat === FORMATS.CLAUDE &&
+    /^(1|true|yes|on)$/i.test((process.env.CLAUDE_CLIENT_ANTHROPIC_ENDPOINT || "").trim())
+  );
+}
+
 /**
- * Opt-in (CLAUDE_CLIENT_ANTHROPIC_ENDPOINT): a Claude-format client reaches a provider through the
+ * For every client when the registry entry says `followsClientProtocol`, and otherwise
+ * opt-in (CLAUDE_CLIENT_ANTHROPIC_ENDPOINT): a Claude-format client reaches a provider through the
  * provider's declared Anthropic alternate, so the OpenAI hub does not drop Claude-only fields.
  * Returns the connection data with `targetFormat: "claude"`, which the existing alternate
  * handling turns into the right body format, URL and auth header together. Returns the input
- * unchanged when the flag is off, the client is not Claude, the connection already chose a
- * protocol or has its own base URL, a model-level format applies, or the provider declares no
- * Anthropic alternate.
+ * unchanged when neither applies, the connection already chose a protocol or has its own base URL,
+ * a model-level format applies, or the provider declares no alternate for the client's protocol.
  */
 export function applyClientProtocolAlternate<T>(opts: {
   provider: string;
@@ -40,17 +50,19 @@ export function applyClientProtocolAlternate<T>(opts: {
 }): T | (Record<string, unknown> & { targetFormat: string }) {
   const { provider, resolvedModel, sourceFormat, customModelTargetFormat, providerSpecificData } =
     opts;
-  if (!/^(1|true|yes|on)$/i.test((process.env.CLAUDE_CLIENT_ANTHROPIC_ENDPOINT || "").trim())) {
+  if (!sourceFormat || customModelTargetFormat || !mayFollowClient(provider, sourceFormat)) {
     return providerSpecificData;
   }
-  if (sourceFormat !== FORMATS.CLAUDE || customModelTargetFormat) return providerSpecificData;
-  const existing = (providerSpecificData ?? {}) as { targetFormat?: unknown; baseUrl?: unknown };
+  const existing = (providerSpecificData ?? {}) as { targetFormat?: unknown };
   const isSet = (value: unknown) => typeof value === "string" && value !== "";
-  // A connection with its own address keeps its format: that server may not speak Anthropic.
-  if (isSet(existing.targetFormat) || isSet(existing.baseUrl)) return providerSpecificData;
+  // A connection with its own address keeps its format: that server may not speak the other one.
+  // The form of some providers saves one of their own presets there, which is not such an address.
+  if (isSet(existing.targetFormat) || customAlibabaProviderBaseUrl(provider, existing)) {
+    return providerSpecificData;
+  }
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
   if (getModelTargetFormat(alias, resolvedModel)) return providerSpecificData;
-  const candidate = { ...existing, targetFormat: FORMATS.CLAUDE };
+  const candidate = { ...existing, targetFormat: sourceFormat };
   return resolveAlternateFormat(getRegistryEntry(provider), candidate)
     ? candidate
     : providerSpecificData;

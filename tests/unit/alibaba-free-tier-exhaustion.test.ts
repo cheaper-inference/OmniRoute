@@ -55,7 +55,7 @@ test("isAlibabaModelStudioProvider recognizes alibaba family ids", () => {
   assert.equal(isAlibabaModelStudioProvider("alibaba"), true);
   assert.equal(isAlibabaModelStudioProvider("alibaba-cn"), true);
   assert.equal(isAlibabaModelStudioProvider("ali"), true);
-  assert.equal(isAlibabaModelStudioProvider("bailian-coding-plan"), false);
+  assert.equal(isAlibabaModelStudioProvider("qwen-cloud-token-plan"), false);
 });
 
 test("alibaba free-quota 403 does not exhaust the whole connection in combo routing", () => {

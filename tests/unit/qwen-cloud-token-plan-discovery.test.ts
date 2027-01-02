@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { qwen_cloud_token_planProvider } from "../../open-sse/config/providers/registry/qwen-cloud-token-plan/index.ts";
+import { buildTokenPlanCatalogRequest } from "../../src/lib/providerModels/tokenPlanModelDiscovery.ts";
 import { deriveConfigFromRegistryModelsUrl } from "../../src/app/api/providers/[id]/models/discoveryConfig.ts";
 
-const SPEC_MODELS_URL =
-  "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models";
+const SPEC_MODELS_URL = "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/models";
 
 test("qwen-cloud-token-plan registry entry exposes the live /v1/models URL", () => {
   assert.equal(qwen_cloud_token_planProvider.id, "qwen-cloud-token-plan");
@@ -22,6 +22,18 @@ test("deriveConfigFromRegistryModelsUrl covers qwen-cloud-token-plan", () => {
   assert.equal(config.method, "GET");
   assert.equal(config.authHeader, "Authorization");
   assert.equal(config.authPrefix, "Bearer ");
+});
+
+test("the model list is requested with the key of the plan", () => {
+  const { url, init, scope } = buildTokenPlanCatalogRequest(
+    "qwen-cloud-token-plan",
+    {},
+    "plan-key"
+  );
+  assert.equal(url, SPEC_MODELS_URL);
+  assert.equal(init.method, "GET");
+  assert.equal(new Headers(init.headers).get("authorization"), "Bearer plan-key");
+  assert.equal(scope, "connection");
 });
 
 test("derived config parses the token-plan OpenAI-style list response", () => {
