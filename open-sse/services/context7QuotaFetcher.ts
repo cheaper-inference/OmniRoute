@@ -4,6 +4,7 @@ import {
   type QuotaInfo,
 } from "./quotaPreflight.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
+import { createQuotaFetchDeduplicator } from "./quotaFetchDeduplication.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 
@@ -37,7 +38,7 @@ interface CacheEntry {
 }
 
 const quotaCache = new Map<string, CacheEntry>();
-const inFlightRequests = new Map<string, Promise<Context7Quota | null>>();
+const pending = createQuotaFetchDeduplicator(quotaCache);
 
 function toRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -101,30 +102,6 @@ export function parseContext7RateLimitHeaders(headers: Headers): Context7Quota |
   };
 }
 
-async function dedupeQuotaFetch(
-  connectionId: string,
-  fetcher: () => Promise<Context7Quota | null>
-): Promise<Context7Quota | null> {
-  const existing = inFlightRequests.get(connectionId);
-  if (existing) return existing;
-
-  const p = (async () => {
-    try {
-      const quota = await fetcher();
-      quotaCache.set(connectionId, { quota, fetchedAt: Date.now() });
-      return quota;
-    } catch {
-      quotaCache.set(connectionId, { quota: null, fetchedAt: Date.now() });
-      return null;
-    } finally {
-      inFlightRequests.delete(connectionId);
-    }
-  })();
-
-  inFlightRequests.set(connectionId, p);
-  return p;
-}
-
 export async function fetchContext7Quota(
   connectionId: string,
   connection?: Record<string, unknown>
@@ -141,7 +118,7 @@ export async function fetchContext7Quota(
   const token = extractContext7Token(connection);
   if (!token) return null;
 
-  return dedupeQuotaFetch(connectionId, async () => {
+  return pending.run(connectionId, async () => {
     await throttleQuotaFetch();
     const url = `${CONTEXT7_SEARCH_URL}?query=react`;
     const response = await fetchWithConnectionProxy(connectionId, url, {

@@ -65,8 +65,9 @@ export function parseAlibabaFreeTierQuotaEntries(payload: unknown): AlibabaFreeT
   const quotas = payloadData.freeTierQuotas;
 
   if (!Array.isArray(quotas)) return [];
-  return quotas
-    .map((entry) => parseQuotaEntry(entry))
+  const entries: readonly unknown[] = quotas;
+  return entries
+    .map(parseQuotaEntry)
     .filter((entry): entry is AlibabaFreeTierQuotaEntry => entry !== null);
 }
 

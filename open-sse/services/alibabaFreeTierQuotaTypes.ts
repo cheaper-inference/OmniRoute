@@ -30,10 +30,12 @@ export type AlibabaFreeTierQuotaSnapshot = {
   entries: AlibabaFreeTierQuotaEntry[];
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return isRecord(value) ? value : {};
 }
 
 export function toTrimmedString(value: unknown): string | null {
@@ -41,8 +43,8 @@ export function toTrimmedString(value: unknown): string | null {
 }
 
 export function normalizeModelIdList(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((entry): entry is string => typeof entry === "string" && entry.length > 0);
+  const entries: unknown[] = Array.isArray(raw) ? raw : [];
+  return entries.filter((entry): entry is string => typeof entry === "string" && entry.length > 0);
 }
 
 export function getAlibabaFreeTierQuotaLastSyncAt(
