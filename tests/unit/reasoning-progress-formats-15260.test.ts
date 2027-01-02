@@ -23,6 +23,9 @@ const progressCases: [string, unknown][] = [
   ],
   ["empty explicit reasoning_content delta", chat({ reasoning_content: "" })],
   ["empty explicit reasoning delta", chat({ reasoning: "" })],
+  ["reasoning_text delta", chat({ reasoning_text: "thinking about it" })],
+  ["empty explicit reasoning_text delta", chat({ reasoning_text: "" })],
+  ["opaque reasoning state", chat({ reasoning_opaque: "opaque-state" })],
 ];
 for (const [name, payload] of progressCases) {
   test(`${name} is model progress without satisfying the empty-output guard`, () => {
@@ -42,6 +45,8 @@ const lifecycleCases: [string, unknown][] = [
   ["role-only delta", chat({ role: "assistant" })],
   ["empty delta", chat({})],
   ["null reasoning", chat({ reasoning: null, reasoning_content: null })],
+  ["null reasoning_text", chat({ reasoning_text: null })],
+  ["empty opaque reasoning state", chat({ reasoning_opaque: "" })],
   ["empty reasoning details array", chat({ reasoning_details: [] })],
   [
     "unknown detail type",

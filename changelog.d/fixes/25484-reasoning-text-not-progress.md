@@ -1,0 +1,1 @@
+- fix(sse): a stream that sends only reasoning_text or reasoning_opaque is no longer cut as stalled
