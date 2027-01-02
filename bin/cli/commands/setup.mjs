@@ -2,7 +2,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { createPrompt, printHeading, printInfo, printSuccess } from "../io.mjs";
 import { openOmniRouteDb } from "../sqlite.mjs";
-import { getSettings, hashManagementPassword, updateSettings } from "../settings-store.mjs";
+import {
+  getSettings,
+  isStoredPassword,
+  newPasswordSettings,
+  updateSettings,
+} from "../settings-store.mjs";
 import { testProviderApiKey } from "../provider-test.mjs";
 import { updateProviderTestResult, upsertApiKeyProviderConnection } from "../provider-store.mjs";
 import {
@@ -60,11 +65,10 @@ async function setupPassword(db, opts, prompt, nonInteractive) {
     throw new Error(t("setup.passwordTooShort"));
   }
 
-  const hashedPassword = await hashManagementPassword(password);
-  updateSettings(db, {
-    password: hashedPassword,
-    requireLogin: true,
-  });
+  // A container may run this on every start: the same password again is not a change.
+  const unchanged = await isStoredPassword(password, settings.password);
+  const passwordSettings = unchanged ? {} : await newPasswordSettings(password);
+  updateSettings(db, { ...passwordSettings, requireLogin: true });
   printSuccess(t("setup.passwordSet"));
   return true;
 }

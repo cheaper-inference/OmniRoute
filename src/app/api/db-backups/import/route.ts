@@ -19,6 +19,7 @@ import {
   requireOperatorCredential,
 } from "@/lib/api/operatorCredential";
 import { getSettings } from "@/lib/db/settings";
+import { requireCurrentPassword } from "@/server/auth/currentPasswordGate";
 import { setSystemPromptConfig } from "@omniroute/open-sse/services/systemPrompt.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import {
@@ -221,7 +222,9 @@ async function replaceLiveDatabase(tmpPath: string, fileName: string): Promise<R
  *    `omniroute sync import` on the server host needs no API key), or login disabled. API
  *    keys of any scope and `oma_` access tokens get 403 — same boundary as the exports: a
  *    machine credential must not be able to replace the database. The dry run goes through
- *    the same guard.
+ *    the same guard. The upload brings its own login settings, so a dashboard session also
+ *    sends the current password (`x-omniroute-current-password`, percent-encoded) when one is
+ *    set; the dry run does not need it.
  */
 export async function POST(request: Request) {
   const operatorVerdict = await requireOperatorCredential(request, {
@@ -237,6 +240,15 @@ export async function POST(request: Request) {
 
     const shapeError = validateUploadShape(fileName, fileBuffer.length);
     if (shapeError) return shapeError;
+
+    if (!dryRun) {
+      const denied = await requireCurrentPassword(
+        request,
+        operatorVerdict.operator,
+        "db_backup.import"
+      );
+      if (denied) return denied;
+    }
 
     // Stage the upload in a fresh private directory (mkdtemp: random name, mode 0700),
     // like the export routes. A fixed name under the shared tmpdir could be guessed and

@@ -14,7 +14,7 @@ import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
-import { OIDC_SESSION_CLAIM, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
+import { oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
 import { isEncryptionEnabled } from "@/lib/db/encryption";
 import {
   DASHBOARD_SESSION_STATE_SETTINGS_KEYS,
@@ -46,15 +46,11 @@ import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
 import { deriveSettingsAuditActor, emitSettingsFailureAudit } from "@/lib/api/settingsAudit";
 import { isAuthRequired } from "@/shared/utils/apiAuth";
 import {
-  DASHBOARD_SESSION_COOKIE,
   OIDC_SESSIONS_VALID_AFTER_SETTING,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
-  dashboardSessionMaxAgeSeconds,
-  getDashboardJwtSecret,
-  mintDashboardSessionToken,
-  verifyDashboardSessionToken,
 } from "@/shared/utils/dashboardSessionToken";
+import { readCallerSession, renewCallerSession } from "@/server/auth/callerSession";
 import { getRadarAdminUrl } from "@/lib/radar/links";
 import {
   AUTHZ_HEADER_AUTH_ID,
@@ -261,14 +257,20 @@ export async function GET(request: Request) {
   }
 }
 
-function readCookie(request: Request, name: string): string | null {
-  for (const part of (request.headers.get("cookie") || "").split(";")) {
-    const separator = part.indexOf("=");
-    if (separator > 0 && part.slice(0, separator).trim() === name) {
-      return part.slice(separator + 1).trim() || null;
-    }
-  }
-  return null;
+/**
+ * True when the only protected change is the first password, with login on or being turned on.
+ * Any other protected setting waits until it can be confirmed with that password.
+ */
+function setsOnlyFirstPassword(
+  body: { newPassword?: string; requireLogin?: boolean },
+  touchedSecurityKeys: readonly string[]
+): boolean {
+  return (
+    Boolean(body.newPassword) &&
+    touchedSecurityKeys.every(
+      (key) => key === "newPassword" || (key === "requireLogin" && body.requireLogin === true)
+    )
+  );
 }
 
 type OidcPolicyError = { code: string; message: string };
@@ -590,12 +592,13 @@ export async function PATCH(request: Request) {
       // honoured before T-011 — when no password is configured yet AND login
       // is currently disabled, allow the first write to set policy (incl.
       // the password itself). Once a hash exists the gate always fires.
-      // #8950: also treat the request as cold boot when newPassword is present
-      // without a stored hash, so the Security tab's two-step flow (enable
-      // requireLogin first, then set password) does not deadlock.
+      // #8950: also treat the request as cold boot when it sets the first password,
+      // so the Security tab's two-step flow (enable requireLogin first, then set
+      // password) does not deadlock.
       const isColdBoot =
         !storedPasswordHash &&
-        (passwordState.settings.requireLogin === false || Boolean(body.newPassword));
+        (passwordState.settings.requireLogin === false ||
+          setsOnlyFirstPassword(body, touchedSecurityKeys));
       if (!isColdBoot) {
         if (!body.currentPassword) {
           emitSettingsFailureAudit(request, actor, "PASSWORD_REQUIRED", attemptedKeys);
@@ -689,9 +692,7 @@ export async function PATCH(request: Request) {
       body[SESSIONS_VALID_AFTER_SETTING] = Math.floor(Date.now() / 1000);
       delete body.newPassword;
     }
-    const callerSession = passwordChanged
-      ? await verifyDashboardSessionToken(readCookie(request, DASHBOARD_SESSION_COOKIE))
-      : null;
+    const callerSession = passwordChanged ? await readCallerSession(request) : null;
     delete body.currentPassword;
     delete body.expectedRevision;
 
@@ -821,33 +822,7 @@ export async function PATCH(request: Request) {
     );
     // The browser that changed the password keeps its own session: swap its cookie for one issued
     // after the cutoff instead of signing the operator out of the page they are on.
-    // An OIDC session under revalidation is the exception: the change deleted its refresh token, so
-    // a new cookie could not be checked and this browser signs in through the provider again.
-    const secret = getDashboardJwtSecret();
-    const oidc = callerSession?.[OIDC_SESSION_CLAIM];
-    const needsProviderSignIn = oidc === true && oidcRevalidationIntervalMs(settings) > 0;
-    if (callerSession && secret && !needsProviderSignIn) {
-      const forwardedProto = (request.headers.get("x-forwarded-proto") || "")
-        .split(",")[0]
-        .trim()
-        .toLowerCase();
-      response.cookies.set(
-        DASHBOARD_SESSION_COOKIE,
-        await mintDashboardSessionToken(secret, { oidc }),
-        {
-          httpOnly: true,
-          secure:
-            process.env.AUTH_COOKIE_SECURE === "true" ||
-            forwardedProto === "https" ||
-            new URL(request.url).protocol === "https:",
-          sameSite: "lax",
-          path: "/",
-          // Same lifetime as the minted JWT: 30 d unless
-          // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
-          maxAge: dashboardSessionMaxAgeSeconds(),
-        }
-      );
-    }
+    if (callerSession) await renewCallerSession(request, response, callerSession, settings);
     return response;
   } catch (error) {
     console.log("Error updating settings:", error);

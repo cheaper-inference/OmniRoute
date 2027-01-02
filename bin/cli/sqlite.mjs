@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { resolveDataDir, resolveStoragePath } from "./data-dir.mjs";
 import { ensureProviderSchema } from "./provider-store.mjs";
-import { ensureSettingsSchema, hashManagementPassword, updateSettings } from "./settings-store.mjs";
+import { ensureSettingsSchema, newPasswordSettings, updateSettings } from "./settings-store.mjs";
 
 // PRAGMA names are internal constants only — reject anything that is not a bare
 // pragma invocation (optional identifier/integer argument list or assignment of an
@@ -281,8 +281,11 @@ export async function resetManagementPassword(
   try {
     db.pragma("journal_mode = WAL");
     ensureSettingsSchema(db);
-    const hashedPassword = await hashManagementPassword(password);
-    const updates = { password: hashedPassword, requireLogin: true, setupComplete: true };
+    const updates = {
+      ...(await newPasswordSettings(password)),
+      requireLogin: true,
+      setupComplete: true,
+    };
     // A stored passkey-only mode would keep rejecting the password this command
     // just set, on any non-loopback dashboard. Step it down to "on". Passkeys stay.
     const modeRow = db

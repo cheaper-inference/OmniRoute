@@ -17,6 +17,7 @@ import {
   CREDENTIAL_IMPORT_FORBIDDEN_MESSAGE,
   requireOperatorCredential,
 } from "@/lib/api/operatorCredential";
+import { requireCurrentPassword } from "@/server/auth/currentPasswordGate";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 /**
@@ -98,7 +99,9 @@ export async function GET(request: NextRequest) {
  * Security: operator-only — dashboard session, local CLI, or login disabled. Restoring
  * replaces the live database wholesale, so API keys of any scope and `oma_` access tokens
  * get 403 (same boundary as the exports). Listing and creating (GET/PUT above) keep ordinary
- * management auth; retention and cleanup below are operator-only too.
+ * management auth; retention and cleanup below are operator-only too. The backup brings its own
+ * login settings, so a dashboard session also sends the current password
+ * (`x-omniroute-current-password`, percent-encoded) when one is set.
  */
 export async function POST(request: NextRequest) {
   const operatorVerdict = await requireOperatorCredential(request, {
@@ -127,6 +130,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const { backupId } = validation.data;
+
+    const denied = await requireCurrentPassword(
+      request,
+      operatorVerdict.operator,
+      "db_backup.restore"
+    );
+    if (denied) return denied;
 
     const result = await restoreDbBackup(backupId);
     return NextResponse.json(result);

@@ -175,13 +175,18 @@ export default function OnboardingWizard() {
    */
   const handleSetPassword = async () => {
     setErrorMessage("");
+    // Replacing the placeholder, or turning login off over it, from a dashboard session still has
+    // to prove the current password; the server verifies it like any other change.
+    const placeholderProof = passwordIsDefault
+      ? { currentPassword: DEFAULT_PLACEHOLDER_PASSWORD }
+      : {};
     if (skipSecurity) {
       // (#574) Explicitly disable requireLogin when skipping password setup
       try {
         const res = await fetch("/api/settings/require-login", {
           method: "POST",
           headers: bootstrapHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ requireLogin: false }),
+          body: JSON.stringify({ requireLogin: false, ...placeholderProof }),
         });
         if (!res.ok) {
           if (!handleBootstrapAuthFailure(res)) setErrorMessage(t("failedSetPassword"));
@@ -202,9 +207,7 @@ export default function OnboardingWizard() {
         body: JSON.stringify({
           requireLogin: true,
           password,
-          // Replacing the placeholder from a dashboard session still has to prove the current
-          // password; the server verifies it against the stored hash like any other change.
-          ...(passwordIsDefault ? { currentPassword: DEFAULT_PLACEHOLDER_PASSWORD } : {}),
+          ...placeholderProof,
         }),
       });
       if (!res.ok) {
