@@ -2,43 +2,63 @@ import { createHash } from "node:crypto";
 
 const REJECT_MSG = "Value cannot be represented as canonical JSON";
 
+function usesTwoUnits(code: number, index: number, length: number): boolean {
+  // Preserve the existing treatment of a leading surrogate with any following unit.
+  return code >= 0xd800 && code <= 0xdbff && index + 1 < length;
+}
+
 function codePointCompare(a: string, b: string): number {
-  const aLen = a.length;
-  const bLen = b.length;
-  let i = 0;
-  let j = 0;
-  while (i < aLen && j < bLen) {
-    const aCode = a.charCodeAt(i);
-    const bCode = b.charCodeAt(j);
-    // Check if either is a surrogate pair
-    if (aCode >= 0xd800 && aCode <= 0xdbff && i + 1 < aLen) {
-      const aFull = (aCode - 0xd800) * 0x400 + (a.charCodeAt(i + 1) - 0xdc00) + 0x10000;
-      if (bCode >= 0xd800 && bCode <= 0xdbff && j + 1 < bLen) {
-        const bFull = (bCode - 0xd800) * 0x400 + (b.charCodeAt(j + 1) - 0xdc00) + 0x10000;
-        if (aFull !== bFull) return aFull - bFull;
-        i += 2;
-        j += 2;
-      } else {
-        // astral vs BMP
-        return 1;
-      }
-    } else if (bCode >= 0xd800 && bCode <= 0xdbff && j + 1 < bLen) {
-      return -1;
-    } else {
-      if (aCode !== bCode) return aCode - bCode;
-      i++;
-      j++;
-    }
+  let index = 0;
+  while (index < a.length && index < b.length) {
+    const left = a.charCodeAt(index);
+    const right = b.charCodeAt(index);
+    const leftPair = usesTwoUnits(left, index, a.length);
+    const rightPair = usesTwoUnits(right, index, b.length);
+    if (leftPair !== rightPair) return leftPair ? 1 : -1;
+    const difference = leftPair
+      ? (left - right) * 0x400 + a.charCodeAt(index + 1) - b.charCodeAt(index + 1)
+      : left - right;
+    if (difference !== 0) return difference;
+    index += leftPair ? 2 : 1;
   }
-  return aLen - bLen;
+  return a.length - b.length;
+}
+
+function rejectAccessor(value: object, key: string | number): void {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (descriptor && (descriptor.get || descriptor.set)) throw new TypeError(REJECT_MSG);
+}
+
+function stringifyArray(value: unknown[], seen: Set<unknown>): string {
+  const len = value.length;
+  for (let i = 0; i < len; i++) {
+    if (!(i in value)) throw new TypeError(REJECT_MSG);
+  }
+  for (let i = 0; i < len; i++) rejectAccessor(value, i);
+  const items = value.map((v) => canonicalStringify(v, seen));
+  seen.delete(value);
+  return `[${items.join(",")}]`;
+}
+
+function stringifyObject(value: object, seen: Set<unknown>): string {
+  // Reject non-plain objects: Date, Map, Set, class instances, etc.
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new TypeError(REJECT_MSG);
+  }
+
+  // Plain object: check for accessors on any own key, then sort by code point
+  const keys = Object.keys(value);
+  for (const key of keys) rejectAccessor(value, key);
+  keys.sort(codePointCompare);
+  const pairs = keys.map(
+    (k) => `${JSON.stringify(k)}:${canonicalStringify((value as Record<string, unknown>)[k], seen)}`
+  );
+  seen.delete(value);
+  return `{${pairs.join(",")}}`;
 }
 
 function canonicalStringify(value: unknown, seen: Set<unknown>): string {
-  if (value === undefined) throw new TypeError(REJECT_MSG);
-  if (typeof value === "bigint") throw new TypeError(REJECT_MSG);
-  if (typeof value === "symbol") throw new TypeError(REJECT_MSG);
-  if (typeof value === "function") throw new TypeError(REJECT_MSG);
-
   if (typeof value === "number") {
     // Normalize -0 to 0
     const normalized = Object.is(value, -0) ? 0 : value;
@@ -54,47 +74,7 @@ function canonicalStringify(value: unknown, seen: Set<unknown>): string {
     if (seen.has(value)) throw new TypeError(REJECT_MSG);
     seen.add(value);
 
-    if (Array.isArray(value)) {
-      // Reject sparse arrays
-      const len = (value as unknown[]).length;
-      for (let i = 0; i < len; i++) {
-        if (!(i in (value as unknown[]))) {
-          throw new TypeError(REJECT_MSG);
-        }
-      }
-      // Reject arrays with getters
-      for (let i = 0; i < len; i++) {
-        const desc = Object.getOwnPropertyDescriptor(value, i);
-        if (desc && (desc.get || desc.set)) {
-          throw new TypeError(REJECT_MSG);
-        }
-      }
-      const items = (value as unknown[]).map((v) => canonicalStringify(v, seen));
-      seen.delete(value);
-      return `[${items.join(",")}]`;
-    }
-
-    // Reject non-plain objects: Date, Map, Set, class instances, etc.
-    const proto = Object.getPrototypeOf(value);
-    if (proto !== Object.prototype && proto !== null) {
-      throw new TypeError(REJECT_MSG);
-    }
-
-    // Plain object: check for accessors on any own key, then sort by code point
-    const keys = Object.keys(value);
-    for (const k of keys) {
-      const desc = Object.getOwnPropertyDescriptor(value, k);
-      if (desc && (desc.get || desc.set)) {
-        throw new TypeError(REJECT_MSG);
-      }
-    }
-    keys.sort(codePointCompare);
-    const pairs = keys.map(
-      (k) =>
-        `${JSON.stringify(k)}:${canonicalStringify((value as Record<string, unknown>)[k], seen)}`
-    );
-    seen.delete(value);
-    return `{${pairs.join(",")}}`;
+    return Array.isArray(value) ? stringifyArray(value, seen) : stringifyObject(value, seen);
   }
 
   throw new TypeError(REJECT_MSG);

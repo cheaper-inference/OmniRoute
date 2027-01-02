@@ -237,3 +237,22 @@ test("termination union in toolLoopTypes.ts source matches expected set", () => 
     assert.ok(expected.has(val), `unexpected termination member "${val}" in source`);
   }
 });
+
+test("canonicalJson orders keys after a shared astral prefix and permits repeated references", () => {
+  const shared = { "\u{10000}\u{10001}": 3, "\u{10000}z": 2, "\u{10000}": 1 };
+  const expected = '{"\u{10000}":1,"\u{10000}z":2,"\u{10000}\u{10001}":3}';
+  assert.equal(canonicalJson([shared, shared]), "[" + expected + "," + expected + "]");
+});
+
+test("canonicalJson rejects array accessors before reading any element", () => {
+  let reads = 0;
+  const array = [1, 2];
+  Object.defineProperty(array, 1, {
+    get() {
+      reads++;
+      return 2;
+    },
+  });
+  assert.throws(() => canonicalJson(array), TypeError);
+  assert.equal(reads, 0);
+});
