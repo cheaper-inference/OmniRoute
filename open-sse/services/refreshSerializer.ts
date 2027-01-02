@@ -35,6 +35,8 @@ export const ROTATION_LOCK_GROUP: Record<string, string> = {
   // already listed in tokenHealthCheck's ROTATING_REFRESH_PROVIDERS, so sibling
   // connections could refresh concurrently and present superseded tokens.
   cline: "cline",
+  // ClinePass reuses the Cline WorkOS refresh flow (tokenRefresh.ts), so it shares the lane.
+  clinepass: "cline",
   // Amazon Q dispatches to the same refreshKiroToken backend as kiro, so sibling
   // Kiro-IdP connections must not POST their rotating refresh tokens concurrently.
   "amazon-q": "kiro",
