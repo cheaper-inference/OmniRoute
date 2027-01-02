@@ -46,7 +46,7 @@ describe("Memory + Skills Integration", () => {
   });
 
   it("should register and list skills", async () => {
-    const _skill = await skillRegistry.register({
+    await skillRegistry.register({
       name: "test-skill",
       version: "1.0.0",
       description: "Test skill",
