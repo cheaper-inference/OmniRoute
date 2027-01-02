@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b38",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.58/b38-442ae82c7983",
+    "candidateSha": "442ae82c7983916be583b899a421536f8132ff4e",
+    "baseSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
+    "treeSha": "aef7e12757c94698ba08de528dafb29a7d54b3d6",
+    "prs": [
+      {
+        "n": 25663,
+        "head": "972a5991c44557df14f7680cf7e71cabce37f0db",
+        "title": "test: compare whole hosts in two route tests",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T02:57:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T02:58:08.407Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 37,
-    "ciRuns": 37,
+    "batchSeq": 38,
+    "ciRuns": 38,
     "landedPrs": 82,
     "landedBatches": 33,
     "redBatches": 2,
@@ -2075,8 +2095,24 @@
       ],
       "sha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53238614066"
+    },
+    {
+      "at": "2027-01-02T02:58:12.010Z",
+      "type": "batch-started",
+      "batchId": "b38",
+      "prs": [
+        25663
+      ],
+      "sha": "442ae82c7983916be583b899a421536f8132ff4e",
+      "detail": "1 PR(s) on 30fa816f2f19; window 7",
+      "labeledAt": {
+        "25663": "2027-01-02T02:57:22Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53238865873"
     }
   ],
-  "updatedAt": "2027-01-02T02:55:43.855Z",
+  "updatedAt": "2027-01-02T02:58:13.689Z",
   "batchWindow": 7
 }
