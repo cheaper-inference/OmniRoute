@@ -7,25 +7,31 @@ import { join } from "node:path";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-fal-images-"));
 
-const originalDnsLookup = dns.promises.lookup;
-(dns.promises as { lookup: unknown }).lookup = (async (
-  _hostname: string,
-  options?: { all?: boolean }
-) => {
-  const record = { address: "203.0.113.1", family: 4 };
-  return options?.all ? [record] : record;
-}) as typeof dns.promises.lookup;
-process.on("exit", () => {
-  (dns.promises as { lookup: unknown }).lookup = originalDnsLookup;
+const lookup = test.mock.method(
+  dns.promises,
+  "lookup",
+  async (_hostname: string, options?: number | dns.LookupOptions) => {
+    const record = { address: "203.0.113.1", family: 4 };
+    return typeof options === "object" && options?.all ? [record] : record;
+  }
+);
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+test.after(() => {
+  lookup.mock.restore();
+  resetDbInstance();
 });
 
 const { handleFalAIImageEdit } =
   await import("../../open-sse/handlers/imageGeneration/providers/fal.ts");
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 test("handleFalAIImageEdit forwards multiple references to the Fal edit endpoint", async () => {
   const originalFetch = globalThis.fetch;
-  let captured;
-  globalThis.fetch = async (url, options = {}) => {
+  let captured: { headers?: HeadersInit; body: unknown } | undefined;
+  globalThis.fetch = async (url: Parameters<typeof fetch>[0], options: RequestInit = {}) => {
     const stringUrl = String(url);
     if (stringUrl === "https://fal.run/fal-ai/flux-2-flex/edit") {
       captured = {
@@ -41,7 +47,7 @@ test("handleFalAIImageEdit forwards multiple references to the Fal edit endpoint
   };
 
   try {
-    const result = await handleFalAIImageEdit({
+    const result: unknown = await handleFalAIImageEdit({
       model: "fal-ai/flux-2-flex",
       provider: "fal-ai",
       providerConfig: { baseUrl: "https://fal.run" },
@@ -54,14 +60,32 @@ test("handleFalAIImageEdit forwards multiple references to the Fal edit endpoint
       log: null,
     });
 
+    assert.ok(result && typeof result === "object" && "success" in result);
     assert.equal(result.success, true);
+    assert.ok(captured);
+    assert.ok(
+      captured.headers && !Array.isArray(captured.headers) && !(captured.headers instanceof Headers)
+    );
+    assert.ok(
+      captured.body &&
+        typeof captured.body === "object" &&
+        "image_urls" in captured.body &&
+        "prompt" in captured.body
+    );
     assert.equal(captured.headers.Authorization, "Key fal-key");
     assert.deepEqual(captured.body.image_urls, [
       "data:image/png;base64,AQID",
       "data:image/jpeg;base64,BAUG",
     ]);
     assert.equal(captured.body.prompt, "make the dog match the reference");
-    assert.equal(result.data.data[0].b64_json, "CAkK");
+    assert.ok(
+      "data" in result && result.data && typeof result.data === "object" && "data" in result.data
+    );
+    const images = result.data.data;
+    assert.ok(isUnknownArray(images));
+    const image = images[0];
+    assert.ok(image && typeof image === "object" && "b64_json" in image);
+    assert.equal(image.b64_json, "CAkK");
   } finally {
     globalThis.fetch = originalFetch;
   }
