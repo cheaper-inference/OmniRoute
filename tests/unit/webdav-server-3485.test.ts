@@ -661,6 +661,68 @@ test("COPY refuses itself, a folder inside itself, an existing folder and a miss
   assert.equal(fs.readFileSync(inVault("here", "a.md"), "utf8"), "a");
 });
 
+test("COPY accepts a destination name as long as the disk allows", async () => {
+  fs.mkdirSync(inVault("long"));
+  fs.writeFileSync(inVault("long", "src.md"), "long");
+
+  for (const bytes of [230, 255]) {
+    const name = "n".repeat(bytes - 3) + ".md";
+    assert.equal((await copyRequest("long/src.md", "long/" + name)).status, 201, String(bytes));
+    assert.equal(fs.readFileSync(inVault("long", name), "utf8"), "long");
+  }
+  assert.equal(fs.readdirSync(inVault("long")).length, 3);
+});
+
+test("two copies to the same destination at the same moment both finish", async (t) => {
+  fs.mkdirSync(inVault("both"));
+  fs.writeFileSync(inVault("both", "a.md"), "a");
+  fs.writeFileSync(inVault("both", "b.md"), "b");
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  // The helper puts back the folder it found, which here is the one the other request still reads.
+  const dataDir = process.env.DATA_DIR;
+  process.env.DATA_DIR = intDataDir;
+  t.after(() => {
+    if (dataDir === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = dataDir;
+  });
+
+  const answers = await Promise.all(
+    ["a.md", "b.md"].map((name) => copyRequest("both/" + name, "both/to.md"))
+  );
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [201, 204]);
+  assert.match(fs.readFileSync(inVault("both", "to.md"), "utf8"), /^[ab]$/);
+  assert.deepEqual(fs.readdirSync(inVault("both")).sort(), ["a.md", "b.md", "to.md"]);
+});
+
+test("COPY checks the destination again before it writes, and a failed copy leaves nothing", async (t) => {
+  fs.mkdirSync(inVault("late"));
+  fs.writeFileSync(inVault("late", "src.md"), "new");
+  const realCopy = fs.promises.cp;
+  let during = () => {};
+  t.mock.method(fs.promises, "cp", async (...args: Parameters<typeof realCopy>) => {
+    await realCopy(...args);
+    during();
+  });
+  const names = () => fs.readdirSync(inVault("late")).sort();
+
+  during = () => fs.writeFileSync(inVault("late", "file.md"), "saved meanwhile");
+  const refused = await copyRequest("late/src.md", "late/file.md", { overwrite: "F" });
+  assert.equal(refused.status, 412);
+  assert.equal(fs.readFileSync(inVault("late", "file.md"), "utf8"), "saved meanwhile");
+
+  during = () => fs.mkdirSync(inVault("late", "folder"));
+  assert.equal((await copyRequest("late/src.md", "late/folder")).status, 409);
+  assert.deepEqual(names(), ["file.md", "folder", "src.md"]);
+
+  during = () => {
+    throw new Error("disk full");
+  };
+  assert.equal((await copyRequest("late/src.md", "late/file.md")).status, 500);
+  assert.equal(fs.readFileSync(inVault("late", "file.md"), "utf8"), "saved meanwhile");
+  assert.deepEqual(names(), ["file.md", "folder", "src.md"]);
+});
+
 test("PROPFIND on vault root returns 207 with entries", async () => {
   // Ensure at least one file exists
   fs.writeFileSync(path.join(intVaultDir, "propfind-test.md"), "content");

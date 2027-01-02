@@ -23,7 +23,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createDecipheriv, scryptSync, createHash, timingSafeEqual } from "node:crypto";
+import { createDecipheriv, scryptSync, createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
 import os from "node:os";
 import { resolveClientIp } from "./peer-stamp.mjs";
@@ -1206,6 +1206,18 @@ function handleMove(req, res, absPath, vaultRoot) {
   }
 }
 
+/** The answer when COPY must leave what is at the destination, or null when it may write. */
+function copyConflict(req, source, existing) {
+  if (!existing) return null;
+  if (String(req.headers["overwrite"] || "").toUpperCase() === "F") {
+    return [412, "Destination already exists"];
+  }
+  if (existing.isDirectory() || source.isDirectory()) {
+    return [409, "Conflict: COPY does not replace a folder"];
+  }
+  return null;
+}
+
 /**
  * Handle COPY — copy a file, or a folder with everything in it. The source always stays.
  * A file at the destination is replaced unless the client sent `Overwrite: F`; a folder is not.
@@ -1218,6 +1230,15 @@ function handleMove(req, res, absPath, vaultRoot) {
 async function handleCopy(req, res, absPath, vaultRoot) {
   const destAbs = readDestination(req, res, vaultRoot);
   if (destAbs === null) return;
+  // Both paths already passed resolveVaultPath. The check is repeated in the function that reads and
+  // writes them, where static analysis can follow it.
+  if (
+    path.relative(vaultRoot, absPath).startsWith(".." + path.sep) ||
+    path.relative(vaultRoot, destAbs).startsWith(".." + path.sep)
+  ) {
+    sendError(res, 403, "Forbidden");
+    return;
+  }
 
   const source = fs.statSync(absPath, { throwIfNoEntry: false });
   if (!source) {
@@ -1229,28 +1250,32 @@ async function handleCopy(req, res, absPath, vaultRoot) {
     return;
   }
 
-  const existing = fs.statSync(destAbs, { throwIfNoEntry: false });
-  if (existing && String(req.headers["overwrite"] || "").toUpperCase() === "F") {
-    sendError(res, 412, "Destination already exists");
-    return;
-  }
-  if (existing && (existing.isDirectory() || source.isDirectory())) {
-    sendError(res, 409, "Conflict: COPY does not replace a folder");
+  let existing = fs.statSync(destAbs, { throwIfNoEntry: false });
+  let refusal = copyConflict(req, source, existing);
+  if (refusal) {
+    sendError(res, ...refusal);
     return;
   }
 
-  // Copy beside the destination and rename, so a copy that fails leaves what was there.
-  const tmpPath = destAbs + ".omniroute-webdav-tmp-" + Date.now();
+  // Copy beside the destination and rename, so a copy that fails leaves what was there. The
+  // temporary name does not grow with the destination's, which can be as long as the disk allows.
+  const tmpPath = path.join(path.dirname(destAbs), ".omniroute-webdav-tmp-" + randomUUID());
   try {
     fs.mkdirSync(path.dirname(destAbs), { recursive: true });
     await fs.promises.cp(canonicalPath(absPath), tmpPath, {
       recursive: true,
       verbatimSymlinks: true,
     });
-    fs.renameSync(tmpPath, destAbs);
+    // Something may have been saved there while the copy ran.
+    existing = fs.statSync(destAbs, { throwIfNoEntry: false });
+    refusal = copyConflict(req, source, existing);
+    if (!refusal) fs.renameSync(tmpPath, destAbs);
   } catch {
+    refusal = [500, "Could not copy resource"];
+  }
+  if (refusal) {
     fs.rmSync(tmpPath, { recursive: true, force: true });
-    sendError(res, 500, "Could not copy resource");
+    sendError(res, ...refusal);
     return;
   }
   res.writeHead(existing ? 204 : 201, { "Content-Length": "0" });
