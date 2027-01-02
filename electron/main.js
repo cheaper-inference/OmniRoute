@@ -36,6 +36,7 @@ const { isStoreEdition } = require("./lib/storeEdition");
 const storeEdition = isStoreEdition();
 const { autoUpdater } = storeEdition ? {} : require("electron-updater");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
+const { mergeEnvLayers, parseEnvFile } = require("./lib/envFileRules");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
 const { resolveDarwinHelperExecutable } = require("./lib/resolveNodeHelper");
@@ -865,20 +866,6 @@ function startNextServer() {
   //   3. Persist back to DATA_DIR/server.env for future restarts
   const crypto = require("crypto");
 
-  // Parse a simple KEY=VALUE file
-  function parseEnvFile(filePath) {
-    if (!fs.existsSync(filePath)) return {};
-    const env = {};
-    for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-      const t = line.trim();
-      if (!t || t.startsWith("#")) continue;
-      const eq = t.indexOf("=");
-      if (eq < 1) continue;
-      env[t.slice(0, eq).trim()] = t.slice(eq + 1).trim();
-    }
-    return env;
-  }
-
   const preferredEnvPath = getPreferredEnvFilePath(process.env);
   const preferredEnv = preferredEnvPath ? parseEnvFile(preferredEnvPath) : {};
   const dataDir = resolveDataDir(null, { ...preferredEnv, ...process.env });
@@ -890,7 +877,7 @@ function startNextServer() {
   // is missing. Best-effort: never block the app on a chmod failure.
   tightenServerEnv(dataDir, serverEnvPath);
   const persisted = parseEnvFile(serverEnvPath);
-  const serverEnv = { ...persisted, ...preferredEnv, ...process.env };
+  const serverEnv = mergeEnvLayers(persisted, preferredEnv, process.env);
   // Only the main process selects the child's edition. Windows env keys are case-insensitive.
   for (const key of Object.keys(serverEnv)) {
     if (key.toUpperCase() === "OMNIROUTE_STORE_EDITION") delete serverEnv[key];

@@ -79,6 +79,7 @@
       "lib/windowClosePolicy.js",
       "lib/storeEdition.js",
       "lib/rendererTrust.js",
+      "lib/envFileRules.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"

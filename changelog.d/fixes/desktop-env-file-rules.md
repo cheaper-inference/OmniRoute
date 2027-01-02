@@ -1,0 +1,1 @@
+- **fix(electron):** the desktop app no longer replaces its saved keys with new ones when a `.env` file has the same names with no value, as in a copy of `.env.example`.
