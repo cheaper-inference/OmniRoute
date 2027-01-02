@@ -300,18 +300,29 @@ function inspect(value: unknown, ctx: DetectCtx, depth: number, path: (string | 
   }
 }
 
-export function detectMediaParts(
-  messages: ReadonlyArray<{ role?: string; content?: unknown }> | undefined | null
-): MediaPart[] {
-  const out: MediaPart[] = [];
-  if (!Array.isArray(messages)) return out;
+type MediaMessages = ReadonlyArray<{ role?: string; content?: unknown }> | undefined | null;
+
+function scanMediaParts(
+  messages: MediaMessages,
+  out: MediaPart[],
+  stopAtKind?: MediaKind
+): boolean {
+  if (!Array.isArray(messages)) return false;
   for (let messageIndex = 0; messageIndex < messages.length; messageIndex++) {
     const content = messages[messageIndex]?.content;
     if (!Array.isArray(content)) continue;
     for (let partIndex = 0; partIndex < content.length; partIndex++) {
-      inspect(content[partIndex], { out, messageIndex, partIndex }, 0, []);
+      const ctx: DetectCtx = { out, messageIndex, partIndex, stopAtKind };
+      inspect(content[partIndex], ctx, 0, []);
+      if (ctx.found) return true;
     }
   }
+  return false;
+}
+
+export function detectMediaParts(messages: MediaMessages): MediaPart[] {
+  const out: MediaPart[] = [];
+  scanMediaParts(messages, out);
   return out;
 }
 
@@ -321,20 +332,6 @@ export function detectMediaParts(
  * the traversal. Prefer this on hot paths (e.g. the combo compatibility
  * filter runs on every request) over `detectMediaParts(...).some(...)`.
  */
-export function containsMediaKind(
-  messages: ReadonlyArray<{ role?: string; content?: unknown }> | undefined | null,
-  kind: MediaKind
-): boolean {
-  if (!Array.isArray(messages)) return false;
-  const out: MediaPart[] = [];
-  for (let messageIndex = 0; messageIndex < messages.length; messageIndex++) {
-    const content = messages[messageIndex]?.content;
-    if (!Array.isArray(content)) continue;
-    for (let partIndex = 0; partIndex < content.length; partIndex++) {
-      const ctx: DetectCtx = { out, messageIndex, partIndex, stopAtKind: kind };
-      inspect(content[partIndex], ctx, 0, []);
-      if (ctx.found) return true;
-    }
-  }
-  return false;
+export function containsMediaKind(messages: MediaMessages, kind: MediaKind): boolean {
+  return scanMediaParts(messages, [], kind);
 }
