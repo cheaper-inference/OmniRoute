@@ -79,6 +79,7 @@
       "lib/windowClosePolicy.js",
       "lib/storeEdition.js",
       "lib/rendererTrust.js",
+      "lib/envFileRules.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"
@@ -100,6 +101,14 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "../bin/cli/utils/untrustedCwdEnv.mjs",
+        "to": "bin/cli/utils/untrustedCwdEnv.mjs"
+      },
+      {
+        "from": "../src/shared/utils/requireApiKeyValue.mjs",
+        "to": "src/shared/utils/requireApiKeyValue.mjs"
       },
       {
         "from": "assets",

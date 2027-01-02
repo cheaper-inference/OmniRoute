@@ -36,7 +36,7 @@ test("Store edition hands updates to the Store and sets the embedded server flag
 test("only the Electron main process selects the embedded server's edition", () => {
   assert.match(
     main,
-    /const serverEnv = \{ \.\.\.persisted, \.\.\.preferredEnv, \.\.\.process\.env \};\s*(?:\/\/[^\n]*\n\s*)*for \(const key of Object\.keys\(serverEnv\)\) \{\s*if \(key\.toUpperCase\(\) === "OMNIROUTE_STORE_EDITION"\) delete serverEnv\[key\];/
+    /const serverEnv = mergeEnvLayers\(persisted, preferredEnv, process\.env\);\s*(?:\/\/[^\n]*\n\s*)*for \(const key of Object\.keys\(serverEnv\)\) \{\s*if \(key\.toUpperCase\(\) === "OMNIROUTE_STORE_EDITION"\) delete serverEnv\[key\];/
   );
   assert.match(
     main,
