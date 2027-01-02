@@ -205,6 +205,8 @@ export function computeRequestHash(
     seed: body.seed,
     logprobs: body.logprobs,
     top_logprobs: body.top_logprobs,
+    // Claude: asks for a summary of the conversation instead of its next answer.
+    compaction: body.compaction,
     ...(trustedContext === undefined
       ? {}
       : {
