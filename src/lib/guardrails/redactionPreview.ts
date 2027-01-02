@@ -177,7 +177,14 @@ export function previewRedaction(
   const pieces: string[] = [];
   let cursor = 0;
   for (const hit of hits) {
-    if (hit.start < cursor || hit.end <= hit.start || hit.end > text.length) continue;
+    if (
+      !Number.isInteger(hit.start) ||
+      !Number.isInteger(hit.end) ||
+      hit.start < cursor ||
+      hit.end <= hit.start ||
+      hit.end > text.length
+    )
+      continue;
     pieces.push(text.slice(cursor, hit.start), `[${hit.type}]`);
     counts.set(hit.type, (counts.get(hit.type) ?? 0) + 1);
     cursor = hit.end;

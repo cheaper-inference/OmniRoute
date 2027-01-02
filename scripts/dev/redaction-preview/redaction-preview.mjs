@@ -60,7 +60,13 @@ if (unavailable) {
 const modelFlag = process.argv.indexOf("--model");
 if (modelFlag >= 0) {
   const modelDir = process.argv[modelFlag + 1] ?? "";
-  if (!modelDir || modelDir.startsWith("--") || !existsSync(modelDir)) {
+  const modelReady =
+    modelDir &&
+    !modelDir.startsWith("--") &&
+    existsSync(join(modelDir, "tokenizer.json")) &&
+    existsSync(join(modelDir, "labels.json")) &&
+    existsSync(join(modelDir, "model_int8.onnx"));
+  if (!modelReady) {
     process.stdout.write("status: unavailable\n");
     process.stdout.write("reason: model directory\n");
     process.exit(0);
@@ -97,12 +103,19 @@ if (modelFlag >= 0) {
   for (const line of inferred.stdout.split("\n")) {
     if (line === "spans: 0" || line === "") continue;
     const parts = line.split(" ");
-    if ((parts.length !== 3 && parts.length !== 4) || parts.some((part) => part === "")) {
+    const start = Number(parts[1]);
+    const end = Number(parts[2]);
+    if (
+      (parts.length !== 3 && parts.length !== 4) ||
+      parts.some((part) => part === "") ||
+      !Number.isInteger(start) ||
+      !Number.isInteger(end)
+    ) {
       process.stdout.write("status: failed\n");
       process.stdout.write("reason: model output\n");
       process.exit(0);
     }
-    hits.push({ type: parts[0], start: Number(parts[1]), end: Number(parts[2]) });
+    hits.push({ type: parts[0], start, end });
   }
   const preview = previewRedaction(text, () => hits, true);
   process.stdout.write("status: evaluated\n");

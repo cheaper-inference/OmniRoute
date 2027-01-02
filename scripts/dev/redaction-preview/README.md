@@ -16,9 +16,10 @@ package, which are not installed by this package.
 node redaction-preview.mjs --text '<one line>'
 ```
 
-No model is downloaded. Without `--model` the six built-in rules run:
-email, cpf, cnpj, credit_card, phone_br, ssn_us. Names and street
-addresses are not recognised by those rules.
+No model is downloaded. Without `--model` six patterns copied into this
+package run: email, cpf, cnpj, credit_card, phone_br, ssn_us. They are not
+the server's rules. The server's card check includes a Luhn test; this copy
+does not. Names and street addresses are not recognised by these patterns.
 
 ```
 node redaction-preview.mjs --model <int8 dir> --text '<one line>'
@@ -53,8 +54,8 @@ repo's `tsx`:
 ```
 node --import tsx/esm scripts/dev/redaction-preview/redaction-eval.mjs \
   <int8 dir> \
-  scripts/dev/redaction-eval-v3-literals.json \
-  scripts/dev/redaction-eval-v3-truth.json
+  scripts/dev/redaction-eval-set.json \
+  scripts/dev/redaction-eval-truth-v2.json
 ```
 
 The frozen forty-eight lines score exact spans. One recorded run:

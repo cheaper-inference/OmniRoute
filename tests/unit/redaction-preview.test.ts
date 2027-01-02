@@ -150,6 +150,37 @@ test("a recogniser that throws leaves the text unchanged", () => {
   assert.equal(out.text, sample);
 });
 
+function runCli(args: string[]): string {
+  const run = spawnSync("node", ["scripts/dev/redaction-preview/redaction-preview.mjs", ...args], {
+    encoding: "utf8",
+  });
+  return run.stdout;
+}
+
+test("the cli reports unavailable without echoing the input", () => {
+  const line = "the quick brown fox";
+  const out = runCli(["--unavailable", "--text", line]);
+  assert.match(out, /^status: unavailable\n/);
+  assert.equal(out.includes(line), false);
+});
+
+test("a missing model directory is unavailable and prints no input", () => {
+  const line = "the quick brown fox";
+  const out = runCli(["--model", "/tmp/no-such-redaction-model", "--text", line]);
+  assert.match(out, /reason: model directory/);
+  assert.equal(out.includes(line), false);
+});
+
+test("a non-numeric model offset fails instead of returning the input", () => {
+  const out = previewRedaction(
+    "keep hidden",
+    () => [{ type: "name", start: Number.NaN, end: 4 }],
+    true
+  );
+  assert.equal(out.text, "keep hidden");
+  assert.deepEqual(out.counts, []);
+});
+
 test("reset clears the counts and keeps the switch", () => {
   const preview = new RedactionPreview();
   preview.enable();
