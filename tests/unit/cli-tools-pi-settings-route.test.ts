@@ -23,6 +23,7 @@ const { mkdir, mkdtemp, writeFile, readFile, rm, symlink } = fsp;
 import path from "node:path";
 import os from "node:os";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
 
 const routePath = path.join(process.cwd(), "src/app/api/cli-tools/pi-settings/route.ts");
 const TMP_ROOT = path.join(os.tmpdir(), "omniroute-pi-settings-route-test");
@@ -39,7 +40,24 @@ fs.writeFileSync(STUB_PI, '#!/bin/sh\necho "pi 1.0.0"\n', { mode: 0o755 });
 
 const originalEnv = { ...process.env };
 
-async function importRoute(label: string) {
+type PiRoute = typeof import("../../src/app/api/cli-tools/pi-settings/route.ts");
+
+const statusResponse = z.looseObject({
+  hasOmniRoute: z.boolean(),
+  configError: z.string().nullable(),
+});
+const successResponse = z.looseObject({ success: z.boolean(), message: z.string() });
+const errorResponse = z.object({ error: z.looseObject({ message: z.string() }) });
+const containerResponse = z.looseObject({ error: z.string(), hostSetupCommand: z.string() });
+const modelsConfig = z.object({
+  providers: z.record(z.string(), z.looseObject({ apiKey: z.string().optional() })),
+});
+
+async function readModels(file: string) {
+  return modelsConfig.parse(JSON.parse(await readFile(file, "utf-8")));
+}
+
+async function importRoute(label: string): Promise<PiRoute> {
   return import(`${pathToFileURL(routePath).href}?case=${label}-${Date.now()}-${Math.random()}`);
 }
 
@@ -94,7 +112,7 @@ test("GET reports the models.json path and not-configured state", async () => {
   const dir = await tempAgentDir();
   const { GET } = await importRoute("get-empty");
 
-  const body = await (await GET(jsonRequest("GET"))).json();
+  const body = statusResponse.parse(await (await GET(jsonRequest("GET"))).json());
 
   assert.equal(body.hasOmniRoute, false);
   assert.equal(body.configError, null);
@@ -109,7 +127,7 @@ test("GET surfaces a corrupt models.json as configError", async () => {
   await writeFile(path.join(dir, "models.json"), "{ not valid json ", "utf-8");
   const { GET } = await importRoute("get-corrupt");
 
-  const body = await (await GET(jsonRequest("GET"))).json();
+  const body = statusResponse.parse(await (await GET(jsonRequest("GET"))).json());
 
   assert.equal(body.hasOmniRoute, false);
   assert.ok(body.configError, "configError must be set");
@@ -135,7 +153,7 @@ test("GET reports hasOmniRoute once the provider is written", async () => {
   );
   const { GET } = await importRoute("get-configured");
 
-  const body = await (await GET(jsonRequest("GET"))).json();
+  const body = statusResponse.parse(await (await GET(jsonRequest("GET"))).json());
 
   assert.equal(body.hasOmniRoute, true);
   assert.equal(body.omniRouteOwned, true);
@@ -164,7 +182,7 @@ test("GET reports a hand-edited (unowned) entry as configured but not owned", as
   );
   const { GET } = await importRoute("get-unowned");
 
-  const body = await (await GET(jsonRequest("GET"))).json();
+  const body = statusResponse.parse(await (await GET(jsonRequest("GET"))).json());
 
   assert.equal(body.hasOmniRoute, true, "an unowned local entry still counts as configured");
   assert.equal(body.omniRouteOwned, false);
@@ -188,11 +206,11 @@ test("POST writes the OmniRoute provider into models.json", async () => {
   );
 
   assert.equal(response.status, 200);
-  const body = await response.json();
+  const body = successResponse.parse(await response.json());
   assert.equal(body.success, true);
   assert.equal(body.configPath, path.join(dir, "models.json"));
 
-  const written = JSON.parse(await readFile(path.join(dir, "models.json"), "utf-8"));
+  const written = await readModels(path.join(dir, "models.json"));
   const provider = written.providers.omniroute;
 
   assert.equal(provider.baseUrl, "http://127.0.0.1:20128/v1");
@@ -243,9 +261,15 @@ test("POST without a selection keeps the key already configured for the Pi endpo
   const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
 
   assert.equal(response.status, 200);
-  const config = JSON.parse(await readFile(modelsPath, "utf-8"));
+  const config = await readModels(modelsPath);
   assert.equal(config.providers.omniroute.apiKey, "${PI_GATEWAY_KEY}");
-  assert.equal(config.providers.omniroute.models[0].id, PI_APPLY_BODY.model);
+  assert.equal(
+    z
+      .array(z.object({ id: z.string() }))
+      .min(1)
+      .parse(config.providers.omniroute.models)[0].id,
+    PI_APPLY_BODY.model
+  );
 });
 
 test("POST without a usable key refuses to overwrite models.json when auth is required", async () => {
@@ -263,7 +287,7 @@ test("POST without a usable key refuses to overwrite models.json when auth is re
   const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
 
   assert.equal(response.status, 400);
-  assert.match((await response.json()).error.message, /select an API key/i);
+  assert.match(errorResponse.parse(await response.json()).error.message, /select an API key/i);
   assert.equal(await readFile(modelsPath, "utf-8"), original);
 });
 
@@ -275,7 +299,7 @@ test("POST without a key keeps the model available in Pi when auth is optional",
   const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
 
   assert.equal(response.status, 200);
-  const config = JSON.parse(await readFile(path.join(dir, "models.json"), "utf-8"));
+  const config = await readModels(path.join(dir, "models.json"));
   assert.equal(config.providers.omniroute.apiKey, "omniroute-no-auth");
 });
 
@@ -304,7 +328,7 @@ test("POST preserves providers the user configured by hand", async () => {
     })
   );
 
-  const written = JSON.parse(await readFile(path.join(dir, "models.json"), "utf-8"));
+  const written = await readModels(path.join(dir, "models.json"));
   assert.equal(written.providers["personal-openai"].apiKey, "sk-personal");
   assert.ok(written.providers.omniroute);
 });
@@ -315,7 +339,7 @@ test("POST rejects an invalid body without touching models.json", async () => {
 
   const response = await POST(jsonRequest("POST", { baseUrl: "not-a-url" }));
   assert.equal(response.status, 400);
-  const body = await response.json();
+  const body = errorResponse.parse(await response.json());
   assert.ok(body.error, "must return an error object");
 
   assert.equal(fs.existsSync(path.join(dir, "models.json")), false);
@@ -351,7 +375,7 @@ test("POST refuses a corrupt models.json with 409 and leaves it byte-identical",
   );
 
   assert.equal(response.status, 409);
-  const body = await response.json();
+  const body = errorResponse.parse(await response.json());
   assert.equal(body.error.code, "config_unparseable");
   assert.match(body.error.message, /models\.json/);
   assert.equal(await readFile(path.join(dir, "models.json"), "utf-8"), bytes);
@@ -380,7 +404,7 @@ test("POST error bodies never leak a stack trace", async () => {
     })
   );
 
-  const body = await response.json();
+  const body = errorResponse.parse(await response.json());
 
   assert.equal(response.status, 500, "the failed write must surface as a 500");
   assert.ok(body.error, "error must be present");
@@ -417,10 +441,10 @@ test("DELETE removes the OmniRoute entry and keeps unrelated providers", async (
 
   const response = await DELETE(jsonRequest("DELETE"));
   assert.equal(response.status, 200);
-  const body = await response.json();
+  const body = successResponse.parse(await response.json());
   assert.equal(body.success, true);
 
-  const written = JSON.parse(await readFile(path.join(dir, "models.json"), "utf-8"));
+  const written = await readModels(path.join(dir, "models.json"));
   assert.equal(written.providers.omniroute, undefined);
   assert.ok(written.providers["personal-openai"], "unrelated provider preserved");
 });
@@ -429,7 +453,7 @@ test("DELETE reports success even with nothing OmniRoute owns", async () => {
   await tempAgentDir();
   const { DELETE } = await importRoute("reset-empty");
 
-  const body = await (await DELETE(jsonRequest("DELETE"))).json();
+  const body = successResponse.parse(await (await DELETE(jsonRequest("DELETE"))).json());
   assert.equal(body.success, true);
   assert.match(body.message, /No OmniRoute provider to remove/);
 });
@@ -458,7 +482,7 @@ test("POST refuses with 422 when the target is container-ephemeral", async () =>
   );
 
   assert.equal(response.status, 422);
-  const body = await response.json();
+  const body = containerResponse.parse(await response.json());
   assert.equal(body.containerEphemeralTarget, true);
   assert.ok(body.hostSetupCommand, "must carry a host-side hint");
   // We must not advertise a setup command that does not exist.
