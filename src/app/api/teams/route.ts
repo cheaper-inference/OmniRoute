@@ -17,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
       teams: listTeams({ includeArchived }),
       ...(includeKeyOptions ? { keyOptions: listTeamKeyOptions() } : {}),
     });
-  } catch (error) {
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to list teams";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
@@ -42,7 +42,7 @@ export async function POST(request: Request): Promise<Response> {
       requestId: ctx.requestId,
     });
     return NextResponse.json({ team }, { status: 201 });
-  } catch (error) {
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to create team";
     const status = /unique constraint|already exists/i.test(message) ? 409 : 500;
     return NextResponse.json(buildErrorBody(status, message), { status });
