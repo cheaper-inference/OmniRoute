@@ -495,6 +495,11 @@
       "configSource": "<custom-config>",
       "provider": "minimax-code"
     },
+    "modal": {
+      "className": "ModalExecutor",
+      "configSource": "modal",
+      "provider": "modal"
+    },
     "moonshot": {
       "className": "MoonshotExecutor",
       "configSource": "kimi",
@@ -761,6 +766,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 152,
+  "keyCount": 153,
   "sharedInstances": []
 }
