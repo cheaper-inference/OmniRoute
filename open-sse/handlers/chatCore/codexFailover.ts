@@ -17,7 +17,7 @@ export async function markCodexScopeRateLimited(params: {
         connectionId: params.failedConnectionId,
         model: params.model,
         rateLimitedUntil: params.rateLimitedUntil,
-      }).catch((error) => {
+      }).catch((error: unknown): null => {
         console.warn(
           `[codex] scope cooldown persist failed for ${params.failedConnectionId}: ${sanitizeErrorMessage(error instanceof Error ? error.message : String(error))}`
         );
