@@ -1,0 +1,422 @@
+{
+  "frozen": "2026-12-28",
+  "lines": [
+    {
+      "id": "n01",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 12,
+          "end": 24
+        }
+      ]
+    },
+    {
+      "id": "n02",
+      "spans": [
+        {
+          "type": "email",
+          "start": 12,
+          "end": 27
+        }
+      ]
+    },
+    {
+      "id": "n03",
+      "spans": [
+        {
+          "type": "private_address",
+          "start": 11,
+          "end": 21
+        }
+      ]
+    },
+    {
+      "id": "n04",
+      "spans": []
+    },
+    {
+      "id": "n05",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 2
+        }
+      ]
+    },
+    {
+      "id": "n06",
+      "spans": [
+        {
+          "type": "private_address",
+          "start": 3,
+          "end": 9
+        }
+      ]
+    },
+    {
+      "id": "n07",
+      "spans": []
+    },
+    {
+      "id": "n08",
+      "spans": [
+        {
+          "type": "email",
+          "start": 5,
+          "end": 25
+        }
+      ]
+    },
+    {
+      "id": "n09",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 5,
+          "end": 13
+        }
+      ]
+    },
+    {
+      "id": "n10",
+      "spans": []
+    },
+    {
+      "id": "n11",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 9
+        },
+        {
+          "type": "private_address",
+          "start": 19,
+          "end": 30
+        }
+      ]
+    },
+    {
+      "id": "n12",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 2
+        },
+        {
+          "type": "email",
+          "start": 6,
+          "end": 26
+        }
+      ]
+    },
+    {
+      "id": "n13",
+      "spans": []
+    },
+    {
+      "id": "n14",
+      "spans": []
+    },
+    {
+      "id": "n15",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 4,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "n16",
+      "spans": []
+    },
+    {
+      "id": "n17",
+      "spans": [
+        {
+          "type": "private_address",
+          "start": 2,
+          "end": 8
+        }
+      ]
+    },
+    {
+      "id": "n18",
+      "spans": [
+        {
+          "type": "email",
+          "start": 8,
+          "end": 23
+        },
+        {
+          "type": "email",
+          "start": 27,
+          "end": 47
+        }
+      ]
+    },
+    {
+      "id": "n19",
+      "spans": []
+    },
+    {
+      "id": "n20",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 11
+        }
+      ]
+    },
+    {
+      "id": "n21",
+      "spans": []
+    },
+    {
+      "id": "n22",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 15,
+          "end": 19
+        }
+      ]
+    },
+    {
+      "id": "n23",
+      "spans": [
+        {
+          "type": "private_address",
+          "start": 4,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "id": "n24",
+      "spans": []
+    },
+    {
+      "id": "n25",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 2
+        },
+        {
+          "type": "private_address",
+          "start": 4,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "id": "n26",
+      "spans": [
+        {
+          "type": "email",
+          "start": 5,
+          "end": 25
+        }
+      ]
+    },
+    {
+      "id": "n27",
+      "spans": []
+    },
+    {
+      "id": "n28",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 2
+        }
+      ]
+    },
+    {
+      "id": "n29",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 5,
+          "end": 8
+        }
+      ]
+    },
+    {
+      "id": "n30",
+      "spans": [
+        {
+          "type": "email",
+          "start": 4,
+          "end": 19
+        }
+      ]
+    },
+    {
+      "id": "n31",
+      "spans": []
+    },
+    {
+      "id": "n32",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 2
+        },
+        {
+          "type": "private_address",
+          "start": 5,
+          "end": 11
+        }
+      ]
+    },
+    {
+      "id": "n33",
+      "spans": []
+    },
+    {
+      "id": "n34",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 3,
+          "end": 5
+        }
+      ]
+    },
+    {
+      "id": "n35",
+      "spans": []
+    },
+    {
+      "id": "n36",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 5
+        },
+        {
+          "type": "private_address",
+          "start": 15,
+          "end": 25
+        }
+      ]
+    },
+    {
+      "id": "n37",
+      "spans": []
+    },
+    {
+      "id": "n38",
+      "spans": [
+        {
+          "type": "email",
+          "start": 2,
+          "end": 22
+        }
+      ]
+    },
+    {
+      "id": "n39",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 4,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "n40",
+      "spans": []
+    },
+    {
+      "id": "n41",
+      "spans": [
+        {
+          "type": "private_address",
+          "start": 3,
+          "end": 9
+        }
+      ]
+    },
+    {
+      "id": "n42",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 5,
+          "end": 8
+        },
+        {
+          "type": "private_person",
+          "start": 13,
+          "end": 18
+        }
+      ]
+    },
+    {
+      "id": "n43",
+      "spans": []
+    },
+    {
+      "id": "n44",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 9,
+          "end": 11
+        },
+        {
+          "type": "email",
+          "start": 15,
+          "end": 35
+        }
+      ]
+    },
+    {
+      "id": "n45",
+      "spans": []
+    },
+    {
+      "id": "n46",
+      "spans": [
+        {
+          "type": "private_person",
+          "start": 0,
+          "end": 2
+        },
+        {
+          "type": "private_address",
+          "start": 3,
+          "end": 9
+        }
+      ]
+    },
+    {
+      "id": "n47",
+      "spans": []
+    },
+    {
+      "id": "n48",
+      "spans": [
+        {
+          "type": "email",
+          "start": 2,
+          "end": 17
+        }
+      ]
+    }
+  ]
+}

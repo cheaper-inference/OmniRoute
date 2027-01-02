@@ -1,0 +1,41 @@
+{
+  "frozen": "2026-12-28",
+  "source": "scripts/dev/redaction-eval-set.json",
+  "source_sha256": "5ccb1dbb9a0a5f174a80e60db61592e0f534f7b990e836d330f8a4d4428884d3",
+  "rule": "half-open code points of the nth occurrence of the literal, n starting at 1",
+  "lines": [
+    { "id": "e1", "literals": [{ "type": "private_person", "text": "Ada Lovelace", "n": 1 }] },
+    {
+      "id": "e2",
+      "literals": [
+        { "type": "private_person", "text": "Bob", "n": 1 },
+        { "type": "private_address", "text": "Pine Street", "n": 1 }
+      ]
+    },
+    { "id": "e3", "literals": [{ "type": "email", "text": "ada@example.com", "n": 1 }] },
+    { "id": "e4", "literals": [] },
+    { "id": "e5", "literals": [{ "type": "private_person", "text": "张伟", "n": 1 }] },
+    {
+      "id": "e6",
+      "literals": [{ "type": "private_address", "text": "上海市浦东新区陆家嘴", "n": 1 }]
+    },
+    {
+      "id": "e7",
+      "literals": [
+        { "type": "private_person", "text": "李四", "n": 1 },
+        { "type": "email", "text": "zhangwei@example.com", "n": 1 }
+      ]
+    },
+    { "id": "e8", "literals": [] },
+    { "id": "e9", "literals": [{ "type": "private_person", "text": "Jane Doe", "n": 1 }] },
+    {
+      "id": "e10",
+      "literals": [
+        { "type": "private_person", "text": "王五", "n": 1 },
+        { "type": "private_address", "text": "南京市鼓楼区", "n": 1 }
+      ]
+    },
+    { "id": "e11", "literals": [] },
+    { "id": "e12", "literals": [{ "type": "email", "text": "jane.doe@example.org", "n": 1 }] }
+  ]
+}
