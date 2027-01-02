@@ -5,6 +5,8 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
+
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("chat-global-fallback-local-pressure");
@@ -17,7 +19,6 @@ const {
   resetStorage,
   seedConnection,
   settingsDb,
-  toPlainHeaders,
 } = harness;
 const { reloadResourcePressureRuntime } = await import("../../open-sse/utils/resourcePressure.ts");
 
@@ -110,7 +111,8 @@ test("a local pressure shed skips the Global Fallback Model and keeps the origin
 
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("Retry-After"), "5");
-  assert.equal((await response.json()).error.code, "resource_pressure");
+  const body = z.object({ error: z.object({ code: z.string() }) }).parse(await response.json());
+  assert.equal(body.error.code, "resource_pressure");
   assert.equal(fetchCalls, 0);
   assert.equal(
     withFallback.checks,
@@ -131,9 +133,9 @@ test("an upstream 503 with a pressure body still reaches the Global Fallback Mod
   await settingsDb.updateSettings({ globalFallbackModel: "claude/claude-sonnet-4.6" });
 
   const attemptedKeys: string[] = [];
-  globalThis.fetch = async (_url, init) => {
-    const headers = toPlainHeaders(init?.headers);
-    const key = headers["x-api-key"] ?? headers.Authorization ?? headers.authorization ?? "";
+  globalThis.fetch = async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    const key = headers.get("x-api-key") ?? headers.get("authorization") ?? "";
     attemptedKeys.push(key);
     if (key === "sk-claude-upstream-pressure") return buildClaudeResponse("Fallback answered");
     return new Response(
@@ -151,5 +153,8 @@ test("an upstream 503 with a pressure body still reaches the Global Fallback Mod
     "Bearer sk-openai-upstream-pressure",
     "sk-claude-upstream-pressure",
   ]);
-  assert.equal((await response.json()).choices[0].message.content, "Fallback answered");
+  const body = z
+    .object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })) })
+    .parse(await response.json());
+  assert.equal(body.choices[0].message.content, "Fallback answered");
 });
