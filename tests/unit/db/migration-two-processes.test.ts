@@ -25,6 +25,8 @@ type Opener = {
   exited: Promise<number | null>;
 };
 
+const started = new Set<Opener>();
+
 const OPEN_SCRIPT = [
   `import fs from "node:fs";`,
   `const core = await import(${JSON.stringify(CORE_URL)});`,
@@ -65,7 +67,16 @@ function startOpener(dataDir: string, name: string, env: Record<string, string> 
     child.once("error", reject);
     child.once("close", (code) => resolve(code));
   });
-  return { child, output: () => output, exited };
+  const opener = { child, output: () => output, exited };
+  started.add(opener);
+  return opener;
+}
+
+/** A test that fails early leaves openers waiting for their signal; they would outlive it. */
+async function stopOpeners(): Promise<void> {
+  for (const { child } of started) child.kill("SIGKILL");
+  await Promise.allSettled([...started].map(({ exited }) => exited));
+  started.clear();
 }
 
 async function waitFor(what: string, done: () => boolean, timeoutMs = 60_000): Promise<void> {
@@ -129,6 +140,7 @@ test("two processes that open an outdated database together both end up with it 
     assert.equal(outputs.join("\n").match(/\[Migration\] Applied: slow-001_first/g)?.length, 1);
     assert.equal(outputs.join("\n").match(/\[Migration\] Applied: slow-002_second/g)?.length, 1);
   } finally {
+    await stopOpeners();
     seeded.cleanup();
   }
 });
@@ -144,6 +156,7 @@ test("two processes that create the database together both end up with it ready"
     const codes = await Promise.all(openers.map((opener) => opener.exited));
     assert.deepEqual(codes, [0, 0], openers.map((opener) => opener.output()).join("\n---\n"));
   } finally {
+    await stopOpeners();
     fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
@@ -181,8 +194,7 @@ test("a process waiting for a migration takes over at once when the other one is
     assert.doesNotMatch(second.output(), /Applied: slow-001_first/);
     assert.ok(tookMs < 15_000, `took over only after ${Math.round(tookMs)} ms`);
   } finally {
-    first.child.kill("SIGKILL");
-    second?.child.kill("SIGKILL");
+    await stopOpeners();
     seeded.cleanup();
   }
 });
