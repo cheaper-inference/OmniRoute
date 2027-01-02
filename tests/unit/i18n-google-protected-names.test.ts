@@ -73,7 +73,11 @@ test("a product name reaches the user as it is, even when it is also a common wo
     html.replace(/Gemini|Claude|Crush/g, (name) => signs[name])
   );
   const sources = ["Gemini", "Import Gemini Auth", "Claude Code", "Install Crush"];
-  const out = await google.translateStringsWithGoogle(sources, "de", { fetchImpl, backoffMs: 1 });
+  const out = await google.translateStringsWithGoogle(sources, "de", {
+    fetchImpl,
+    apiKey: "",
+    backoffMs: 1,
+  });
   assert.deepEqual(out, sources);
 });
 
@@ -103,7 +107,20 @@ test("a product name of several words reaches the user whole", () => {
     "Claude Desktop",
     "Claude Agent SDK",
     "Claude Fable",
+    "Claude Opus",
+    "Claude Sonnet",
+    "Claude Haiku",
     "Claude Web",
+    "Claude Fast Mode",
+    "Anthropic Fast Mode",
+    "Anthropic Messages API",
+    "Google One",
+    "Google One AI",
+    "OpenAI Chat Completions",
+    "OpenAI Responses",
+    "OpenAI Responses API",
+    "Messages API",
+    "Responses API",
     "Gemini Web",
     "Gemini 2.5 Flash",
     "Gemini 4 Argon",
@@ -162,6 +179,7 @@ test("a protected name keeps the space before a word that starts with a period",
   for (const source of [
     "Uses your Tailscale .ts.net address. Open Tailscale.",
     "Uses the Docker .internal host. Open Docker.",
+    "Uses the Claude .NET library. Open Claude.",
   ]) {
     const { html, restore } = google.maskInline(source);
     assert.equal(restore(html), source);
@@ -170,10 +188,66 @@ test("a protected name keeps the space before a word that starts with a period",
   }
 });
 
+// What the endpoint really answered for "Claude models", "recognized by Claude" and others.
+test("the space the endpoint adds between a name and a mark goes away", () => {
+  const restored = (source: string, answer: (span: string) => string, options = {}) => {
+    const { html, restore } = google.maskInline(source, options);
+    return restore(answer(html.match(/<span.*?<\/span>/)![0]));
+  };
+  const models = "Uses Claude models.";
+  assert.equal(
+    restored(models, (name) => `Nutzt ${name} -Modelle.`),
+    "Nutzt Claude-Modelle."
+  );
+  assert.equal(
+    restored(models, (name) => `使用 ${name} ,然后继续。`),
+    "使用 Claude,然后继续。"
+  );
+  assert.equal(
+    restored(models, (name) => `${name} 、認識`),
+    "Claude、認識"
+  );
+  assert.equal(
+    restored(models, (name) => `选择${name} 。`),
+    "选择Claude。"
+  );
+  // A dash between words is not a hyphen, and a space that the source has stays.
+  assert.equal(
+    restored(models, (name) => `${name} - das Modell.`),
+    "Claude - das Modell."
+  );
+  const offset = google.maskInline("Shift {value} -5 at most.");
+  assert.equal(offset.restore(offset.html), "Shift {value} -5 at most.");
+});
+
+test("Finnish keeps the space before a hyphen only after a name of several words", () => {
+  const fi = { spacedHyphen: true };
+  for (const [source, expected] of [
+    ["Claude Code client", "Claude Code -asiakas"],
+    ["Claude client", "Claude-asiakas"],
+  ]) {
+    const { html, restore } = google.maskInline(source, fi);
+    assert.equal(restore(html.replace(" client", " -asiakas")), expected);
+  }
+});
+
+test("two names that the endpoint glued together are separate again", () => {
+  for (const source of ["Anthropic Claude models", "Use OpenAI Claude now"]) {
+    const { html, restore } = google.maskInline(source);
+    assert.equal(restore(html.replace("</span> <span", "</span><span")), source);
+  }
+  const owned = google.maskInline("Built on Anthropic's Claude Agent SDK.");
+  const glued = owned.html.replace("</span>'s <span", "</span><span");
+  assert.equal(owned.restore(glued), "Built on Anthropic Claude Agent SDK.");
+  const { html, restore } = google.maskInline("Retry in {count}{unit} or so");
+  assert.equal(restore(html), "Retry in {count}{unit} or so");
+});
+
 test("an Odia UI string ends with the danda, not with an escaped pipe", async () => {
   const { fetchImpl } = scriptedGoogle((html) => html.replace(/\.$/, " |"));
   const [out] = await google.translateStringsWithGoogle(["Cache is off."], "or", {
     fetchImpl,
+    apiKey: "",
     backoffMs: 1,
   });
   assert.equal(out, "Cache is off।");
