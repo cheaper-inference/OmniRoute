@@ -4,6 +4,17 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { z } from "zod";
+
+const previewSchema = z.object({
+  encoderComparison: z
+    .object({
+      arraysCompared: z.number(),
+      winner: z.enum(["gcf", "toon", "json"]),
+    })
+    .nullish(),
+});
+
 const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "preview-toon-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET ?? "test-secret-32-chars-min-aaaaaaaa";
@@ -29,10 +40,9 @@ test("headroom engine carries encoderComparison with one array and a valid winne
     makeReq({ messages: [{ role: "user", content: big }], engineId: "headroom" })
   );
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = previewSchema.parse(await res.json());
   assert.ok(body.encoderComparison);
   assert.equal(body.encoderComparison.arraysCompared, 1);
-  assert.ok(["gcf", "toon", "json"].includes(body.encoderComparison.winner));
 });
 
 test("non-headroom engine (lite) does not carry encoderComparison", async () => {
@@ -41,14 +51,16 @@ test("non-headroom engine (lite) does not carry encoderComparison", async () => 
     makeReq({ messages: [{ role: "user", content: big }], engineId: "lite" })
   );
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = previewSchema.parse(await res.json());
   assert.equal(body.encoderComparison ?? null, null);
 });
 
 test("error responses do not leak stack traces", async () => {
   const res = await route.POST(makeReq({ messages: [] }));
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body: unknown = await res.json();
+  assert.ok(typeof body === "object" && body !== null && "error" in body);
+  assert.equal(typeof body.error, "string");
   const details = JSON.stringify(body);
   assert.ok(!String(details).includes("at /"));
 });

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { z } from "zod";
 
 const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "preview-reconcile-6488-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -10,6 +11,20 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET ?? "test-secret-32-chars
 delete process.env.INITIAL_PASSWORD;
 const core = await import("../../../src/lib/db/core.ts");
 const route = await import("../../../src/app/api/compression/preview/route.ts");
+
+const tokenCounts = z.object({
+  originalTokens: z.number().int().nonnegative(),
+  compressedTokens: z.number().int().nonnegative(),
+});
+const singleEnginePreview = tokenCounts.extend({
+  engineBreakdown: z.array(tokenCounts.extend({ engine: z.string() })),
+});
+
+async function readSingleEnginePreview(res: Response) {
+  const body: unknown = await res.json();
+  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${JSON.stringify(body)}`);
+  return singleEnginePreview.parse(body);
+}
 
 function makeReq(body: unknown) {
   return new Request("http://localhost/api/compression/preview", {
@@ -38,17 +53,10 @@ test("degenerate input with pipeline=['lite']: engineBreakdown[0] matches outer 
       pipeline: ["lite"],
     })
   );
-  const body = await res.json();
-  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${JSON.stringify(body)}`);
-
-  const engines = (body.engineBreakdown ?? []).map((e: { engine: string }) => e.engine);
-  assert.ok(
-    engines.every((e: string) => e === "lite"),
-    `expected engineBreakdown to only contain 'lite', got ${JSON.stringify(engines)}`
-  );
-
+  const body = await readSingleEnginePreview(res);
   assert.equal(body.engineBreakdown.length, 1);
   const [step] = body.engineBreakdown;
+  assert.equal(step.engine, "lite");
   assert.equal(
     step.originalTokens,
     body.originalTokens,
@@ -70,10 +78,10 @@ test("single-engine dispatch (engineId='rtk'): engineBreakdown[0] matches outer 
       engineId: "rtk",
     })
   );
-  const body = await res.json();
-  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${JSON.stringify(body)}`);
+  const body = await readSingleEnginePreview(res);
   assert.equal(body.engineBreakdown.length, 1);
   const [step] = body.engineBreakdown;
+  assert.equal(step.engine, "rtk");
   assert.equal(step.originalTokens, body.originalTokens);
   assert.equal(step.compressedTokens, body.compressedTokens);
 });
