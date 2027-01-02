@@ -165,6 +165,10 @@ test("startup blocks fuzzing while contract violations stay advisory and logs ar
   assert.equal(steps.find((step) => step.name === "Upload schemathesis report")?.if, "always()");
 });
 
+test("the probed server starts with a password", () => {
+  assert.ok(start.env?.INITIAL_PASSWORD, "the server under test must not start without a password");
+});
+
 test("Schemathesis probes the configured server URL and keeps spec violations advisory", (t) => {
   const f = fixture(t);
   const fuzz = steps.find((step) => step.name === "Schemathesis contract fuzz (advisory)")!;

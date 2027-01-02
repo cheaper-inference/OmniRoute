@@ -45,6 +45,7 @@ jobs:
       - name: Start OmniRoute (background)
         env:
           JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
+          INITIAL_PASSWORD: ci-test-password-for-integration
           HOSTNAME: "127.0.0.1"
           PORT: "21780"
         run: |
