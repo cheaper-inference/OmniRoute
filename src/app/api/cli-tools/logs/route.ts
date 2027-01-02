@@ -74,6 +74,35 @@ function matchesCliEntry(
     if (Number.isFinite(entryTime) && entryTime < oneHourAgo) return false;
   }
 
+  return matchesFilterTokens(entry, filterTokens);
+}
+
+function parseCliEntry(line: string, oneHourAgo: number): Record<string, unknown> | null {
+  const entry = JSON.parse(line) as Record<string, unknown>;
+
+  // Filter by time (last 1 hour)
+  const ts = entry.time || entry.timestamp;
+  if (ts) {
+    const entryTime = new Date(ts as string | number).getTime();
+    if (entryTime < oneHourAgo) return null;
+  }
+
+  // Normalize fields
+  entry.level = parseLevel(entry.level as string | number);
+  entry.msg = stringifyLogValue(entry.msg ?? entry.message ?? "");
+  entry.message = stringifyLogValue(entry.message ?? entry.msg);
+  if (entry.component !== undefined) entry.component = stringifyLogValue(entry.component);
+  if (entry.module !== undefined) entry.module = stringifyLogValue(entry.module);
+
+  // Normalize timestamp field
+  if (entry.time && !entry.timestamp) {
+    entry.timestamp = entry.time;
+  }
+
+  return entry;
+}
+
+function matchesFilterTokens(entry: Record<string, unknown>, filterTokens: string[]): boolean {
   const component = stringifyLogValue(entry.component);
   const mod = stringifyLogValue(entry.module);
   const msg = stringifyLogValue(entry.msg ?? entry.message ?? "");
@@ -81,6 +110,7 @@ function matchesCliEntry(
   const haystack = `${component} ${mod} ${msg}`.toLowerCase();
   return filterTokens.some((token) => haystack.includes(token));
 }
+
 /**
  * GET /api/cli-tools/logs
  */
@@ -125,42 +155,8 @@ export async function GET(request: NextRequest) {
 
     for (const line of lines) {
       try {
-        const entry = JSON.parse(line) as Record<string, unknown>;
-
-        // Filter by time (last 1 hour)
-        const ts = entry.time || entry.timestamp;
-        if (ts) {
-          const entryTime = new Date(ts as string | number).getTime();
-          if (entryTime < oneHourAgo) continue;
-        }
-
-        // Normalize fields
-        entry.level = parseLevel(entry.level as string | number);
-        entry.msg = stringifyLogValue(entry.msg ?? entry.message ?? "");
-        entry.message = stringifyLogValue(entry.message ?? entry.msg);
-        if (entry.component !== undefined) entry.component = stringifyLogValue(entry.component);
-        if (entry.module !== undefined) entry.module = stringifyLogValue(entry.module);
-
-        // Normalize timestamp field
-        if (entry.time && !entry.timestamp) {
-          entry.timestamp = entry.time;
-        }
-
-        // Apply filter tokens — entry is included if ANY token matches
-        // component, module, or msg (case-insensitive substring)
-        if (filterTokens.length > 0) {
-          const haystack = [
-            String(entry.component || ""),
-            String(entry.module || ""),
-            String(entry.msg || ""),
-          ]
-            .join(" ")
-            .toLowerCase();
-
-          const matches = filterTokens.some((token) => haystack.includes(token));
-          if (!matches) continue;
-        }
-
+        const entry = parseCliEntry(line, oneHourAgo);
+        if (!entry || !matchesFilterTokens(entry, filterTokens)) continue;
         entries.push(entry);
       } catch {
         // Skip unparseable lines
