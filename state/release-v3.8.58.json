@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b34",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.58/b34-954d30cb7a96",
+    "candidateSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+    "baseSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+    "treeSha": "122570270c032f049d4e1015a6370ecb5717105d",
+    "prs": [
+      {
+        "n": 25549,
+        "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
+        "title": "fix(providers): fail the connection test when the sign-in renewal is refused",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T01:05:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T01:08:06.927Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 33,
-    "ciRuns": 33,
+    "batchSeq": 34,
+    "ciRuns": 34,
     "landedPrs": 77,
     "landedBatches": 29,
     "redBatches": 1,
@@ -1841,8 +1861,24 @@
       ],
       "sha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53225528843"
+    },
+    {
+      "at": "2027-01-02T01:08:09.325Z",
+      "type": "batch-started",
+      "batchId": "b34",
+      "prs": [
+        25549
+      ],
+      "sha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+      "detail": "1 PR(s) on 43f6e3ea8196; window 7",
+      "labeledAt": {
+        "25549": "2027-01-02T01:05:03Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53227050809"
     }
   ],
-  "updatedAt": "2027-01-02T00:52:25.280Z",
+  "updatedAt": "2027-01-02T01:08:10.992Z",
   "batchWindow": 7
 }
