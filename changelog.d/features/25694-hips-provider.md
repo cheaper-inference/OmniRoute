@@ -1,0 +1,1 @@
+- feat(providers): add HIPS (`hips/<model>`), an OpenAI-compatible provider with chat, image, embedding, speech and transcription models.

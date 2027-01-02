@@ -184,6 +184,7 @@ export const PROVIDER_ENDPOINTS = {
   gisoo: "https://gisoo.pro/api/v1/chat/completions",
   modapi: "https://modapi.ai/v1/chat/completions",
   sidehop: "https://api.sidehop.com/v1/chat/completions",
+  hips: "https://ai.hips.com/v1/chat/completions",
   paraloncloud: "https://paraloncloud.com/v1/chat/completions",
   empiriolabs: "https://api.empiriolabs.ai/v1/chat/completions",
   "fal-openrouter": "https://fal.run/openrouter/router/openai/v1/chat/completions",

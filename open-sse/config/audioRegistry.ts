@@ -63,6 +63,25 @@ export interface AudioProvider {
 }
 
 export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
+  hips: {
+    id: "hips",
+    requireProviderPrefix: true,
+    baseUrl: "https://ai.hips.com/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "nemotron-3.5-asr-streaming-0.6b", name: "Nemotron 3.5 ASR Streaming 0.6B" },
+      { id: "nvidia-nemotron-3.5-transcribe-30b-a4b", name: "Nemotron 3.5 Transcribe 30B A4B" },
+      { id: "qwen3-asr-0.6b", name: "Qwen3 ASR 0.6B" },
+      { id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B" },
+      { id: "voxtral-mini-3b-2507", name: "Voxtral Mini 3B" },
+      { id: "voxtral-small-24b-2507", name: "Voxtral Small 24B" },
+      { id: "whisper-large-v3", name: "OpenAI Whisper Large v3" },
+      { id: "whisper-large-v3-turbo", name: "OpenAI Whisper Large v3 Turbo" },
+    ],
+  },
+
   "grok-cli": {
     id: "grok-cli",
     baseUrl: "https://api.x.ai/v1/stt",
@@ -539,6 +558,25 @@ export const AUDIO_TRANSLATION_PROVIDERS: Record<string, AudioProvider> = {
 };
 
 export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
+  hips: {
+    id: "hips",
+    requireProviderPrefix: true,
+    baseUrl: "https://ai.hips.com/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // No `defaultVoice`: HIPS takes OpenAI voice names on every speech model and
+    // answers in the model's own voice, so the proxy's "alloy" default works.
+    supportedFormats: ["mp3", "wav", "flac"],
+    models: [
+      { id: "kokoro-82m", name: "Kokoro 82M" },
+      { id: "chatterbox-turbo", name: "Chatterbox Turbo" },
+      { id: "chatterbox-multilingual", name: "Chatterbox Multilingual" },
+      { id: "qwen3-tts", name: "Qwen3 TTS" },
+      { id: "realtime-tts-2", name: "Inworld Realtime TTS 2" },
+    ],
+  },
+
   "azure-speech": {
     id: "azure-speech",
     baseUrl: "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1",

@@ -770,6 +770,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "multilingual-e5-large", name: "Multilingual E5 Large", dimensions: 1024 },
     ],
   },
+
+  // Last on purpose: an unprefixed id that another provider lists keeps resolving there.
+  hips: {
+    id: "hips",
+    baseUrl: "https://ai.hips.com/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "qwen3-embedding-0.6b", name: "Qwen3 Embedding 0.6B", dimensions: 1024 },
+      { id: "qwen3-embedding-8b", name: "Qwen3 Embedding 8B", dimensions: 4096 },
+    ],
+  },
 };
 
 const EMBEDDING_PROVIDER_ALIASES: Record<string, string> = {

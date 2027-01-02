@@ -449,6 +449,7 @@ import { fastgptCloudProvider } from "./registry/fastgpt-cloud/index.ts";
 import { akashmlProvider } from "./registry/akashml/index.ts";
 import { iaskProvider } from "./registry/iask/index.ts";
 import { sidehopProvider } from "./registry/sidehop/index.ts";
+import { hipsProvider } from "./registry/hips/index.ts";
 import { ainestraProvider } from "./registry/ainestra/index.ts";
 import { popnowProvider } from "./registry/popnow/index.ts";
 import { nodehelixProvider } from "./registry/nodehelix/index.ts";
@@ -905,6 +906,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   hopscotch: hopscotchProvider,
   scenepond: scenepondProvider,
   sidehop: sidehopProvider,
+  hips: hipsProvider,
   ainestra: ainestraProvider,
   popnow: popnowProvider,
   nodehelix: nodehelixProvider,
