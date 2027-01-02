@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": {
-    "batchId": "b39",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b39-938cbb5e448b",
-    "candidateSha": "938cbb5e448bf9f8946a75b148298bba61627379",
-    "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
-    "treeSha": "28a5c15e48896f10b50263aee61e1b30c91b793f",
-    "prs": [
-      {
-        "n": 25660,
-        "head": "1612b25fc7462834125996bd66eb7fae21722e01",
-        "title": "fix(memory): remove a deleted memory that Qdrant saved late",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T03:12:38Z"
-      },
-      {
-        "n": 25635,
-        "head": "36df2198f56650e2b2f2e18203e903ced8bfc6d5",
-        "title": "fix(providers): retire ainetcafe",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T03:12:53Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T03:13:49.391Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
-    "chainPrs": [
-      {
-        "n": 25663,
-        "head": "972a5991c44557df14f7680cf7e71cabce37f0db",
-        "title": "test: compare whole hosts in two route tests",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T02:57:22Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "ref": "omni-queue/release-v3.8.58/b39-938cbb5e448b",
+      "status": "green",
+      "startedAt": "2027-01-02T03:13:49.391Z",
+      "signatures": []
+    },
     {
       "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
       "ref": "omni-queue/release-v3.8.58/b38-442ae82c7983",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2027-01-01T23:16:28.959Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9f3576f03bbc3b5c6e7d359ae2563f44e20fe8b4",
-      "ref": "omni-queue/release-v3.8.58/b29-9f3576f03bbc",
-      "status": "green",
-      "startedAt": "2027-01-01T23:11:35.014Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,8 +81,8 @@
   "counters": {
     "batchSeq": 39,
     "ciRuns": 39,
-    "landedPrs": 83,
-    "landedBatches": 34,
+    "landedPrs": 85,
+    "landedBatches": 35,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2189,13 +2151,31 @@
       ],
       "sha": "938cbb5e448bf9f8946a75b148298bba61627379",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53243656816"
+    },
+    {
+      "at": "2027-01-02T03:44:08.661Z",
+      "type": "land-blessed",
+      "batchId": "b39",
+      "prs": [
+        25660,
+        25635
+      ],
+      "sha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53243656816"
+    },
+    {
+      "at": "2027-01-02T03:44:11.075Z",
+      "type": "landed",
+      "batchId": "b39",
+      "prs": [
+        25660,
+        25635
+      ],
+      "sha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53243656816"
     }
   ],
-  "updatedAt": "2027-01-02T03:44:06.782Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T03:43:10.985Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T03:44:06.782Z"
-  }
+  "updatedAt": "2027-01-02T03:44:18.451Z",
+  "batchWindow": 7
 }
