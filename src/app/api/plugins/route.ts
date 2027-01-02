@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
-import { listPlugins } from "@/lib/db/plugins";
+import { listPlugins, type PluginRow } from "@/lib/db/plugins";
 import { pluginManager } from "@/lib/plugins/manager";
 import { PluginInstallSourceError } from "@/lib/plugins/installSource";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function formatPlugin(row: any) {
+function formatPlugin(row: PluginRow) {
   return {
     id: row.id,
     name: row.name,
