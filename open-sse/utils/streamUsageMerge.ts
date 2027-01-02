@@ -1,5 +1,6 @@
 import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
 import { mergeUsageEvidence } from "./usageEvidence.ts";
+import { claudeCompactionTotals } from "./claudeCompactionUsage.ts";
 import type { UsageLike } from "./usageTracking.ts";
 
 export function mergeUsageSnapshot(current: UsageLike | null, incoming: UsageLike): UsageLike {
@@ -41,7 +42,12 @@ export function repairClaudeFinalWireUsage(
 ): boolean {
   const event = value as { type?: string; usage?: UsageLike };
   if (event?.type !== "message_delta" || !receipt) return false;
-  const output = receipt.completion_tokens ?? receipt.output_tokens ?? 0;
+  // The receipt counts a compaction's output for accounting; the wire keeps it in iterations only.
+  const compactionOutput = claudeCompactionTotals(event.usage)?.output_tokens ?? 0;
+  const output = Math.max(
+    0,
+    (receipt.completion_tokens ?? receipt.output_tokens ?? 0) - compactionOutput
+  );
   if (event.usage?.output_tokens === output) return false;
   event.usage = {
     ...event.usage,

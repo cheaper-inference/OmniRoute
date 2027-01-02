@@ -3,6 +3,9 @@ import test from "node:test";
 import { foldClaudeCompactionUsage } from "../../open-sse/utils/claudeCompactionUsage.ts";
 import { createNativeClaudeUsageTracker } from "../../open-sse/utils/nativeClaudeUsage.ts";
 import { extractUsageFromResponse } from "../../open-sse/handlers/usageExtractor.ts";
+import { sanitizeUsagePayloadForRequest } from "../../open-sse/utils/usageTracking.ts";
+import { repairClaudeFinalWireUsage } from "../../open-sse/utils/streamUsageMerge.ts";
+import { readCacheWriteUsage } from "../../open-sse/utils/cacheWriteUsage.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 test.after(() => resetDbInstance());
@@ -109,4 +112,78 @@ test("a delta without input_tokens keeps the message_start input", () => {
   const usage = tracker.getUsage();
   assert.equal(usage?.prompt_tokens, 40);
   assert.equal(usage?.completion_tokens, 362);
+});
+
+test("the input sanitizer keeps a compaction reply's reported usage (non-streaming order)", () => {
+  // nonStreamingProviderLeg sanitizes the body before extracting usage. Zero top-level input is
+  // not missing input when the compaction iteration reports it.
+  const body = { messages: [{ role: "user", content: "history ".repeat(200) }] };
+  const payload = { type: "message", usage: onDemand() };
+  assert.equal(sanitizeUsagePayloadForRequest(payload, body, "claude"), false);
+  const usage = extractUsageFromResponse(payload, "claude");
+  assert.equal(usage.prompt_tokens, 394 + 8437);
+  assert.equal(usage.completion_tokens, 362);
+  assert.notEqual(usage.estimated, true);
+});
+
+test("the native wire repair leaves the provider's top-level output alone", () => {
+  const tracker = createNativeClaudeUsageTracker(null);
+  const deltaEvent = {
+    type: "message_delta",
+    usage: {
+      input_tokens: 23000,
+      output_tokens: 10,
+      iterations: [
+        { type: "compaction", input_tokens: 180000, output_tokens: 20 },
+        { type: "message", input_tokens: 23000, output_tokens: 10 },
+      ],
+    },
+  };
+  tracker.observe({ type: "message_start", message: { usage: { input_tokens: 23000 } } });
+  tracker.observe(deltaEvent);
+  const receipt = tracker.getUsage();
+  assert.equal(receipt?.completion_tokens, 30);
+  assert.equal(repairClaudeFinalWireUsage(deltaEvent, receipt), false);
+  assert.equal(deltaEvent.usage.output_tokens, 10);
+});
+
+test("folded cache writes keep the reported tiers consistent with the aggregate", () => {
+  const usage = {
+    input_tokens: 10,
+    output_tokens: 5,
+    cache_creation_input_tokens: 100,
+    cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 100 },
+    iterations: [{ type: "compaction", input_tokens: 0, cache_creation_input_tokens: 50 }],
+  };
+  const folded = foldClaudeCompactionUsage(usage);
+  assert.equal(folded.cache_creation_input_tokens, 150);
+  assert.deepEqual(folded.cache_creation, {
+    ephemeral_5m_input_tokens: 50,
+    ephemeral_1h_input_tokens: 100,
+  });
+  assert.equal(readCacheWriteUsage(folded).status, "reported");
+
+  const tiered = foldClaudeCompactionUsage({
+    ...usage,
+    iterations: [
+      {
+        type: "compaction",
+        cache_creation_input_tokens: 50,
+        cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 50 },
+      },
+    ],
+  });
+  assert.deepEqual(tiered.cache_creation, {
+    ephemeral_5m_input_tokens: 0,
+    ephemeral_1h_input_tokens: 150,
+  });
+  assert.equal(readCacheWriteUsage(tiered).status, "reported");
+
+  // A tier the provider did not report stays unreported instead of becoming a count.
+  const partial = foldClaudeCompactionUsage({
+    ...usage,
+    cache_creation: { ephemeral_1h_input_tokens: 100 },
+  });
+  assert.deepEqual(partial.cache_creation, { ephemeral_1h_input_tokens: 100 });
+  assert.equal(readCacheWriteUsage(partial).status, "partial");
 });
