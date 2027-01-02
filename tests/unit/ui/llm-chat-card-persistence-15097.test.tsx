@@ -142,15 +142,14 @@ describe("LlmChatCard conversation persistence (#15097)", () => {
     expect(() => act(() => clear!.click())).not.toThrow();
   });
 
-  async function sendPing() {
-    mount();
+  async function sendMessage(text: string) {
     const textarea = container.querySelector("textarea") as HTMLTextAreaElement;
     const setter = Object.getOwnPropertyDescriptor(
       window.HTMLTextAreaElement.prototype,
       "value"
     )?.set;
     await act(async () => {
-      setter?.call(textarea, "ping");
+      setter?.call(textarea, text);
       textarea.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => {
@@ -159,6 +158,76 @@ describe("LlmChatCard conversation persistence (#15097)", () => {
       );
     });
   }
+
+  async function sendPing() {
+    mount();
+    await sendMessage("ping");
+  }
+
+  it("strips UI-only model metadata from multi-turn and persisted request payloads (#25796)", async () => {
+    window.localStorage.setItem(KEY_A, JSON.stringify(SEEDED));
+    const sentPayloads: Array<{ messages?: Array<Record<string, unknown>> }> = [];
+    const line = (content: string) =>
+      "data: " + JSON.stringify({ choices: [{ delta: { content } }] });
+    let turn = 0;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        turn += 1;
+        sentPayloads.push(
+          JSON.parse(String(init?.body ?? "{}")) as {
+            messages?: Array<Record<string, unknown>>;
+          }
+        );
+        return new Response([line(`reply ${turn}`), "data: [DONE]"].join("\n"));
+      })
+    );
+
+    mount();
+    expect(container.textContent).toContain("· prov/m1");
+
+    // Turn 1 after restoring persisted history (assistant message has model: "prov/m1")
+    await sendMessage("follow up 1");
+    // Turn 2 after in-session assistant reply (new assistant message also has model: "prov/m1")
+    await sendMessage("follow up 2");
+
+    expect(sentPayloads).toHaveLength(2);
+    expect(sentPayloads[0]?.messages).toEqual([
+      { role: "user", content: "hello there" },
+      { role: "assistant", content: "general kenobi" },
+      { role: "user", content: "follow up 1" },
+    ]);
+    expect(sentPayloads[1]?.messages).toEqual([
+      { role: "user", content: "hello there" },
+      { role: "assistant", content: "general kenobi" },
+      { role: "user", content: "follow up 1" },
+      { role: "assistant", content: "reply 1" },
+      { role: "user", content: "follow up 2" },
+    ]);
+    for (const payload of sentPayloads) {
+      for (const msg of payload.messages ?? []) {
+        expect("model" in msg).toBe(false);
+        expect(Object.keys(msg).sort()).toEqual(["content", "role"]);
+      }
+    }
+
+    // UI badge and localStorage persistence still preserve model metadata
+    expect(container.textContent).toContain("· prov/m1");
+    const stored = JSON.parse(window.localStorage.getItem(KEY_A) as string) as Array<{
+      role: string;
+      content: string;
+      model?: string;
+    }>;
+    expect(stored).toEqual([
+      { role: "user", content: "hello there" },
+      { role: "assistant", content: "general kenobi", model: "prov/m1" },
+      { role: "user", content: "follow up 1" },
+      { role: "assistant", content: "reply 1", model: "prov/m1" },
+      { role: "user", content: "follow up 2" },
+      { role: "assistant", content: "reply 2", model: "prov/m1" },
+    ]);
+  });
 
   it("joins complete stream lines with a final delta missing its newline", async () => {
     const line = (content: string) =>

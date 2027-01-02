@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { qualifyPlaygroundModel, resolveLlmPlaygroundEndpoint } =
+const { qualifyPlaygroundModel, resolveLlmPlaygroundEndpoint, toPlaygroundRequestMessages } =
   await import("../../src/app/(dashboard)/dashboard/media-providers/components/LlmChatCard.tsx");
 
 // #3050 — vendor-namespaced model ids already contain a "/", so the old
@@ -79,4 +79,38 @@ test("LlmChatCard's local NO_THINKING_PREFIX literal matches the canonical const
   // client-bundled, so it can safely import the real constant and assert they never drift.
   const { NO_THINKING_PREFIX } = await import("../../open-sse/utils/noThinkingAlias.ts");
   assert.equal(NO_THINKING_PREFIX, "no-think/");
+});
+
+// #25796 — assistant messages carry UI-only metadata (`model`) for rendering the badge
+// and localStorage persistence, which strict OpenAI-compatible gateways reject with HTTP 400
+// if serialized inside `messages[]`.
+test("toPlaygroundRequestMessages strips model and extra fields without mutating inputs (#25796)", () => {
+  const input = [
+    { role: "user" as const, content: "hello" },
+    {
+      role: "assistant" as const,
+      content: "hi there",
+      model: "meldport/gpt-4o",
+      extraUiField: "ignore-me",
+    },
+    { role: "user" as const, content: "follow up" },
+  ];
+  const snapshot = structuredClone(input);
+
+  const result = toPlaygroundRequestMessages(input);
+
+  assert.deepEqual(result, [
+    { role: "user", content: "hello" },
+    { role: "assistant", content: "hi there" },
+    { role: "user", content: "follow up" },
+  ]);
+  for (const msg of result) {
+    assert.deepEqual(Object.keys(msg).sort(), ["content", "role"]);
+    assert.equal("model" in msg, false);
+    assert.equal("extraUiField" in msg, false);
+  }
+  assert.notEqual(result, input);
+  assert.notEqual(result[1], input[1]);
+  assert.deepEqual(input, snapshot);
+  assert.deepEqual(toPlaygroundRequestMessages([]), []);
 });
