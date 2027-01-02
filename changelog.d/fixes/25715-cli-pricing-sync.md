@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute pricing sync` saves the upstream prices instead of always ending in an error, and `omniroute telemetry summary` says when `--compare-to` has no effect. `omniroute pricing defaults set` is gone, because the server never had a way to save those prices ([#25715](https://github.com/cheaper-inference/OmniRoute/pull/25715))
