@@ -304,8 +304,8 @@ test("selection glue applies the configured width to gemini only", async () => {
     providerSpecificData: { antigravityLeaseWidth: { gemini: 2 } },
   };
   const options = { reserveAntigravityLease: true, routingRequestId: "glue" };
-  const held = [];
-  const reserve = (model) =>
+  const held: string[] = [];
+  const reserve = (model: string) =>
     selection.reserveAntigravityLeaseForSelection("antigravity", connection, model, options);
   try {
     const first = reserve("gemini-3.1-pro");
@@ -350,7 +350,7 @@ test("selection glue applies the configured width to gemini only", async () => {
     id: "account-glue-scalar",
     providerSpecificData: { antigravityLeaseWidth: 2 },
   };
-  const reserveScalar = (model) =>
+  const reserveScalar = (model: string) =>
     selection.reserveAntigravityLeaseForSelection("antigravity", scalarConnection, model, options);
   const scalarFirst = reserveScalar("gemini-3.1-pro");
   assert.ok(scalarFirst.lease);
@@ -368,9 +368,9 @@ test("width settings also parse from JSON text, and bad values warn instead of h
   state.__resetAntigravityRoutingStateForTests();
   const model = "gemini-3.1-pro";
   // The database can hand this layer JSON text rather than a materialized object.
-  const warnings = [];
+  const warnings: string[] = [];
   const originalWarn = console.warn;
-  console.warn = (...args) => {
+  console.warn = (...args: unknown[]) => {
     warnings.push(args.join(" "));
   };
   try {
@@ -409,7 +409,7 @@ test("width settings also parse from JSON text, and bad values warn instead of h
 });
 
 test("width passed straight to the acquire helpers is clamped at the same cap", () => {
-  const acquired = [];
+  const acquired: ReturnType<typeof state.tryAcquireAntigravityLease>[] = [];
   for (let i = 0; i < state.ANTIGRAVITY_LEASE_MAX_WIDTH; i += 1) {
     const result = state.tryAcquireAntigravityLease({
       connectionId: "account-direct",
@@ -498,7 +498,7 @@ test("lease-width warnings dedupe per distinct value and forget the coldest beyo
       "brandnew-model"
     );
     assert.equal(warnings.length, 73);
-    assert.ok(warnings.at(-1).includes("family brandnew"));
+    assert.ok(warnings.at(-1)?.includes("family brandnew"));
     // A repeat of the same setting is still deduplicated.
     state.resolveAntigravityLeaseWidth(
       { antigravityLeaseWidth: { brandnew: "abc" } },
@@ -578,9 +578,9 @@ test("the busy hint is the maximum across held leases, not merely the newest", (
 test("resolver and helper edge cases stay on the documented fallbacks", () => {
   const model = "gemini-3.1-pro";
   // Per-family values are clamped at the same cap, with a family-labelled warning.
-  const warnings = [];
+  const warnings: string[] = [];
   const originalWarn = console.warn;
-  console.warn = (...args) => {
+  console.warn = (...args: unknown[]) => {
     warnings.push(args.join(" "));
   };
   try {
@@ -832,10 +832,10 @@ test("an unusable family value fails closed instead of widening into the default
 
 test("prototype pollution cannot widen a connection, and hostile values cannot throw", () => {
   // An inherited antigravityLeaseWidth is not configuration.
-  const inherited = Object.create({ antigravityLeaseWidth: 4 });
+  const inherited = { __proto__: { antigravityLeaseWidth: 4 } };
   assert.equal(state.resolveAntigravityLeaseWidth(inherited, "gemini-3.1-pro"), 1);
   // Neither is an inherited default inside the family map.
-  const inheritedDefault = Object.create({ default: 4 });
+  const inheritedDefault = { __proto__: { default: 4 } };
   assert.equal(
     state.resolveAntigravityLeaseWidth(
       { antigravityLeaseWidth: inheritedDefault },
@@ -858,7 +858,7 @@ test("prototype pollution cannot widen a connection, and hostile values cannot t
   );
   assert.equal(
     state.resolveAntigravityLeaseWidth(
-      { antigravityLeaseWidth: { gemini: Object.create(null) } },
+      { antigravityLeaseWidth: { gemini: { __proto__: null } } },
       "gemini-3.1-pro"
     ),
     1
@@ -1077,8 +1077,7 @@ test("misplaced-knob reporting survives hostile accessors and a polluted prototy
 
     // An inherited providerSpecificData must not read as a correct configuration.
     const proto = { providerSpecificData: { antigravityLeaseWidth: 2 } };
-    const inherited = Object.create(proto) as { antigravityLeaseWidth: number };
-    inherited.antigravityLeaseWidth = 2;
+    const inherited = { __proto__: proto, antigravityLeaseWidth: 2 };
     assert.doesNotThrow(() => reportMisplacedAntigravityLeaseWidth(inherited));
     assert.equal(warnings.length, 2);
   } finally {
@@ -1137,8 +1136,7 @@ test("selection never executes a hostile providerSpecificData getter", async () 
   state.releaseAntigravityLease(result.lease?.id);
 
   const proto = { providerSpecificData: { antigravityLeaseWidth: 4 } };
-  const inherited = Object.create(proto) as { id: string };
-  inherited.id = "inherited-1";
+  const inherited = { __proto__: proto, id: "inherited-1" };
   const second = reserveAntigravityLeaseForSelection("antigravity", inherited, "gemini-2.5-flash", {
     reserveAntigravityLease: true,
     routingRequestId: "inherited-req",
