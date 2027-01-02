@@ -23,12 +23,16 @@ function chainTone(index: number) {
   return CHAIN_TONES[index % CHAIN_TONES.length];
 }
 
-async function fetchChainsData() {
+type ChainEntries = [model: string, chain: unknown][];
+
+async function fetchChainsData(): Promise<ChainEntries | null> {
   try {
     const res = await fetch("/api/fallback/chains");
     if (res.ok) {
-      const data = await res.json();
-      return data.chains || data || {};
+      const data: unknown = await res.json();
+      if (data == null) return null;
+      const chains = typeof data === "object" && "chains" in data ? data.chains : undefined;
+      return Object.entries(chains || data || {});
     }
   } catch {
     // silent
@@ -37,7 +41,7 @@ async function fetchChainsData() {
 }
 
 export default function FallbackChainsEditor() {
-  const [chains, setChains] = useState({});
+  const [chainEntries, setChainEntries] = useState<ChainEntries>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [newModel, setNewModel] = useState("");
@@ -48,8 +52,8 @@ export default function FallbackChainsEditor() {
   const tc = useTranslations("common");
   const { requestConfirm, confirmDialog } = useConfirmDialog();
 
-  const applyChains = useCallback((data) => {
-    if (data) setChains(data);
+  const applyChains = useCallback((data: ChainEntries | null) => {
+    if (data) setChainEntries(data);
     setLoading(false);
   }, []);
 
@@ -108,7 +112,7 @@ export default function FallbackChainsEditor() {
     }
   };
 
-  const handleDelete = async (model) => {
+  const handleDelete = async (model: string) => {
     if (!(await requestConfirm(t("deleteChainConfirm", { model })))) return;
     try {
       const res = await fetch("/api/fallback/chains", {
@@ -137,8 +141,6 @@ export default function FallbackChainsEditor() {
       </Card>
     );
   }
-
-  const chainEntries = Object.entries(chains);
 
   return (
     <Card
