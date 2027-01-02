@@ -72,6 +72,14 @@ function emitDelta(state: KiroStreamState, fields: Record<string, unknown>) {
   return chunk;
 }
 
+function hasEmittedToolArgs(state: KiroStreamState, toolUseId: string): boolean {
+  return state.emittedToolArgs instanceof Set && state.emittedToolArgs.has(toolUseId);
+}
+
+function isClosedTool(state: KiroStreamState, toolUseId: string): boolean {
+  return state.closedToolIds instanceof Set && state.closedToolIds.has(toolUseId);
+}
+
 function markEmittedToolArgs(state: KiroStreamState, toolUseId: string) {
   if (!(state.emittedToolArgs instanceof Set)) {
     state.emittedToolArgs = new Set();
@@ -86,64 +94,100 @@ function markClosedTool(state: KiroStreamState, toolUseId: string) {
   state.closedToolIds.add(toolUseId);
 }
 
-function emitToolUse(state: KiroStreamState, toolUse: ToolUse) {
-  const toolUseId =
-    typeof toolUse.toolUseId === "string" && toolUse.toolUseId.trim().length > 0
-      ? toolUse.toolUseId
-      : "";
-  const hasInput = toolUse.input !== undefined && toolUse.input !== null;
-  const isStringInput = typeof toolUse.input === "string";
+function normalizeToolUseId(rawId: unknown): string {
+  return typeof rawId === "string" && rawId.trim().length > 0 ? rawId : "";
+}
+
+function emitToolArgDelta(state: KiroStreamState, index: number, args: string) {
+  state.sawToolUse = true;
+  return emitDelta(state, {
+    tool_calls: [{ index, function: { arguments: args } }],
+  });
+}
+
+function emitStringContinuation(
+  state: KiroStreamState,
+  toolUseId: string,
+  index: number,
+  delta: string,
+  isStop: boolean
+) {
+  if (delta.trim().length > 0) markEmittedToolArgs(state, toolUseId);
+  if (isStop) markClosedTool(state, toolUseId);
+  return emitToolArgDelta(state, index, delta);
+}
+
+function emitToolContinuation(
+  state: KiroStreamState,
+  toolUseId: string,
+  index: number,
+  toolUse: ToolUse
+) {
+  if (isClosedTool(state, toolUseId)) return null;
+  const alreadyEmitted = hasEmittedToolArgs(state, toolUseId);
   const isStop = toolUse.stop === true;
 
+  if (typeof toolUse.input === "string" && toolUse.input.length > 0) {
+    return emitStringContinuation(state, toolUseId, index, toolUse.input, isStop);
+  }
+  if (typeof toolUse.input !== "string" && toolUse.input !== undefined && toolUse.input !== null) {
+    markClosedTool(state, toolUseId);
+    if (alreadyEmitted) return null;
+    markEmittedToolArgs(state, toolUseId);
+    return emitToolArgDelta(state, index, JSON.stringify(toolUse.input));
+  }
+  if (!isStop) return null;
+  markClosedTool(state, toolUseId);
+  if (alreadyEmitted) return null;
+  markEmittedToolArgs(state, toolUseId);
+  return emitToolArgDelta(state, index, "{}");
+}
+
+function resolveInitialStringArgs(
+  state: KiroStreamState,
+  toolUseId: string,
+  input: string,
+  isStop: boolean
+): string {
+  if (toolUseId && isStop) markClosedTool(state, toolUseId);
+  if (input.trim().length > 0) {
+    if (toolUseId) markEmittedToolArgs(state, toolUseId);
+    return input;
+  }
+  if (!toolUseId || isStop) {
+    if (toolUseId) markEmittedToolArgs(state, toolUseId);
+    return "{}";
+  }
+  return input;
+}
+
+function resolveInitialToolArgs(
+  state: KiroStreamState,
+  toolUseId: string,
+  toolUse: ToolUse
+): string {
+  const isStop = toolUse.stop === true;
+  if (typeof toolUse.input === "string") {
+    return resolveInitialStringArgs(state, toolUseId, toolUse.input, isStop);
+  }
+  const hasObjectInput = toolUse.input !== undefined && toolUse.input !== null;
+  if (!hasObjectInput && toolUseId && !isStop) return "";
+  if (toolUseId) {
+    markEmittedToolArgs(state, toolUseId);
+    markClosedTool(state, toolUseId);
+  }
+  return hasObjectInput ? JSON.stringify(toolUse.input) : "{}";
+}
+
+function emitToolUse(state: KiroStreamState, toolUse: ToolUse) {
+  const toolUseId = normalizeToolUseId(toolUse.toolUseId);
   if (toolUseId) {
     if (!(state.seenToolIds instanceof Map)) {
       state.seenToolIds = new Map();
     }
     const existingIndex = state.seenToolIds.get(toolUseId);
     if (existingIndex !== undefined) {
-      if (state.closedToolIds instanceof Set && state.closedToolIds.has(toolUseId)) {
-        return null;
-      }
-      const alreadyEmitted =
-        state.emittedToolArgs instanceof Set && state.emittedToolArgs.has(toolUseId);
-      if (isStringInput) {
-        const delta = toolUse.input as string;
-        if (delta.length > 0) {
-          if (delta.trim().length > 0) {
-            markEmittedToolArgs(state, toolUseId);
-          }
-          if (isStop) {
-            markClosedTool(state, toolUseId);
-          }
-          state.sawToolUse = true;
-          return emitDelta(state, {
-            tool_calls: [{ index: existingIndex, function: { arguments: delta } }],
-          });
-        }
-      } else if (hasInput) {
-        markClosedTool(state, toolUseId);
-        if (alreadyEmitted) {
-          return null;
-        }
-        markEmittedToolArgs(state, toolUseId);
-        state.sawToolUse = true;
-        return emitDelta(state, {
-          tool_calls: [
-            { index: existingIndex, function: { arguments: JSON.stringify(toolUse.input) } },
-          ],
-        });
-      }
-      if (isStop) {
-        markClosedTool(state, toolUseId);
-        if (!alreadyEmitted) {
-          markEmittedToolArgs(state, toolUseId);
-          state.sawToolUse = true;
-          return emitDelta(state, {
-            tool_calls: [{ index: existingIndex, function: { arguments: "{}" } }],
-          });
-        }
-      }
-      return null;
+      return emitToolContinuation(state, toolUseId, existingIndex, toolUse);
     }
   }
 
@@ -159,37 +203,7 @@ function emitToolUse(state: KiroStreamState, toolUse: ToolUse) {
   const rawName = toolUse.name || "";
   const toolName =
     state.toolNameMap instanceof Map ? state.toolNameMap.get(rawName) || rawName : rawName;
-
-  let serializedArgs: string;
-  if (isStringInput) {
-    const strInput = toolUse.input as string;
-    if (strInput.trim().length > 0) {
-      serializedArgs = strInput;
-      if (toolUseId) markEmittedToolArgs(state, toolUseId);
-    } else if (!toolUseId || isStop) {
-      serializedArgs = "{}";
-      if (toolUseId) markEmittedToolArgs(state, toolUseId);
-    } else {
-      serializedArgs = strInput;
-    }
-    if (toolUseId && isStop) {
-      markClosedTool(state, toolUseId);
-    }
-  } else if (hasInput) {
-    serializedArgs = JSON.stringify(toolUse.input);
-    if (toolUseId) {
-      markEmittedToolArgs(state, toolUseId);
-      markClosedTool(state, toolUseId);
-    }
-  } else if (!toolUseId || isStop) {
-    serializedArgs = "{}";
-    if (toolUseId) {
-      markEmittedToolArgs(state, toolUseId);
-      markClosedTool(state, toolUseId);
-    }
-  } else {
-    serializedArgs = "";
-  }
+  const serializedArgs = resolveInitialToolArgs(state, toolUseId, toolUse);
 
   // #3980: record that this stream produced tool calls so the terminal
   // event reports finish_reason: "tool_calls" instead of "stop" — otherwise
@@ -208,22 +222,20 @@ function emitToolUse(state: KiroStreamState, toolUse: ToolUse) {
   });
 }
 
-function finishStream(state: KiroStreamState) {
-  const emptyArgChunks: Record<string, unknown>[] = [];
-  if (state.seenToolIds instanceof Map && state.seenToolIds.size > 0) {
-    for (const [toolUseId, toolIndex] of state.seenToolIds) {
-      if (state.emittedToolArgs instanceof Set && state.emittedToolArgs.has(toolUseId)) {
-        continue;
-      }
-      markEmittedToolArgs(state, toolUseId);
-      markClosedTool(state, toolUseId);
-      emptyArgChunks.push(
-        emitDelta(state, {
-          tool_calls: [{ index: toolIndex, function: { arguments: "{}" } }],
-        })
-      );
-    }
+function flushEmptyToolArgs(state: KiroStreamState): Record<string, unknown>[] {
+  const chunks: Record<string, unknown>[] = [];
+  if (!(state.seenToolIds instanceof Map)) return chunks;
+  for (const [toolUseId, toolIndex] of state.seenToolIds) {
+    if (hasEmittedToolArgs(state, toolUseId)) continue;
+    markEmittedToolArgs(state, toolUseId);
+    markClosedTool(state, toolUseId);
+    chunks.push(emitToolArgDelta(state, toolIndex, "{}"));
   }
+  return chunks;
+}
+
+function finishStream(state: KiroStreamState) {
+  const emptyArgChunks = flushEmptyToolArgs(state);
 
   // #3980: if the stream produced tool calls, the terminal finish_reason must
   // be "tool_calls" (OpenAI semantics), not "stop".
