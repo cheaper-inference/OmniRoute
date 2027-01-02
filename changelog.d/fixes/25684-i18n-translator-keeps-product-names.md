@@ -1,0 +1,1 @@
+- **fix(i18n):** The translation scripts keep product names such as Gemini, Claude and Antigravity, request fields, HTTP headers and common commands exactly as written, leave no stray space between a name and the hyphen or comma after it, and end Odia interface texts with their own full stop instead of `\|` ([#25684](https://github.com/cheaper-inference/OmniRoute/pull/25684))
