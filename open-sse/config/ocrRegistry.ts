@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { canonicalRegistryModels } from "./canonicalRegistryModels.ts";
 import { NUTRIENT_TRANSFORMATION } from "./ocrTransformations/nutrient.ts";
 import { UNSTRUCTURED_TRANSFORMATION } from "./ocrTransformations/unstructured.ts";
 import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
@@ -343,15 +344,5 @@ export function parseOcrModel(modelStr: string | null | undefined): ParsedOcrMod
  * Get all OCR models as a flat list.
  */
 export function getAllOcrModels(): Array<{ id: string; name: string; provider: string }> {
-  const models: Array<{ id: string; name: string; provider: string }> = [];
-  for (const [providerId, config] of Object.entries(OCR_PROVIDERS)) {
-    for (const model of config.models) {
-      models.push({
-        id: `${providerId}/${model.id}`,
-        name: model.name,
-        provider: providerId,
-      });
-    }
-  }
-  return models;
+  return canonicalRegistryModels(OCR_PROVIDERS);
 }
