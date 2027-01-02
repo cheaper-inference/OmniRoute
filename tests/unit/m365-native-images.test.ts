@@ -38,6 +38,12 @@ test("image parts are read from the Chat Completions and Responses shapes", () =
     "https://a/b.png"
   );
   assert.equal(m365ImagePartRef({ type: "input_image", image_url: "data:y" }), "data:y");
+  assert.equal(m365ImagePartRef(null), null);
+  assert.equal(m365ImagePartRef([{ type: "input_image", image_url: "data:x" }]), null);
+  assert.throws(
+    () => m365ImagePartRef({ type: "input_image", image_url: { url: 42 } }),
+    M365ExecutorError
+  );
   assert.equal(m365ImagePartRef({ type: "text", text: "hi" }), null);
   assert.throws(() => m365ImagePartRef({ type: "image_url", image_url: {} }), M365ExecutorError);
 });
@@ -140,6 +146,8 @@ test("a failed upload fails the request with a sanitized error; no turn goes ahe
     [() => new Response("slow down", { status: 429 }), 429, "m365_throttled"],
     [() => new Response("too big", { status: 413 }), 400, "m365_image_rejected"],
     [() => new Response("boom", { status: 500 }), 502, "m365_image_upload_failed"],
+    [() => Response.json([{ docId: "unexpected" }]), 502, "m365_image_upload_failed"],
+    [() => Response.json({ docId: 42 }), 502, "m365_image_upload_failed"],
     [() => Response.json({}), 502, "m365_image_upload_failed"],
     [() => new Response("not json"), 502, "m365_image_upload_failed"],
   ];
@@ -158,5 +166,29 @@ test("a failed upload fails the request with a sanitized error; no turn goes ahe
       throw new TypeError("socket hang up");
     },
     async () => rejectsWith(upload(), 502, "m365_image_upload_failed")
+  );
+});
+
+test("an aborted image upload preserves the original rejection reason", async () => {
+  const image = await resolveM365Image(dataUrl("image/png", PNG));
+  const controller = new AbortController();
+  const reason = { cancelled: true };
+  await withUploads(
+    () => {
+      controller.abort(reason);
+      return Promise.reject(reason);
+    },
+    async () => {
+      await assert.rejects(
+        uploadM365Image({
+          host: "example.invalid",
+          accessToken: "fixture",
+          conversationId: "c",
+          image,
+          signal: controller.signal,
+        }),
+        (error: unknown) => error === reason
+      );
+    }
   );
 });
