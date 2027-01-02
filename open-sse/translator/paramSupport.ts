@@ -24,7 +24,7 @@
 // can chain it without extra guards.
 
 import { hasOpenRouterRoutingConstraint } from "../config/openRouterRouting.ts";
-import { isMistralDisabledEffort, isMistralProvider } from "../config/mistralProvider.ts";
+import { isMistralProvider, mistralReasoningEffort } from "../config/mistralProvider.ts";
 import { stripMessageFields } from "../config/providerFieldStrips.ts";
 import { getParamFilterConfig, ModelParamFilter, ProviderParamFilter } from "@/lib/db/paramFilters";
 import { getProviderModel } from "../config/providerModels.ts";
@@ -389,17 +389,14 @@ function foldMistralReasoning(body: Record<string, unknown>, model: string): voi
       body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
         ? (body.reasoning as Record<string, unknown>)
         : null;
-    if (
-      body.reasoning_effort == null &&
-      r?.enabled !== false &&
-      typeof r?.effort === "string" &&
-      !isMistralDisabledEffort(model, r.effort)
-    ) {
+    if (body.reasoning_effort == null && r?.enabled !== false && typeof r?.effort === "string") {
       body.reasoning_effort = r.effort;
     }
     delete body.reasoning;
   }
-  if (isMistralDisabledEffort(model, body.reasoning_effort)) delete body.reasoning_effort;
+  if (body.reasoning_effort !== undefined) {
+    body.reasoning_effort = mistralReasoningEffort(model, body.reasoning_effort);
+  }
 }
 
 function normalizeMistralSampling(body: Record<string, unknown>, model: string): void {
@@ -422,10 +419,22 @@ function normalizeMistralServiceTier(body: Record<string, unknown>): void {
   else delete body.service_tier;
 }
 
-function applyMistralChatNormalization(body: Record<string, unknown>, model: string): void {
+/** True when the parameter filters saved in the dashboard block `field` for this model. */
+function isBlockedByConfig(provider: string, model: string, field: string): boolean {
+  const config = getParamFilterConfig(provider);
+  return Boolean(config?.block.includes(field) || config?.models?.[model]?.block?.includes(field));
+}
+
+function applyMistralChatNormalization(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string
+): void {
   if (!Array.isArray(body.messages)) return;
   renameIfAbsent(body, "seed", "random_seed");
   renameIfAbsent(body, "max_completion_tokens", "max_tokens");
+  // Before the fold, or the blocked effort would go out under the other name.
+  if (isBlockedByConfig(provider, model, "reasoning")) delete body.reasoning;
   foldMistralReasoning(body, model);
   for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
   normalizeMistralSampling(body, model);
@@ -464,7 +473,7 @@ export function stripUnsupportedParams<T>(
     applyMessageFieldRenames(rule, rec);
   }
 
-  if (isMistralProvider(provider)) applyMistralChatNormalization(rec, model);
+  if (isMistralProvider(provider)) applyMistralChatNormalization(rec, provider, model);
 
   // Phase 2: Config-driven rules from DB
   applyConfigFilters(provider, model, rec, snapshot);

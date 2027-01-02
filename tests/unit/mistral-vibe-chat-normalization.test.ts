@@ -11,7 +11,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { getModelNormalizeToolCallId } = await import("../../src/lib/db/models.ts");
 const { effectiveNormalizeForProtocol } =
   await import("../../src/app/(dashboard)/dashboard/providers/[id]/providerPageHelpers.ts");
-const { getParamFilterConfig, setParamFilterConfig } =
+const { deleteParamFilterConfig, getParamFilterConfig, setParamFilterConfig } =
   await import("../../src/lib/db/paramFilters.ts");
 const { stripUnsupportedParams } = await import("../../open-sse/translator/paramSupport.ts");
 const { openaiToOpenAIResponsesRequest } =
@@ -32,6 +32,8 @@ const { applyFieldDowngradeRecovery, reapplyStrippedFields } =
   await import("../../open-sse/executors/base/fieldDowngradeRecovery.ts");
 const { preserveMistralSessionIdentity, MISTRAL_BODY_SESSION_HEADER } =
   await import("../../open-sse/executors/default/mistralAffinity.ts");
+const { resolveVibeThinkingLevel } =
+  await import("../../open-sse/executors/mistral-vibe/shared.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 test.after(() => {
@@ -655,11 +657,25 @@ test("flat-JSON 422 error envelope: detectRejectedTopLevelFields and applyFieldD
   assert.equal("reasoning" in sent[0], false);
 });
 
+test("flat-JSON 422 on service_tier: an enum refusal drops the field and a 256 KB error text is read quickly", () => {
+  const refusal = (message: string) =>
+    JSON.stringify({ object: "error", message, param: "service_tier", raw_status_code: 422 });
+
+  assert.deepEqual(detectRejectedTopLevelFields(refusal("Invalid service_tier value: flex")), [
+    "service_tier",
+  ]);
+
+  const long = refusal("invalid ".repeat(32 * 1024));
+  const startedAt = performance.now();
+  assert.deepEqual(detectRejectedTopLevelFields(long), []);
+  assert.ok(performance.now() - startedAt < 1000);
+});
+
 // ──────────────────────────────────────────────────────────────────────────────
 // 4. Disabled/minimal reasoning_effort strip on mistral-5-* and mistral-large-4*
 // ──────────────────────────────────────────────────────────────────────────────
 
-test("mistral-5-* and mistral-large-4*: stripUnsupportedParams drops disabled/minimal reasoning_effort and reasoning.enabled=false without emitting reasoning_effort", () => {
+test("mistral-5-* and mistral-large-4*: stripUnsupportedParams sends low for a disabled/minimal effort, which these models refuse", () => {
   const models = [
     "mistral-5-nano",
     "mistral-5-flash",
@@ -680,9 +696,9 @@ test("mistral-5-* and mistral-large-4*: stripUnsupportedParams drops disabled/mi
         };
         stripUnsupportedParams(provider, model, direct);
         assert.equal(
-          "reasoning_effort" in direct,
-          false,
-          `${provider}/${model} must drop reasoning_effort=${JSON.stringify(effort)}`
+          direct.reasoning_effort,
+          "low",
+          `${provider}/${model} must send low for reasoning_effort=${JSON.stringify(effort)}`
         );
 
         const nested: Record<string, unknown> = {
@@ -693,9 +709,9 @@ test("mistral-5-* and mistral-large-4*: stripUnsupportedParams drops disabled/mi
         stripUnsupportedParams(provider, model, nested);
         assert.equal("reasoning" in nested, false);
         assert.equal(
-          "reasoning_effort" in nested,
-          false,
-          `${provider}/${model} must not fold reasoning.effort=${JSON.stringify(effort)}`
+          nested.reasoning_effort,
+          "low",
+          `${provider}/${model} must send low for reasoning.effort=${JSON.stringify(effort)}`
         );
       }
 
@@ -717,7 +733,7 @@ test("mistral-5-* and mistral-large-4*: stripUnsupportedParams drops disabled/mi
       };
       stripUnsupportedParams(provider, model, disabledBoth);
       assert.equal("reasoning" in disabledBoth, false);
-      assert.equal("reasoning_effort" in disabledBoth, false);
+      assert.equal(disabledBoth.reasoning_effort, "low");
 
       // Active reasoning efforts are preserved
       for (const active of ["low", "medium", "high"]) {
@@ -742,7 +758,7 @@ test("mistral-5-* and mistral-large-4*: stripUnsupportedParams drops disabled/mi
   }
 });
 
-test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and foldReasoningForOpenAIChat strip disabled/minimal effort and keep active effort", () => {
+test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and foldReasoningForOpenAIChat send low for a disabled/minimal effort and keep active effort", () => {
   for (const provider of ["mistral", "mistral-vibe"]) {
     for (const model of ["mistral-5-nano", "mistral-5-flash", "mistral-large-4"]) {
       for (const effort of ["none", "off", "minimal", "NONE"]) {
@@ -753,10 +769,12 @@ test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and f
           null
         ) as Record<string, unknown>;
         assert.equal(
-          "reasoning_effort" in sanitizedDirect,
-          false,
-          `sanitizeReasoningEffortForProvider ${provider}/${model} drops ${effort}`
+          sanitizedDirect.reasoning_effort,
+          "low",
+          `sanitizeReasoningEffortForProvider ${provider}/${model} sends low for ${effort}`
         );
+        // The Vibe CLI transport reads its thinking level from this body.
+        assert.equal(resolveVibeThinkingLevel(sanitizedDirect), "low");
 
         const sanitizedNested = sanitizeReasoningEffortForProvider(
           { model, messages: [], reasoning: { effort } },
@@ -764,7 +782,7 @@ test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and f
           model,
           null
         ) as Record<string, unknown>;
-        assert.equal("reasoning" in sanitizedNested, false);
+        assert.deepEqual(sanitizedNested.reasoning, { effort: "low" });
         assert.equal("reasoning_effort" in sanitizedNested, false);
 
         const folded = foldReasoningForOpenAIChat(
@@ -774,9 +792,9 @@ test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and f
         );
         assert.equal("reasoning" in folded, false);
         assert.equal(
-          "reasoning_effort" in folded,
-          false,
-          `foldReasoningForOpenAIChat ${provider}/${model} drops ${effort}`
+          (folded as Record<string, unknown>).reasoning_effort,
+          "low",
+          `foldReasoningForOpenAIChat ${provider}/${model} sends low for ${effort}`
         );
       }
 
@@ -791,7 +809,7 @@ test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and f
         FORMATS.OPENAI
       );
       assert.equal("reasoning" in foldedDisabled, false);
-      assert.equal("reasoning_effort" in foldedDisabled, false);
+      assert.equal(foldedDisabled.reasoning_effort, "low");
 
       // Active reasoning_effort survives both paths
       const sanitizedActive = sanitizeReasoningEffortForProvider(
@@ -809,6 +827,65 @@ test("mistral-5-* and mistral-large-4*: sanitizeReasoningEffortForProvider and f
       );
       assert.equal("reasoning" in foldedActive, false);
       assert.equal(foldedActive.reasoning_effort, "medium");
+    }
+  }
+});
+
+test("models that can stop thinking get none for off, and keep none and minimal as sent", () => {
+  for (const provider of ["mistral", "mistral-vibe"]) {
+    const model = "mistral-medium-3-5";
+    for (const [sent, expected] of [
+      ["off", "none"],
+      ["none", "none"],
+      ["minimal", "minimal"],
+    ]) {
+      const direct = sanitizeReasoningEffortForProvider(
+        { model, messages: [], reasoning_effort: sent },
+        provider,
+        model,
+        null
+      ) as Record<string, unknown>;
+      assert.equal(direct.reasoning_effort, expected, `${provider} reasoning_effort ${sent}`);
+
+      const nested: Record<string, unknown> = {
+        model,
+        messages: [{ role: "user", content: "hi" }],
+        reasoning: { effort: sent },
+      };
+      stripUnsupportedParams(provider, model, nested);
+      assert.equal(nested.reasoning_effort, expected, `${provider} reasoning.effort ${sent}`);
+    }
+  }
+});
+
+test("a dashboard filter that blocks reasoning also blocks the effort inside the object", () => {
+  const model = "mistral-large-4";
+  const filters = [
+    { block: ["reasoning"], allow: [] },
+    { block: [], allow: [], models: { [model]: { block: ["reasoning"] } } },
+  ];
+  const request = (extra: Record<string, unknown>): Record<string, unknown> => ({
+    model,
+    messages: [{ role: "user", content: "hi" }],
+    ...extra,
+  });
+  for (const provider of ["mistral", "mistral-vibe"]) {
+    try {
+      for (const filter of filters) {
+        setParamFilterConfig(provider, filter);
+        const blocked = request({ reasoning: { effort: "high" } });
+        stripUnsupportedParams(provider, model, blocked);
+        assert.equal("reasoning" in blocked, false, provider);
+        assert.equal("reasoning_effort" in blocked, false, provider);
+
+        // The filter names `reasoning` only: an effort sent in its own field still goes out.
+        const own = request({ reasoning: { effort: "high" }, reasoning_effort: "medium" });
+        stripUnsupportedParams(provider, model, own);
+        assert.equal("reasoning" in own, false, provider);
+        assert.equal(own.reasoning_effort, "medium", provider);
+      }
+    } finally {
+      deleteParamFilterConfig(provider);
     }
   }
 });

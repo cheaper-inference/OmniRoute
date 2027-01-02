@@ -263,7 +263,7 @@ const isDroppableTopLevelName = (name: unknown): name is string =>
 
 const FLAT_EXTRA_FIELD_RE =
   /\b(?:extra inputs are not permitted|extra_forbidden|unrecognized|unsupported parameter|unknown parameter|unexpected (?:field|parameter|keyword))\b/i;
-const FLAT_ENUM_ERROR_RE = /\b(?:input should be|invalid.*value|enum|literal_error)\b/i;
+const FLAT_ENUM_ERROR_RE = /\b(?:input should be|invalid.{0,80}value|enum|literal_error)\b/i;
 
 function detectFlatJsonRejectedTopLevelField(
   bodyText: string,

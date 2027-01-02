@@ -21,7 +21,7 @@
  * Azure Foundry reasoning matrix, openai-python#2072.
  */
 
-import { isMistralDisabledEffort, isMistralProvider } from "../config/mistralProvider.ts";
+import { isMistralProvider, mistralReasoningEffort } from "../config/mistralProvider.ts";
 import { FORMATS } from "../translator/formats.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -186,7 +186,7 @@ function resolveFoldedReasoningEffort(next: JsonRecord, isMistral: boolean): str
   const effort = next.reasoning_effort ?? nestedEffort;
   if (typeof effort !== "string") return null;
   const model = typeof next.model === "string" ? next.model : undefined;
-  return isMistral && isMistralDisabledEffort(model, effort) ? null : effort;
+  return isMistral ? mistralReasoningEffort(model, effort) : effort;
 }
 
 /**
@@ -210,14 +210,7 @@ export function foldReasoningForOpenAIChat<T extends Record<string, unknown>>(
 
   const next: JsonRecord = { ...record };
   const effort = resolveFoldedReasoningEffort(next, isMistral);
-  if (effort !== null) {
-    next.reasoning_effort = effort;
-  } else if (
-    isMistral &&
-    isMistralDisabledEffort(next.model as string | undefined, next.reasoning_effort)
-  ) {
-    delete next.reasoning_effort;
-  }
+  if (effort !== null) next.reasoning_effort = effort;
   delete next.reasoning;
   return next as T;
 }
