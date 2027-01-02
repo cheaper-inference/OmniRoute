@@ -9,16 +9,22 @@ const TOOL_FIELDS = [
   "output",
 ] as const;
 
-export function conversationSignatureFields(item: unknown): Record<string, unknown> {
-  if (!item || typeof item !== "object" || Array.isArray(item)) return {};
-  const record = item as Record<string, unknown>;
-  const fields: Record<string, unknown> = {};
+type ToolFields = Partial<Record<(typeof TOOL_FIELDS)[number], unknown>>;
+type SignatureFields = ToolFields & { type?: string };
+
+function isConversationItem(value: unknown): value is ToolFields & { type?: unknown } {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function conversationSignatureFields(item: unknown): SignatureFields {
+  if (!isConversationItem(item)) return {};
+  const fields: SignatureFields = {};
   for (const key of TOOL_FIELDS) {
-    if (record[key] !== undefined) fields[key] = record[key];
+    if (item[key] !== undefined) fields[key] = item[key];
   }
   // Responses message items and plain Chat messages keep their existing keys.
-  if (typeof record.type === "string" && record.type !== "message") {
-    fields.type = record.type;
+  if (typeof item.type === "string" && item.type !== "message") {
+    fields.type = item.type;
   }
   return fields;
 }

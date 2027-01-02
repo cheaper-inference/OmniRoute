@@ -58,3 +58,15 @@ test("role and content never enter the signature fields", () => {
   const fields = conversationSignatureFields({ role: "tool", content: "x", name: "n" });
   assert.deepEqual(Object.keys(fields), ["name"]);
 });
+
+test("falsy tool values retain canonical field order regardless of input order", () => {
+  const item = Object.freeze({
+    type: "function_call_output",
+    output: false,
+    arguments: 0,
+    name: "",
+  });
+  const fields = conversationSignatureFields(item);
+  assert.deepEqual(fields, item);
+  assert.deepEqual(Object.keys(fields), ["name", "arguments", "output", "type"]);
+});
