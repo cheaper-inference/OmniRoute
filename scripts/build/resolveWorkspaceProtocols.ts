@@ -7,7 +7,7 @@
  * actual version before npm pack/publish sees them.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, type Stats } from "node:fs";
 import { join } from "node:path";
 import * as yaml from "js-yaml";
 
@@ -19,6 +19,14 @@ const DEPENDENCY_FIELDS = [
   "peerDependencies",
   "optionalDependencies",
 ] as const;
+
+function isWorkspaceList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 /**
  * Parse a simple workspace glob entry into concrete directories relative to a root.
@@ -76,8 +84,8 @@ export function collectWorkspaceVersions(projectRoot: string): Map<string, strin
   const pnpmWorkspacePath = join(projectRoot, "pnpm-workspace.yaml");
   try {
     const yamlContent = readFileSync(pnpmWorkspacePath, "utf8");
-    const doc = yaml.load(yamlContent) as { packages?: unknown } | null | undefined;
-    if (doc && Array.isArray(doc.packages)) {
+    const doc = yaml.load(yamlContent);
+    if (isRecord(doc) && isWorkspaceList(doc.packages)) {
       for (const entry of doc.packages) {
         if (typeof entry === "string" && entry) {
           workspaceEntries.push(entry);
@@ -125,11 +133,11 @@ export function resolvePackageJsonWorkspaceProtocols(
 
   for (const field of DEPENDENCY_FIELDS) {
     const deps = pkg[field];
-    if (!deps || typeof deps !== "object" || Array.isArray(deps)) continue;
+    if (!isRecord(deps)) continue;
 
     const resolvedDeps: Record<string, string> = {};
     let changed = false;
-    for (const [depName, versionSpec] of Object.entries(deps as Record<string, unknown>)) {
+    for (const [depName, versionSpec] of Object.entries(deps)) {
       if (typeof versionSpec !== "string") {
         resolvedDeps[depName] = String(versionSpec ?? "");
         continue;
@@ -183,8 +191,8 @@ export function resolvePackageJsonWorkspaceProtocols(
 export function hasWorkspaceProtocol(pkg: Record<string, unknown>): boolean {
   for (const field of DEPENDENCY_FIELDS) {
     const deps = pkg[field];
-    if (!deps || typeof deps !== "object" || Array.isArray(deps)) continue;
-    for (const versionSpec of Object.values(deps as Record<string, unknown>)) {
+    if (!isRecord(deps)) continue;
+    for (const versionSpec of Object.values(deps)) {
       if (typeof versionSpec === "string" && WORKSPACE_PROTOCOL_RE.test(versionSpec)) {
         return true;
       }
@@ -211,7 +219,7 @@ export function findPackageJsonFiles(dir: string, maxDepth = 10): string[] {
   for (const entry of entries) {
     if (entry === "node_modules") continue;
     const fullPath = join(dir, entry);
-    let stat;
+    let stat: Stats;
     try {
       stat = statSync(fullPath);
     } catch {
