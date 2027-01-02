@@ -277,7 +277,8 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     toStreamFailureStatus(response.status_code) ??
     toStreamFailureStatus(response.status) ??
     toStreamFailureStatus(record.status_code) ??
-    toStreamFailureStatus(record.status);
+    toStreamFailureStatus(record.status) ??
+    toStreamFailureStatus(error.code);
   const subscriptionSharingQuota = isSubscriptionSharingStreamQuota(
     type,
     code,
@@ -464,6 +465,52 @@ function antigravityFailure(payload: unknown, status: number, publicMessage: str
  * the canonical public boundary. Callers must never forward the raw payload for these events.
  * `clientFormat` matters only when the payload goes to the client: it picks the error envelope.
  */
+const WRAPPED_RESPONSE_CONTENT_KEYS = [
+  "candidates",
+  "choices",
+  "output",
+  "parts",
+  "delta",
+  "content_block",
+  "text",
+  "message",
+  "content",
+  "tool_calls",
+  "tool_use",
+  "function_call",
+  "function_call_output",
+  "functionCall",
+  "reasoning",
+  "reasoning_content",
+  "thinking",
+] as const;
+
+function hasNonEmptyWrappedErrorValue(value: unknown): boolean {
+  if (typeof value === "string") return value.trim().length > 0;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return Object.keys(value).length > 0;
+  }
+  return false;
+}
+
+function hasWrappedResponseErrorEnvelope(record: JsonRecord): boolean {
+  const rawResponse = record.response;
+  if (!rawResponse || typeof rawResponse !== "object" || Array.isArray(rawResponse)) {
+    return false;
+  }
+  const response = rawResponse as JsonRecord;
+  if (!hasNonEmptyWrappedErrorValue(response.error)) return false;
+  const emptyChoices = Array.isArray(record.choices) && record.choices.length === 0;
+  if (
+    WRAPPED_RESPONSE_CONTENT_KEYS.some(
+      (key) => key in record && !(key === "choices" && emptyChoices)
+    )
+  ) {
+    return false;
+  }
+  return !WRAPPED_RESPONSE_CONTENT_KEYS.some((key) => key in response);
+}
+
 export function projectStreamFailureEvent(
   payload: unknown,
   clientFormat?: string | null
@@ -477,7 +524,14 @@ export function projectStreamFailureEvent(
     record.type === "response.failed" ||
     (record.type === "response.completed" && response.status === "failed");
   const isClaudeFailure = record.type === "error";
-  if (!isResponsesFailure && !isClaudeFailure && !hasRootError) return null;
+  const hasWrappedResponseError =
+    !isResponsesFailure &&
+    !isClaudeFailure &&
+    !hasRootError &&
+    hasWrappedResponseErrorEnvelope(record);
+  if (!isResponsesFailure && !isClaudeFailure && !hasRootError && !hasWrappedResponseError) {
+    return null;
+  }
 
   const internalFailure = normalizeStreamFailurePayload(record);
   if (!internalFailure) return null;

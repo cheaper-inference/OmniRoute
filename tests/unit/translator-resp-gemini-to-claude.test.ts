@@ -390,3 +390,167 @@ test("Gemini -> Claude stream: a signature on a re-sent call snapshot stays with
   assert.equal(getGeminiThoughtSignature("conn-resent:call-a"), "sig-a");
   assert.equal(getGeminiThoughtSignature("conn-resent:call-b"), null);
 });
+
+test("Gemini -> Claude stream: mid-stream error chunks set state.upstreamError while promptFeedback/empty error return null", () => {
+  const directState: Record<string, unknown> = {};
+  const directOut = geminiToClaudeResponse(
+    { error: { code: 503, message: "Service unavailable", status: "UNAVAILABLE" } },
+    directState
+  );
+  assert.equal(directOut, null);
+  assert.deepEqual(directState.upstreamError, {
+    status: 503,
+    type: "server_error",
+    code: "UNAVAILABLE",
+    message: "Service unavailable",
+  });
+
+  const wrappedState: Record<string, unknown> = {};
+  const wrappedOut = geminiToClaudeResponse(
+    { response: { error: { code: 429, message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } } },
+    wrappedState
+  );
+  assert.equal(wrappedOut, null);
+  assert.deepEqual(wrappedState.upstreamError, {
+    status: 429,
+    type: "rate_limit_error",
+    code: "RESOURCE_EXHAUSTED",
+    message: "Quota exceeded",
+  });
+
+  const feedbackState: Record<string, unknown> = {};
+  assert.equal(
+    geminiToClaudeResponse({ promptFeedback: { blockReason: "SAFETY" } }, feedbackState),
+    null
+  );
+  assert.equal(feedbackState.upstreamError, undefined);
+
+  const emptyErrState: Record<string, unknown> = {};
+  assert.equal(geminiToClaudeResponse({ response: { error: {} } }, emptyErrState), null);
+  assert.equal(emptyErrState.upstreamError, undefined);
+});
+
+test("Gemini -> Claude stream: EOF flushes buffered markdown/xml text and flags stream_early_eof without finishReason", () => {
+  // 1) Markdown buffer held across chunk boundary + early EOF
+  const mdState: Record<string, unknown> = {};
+  const chunk1 = geminiToClaudeResponse(
+    {
+      responseId: "resp-eof-md",
+      modelVersion: "gemini-2.5-pro",
+      candidates: [{ content: { parts: [{ text: "Run `" }] } }],
+    },
+    mdState
+  );
+  assert.equal(mdState._markdownBuffer, "`");
+  const flushedMd = geminiToClaudeResponse(null, mdState);
+  assert.ok(Array.isArray(flushedMd) && flushedMd.length > 0);
+  const flushedMdDeltas = flushedMd
+    .filter((e) => e.type === "content_block_delta")
+    .map((e) => e.delta.text)
+    .join("");
+  assert.equal(flushedMdDeltas, "`");
+  assert.ok(flushedMd.some((e) => e.type === "content_block_stop"));
+  assert.ok(flushedMd.some((e) => e.type === "error"));
+  assert.equal((mdState.upstreamError as { code?: string })?.code, "stream_early_eof");
+  assert.equal((mdState.upstreamError as { status?: number })?.status, 502);
+  assert.ok(chunk1.some((e) => e.type === "message_start"));
+
+  // 2) XML invoke buffer held + early EOF (without prior openTextBlockIdx)
+  const xmlState: Record<string, unknown> = {};
+  geminiToClaudeResponse(
+    {
+      responseId: "resp-eof-xml",
+      modelVersion: "gemini-2.5-pro",
+      candidates: [{ content: { parts: [{ text: "prefix" }] } }],
+    },
+    xmlState
+  );
+  xmlState._xmlInvokeBuffer = '<invoke name="test">';
+  const flushedXml = geminiToClaudeResponse(null, xmlState);
+  assert.ok(Array.isArray(flushedXml));
+  const flushedXmlDeltas = flushedXml
+    .filter((e) => e.type === "content_block_delta")
+    .map((e) => e.delta.text)
+    .join("");
+  assert.equal(flushedXmlDeltas, '<invoke name="test">');
+  assert.ok(flushedXml.some((e) => e.type === "content_block_stop"));
+  assert.ok(flushedXml.some((e) => e.type === "error"));
+  assert.equal((xmlState.upstreamError as { code?: string })?.code, "stream_early_eof");
+
+  // 3) doneMarkerSeen suppresses stream_early_eof and closes cleanly
+  const doneState: Record<string, unknown> = { doneMarkerSeen: true };
+  geminiToClaudeResponse(
+    {
+      responseId: "resp-done",
+      modelVersion: "gemini-2.5-pro",
+      candidates: [{ content: { parts: [{ text: "done `" }] } }],
+    },
+    doneState
+  );
+  const flushedDone = geminiToClaudeResponse(null, doneState);
+  assert.ok(Array.isArray(flushedDone));
+  assert.equal(doneState.upstreamError, undefined);
+  assert.ok(flushedDone.some((e) => e.type === "content_block_delta" && e.delta.text === "`"));
+  assert.ok(flushedDone.some((e) => e.type === "message_stop"));
+
+  // 4) Already finished stream returns null on EOF
+  const finishedState: Record<string, unknown> = {};
+  geminiToClaudeResponse(
+    {
+      responseId: "resp-fin",
+      candidates: [{ content: { parts: [{ text: "ok" }] }, finishReason: "STOP" }],
+    },
+    finishedState
+  );
+  assert.equal(geminiToClaudeResponse(null, finishedState), null);
+  assert.equal(finishedState.upstreamError, undefined);
+});
+
+test("Gemini -> Claude createSSEStream: flushes buffered markdown and reports stream_early_eof on cut stream", async () => {
+  const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+  const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+  const { initTranslators } = await import("../../open-sse/translator/index.ts");
+  initTranslators();
+
+  const failures: Array<{ status?: number; code?: string }> = [];
+  const sseStream = createSSEStream({
+    mode: "translate",
+    targetFormat: FORMATS.GEMINI,
+    sourceFormat: FORMATS.CLAUDE,
+    clientResponseFormat: FORMATS.CLAUDE,
+    provider: "gemini",
+    model: "gemini-2.5-pro",
+    pendingRequestId: false,
+    body: { model: "gemini-2.5-pro", messages: [{ role: "user", content: "hi" }], stream: true },
+    onFailure: (failure: { status?: number; code?: string }) => {
+      failures.push(failure);
+      return true;
+    },
+  });
+  const encoder = new TextEncoder();
+  const upstream = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              responseId: "resp-cut-sse",
+              modelVersion: "gemini-2.5-pro",
+              candidates: [{ content: { parts: [{ text: "Hello `" }] } }],
+            })}\n\n`
+          )
+        );
+        controller.close();
+      },
+    }),
+    { status: 200, headers: { "content-type": "text/event-stream" } }
+  );
+  const text = await new Response(upstream.body!.pipeThrough(sseStream)).text();
+  assert.match(text, /"text":"Hello "/);
+  assert.match(text, /"text":"`"/);
+  assert.match(text, /event: error/);
+  assert.doesNotMatch(text, /"stop_reason":"end_turn"/);
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].code, "stream_early_eof");
+  assert.equal(failures[0].status, 502);
+});

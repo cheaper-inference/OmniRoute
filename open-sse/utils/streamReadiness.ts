@@ -247,14 +247,60 @@ const CONTENT_BEARING_KEYS = [
   "function_call_output",
 ];
 
+const WRAPPED_RESPONSE_CONTENT_KEYS = [
+  "candidates",
+  "choices",
+  "output",
+  "parts",
+  "delta",
+  "content_block",
+  "text",
+  "message",
+  "content",
+  "tool_calls",
+  "tool_use",
+  "function_call",
+  "function_call_output",
+  "functionCall",
+  "reasoning",
+  "reasoning_content",
+  "thinking",
+];
+
+function hasNonEmptyErrorValue(value: unknown): boolean {
+  if (typeof value === "string") return value.trim().length > 0;
+  if (isRecord(value)) return Object.keys(value).length > 0;
+  return false;
+}
+
+function getWrappedResponseError(payload: Record<string, unknown>): unknown {
+  if (!isRecord(payload.response)) return undefined;
+  const response = payload.response;
+  if (!hasNonEmptyErrorValue(response.error)) return undefined;
+  const emptyChoices = Array.isArray(payload.choices) && payload.choices.length === 0;
+  if (
+    CONTENT_BEARING_KEYS.some(
+      (key) => key !== "response" && key in payload && !(key === "choices" && emptyChoices)
+    )
+  ) {
+    return undefined;
+  }
+  if (WRAPPED_RESPONSE_CONTENT_KEYS.some((key) => key in response)) {
+    return undefined;
+  }
+  return response.error;
+}
+
 function isErrorOnlyStructuredPayload(payload: Record<string, unknown>): boolean {
-  if (!("error" in payload)) return false;
-  // A relay forwarding a dead downstream sends `{choices: [], error}`: no completion in it.
-  const emptyChoices =
-    Array.isArray(payload.choices) && payload.choices.length === 0 && payload.error;
-  return !CONTENT_BEARING_KEYS.some(
-    (key) => key in payload && !(key === "choices" && emptyChoices)
-  );
+  if ("error" in payload) {
+    // A relay forwarding a dead downstream sends `{choices: [], error}`: no completion in it.
+    const emptyChoices =
+      Array.isArray(payload.choices) && payload.choices.length === 0 && payload.error;
+    return !CONTENT_BEARING_KEYS.some(
+      (key) => key in payload && !(key === "choices" && emptyChoices)
+    );
+  }
+  return getWrappedResponseError(payload) !== undefined;
 }
 
 function isNonOutputLifecycle(payload: unknown, eventType: string): boolean {
@@ -380,6 +426,7 @@ export function frameHasStructuredStreamError(frame: string): boolean {
         return true;
       }
       if (isSubstantiveErrorValue(parsed.error)) return true;
+      if (getWrappedResponseError(parsed) !== undefined) return true;
       const nestedResponse = isRecord(parsed.response) ? parsed.response : null;
       if (nestedResponse?.status === "failed" && nestedResponse.error != null) return true;
     } catch {
@@ -675,7 +722,8 @@ function recordErrorOnlyFrame(
   state: StreamReadinessSignalState,
   payload: Record<string, unknown>
 ): void {
-  const error = payload.error;
+  const response = isRecord(payload.response) ? payload.response : null;
+  const error = "error" in payload ? payload.error : getWrappedResponseError(payload);
   const rawMessage =
     typeof error === "string"
       ? error
@@ -686,7 +734,13 @@ function recordErrorOnlyFrame(
   if (diagnostic) state.upstreamDiagnostic = diagnostic;
   if (!isRecord(error)) return;
   state.upstreamErrorFields = {
-    status: error.status_code ?? error.status ?? payload.status_code ?? payload.status,
+    status:
+      error.status_code ??
+      error.status ??
+      response?.status_code ??
+      response?.status ??
+      payload.status_code ??
+      payload.status,
     code: error.code,
     type: error.type,
     message: rawMessage,
