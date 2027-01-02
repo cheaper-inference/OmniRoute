@@ -790,6 +790,17 @@ These run on a cron schedule (and `workflow_dispatch`), never on PRs. All are ad
 | `nightly-mutation`     | Stryker mutation-testing score over the fast unit lane — surviving mutants surface weak asserts                                                     | **Advisory** |
 | `nightly-compat`       | Node engine compatibility matrix across the supported `engines.node` ranges                                                                         | **Advisory** |
 
+Release-Green (`nightly-release-green.yml`) also runs `check:fresh-install-natives` in its scheduled
+sweeps, never on a push. It resolves our declared dependencies the way `npm install -g omniroute`
+does, without our lockfile or `overrides`, and downloads no package. A native package that resolves
+to several versions is HARD. A native package newer than `package-lock.json` is only listed. When npm
+does not resolve, the item is reported as DRIFT, `not measured`.
+
+`tests/unit/build/package-rehearsal-contract.test.ts` keeps `ci.yml`, `preview-artifact.yml`,
+Release-Green and `preflight-build.sh` on the package that `npm-publish.yml` ships: the same scripts
+that change its content, in the same order, and the same boot options. `check:pack-boot` generates
+the CLI commands for its own pack and then restores the committed files.
+
 Performance baselines (heap, TTFB, build time) are recorded, not gated: see [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---

@@ -83,6 +83,19 @@ export function resolveMinReleaseAgeBefore({ env, now }) {
   return hours === 0 ? null : before.toISOString();
 }
 
+/**
+ * Env for an npm run that behaves like a user's machine. Use an empty cwd and explicit config
+ * paths, since npm run exports config inherited from the caller's checkout, user and global
+ * .npmrc files.
+ */
+export function isolatedNpmEnv(workDir, env = process.env) {
+  return {
+    ...Object.fromEntries(Object.entries(env).filter(([name]) => !/^npm_config_/i.test(name))),
+    NPM_CONFIG_USERCONFIG: path.join(workDir, "smoke-user.npmrc"),
+    NPM_CONFIG_GLOBALCONFIG: path.join(workDir, "smoke-global.npmrc"),
+  };
+}
+
 export function planGlobalInstall({
   workDir,
   prefix,
@@ -97,11 +110,6 @@ export function planGlobalInstall({
   // under comparison itself (check:install-upgrade installs omniroute@<previous>), and one
   // published inside the window, a hotfix on top of a fresh release, would be refused.
   const before = /\.tgz$/i.test(String(spec)) ? resolveMinReleaseAgeBefore({ env, now }) : null;
-  // Use an empty cwd and explicit config paths, since npm run exports config
-  // inherited from the caller's checkout, user and global .npmrc files.
-  const isolated = Object.fromEntries(
-    Object.entries(env).filter(([name]) => !/^npm_config_/i.test(name))
-  );
   return {
     args: [
       "install",
@@ -117,9 +125,7 @@ export function planGlobalInstall({
     ],
     cwd: workDir,
     env: {
-      ...isolated,
-      NPM_CONFIG_USERCONFIG: path.join(workDir, "smoke-user.npmrc"),
-      NPM_CONFIG_GLOBALCONFIG: path.join(workDir, "smoke-global.npmrc"),
+      ...isolatedNpmEnv(workDir, env),
       DATA_DIR: path.join(workDir, "install-data"),
       // With npm 11.15 the lifecycle is active. Its upstream switch suppresses
       // the CUDA download and keeps the optional graph available for the CPU test.
@@ -134,6 +140,18 @@ export function readSmokeOption(argv, flag) {
   const value = argv[index + 1];
   if (!value || value.startsWith("--")) throw new Error(`${flag} requires a value`);
   return value;
+}
+
+/**
+ * The install profile and SQLite driver of a run. ci.yml, preview-artifact.yml, Release-Green and
+ * preflight-build.sh pass neither option, so these defaults are what the rehearsals prove.
+ */
+export function resolveSmokeOptions(argv) {
+  const profile = readSmokeOption(argv, "--install-profile") ?? "ignore-scripts";
+  const driver = readSmokeOption(argv, "--sqlite-driver") ?? "sql.js";
+  if (!["sql.js", "better-sqlite3"].includes(driver))
+    throw new Error(`unknown SQLite profile: ${driver}`);
+  return { profile, driver };
 }
 
 export function runSmokeNpm(args, { npmCli, ...options }) {
@@ -362,10 +380,45 @@ export function verifyPrebuiltTarball(
   return absolute;
 }
 
+/** Writes bin/cli/api-commands/, which no other build step reads. npm-publish.yml runs it too. */
+export const CLI_COMMANDS_GENERATOR = "scripts/cli/generate-api-commands.mjs";
+
+/**
+ * `npm pack` of `root` with the CLI commands the publication generates. Some of those files are
+ * tracked and the committed copies are older, so they are put back when the pack ends: a build must
+ * not leave local changes, which self-update refuses.
+ */
+function packWithGeneratedCommands(root, destDir) {
+  const commands = path.join(root, "bin", "cli", "api-commands");
+  const committed = path.join(destDir, "committed-api-commands");
+  const copy = { recursive: true, preserveTimestamps: true };
+  // With a listener the signal stops npm but not this process, so `finally` still runs.
+  const stop = (signal) => process.exit(128 + os.constants.signals[signal]);
+  const signals = ["SIGINT", "SIGTERM"];
+  for (const signal of signals) process.once(signal, stop);
+  fs.cpSync(commands, committed, copy);
+  try {
+    execFileSync(process.execPath, [path.join(root, CLI_COMMANDS_GENERATOR)], {
+      cwd: root,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    return execFileSync(
+      "npm",
+      ["pack", "--ignore-scripts", "--json", "--pack-destination", destDir],
+      { cwd: root, encoding: "utf8", maxBuffer: 128 * 1024 * 1024 }
+    );
+  } finally {
+    fs.rmSync(commands, { recursive: true, force: true });
+    fs.cpSync(committed, commands, copy);
+    // A pending signal is delivered before setImmediate runs.
+    setImmediate(() => signals.forEach((signal) => process.off(signal, stop)));
+  }
+}
+
 /**
  * The tarball a gate should install: the validated prebuilt one when given, otherwise a
- * fresh `npm pack` of `root` into `destDir` (the historical behavior). `pack` is injectable
- * so the no-pack path is testable without packing anything.
+ * fresh `npm pack` of `root` into `destDir`. `pack` is injectable so the no-pack path is
+ * testable without packing anything.
  */
 export function obtainTarball({
   root,
@@ -373,12 +426,7 @@ export function obtainTarball({
   prebuilt,
   expectedName,
   expectedVersion,
-  pack = (cwd, dest) =>
-    execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", dest], {
-      cwd,
-      encoding: "utf8",
-      maxBuffer: 128 * 1024 * 1024,
-    }),
+  pack = packWithGeneratedCommands,
   exists = fs.existsSync,
   readManifest = readTarballManifest,
 }) {
@@ -806,6 +854,20 @@ async function loadConsumerSqliteProbe() {
   return (await import("../../bin/cli/runtime/nativeDeps.mjs")).probeBetterSqlite;
 }
 
+/**
+ * Loads every native binding of the installed package, whichever driver the server boots on.
+ * Only --sqlite-driver better-sqlite3 used to do it, so a dependency update that nested a second
+ * onnxruntime-node passed every rehearsal and first failed in npm-publish.yml, after the tag.
+ */
+async function verifyNativeBindings(packageRoot, profile) {
+  const probeBetterSqlite = await loadConsumerSqliteProbe();
+  if (!probeBetterSqlite(path.join(packageRoot, "dist"))) {
+    throw new Error("consumer better-sqlite3 failed SELECT 42 in :memory:");
+  }
+  log("consumer better-sqlite3 passed SELECT 42 in :memory:");
+  verifyOptionalCpuRuntime(packageRoot, profile);
+}
+
 async function main() {
   const ROOT = process.cwd();
   const argv = process.argv.slice(2);
@@ -849,10 +911,7 @@ async function main() {
       expectedVersion,
     });
     await verifyTarballDigest(tarball, readSmokeOption(argv, "--tarball-sha256"));
-    const profile = readSmokeOption(argv, "--install-profile") ?? "ignore-scripts";
-    const driver = readSmokeOption(argv, "--sqlite-driver") ?? "sql.js";
-    if (!["sql.js", "better-sqlite3"].includes(driver))
-      throw new Error(`unknown SQLite profile: ${driver}`);
+    const { profile, driver } = resolveSmokeOptions(argv);
     if (driver === "sql.js" && process.platform === "win32") {
       throw new Error("The forced sql.js smoke requires POSIX graceful shutdown");
     }
@@ -879,14 +938,6 @@ async function main() {
       throw new Error("legacy-active install did not execute the package postinstall");
     }
     const packageRoot = packageRootFor(prefix);
-    if (driver === "better-sqlite3") {
-      const probeBetterSqlite = await loadConsumerSqliteProbe();
-      if (!probeBetterSqlite(path.join(packageRoot, "dist"))) {
-        throw new Error("consumer better-sqlite3 failed SELECT 42 in :memory:");
-      }
-      log("consumer better-sqlite3 passed SELECT 42 in :memory:");
-      verifyOptionalCpuRuntime(packageRoot, profile);
-    }
     const missingSqlJsFiles = findMissingSqlJsRuntimeFiles(packageRoot);
     if (missingSqlJsFiles.length > 0) {
       throw new Error(
@@ -921,6 +972,7 @@ async function main() {
       );
     }
     log("installed package contains the external @simplewebauthn/server");
+    await verifyNativeBindings(packageRoot, profile);
 
     const port = pickPort();
     const dataDir = path.join(tmp, "data");
