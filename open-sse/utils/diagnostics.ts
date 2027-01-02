@@ -12,6 +12,7 @@
 import { sanitizeErrorMessage } from "./error.ts";
 import { claudeServerToolUseSchema, claudeWebToolResultSchema } from "./claudeServerToolUse.ts";
 import { classifyFakeSuccessBody } from "../services/errorClassifier.ts";
+import { hasCompactionSummary } from "../translator/helpers/claudeCompaction.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../translator/helpers/responsesTerminalStatus.ts";
 import { geminiReplyHasOutput, geminiReplyOf } from "./geminiJsonOutput.ts";
 import {
@@ -293,6 +294,8 @@ export function detectMalformedNonStream(
       if (b.type === "thinking") return true;
       // Redacted thinking and tool_use are valid structural output.
       if (b.type === "redacted_thinking") return true;
+      // An on-demand compaction is answered with its summary block alone.
+      if (hasCompactionSummary(b)) return true;
       if (b.type === "tool_use" && typeof b.id === "string" && (b.id as string).length > 0) {
         return true;
       }

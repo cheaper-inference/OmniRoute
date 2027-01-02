@@ -1,3 +1,4 @@
+import { hasCompactionSummary } from "../../translator/helpers/claudeCompaction.ts";
 import { hasAnyReasoningSignal } from "../../utils/reasoningFields.ts";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 
@@ -109,12 +110,15 @@ export function asObject(
 
 /**
  * A content_block_start is real signal only for tool_use / redacted_thinking —
- * a tool call is meaningful even before its input_json_delta arrives. text and
+ * a tool call is meaningful even before its input_json_delta arrives — and for an
+ * on-demand compaction, whose whole summary comes in this event with no delta. text and
  * thinking blocks routinely open empty; keep peeking for a delta instead.
  */
 export function contentBlockStartIsRealSignal(parsed: Record<string, unknown>): boolean {
-  const blockType = asObject(parsed, "content_block")?.type;
-  return blockType === "tool_use" || blockType === "redacted_thinking";
+  const block = asObject(parsed, "content_block");
+  return (
+    block?.type === "tool_use" || block?.type === "redacted_thinking" || hasCompactionSummary(block)
+  );
 }
 
 export function buildModelUnavailableFailure(

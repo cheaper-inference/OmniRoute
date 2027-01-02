@@ -235,6 +235,8 @@ const GENERATION_PARAM_KEYS = [
   "web_search_options",
   "search_parameters",
   "service_tier",
+  // Claude: asks for a summary of the conversation instead of its next answer.
+  "compaction",
   // Content filter levels: the client field, and the one /v1beta carries them in.
   "safetySettings",
   "_omnirouteSafetySettings",
