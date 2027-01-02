@@ -75,6 +75,21 @@ export const VIA_PROXY_HEADER = "x-omniroute-via-proxy";
 export const CLIENT_IP_HEADER = "x-omniroute-client-ip";
 
 /**
+ * `<token>|1` when the request came from this same process without the internal mark that the app
+ * adds to its own calls (INTERNAL_CALL_HEADER in open-sse/utils/selfHop.ts). Stamped by the
+ * custom Node server, token-validated like PEER_IP_HEADER and stripped from forwarded headers in
+ * pipeline.ts.
+ * Keep in sync with OWN_PROCESS_HEADER in scripts/dev/peer-stamp.mjs.
+ */
+export const OWN_PROCESS_HEADER = "x-omniroute-own-process";
+
+/**
+ * "1" on a request that OWN_PROCESS_HEADER marked, for the handlers that start a local process
+ * from a client API route. Set by the pipeline, stripped from client input.
+ */
+export const AUTHZ_HEADER_OWN_PROCESS_CALL = "x-omniroute-own-process-call";
+
+/**
  * Trusted locality verdict ("loopback" | "lan" | "remote") that the pipeline
  * computes from the stamped real peer IP and forwards to route handlers. Route
  * code (e.g. cliTokenAuth) reads THIS instead of re-deriving locality from the
@@ -128,4 +143,5 @@ export const AUTHZ_TRUSTED_HEADERS: ReadonlyArray<string> = [
   AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS,
   AUTHZ_HEADER_TRUSTED_PEER_IP,
   AUTHZ_HEADER_TRUSTED_CLIENT_IP,
+  AUTHZ_HEADER_OWN_PROCESS_CALL,
 ];

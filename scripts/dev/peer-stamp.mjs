@@ -1,5 +1,5 @@
-import { isIP, isIPv4, isIPv6 } from "node:net";
-import { randomUUID } from "node:crypto";
+import net, { isIP, isIPv4, isIPv6 } from "node:net";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 /**
  * Trusted peer-IP stamping for the custom Node HTTP servers.
@@ -67,9 +67,29 @@ export const SERVER_OWNED_HEADERS = [
   "x-omniroute-dashboard-local-access",
   "x-omniroute-trusted-peer-ip",
   "x-omniroute-trusted-client-ip",
+  "x-omniroute-own-process-call",
   "x-prerender-revalidate",
   "x-prerender-revalidate-if-generated",
 ];
+
+/**
+ * `<token>|1` when the TCP peer is this same process and no code of the app vouched for the call
+ * (INTERNAL_CALL_HEADER); `<token>|0` otherwise. A call from the server to one of its own
+ * management routes needs the internal mark, which the app adds by itself.
+ *
+ * Keep OWN_PROCESS_HEADER in sync with OWN_PROCESS_HEADER in
+ * src/server/authz/headers.ts (the TS side cannot import this .mjs).
+ */
+export const OWN_PROCESS_HEADER = "x-omniroute-own-process";
+
+/**
+ * Sent by the app's own code on a call to one of its own routes, with the per-process token of
+ * `internalCallToken()`. Checked and removed here, so it never reaches a handler.
+ *
+ * Keep INTERNAL_CALL_HEADER and INTERNAL_CALL_TOKEN_KEY in sync with open-sse/utils/selfHop.ts.
+ */
+export const INTERNAL_CALL_HEADER = "x-omniroute-internal-call";
+const INTERNAL_CALL_TOKEN_KEY = Symbol.for("omniroute.internalCallToken");
 
 /**
  * Cloudflare IPv4 ranges used to authenticate the `cf-connecting-ip` header.
@@ -334,9 +354,147 @@ export function resolveClientIp(headers, peerIp) {
   return normalizeIp(String(headers["x-real-ip"] || "").split(",")[0]) || peer;
 }
 
+const OWN_CONNECTIONS_KEY = Symbol.for("omniroute.ownConnections");
+const IS_OWN_CONNECTION_KEY = Symbol.for("omniroute.isOwnConnection");
+// A request can still be read after the socket that sent it was closed, so a closed connection is
+// remembered a little longer. Short, since another program can be given the same port later.
+const OWN_CONNECTION_GRACE_MS = 10_000;
+
+const plainIp = (address) =>
+  String(address || "")
+    .replace(/^::ffff:/i, "")
+    .toLowerCase();
+
+const isLoopbackIp = (ip) => ip === "::1" || ip.startsWith("127.");
+const isPrivateIp = (ip) => PRIVATE_LAN_PATTERNS.some((re) => re.test(ip));
+
+function isListenPort(port) {
+  const { PORT, DASHBOARD_PORT, API_PORT } = process.env;
+  return [PORT, DASHBOARD_PORT, API_PORT].some((value) => value && Number(value) === port);
+}
+
+/**
+ * Remember both ends of every connection this process opens towards this machine, its private
+ * network or a port it listens on. `isOwnConnection` compares them with the ends of an accepted
+ * socket. Every client in Node (http, https, undici, tls) connects through
+ * `net.Socket.prototype.connect`, so the spelling of the target address does not matter.
+ */
+export function trackOwnConnections() {
+  if (globalThis[OWN_CONNECTIONS_KEY]) return;
+  // By local port. Two connections can share one when they go to different ports.
+  const own = new Map();
+  globalThis[OWN_CONNECTIONS_KEY] = own;
+  // For the code of the app, which cannot import this file (open-sse/utils/selfHop.ts).
+  globalThis[IS_OWN_CONNECTION_KEY] = isOwnConnection;
+  const connect = net.Socket.prototype.connect;
+  net.Socket.prototype.connect = function trackedConnect(...args) {
+    this.once("connect", () => {
+      const port = this.localPort;
+      const target = plainIp(this.remoteAddress);
+      if (!port || !(isLoopbackIp(target) || isPrivateIp(target) || isListenPort(this.remotePort)))
+        return;
+      const entry = { address: plainIp(this.localAddress), targetPort: this.remotePort };
+      const entries = own.get(port) ?? new Set();
+      own.set(port, entries.add(entry));
+      this.once("close", () => {
+        const forget = () => {
+          entries.delete(entry);
+          if (entries.size === 0) own.delete(port);
+        };
+        setTimeout(forget, OWN_CONNECTION_GRACE_MS).unref();
+      });
+    });
+    return connect.apply(this, args);
+  };
+}
+
+/**
+ * True when the accepted socket is the other end of a connection this process opened.
+ *
+ * Linux gives the same local port to two programs when they connect to different ports, so the
+ * port a connection went to has to be the one that accepted it. A container reaching its own
+ * published port is the exception: the call arrives from the address of the bridge, on a port
+ * that the container does not know.
+ *
+ * A port redirect on this same machine (an iptables rule on OUTPUT) is not recognized: from here
+ * it looks just like another program that shares the local port, and that program is local.
+ */
+export function isOwnConnection(socket) {
+  const entries = socket?.remotePort && globalThis[OWN_CONNECTIONS_KEY]?.get(socket.remotePort);
+  if (!entries) return false;
+  const peer = plainIp(socket.remoteAddress);
+  const fromBridge = !isLoopbackIp(peer) && isPrivateIp(peer);
+  return [...entries].some(({ address, targetPort }) =>
+    address === peer ? targetPort === socket.localPort : fromBridge && !isLoopbackIp(address)
+  );
+}
+
+/** The secret that vouches for a call of the app to itself. It never leaves this process. */
+export function internalCallToken() {
+  globalThis[INTERNAL_CALL_TOKEN_KEY] ??= randomBytes(32).toString("hex");
+  return globalThis[INTERNAL_CALL_TOKEN_KEY];
+}
+
+function isSecret(value, secret) {
+  if (typeof value !== "string" || !secret) return false;
+  const provided = Buffer.from(value);
+  const expected = Buffer.from(secret);
+  return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
+
+/**
+ * The app's fetch marks every call to its own listener (stampOwnListenerSelfHop in
+ * open-sse/utils/selfHop.ts). It also marks the calls of a runtime whose fetch opens no
+ * `net.Socket`.
+ */
+function hasSelfHopMark(headers) {
+  const token = globalThis[Symbol.for("omniroute.selfHopToken")];
+  return isSecret(headers["x-omniroute-self-hop"], token);
+}
+
+// The percent escapes that can hide a dot, a separator or another escape.
+const HIDDEN_PATH_CHARS = { 25: "%", "2e": ".", "2f": "/", "5c": "\\" };
+
+/**
+ * True when the path of a request target carries a `.` or `..` segment, literal or
+ * percent-encoded. Same rule as `hasDotSegment` in src/lib/apiBridgeServer.ts (a test compares
+ * them).
+ */
+export function hasDotSegment(target) {
+  let path = String(target || "").split("?")[0];
+  for (let pass = 0; pass < 8; pass += 1) {
+    const next = path.replace(
+      /%(25|2e|2f|5c)/gi,
+      (_escape, hex) => HIDDEN_PATH_CHARS[hex.toLowerCase()]
+    );
+    if (next === path) break;
+    path = next;
+  }
+  return path.split(/[/\\]/).some((segment) => segment === "." || segment === "..");
+}
+
+/**
+ * Answer 400 to a path with a dot segment.
+ */
+export function refuseDotSegments(req, res) {
+  if (!hasDotSegment(req?.url)) return false;
+  res.statusCode = 400;
+  res.setHeader("content-type", "application/json; charset=utf-8");
+  res.end(
+    JSON.stringify({
+      error: {
+        message: "Invalid request path",
+        type: "invalid_request_error",
+        code: "invalid_path",
+      },
+    })
+  );
+  return true;
+}
+
 /** Strip any client-supplied PEER_IP_HEADER, VIA_PROXY_HEADER, CLIENT_IP_HEADER and
- *  SERVER_OWNED_HEADERS and stamp the real TCP peer IP, a token-protected via-proxy marker and
- *  the client address to judge.
+ *  SERVER_OWNED_HEADERS and stamp the real TCP peer IP, a token-protected via-proxy marker, the
+ *  client address to judge and whether the call came from this same process.
  *  Never throws — a stamping failure must not block a request (it degrades to "locality
  *  unknown" → fail closed in the middleware). */
 export function stampPeerIp(req) {
@@ -346,11 +504,16 @@ export function stampPeerIp(req) {
     delete req.headers[PEER_IP_HEADER];
     delete req.headers[VIA_PROXY_HEADER];
     delete req.headers[CLIENT_IP_HEADER];
+    delete req.headers[OWN_PROCESS_HEADER];
     for (const name of SERVER_OWNED_HEADERS) delete req.headers[name];
+    const vouched = isSecret(req.headers[INTERNAL_CALL_HEADER], internalCallToken());
+    delete req.headers[INTERNAL_CALL_HEADER];
     const ip = req.socket && req.socket.remoteAddress;
     if (ip) {
       const token = ensurePeerStampToken();
       req.headers[PEER_IP_HEADER] = `${token}|${ip}`;
+      const ownCall = !vouched && (isOwnConnection(req.socket) || hasSelfHopMark(req.headers));
+      req.headers[OWN_PROCESS_HEADER] = `${token}|${ownCall ? "1" : "0"}`;
       // Forwarding headers present = request arrived via a reverse proxy; the
       // loopback socket is the proxy hop, not the end-user, so it must not be
       // trusted as local. Token-prefix the marker so a remote caller cannot
@@ -377,9 +540,10 @@ export function stampPeerIp(req) {
   }
 }
 
-/** Wrap a Node request listener so every request is peer-stamped first. */
+/** Wrap a Node request listener so every request is peer-stamped first, with a plain path. */
 export function wrapRequestListenerWithPeerStamp(listener) {
   return function peerStampingRequestHandler(req, res) {
+    if (refuseDotSegments(req, res)) return undefined;
     stampPeerIp(req);
     return listener.call(this, req, res);
   };

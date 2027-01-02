@@ -1,0 +1,1 @@
+- **fix(authz):** the server entry now marks where each request comes from, so management routes tell the server's own calls apart from those of a program on the same machine, and a request path with a `.` or `..` segment gets a 400 ([#25547](https://github.com/cheaper-inference/OmniRoute/pull/25547))

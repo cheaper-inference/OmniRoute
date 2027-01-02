@@ -1,7 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { STATUS_CODES } from "node:http";
-import { relayForwardingHeaders, stampPeerIp } from "./peer-stamp.mjs";
+import {
+  INTERNAL_CALL_HEADER,
+  internalCallToken,
+  relayForwardingHeaders,
+  stampPeerIp,
+} from "./peer-stamp.mjs";
 
 import { loadResponsesPii } from "./responses-pii.mjs";
 const { ResponseOwner, PiiWsError, bindingSchema, sameBinding, DROP_FRAME } =
@@ -561,6 +566,7 @@ async function callInternal(fetchImpl, baseUrl, bridgeSecret, action, payload, f
     headers: {
       "content-type": "application/json",
       "x-omniroute-ws-bridge-secret": bridgeSecret,
+      [INTERNAL_CALL_HEADER]: internalCallToken(),
       ...forwarding,
     },
     signal,

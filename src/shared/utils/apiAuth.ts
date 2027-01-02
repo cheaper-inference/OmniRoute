@@ -14,11 +14,12 @@ import {
   AUTHZ_HEADER_AUTH_LABEL,
   AUTHZ_HEADER_PEER_LOCALITY,
   BOOTSTRAP_TOKEN_HEADER,
+  OWN_PROCESS_HEADER,
   PEER_IP_HEADER,
   VIA_PROXY_HEADER,
 } from "@/server/authz/headers";
 import { LOCAL_CLI_SUBJECT } from "@/server/authz/peerContext";
-import { classifyStampedPeerLocality } from "@/server/authz/peerStamp";
+import { classifyStampedPeerLocality, resolveStampedOwnCall } from "@/server/authz/peerStamp";
 import { classifyHostLocality } from "@/server/authz/routeGuard";
 import { isPublicApiRoute } from "@/shared/constants/publicApiRoutes";
 import {
@@ -208,6 +209,9 @@ export function getRequestPeerLocality(
 
   const stampedPeer = getHeaderValue(request, PEER_IP_HEADER);
   if (stampedPeer !== null) {
+    if (resolveStampedOwnCall(getHeaderValue(request, OWN_PROCESS_HEADER), stampToken)) {
+      return "remote";
+    }
     return classifyStampedPeerLocality(
       stampedPeer,
       getHeaderValue(request, VIA_PROXY_HEADER),
