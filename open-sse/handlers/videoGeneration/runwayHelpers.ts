@@ -25,37 +25,52 @@ export function resultVideoErrorText(err: unknown): string {
   return `Failed to download video: ${sanitizeErrorMessage(upstreamMediaErrorText(err))}`;
 }
 
-export function resolveRunwayPromptImage(body) {
+type RunwayFields = Record<string, unknown>;
+type RunwayVideo = { url: string; format: "mp4" } | { b64_json: string; format: "mp4" };
+
+function isFields(value: unknown): value is RunwayFields {
+  return value !== null && typeof value === "object";
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+export function resolveRunwayPromptImage(body: RunwayFields): string | object | null {
+  const options = isFields(body.provider_options) ? body.provider_options : undefined;
   const directCandidates = [
     body.promptImage,
     body.prompt_image,
     body.image,
     body.image_url,
     body.imageUrl,
-    body.provider_options?.promptImage,
-    body.provider_options?.prompt_image,
+    options?.promptImage,
+    options?.prompt_image,
   ];
 
   for (const candidate of directCandidates) {
     if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
     if (candidate && typeof candidate === "object") return candidate;
-    if (Array.isArray(candidate) && candidate.length > 0) return candidate;
   }
 
   const arrayCandidates = [
     body.imageUrls,
     body.image_urls,
-    body.provider_options?.imageUrls,
-    body.provider_options?.image_urls,
+    options?.imageUrls,
+    options?.image_urls,
   ];
   for (const candidate of arrayCandidates) {
-    if (Array.isArray(candidate) && candidate.length > 0) return candidate;
+    if (isList(candidate) && candidate.length > 0) return candidate;
   }
 
   return null;
 }
 
-export function resolveRunwayRatio(body) {
+export function resolveRunwayRatio(body: RunwayFields): "1280:720" | "720:1280" {
   const aspectRatio = typeof body.aspect_ratio === "string" ? body.aspect_ratio : body.aspectRatio;
   if (aspectRatio === "1280:720" || aspectRatio === "720:1280") return aspectRatio;
   if (aspectRatio === "16:9") return "1280:720";
@@ -72,47 +87,45 @@ export function resolveRunwayRatio(body) {
   return "1280:720";
 }
 
-export function resolveRunwayDuration(body) {
-  if (Number.isFinite(body.duration)) return clampRunwayDuration(body.duration);
-  if (Number.isFinite(body.frames) && Number.isFinite(body.fps) && Number(body.fps) > 0) {
-    return clampRunwayDuration(Number(body.frames) / Number(body.fps));
+export function resolveRunwayDuration(body: RunwayFields): number {
+  if (isFiniteNumber(body.duration)) return clampRunwayDuration(body.duration);
+  if (isFiniteNumber(body.frames) && isFiniteNumber(body.fps) && body.fps > 0) {
+    return clampRunwayDuration(body.frames / body.fps);
   }
   return 5;
 }
 
-function clampRunwayDuration(value) {
-  const duration = Math.round(Number(value));
+function clampRunwayDuration(value: number): number {
+  const duration = Math.round(value);
   if (!Number.isFinite(duration)) return 5;
   return Math.min(10, Math.max(2, duration));
 }
 
-function extractRunwayOutputUrls(task) {
-  const rawOutput = Array.isArray(task?.output)
-    ? task.output
-    : Array.isArray(task?.result)
-      ? task.result
-      : [];
+function extractRunwayOutputUrls(task: unknown): string[] {
+  if (!isFields(task)) return [];
+  const rawOutput = isList(task.output) ? task.output : isList(task.result) ? task.result : [];
   return rawOutput
     .map((entry) => {
       if (typeof entry === "string") return entry;
-      if (!entry || typeof entry !== "object") return null;
+      if (!isFields(entry)) return null;
       return entry.url || entry.uri || entry.videoUrl || entry.video_url || null;
     })
-    .filter((value) => typeof value === "string" && value.length > 0);
+    .filter((value): value is string => typeof value === "string" && value.length > 0);
 }
 
-export function extractRunwayFailureMessage(task) {
+export function extractRunwayFailureMessage(task: unknown): string | null {
+  if (!isFields(task)) return null;
   const directCandidates = [
-    task?.failure,
-    task?.failureReason,
-    task?.error,
-    task?.errorMessage,
-    task?.message,
+    task.failure,
+    task.failureReason,
+    task.error,
+    task.errorMessage,
+    task.message,
   ];
   for (const candidate of directCandidates) {
     if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
   }
-  if (task?.failure && typeof task.failure === "object") {
+  if (isFields(task.failure)) {
     const nestedCandidates = [
       task.failure.message,
       task.failure.reason,
@@ -126,7 +139,11 @@ export function extractRunwayFailureMessage(task) {
   return null;
 }
 
-export async function normalizeRunwayVideoResult(task, body, signal: AbortSignal | null = null) {
+export async function normalizeRunwayVideoResult(
+  task: unknown,
+  body: RunwayFields,
+  signal: AbortSignal | null = null
+): Promise<RunwayVideo[]> {
   const urls = extractRunwayOutputUrls(task);
   if (urls.length === 0) {
     throw new Error(
@@ -137,12 +154,12 @@ export async function normalizeRunwayVideoResult(task, body, signal: AbortSignal
 
   // One byte budget for all outputs, so a task listing many URLs stays under the video cap.
   let remainingBytes: number = UPSTREAM_MEDIA_LIMITS.video.maxBytes;
-  const videos = [];
+  const videos: RunwayVideo[] = [];
   for (const url of urls) {
     let video: Buffer;
     try {
       video = await downloadResultVideo(url, signal, remainingBytes);
-    } catch (err) {
+    } catch (err: unknown) {
       throw new Error(`Runway output fetch failed (${upstreamMediaErrorText(err)})`);
     }
     remainingBytes -= video.length;
