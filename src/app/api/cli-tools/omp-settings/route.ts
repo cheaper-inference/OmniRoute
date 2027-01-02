@@ -40,6 +40,15 @@ const getOmpConfigYmlPath = () => path.join(getOmpDir(), "config.yml");
 
 type YamlMap = Record<string, any>;
 
+async function canAccessOmpPath(resolvePath: () => string): Promise<boolean> {
+  try {
+    await fs.access(resolvePath());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const checkOmpInstalled = async () => {
   const isWindows = os.platform() === "win32";
   try {
@@ -47,31 +56,19 @@ const checkOmpInstalled = async () => {
     await execAsync(command, { windowsHide: true });
     return true;
   } catch {
-    try {
-      await fs.access(getOmpDbPath());
-      return true;
-    } catch {
-      if (isWindows) {
-        try {
-          const appDataPath = path.join(process.env.LOCALAPPDATA || "", "omp", "omp.exe");
-          await fs.access(appDataPath);
-          return true;
-        } catch {}
-        try {
-          const binPath = path.join(os.homedir(), ".omp", "bin", "omp.exe");
-          await fs.access(binPath);
-          return true;
-        } catch {}
-      } else {
-        try {
-          const binPath = path.join(os.homedir(), ".omp", "bin", "omp");
-          await fs.access(binPath);
-          return true;
-        } catch {}
-      }
-      return false;
-    }
+    // OMP may be installed outside PATH.
   }
+
+  if (await canAccessOmpPath(getOmpDbPath)) return true;
+  if (
+    isWindows &&
+    (await canAccessOmpPath(() => path.join(process.env.LOCALAPPDATA || "", "omp", "omp.exe")))
+  ) {
+    return true;
+  }
+  return canAccessOmpPath(() =>
+    path.join(os.homedir(), ".omp", "bin", isWindows ? "omp.exe" : "omp")
+  );
 };
 
 /** Parse a YAML mapping whose `key` (when present) must itself be a mapping. */
