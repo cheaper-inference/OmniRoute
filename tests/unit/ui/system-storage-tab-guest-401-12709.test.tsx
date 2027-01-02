@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import SystemStorageTab from "@/app/(dashboard)/dashboard/settings/components/SystemStorageTab";
 
 vi.mock("next-intl", () => ({
@@ -29,11 +29,11 @@ async function flush() {
 }
 
 describe("#12709 - SystemStorageTab guest-session 401 on /api/settings/database", () => {
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let fetchMock: Mock<typeof fetch>;
 
   beforeEach(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    fetchMock = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/settings/database")) {
         return new Response(
@@ -58,7 +58,7 @@ describe("#12709 - SystemStorageTab guest-session 401 on /api/settings/database"
       }
       return new Response("{}", { status: 200 });
     });
-    (globalThis as any).fetch = fetchMock;
+    vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
@@ -66,6 +66,7 @@ describe("#12709 - SystemStorageTab guest-session 401 on /api/settings/database"
       act(() => root.unmount());
       el.remove();
     }
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -74,7 +75,9 @@ describe("#12709 - SystemStorageTab guest-session 401 on /api/settings/database"
     await flush();
     await flush();
 
-    const dbCall = fetchMock.mock.calls.find((c) => String(c[0]).includes("/api/settings/database"));
+    const dbCall = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/api/settings/database")
+    );
     expect(dbCall).toBeTruthy();
 
     const text = container.textContent || "";

@@ -51,9 +51,9 @@ function findButton(container: HTMLElement, label: string): HTMLButtonElement {
 
 describe("#14846 - SystemStorageTab backup/export with a structured error envelope", () => {
   beforeEach(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.spyOn(console, "error").mockImplementation(() => {});
-    (globalThis as any).fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/db-backups") || url.includes("/api/settings/database")) {
         return new Response(JSON.stringify(AUTH_ENVELOPE), {
@@ -78,6 +78,7 @@ describe("#14846 - SystemStorageTab backup/export with a structured error envelo
       }
       return new Response("{}", { status: 200 });
     });
+    vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
@@ -85,6 +86,7 @@ describe("#14846 - SystemStorageTab backup/export with a structured error envelo
       act(() => root.unmount());
       el.remove();
     }
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 

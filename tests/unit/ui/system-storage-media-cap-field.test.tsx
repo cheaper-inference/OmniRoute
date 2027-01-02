@@ -37,13 +37,13 @@ function setNativeValue(input: HTMLInputElement, value: string) {
 }
 
 describe("SystemStorageTab - media store size cap field", () => {
-  let patches: Array<Record<string, any>>;
+  let patches: Array<{ retention: { mediaStoreMaxMb: number } }>;
 
   beforeEach(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     patches = [];
     vi.spyOn(console, "error").mockImplementation(() => {});
-    (globalThis as any).fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn<typeof fetch>(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = (init?.method || "GET").toUpperCase();
       if (url.endsWith("/api/settings/database")) {
@@ -85,6 +85,7 @@ describe("SystemStorageTab - media store size cap field", () => {
       }
       return new Response("{}", { status: 200 });
     });
+    vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
@@ -92,6 +93,7 @@ describe("SystemStorageTab - media store size cap field", () => {
       act(() => root.unmount());
       el.remove();
     }
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
