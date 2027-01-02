@@ -15,6 +15,8 @@
  * client-side utility.
  */
 
+import { readImportLines } from "../../importLines";
+
 export type ParsedProviderImportEntry = {
   provider: string;
   name: string;
@@ -65,7 +67,13 @@ function pushParsedEntry(
   entries: ParsedProviderImportEntry[],
   errors: ProviderImportParseError[],
   lineNum: number,
-  raw: { provider?: unknown; name?: unknown; apiKey?: unknown; baseUrl?: unknown; priority?: unknown }
+  raw: {
+    provider?: unknown;
+    name?: unknown;
+    apiKey?: unknown;
+    baseUrl?: unknown;
+    priority?: unknown;
+  }
 ): void {
   const provider = typeof raw.provider === "string" ? raw.provider.trim() : "";
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
@@ -103,26 +111,18 @@ function pushParsedEntry(
 }
 
 function parseCsv(text: string): ProviderImportParseResult {
-  const lines = text.split("\n");
   const entries: ParsedProviderImportEntry[] = [];
   const errors: ProviderImportParseError[] = [];
-  let skipped = 0;
+  const result = { entries, errors, skipped: 0 };
   let headerSkipped = false;
 
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i].trim();
-    if (!raw || raw.startsWith("#")) {
-      skipped++;
-      continue;
-    }
-
-    const lineNum = i + 1;
+  for (const { raw, lineNum } of readImportLines(text, result)) {
     const parts = raw.split(",").map((p) => p.trim());
 
     if (!headerSkipped) {
       headerSkipped = true;
       if ((parts[0] || "").toLowerCase() === CSV_HEADER_FIRST_COLUMN) {
-        skipped++;
+        result.skipped++;
         continue;
       }
     }
@@ -136,7 +136,7 @@ function parseCsv(text: string): ProviderImportParseResult {
     pushParsedEntry(entries, errors, lineNum, { provider, name, apiKey, baseUrl, priority });
   }
 
-  return { entries, errors, skipped };
+  return result;
 }
 
 function parseJson(text: string): ProviderImportParseResult {

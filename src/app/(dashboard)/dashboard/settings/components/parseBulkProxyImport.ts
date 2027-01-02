@@ -22,6 +22,7 @@
  */
 
 import { PROXY_REGISTRY_STATUS_VALUES } from "@/shared/constants/proxyRegistryStatus";
+import { readImportLines } from "../../importLines";
 
 export type ParsedProxyEntry = {
   name: string;
@@ -258,21 +259,12 @@ export function parseBulkImportText(text: string): {
   errors: ParseError[];
   skipped: number;
 } {
-  const lines = text.split("\n");
   const entries: ParsedProxyEntry[] = [];
   const errors: ParseError[] = [];
-  let skipped = 0;
+  const result = { entries, errors, skipped: 0 };
   let defaultType = "socks5";
 
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i].trim();
-    if (!raw || raw.startsWith("#")) {
-      skipped++;
-      continue;
-    }
-
-    const lineNum = i + 1;
-
+  for (const { raw, lineNum } of readImportLines(text, result)) {
     // Protocol header: a bare protocol name sets the default for subsequent shorthand lines
     const lower = raw.toLowerCase();
     if (VALID_PROXY_TYPES[lower]) {
@@ -327,5 +319,5 @@ export function parseBulkImportText(text: string): {
     parseShorthandLine(raw, lineNum, defaultType, entries, errors);
   }
 
-  return { entries, errors, skipped };
+  return result;
 }
