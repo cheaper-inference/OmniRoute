@@ -107,6 +107,29 @@ describe("detailed token extraction â€” per provider format", () => {
     assert.equal(getReasoningTokensOrNull(tokens), null, "No reasoning field");
   });
 
+  it("OpenAI Responses API / Codex: reads output_tokens_details.reasoning_tokens (non-zero and explicit 0)", () => {
+    const withReasoning = {
+      input_tokens: 100,
+      output_tokens: 80,
+      output_tokens_details: { reasoning_tokens: 50 },
+    };
+    assert.equal(getReasoningTokensOrNull(withReasoning), 50);
+
+    const explicitZero = {
+      input_tokens: 100,
+      output_tokens: 80,
+      output_tokens_details: { reasoning_tokens: 0 },
+    };
+    assert.equal(getReasoningTokensOrNull(explicitZero), 0);
+
+    const missingDetail = {
+      input_tokens: 100,
+      output_tokens: 80,
+      output_tokens_details: {},
+    };
+    assert.equal(getReasoningTokensOrNull(missingDetail), null);
+  });
+
   it("Antigravity / Gemini: cached input remains a subset of prompt input", () => {
     const tokens = {
       prompt_tokens: 46212,

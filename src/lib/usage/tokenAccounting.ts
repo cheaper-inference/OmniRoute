@@ -238,9 +238,11 @@ export function getPromptCacheCreationTokensOrNull(tokens: unknown): number | nu
 export function getReasoningTokensOrNull(tokens: unknown): number | null {
   const tokenRecord = asRecord(tokens);
   const completionDetails = asRecord(tokenRecord.completion_tokens_details);
+  const outputDetails = asRecord(tokenRecord.output_tokens_details);
   if (
     hasAnyKey(tokenRecord, ["reasoning", "reasoning_tokens"]) ||
-    hasAnyKey(completionDetails, ["reasoning_tokens"])
+    hasAnyKey(completionDetails, ["reasoning_tokens"]) ||
+    hasAnyKey(outputDetails, ["reasoning_tokens"])
   ) {
     return getReasoningTokens(tokens);
   }
