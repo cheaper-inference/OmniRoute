@@ -3,24 +3,28 @@ export function validateBuyerCostMicro(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function usageContainers(payload: unknown): Record<string, unknown>[] {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
-  const record = payload as Record<string, unknown>;
-  return [record, record.message, record.response].flatMap((owner) => {
-    if (!owner || typeof owner !== "object" || Array.isArray(owner)) return [];
-    const usage = (owner as Record<string, unknown>).usage;
-    return usage && typeof usage === "object" && !Array.isArray(usage)
-      ? [usage as Record<string, unknown>]
-      : [];
-  });
+  if (!isRecord(payload)) return [];
+  const containers: Record<string, unknown>[] = [];
+  for (const owner of [payload, payload.message, payload.response]) {
+    if (!isRecord(owner)) continue;
+    const { usage } = owner;
+    if (isRecord(usage)) containers.push(usage);
+  }
+  return containers;
+}
+
+function hasReportedCost(usage: Record<string, unknown>): usage is { buyer_cost_micro: unknown } {
+  return Object.hasOwn(usage, "buyer_cost_micro");
 }
 
 export function readBuyerCostMicro(payload: unknown): number | null | undefined {
-  for (const usage of usageContainers(payload)) {
-    if (Object.hasOwn(usage, "buyer_cost_micro"))
-      return validateBuyerCostMicro(usage.buyer_cost_micro);
-  }
-  return undefined;
+  const reported = usageContainers(payload).find(hasReportedCost);
+  return reported ? validateBuyerCostMicro(reported.buyer_cost_micro) : undefined;
 }
 
 /** A multi-leg log is exact only when every leg reported its micro-dollar charge. */
