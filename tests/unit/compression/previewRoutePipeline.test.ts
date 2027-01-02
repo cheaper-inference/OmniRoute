@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { z } from "zod";
+
+const pipelinePreview = z.object({
+  mode: z.string(),
+  engineBreakdown: z.array(z.object({ engine: z.string() })),
+});
+
 const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "preview-pipe-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET ?? "test-secret-32-chars-min-aaaaaaaa";
@@ -28,14 +35,15 @@ test("pipeline runs the engines in the GIVEN order (reversed vs default rtk→ca
     makeReq({ messages: [{ role: "user", content: text }], pipeline: ["caveman", "rtk"] })
   );
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = pipelinePreview.parse(await res.json());
   assert.equal(body.mode, "stacked");
-  assert.ok(Array.isArray(body.engineBreakdown) && body.engineBreakdown.length >= 2);
-  // Discriminating: default stacked is rtk-first; only the pipeline field makes caveman run first.
-  assert.equal(body.engineBreakdown[0].engine, "caveman");
+  assert.deepEqual(
+    body.engineBreakdown.map((step) => step.engine),
+    ["caveman", "rtk"]
+  );
 });
 
-test("pipeline accepts the 4 schema-restricted engines and does NOT fall back to the default rtk/caveman", async () => {
+test("pipeline runs session-dedup and headroom instead of the default engines", async () => {
   const res = await route.POST(
     makeReq({
       messages: [{ role: "user", content: "x".repeat(80) }],
@@ -43,11 +51,10 @@ test("pipeline accepts the 4 schema-restricted engines and does NOT fall back to
     })
   );
   assert.equal(res.status, 200); // would be 400 if it went through the strict config schema
-  const body = await res.json();
-  // Discriminating: if `pipeline` were stripped, this would be the default rtk→caveman cascade.
-  assert.ok(
-    body.engineBreakdown.every(
-      (e: { engine: string }) => e.engine !== "rtk" && e.engine !== "caveman"
-    )
+  const body = pipelinePreview.parse(await res.json());
+  assert.equal(body.mode, "stacked");
+  assert.deepEqual(
+    body.engineBreakdown.map((step) => step.engine),
+    ["session-dedup", "headroom"]
   );
 });
