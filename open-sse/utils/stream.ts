@@ -161,7 +161,7 @@ import {
   TERMINAL_STREAM_EVENT_TYPES,
 } from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
-import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
+import { withStreamProviderCosts, type StreamCompletePayload } from "./streamCompletePayload.ts";
 import { createUpstreamTerminalObserver } from "./upstreamTerminalObserver.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
 
@@ -1030,9 +1030,10 @@ export function createSSEStream(options: StreamOptions = {}) {
   } = options;
   let buyerCostMicro: number | null = null;
   const clientToolUseNames: string[] = []; // tool_use names the Claude client got, session turns only
-  const onComplete = withBuyerCostMicro(
+  const onComplete = withStreamProviderCosts(
     withToolUseNames(completionCallback, clientToolUseNames),
-    () => buyerCostMicro
+    () => buyerCostMicro,
+    () => responsesCost?.nativeUsd()
   );
   // Request-body-size metric (for monitoring payload size distribution & correlation with TTFT).
   // The size is JSON-serialised byte count; stored as a performance mark detail so monitoring

@@ -1,5 +1,9 @@
 import { normalizeResponsesCompletedUsage } from "./responsesStreamHelpers.ts";
-import { pickReportedCostUsd } from "./usageTracking.ts";
+import {
+  carryCacheCreationMarker,
+  carryEstimatedUsageMarker,
+  pickReportedCostUsd,
+} from "./usageTracking.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -56,6 +60,18 @@ export function readResponsesReportedUsd(
   return undefined;
 }
 
+/** Add verified USD to existing accounting evidence, without replacing exact ticks. */
+export function withReportedResponsesAccounting<T>(usage: T, amountUsd: number | undefined): T {
+  const fields = record(usage);
+  if (!fields || amountUsd === undefined) return usage;
+  const ticks = fields.cost_in_usd_ticks;
+  if (typeof ticks === "number" && Number.isFinite(ticks) && ticks >= 0) return usage;
+  return carryCacheCreationMarker(
+    usage,
+    carryEstimatedUsageMarker(usage, { ...fields, cost_usd: amountUsd })
+  ) as T;
+}
+
 function decimalAmount(amount: number): string {
   const [mantissa, exponent] = String(amount).split("e");
   if (exponent === undefined) return mantissa;
@@ -101,24 +117,28 @@ function terminalResponse(event: JsonRecord | undefined): JsonRecord | undefined
   return record(record(event?.data ?? event)?.response);
 }
 
-/** One tracker per upstream stream, independent of the client token display and billing tally. */
+/** Keep native upstream accounting evidence separate from client projection. */
 export function createResponsesUsageAmountTracker(source: ProviderCostSource) {
   let amountUsd: number | undefined;
+  let nativeAmountUsd: number | undefined;
   return {
     observe(payload: unknown): void {
       const event = record(payload);
       const type = event?.event ?? event?.type;
+      const nativeResponse = terminalResponse(event);
       const usage =
         typeof type === "string" && type.startsWith("response.")
-          ? record(terminalResponse(event)?.usage)
+          ? record(nativeResponse?.usage)
           : record(event?.usage);
       if (
         usage &&
         ["cost", "cost_usd", "cost_in_usd_ticks"].some((key) => Object.hasOwn(usage, key))
       ) {
         amountUsd = readResponsesReportedUsd(usage, source);
+        if (nativeResponse) nativeAmountUsd = amountUsd;
       }
     },
+    nativeUsd: () => nativeAmountUsd,
     apply(payload: unknown): boolean {
       const event = record(payload);
       const response = terminalResponse(event);

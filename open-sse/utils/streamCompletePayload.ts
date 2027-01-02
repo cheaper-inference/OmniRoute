@@ -1,3 +1,5 @@
+import { withReportedResponsesAccounting } from "./responsesReportedUsageAmount.ts";
+
 export type StreamCompletePayload = {
   buyerCostMicro?: number | null;
   status: number;
@@ -45,4 +47,22 @@ export function withBuyerCostMicro(
 ) {
   if (!callback) return null;
   return (payload: StreamCompletePayload) => callback({ ...payload, buyerCostMicro: readCost() });
+}
+
+/** Add verified provider costs to the existing completion callback, not the client payload. */
+export function withStreamProviderCosts(
+  callback: ((payload: StreamCompletePayload) => void) | null,
+  readBuyerCost: () => number | null,
+  readNativeResponsesUsd: () => number | undefined
+) {
+  const withBuyerCost = withBuyerCostMicro(callback, readBuyerCost);
+  if (!withBuyerCost) return null;
+  return (payload: StreamCompletePayload) =>
+    withBuyerCost({
+      ...payload,
+      usage: withReportedResponsesAccounting(
+        payload.usage,
+        payload.status === 200 ? readNativeResponsesUsd() : undefined
+      ),
+    });
 }

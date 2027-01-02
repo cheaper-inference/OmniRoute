@@ -1,0 +1,1 @@
+- **fix(usage):** Record verified provider USD costs for native Responses requests in the existing usage row for both JSON and streaming replies.
