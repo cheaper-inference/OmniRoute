@@ -1,0 +1,1 @@
+- **fix(dashboard):** The quota row of a connection on the provider page now shows how much is left, for example "Monthly 99.9% left", as on the Limits page. It showed the used percentage without saying so, next to a bar that shows what is left. ([#25707](https://github.com/cheaper-inference/OmniRoute/pull/25707)) — thanks @backryun

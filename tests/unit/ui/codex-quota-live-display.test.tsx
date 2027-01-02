@@ -8,7 +8,8 @@ import { useCachedQuotaPolling } from "@/app/(dashboard)/dashboard/usage/compone
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { percent?: string }) =>
+    key === "quotaPercentLeft" ? `${values?.percent}% left` : key,
 }));
 
 const cacheUrl = "/api/usage/provider-limits";
@@ -79,9 +80,9 @@ describe("live cached Codex quota", () => {
       .mockResolvedValue(Response.json(snapshot(25)));
     vi.stubGlobal("fetch", fetcher);
     await mount();
-    expect(element.textContent).toContain("5h 20%");
+    expect(element.textContent).toContain("5h 80% left");
     await tick();
-    expect(element.textContent).toContain("5h 75%");
+    expect(element.textContent).toContain("5h 25% left");
     expect(fetcher).toHaveBeenCalledTimes(2);
     for (const [url, options] of fetcher.mock.calls) {
       expect(url).toBe(cacheUrl);
@@ -148,12 +149,12 @@ describe("live cached Codex quota", () => {
     await tick(20000);
     expect(signal).toBeDefined();
     expect(signal.aborted).toBe(true);
-    expect(element.textContent).toContain("5h 80%");
+    expect(element.textContent).toContain("5h 20% left");
     pending.resolve(Response.json(snapshot(90)));
     await act(async () => {
       await pending.promise;
     });
-    expect(element.textContent).toContain("5h 80%");
+    expect(element.textContent).toContain("5h 20% left");
   });
 
   it("manual refresh re-reads the canonical cache and cannot be overwritten by an older poll", async () => {
@@ -174,7 +175,7 @@ describe("live cached Codex quota", () => {
     await act(async () => {
       await oldRead.promise;
     });
-    expect(element.textContent).toContain("5h 75%");
+    expect(element.textContent).toContain("5h 25% left");
     expect(latest.quotaByConnectionId.account.fetchedAt).toBe("2026-01-01T00:00:30.000Z");
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
       cacheUrl,

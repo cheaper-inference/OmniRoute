@@ -8443,6 +8443,7 @@
     "quotaCredits": "{count} credits",
     "quotaUnlimited": "unlimited",
     "quotaResetIn": "resets in {time}",
+    "quotaPercentLeft": "{percent}% left",
     "quotaMoreWindows": "{count} more usage windows",
     "quotaWindowMonthly": "Monthly",
     "quotaWindowSpark": "Spark",
