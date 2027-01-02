@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   isInterruptedStream,
   isTerminalStreamFrame,
+  readStreamDataLine,
 } from "../../src/lib/playground/streamCompletion.ts";
 
 test("stream EOF after a delta without a terminal event is interrupted", () => {
@@ -27,4 +28,13 @@ test("normal Chat and Responses terminal frames allow completed text", () => {
     assert.equal(isInterruptedStream(isTerminalStreamFrame(frame), "Answer"), false);
   }
   assert.equal(isTerminalStreamFrame({ type: "response.output_text.delta" }), false);
+});
+
+test("SSE data fields accept optional spaces and CRLF without interpreting other fields", () => {
+  assert.equal(readStreamDataLine("data: [DONE]"), "[DONE]");
+  assert.equal(readStreamDataLine("data:[DONE]\r"), "[DONE]");
+  assert.equal(readStreamDataLine('data:{"choices":[]}\r'), '{"choices":[]}');
+  assert.equal(readStreamDataLine("data:"), "");
+  assert.equal(readStreamDataLine(": keepalive"), null);
+  assert.equal(readStreamDataLine("event: response.completed"), null);
 });

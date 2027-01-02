@@ -12,3 +12,8 @@ export function isTerminalStreamFrame(frame: unknown): boolean {
 export function isInterruptedStream(finished: boolean, text: string): boolean {
   return !finished && text.length > 0;
 }
+
+// SSE permits a data field with or without a space after the colon.
+export function readStreamDataLine(line: string): string | null {
+  return line.startsWith("data:") ? line.slice(5).trim() : null;
+}

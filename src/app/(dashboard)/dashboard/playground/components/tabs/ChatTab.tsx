@@ -19,7 +19,11 @@ import ImageResultsInline, {
 } from "../ImageResultsInline";
 import { useStreamMetrics } from "../../hooks/useStreamMetrics";
 import { getModelPricing } from "@/lib/playground/types";
-import { isInterruptedStream, isTerminalStreamFrame } from "@/lib/playground/streamCompletion";
+import {
+  isInterruptedStream,
+  isTerminalStreamFrame,
+  readStreamDataLine,
+} from "@/lib/playground/streamCompletion";
 import type { ConfigState } from "../StudioConfigPane";
 import {
   PLAYGROUND_IMAGE_STREAM_HEADER,
@@ -354,14 +358,14 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
           buffered = done ? "" : (lines.pop() ?? "");
 
           for (const rawLine of lines) {
-            const line = rawLine.trimEnd();
-            if (line === "data: [DONE]") {
-              finished ||= isTerminalStreamFrame("[DONE]");
+            const data = readStreamDataLine(rawLine);
+            if (data === "[DONE]") {
+              finished = true;
               continue;
             }
-            if (line.startsWith("data: ")) {
+            if (data !== null) {
               try {
-                const parsed = JSON.parse(line.slice(6)) as {
+                const parsed = JSON.parse(data) as {
                   type?: string;
                   delta?: string;
                   choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
