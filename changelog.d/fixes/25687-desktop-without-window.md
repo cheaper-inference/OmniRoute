@@ -1,0 +1,1 @@
+- **docs(electron):** the desktop guide now explains how to run the app without a window. Use `--headless`, or `OMNIROUTE_HEADLESS=true` in the environment the app is launched from. With `1`, `yes` or `on`, or with the variable only in `.env`, the window opens on a 404. ([#25687](https://github.com/cheaper-inference/OmniRoute/pull/25687))
