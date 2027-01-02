@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import { z } from "zod";
+
 import {
   MCP_CLOSURE_SPOT_CHECK_PATH,
   computeMcpClosure,
@@ -22,10 +24,15 @@ import {
 // `test:unit` never stalls on a monorepo pack walk / prepare→husky lifecycle.
 
 const ROOT = process.cwd();
+const packageManifest = z.object({ files: z.array(z.string()).default([]) });
+
+function readPackageFiles(): string[] {
+  const manifest: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  return packageManifest.parse(manifest).files;
+}
 
 test("#3578 every MCP-server source file is covered by package.json files", () => {
-  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  const filesEntries: string[] = pkg.files || [];
+  const filesEntries = readPackageFiles();
   const closure = computeMcpClosure(ROOT);
 
   // Sanity: the closure must actually include the file the bug report hit.
@@ -44,8 +51,7 @@ test("#3578 every MCP-server source file is covered by package.json files", () =
 });
 
 test("#3821 package.json files keeps test/spec negations (static)", () => {
-  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  const filesEntries: string[] = pkg.files || [];
+  const filesEntries = readPackageFiles();
   const missing = findMissingPackageFilesTestNegations(filesEntries);
   assert.deepEqual(
     missing,
