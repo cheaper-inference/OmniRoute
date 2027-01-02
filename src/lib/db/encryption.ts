@@ -84,7 +84,10 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { isTestContext, resolveDataDir } from "../dataPaths.ts";
-import { mapProviderSpecificDataSecrets } from "./providers/providerSpecificDataSecrets";
+import {
+  keepUnreadableAccountProxyPasswords,
+  mapProviderSpecificDataSecrets,
+} from "./providers/providerSpecificDataSecrets";
 
 // Same as bin/cli/utils/parseEnvValue.mjs: quoted values are verbatim, and an
 // unquoted `#` preceded by whitespace starts a comment. The copy in
@@ -613,8 +616,12 @@ export function probeStoredSecrets(db: {
  * Encrypt sensitive fields in a connection object (mutates in-place).
  * After decryption that required legacy key, re-encrypt with static key
  * to migrate tokens automatically.
+ * `stored` is the row this write replaces, as it is in the database.
  */
-export function encryptConnectionFields<T extends ConnectionFields | null | undefined>(conn: T): T {
+export function encryptConnectionFields<T extends ConnectionFields | null | undefined>(
+  conn: T,
+  stored?: ConnectionFields | null
+): T {
   if (!isEncryptionEnabled()) return conn;
   if (!conn) return conn;
 
@@ -623,9 +630,12 @@ export function encryptConnectionFields<T extends ConnectionFields | null | unde
   if (conn.refreshToken) conn.refreshToken = encrypt(conn.refreshToken);
   if (conn.idToken) conn.idToken = encrypt(conn.idToken);
   if (conn.providerSpecificData) {
-    conn.providerSpecificData = mapProviderSpecificDataSecrets(conn.providerSpecificData, (value) =>
-      encrypt(value)
+    const kept = keepUnreadableAccountProxyPasswords(
+      conn.providerSpecificData,
+      stored?.providerSpecificData,
+      (value) => looksEncrypted(value) && decrypt(value, { quiet: true }) === null
     );
+    conn.providerSpecificData = mapProviderSpecificDataSecrets(kept, (value) => encrypt(value));
   }
   return conn;
 }

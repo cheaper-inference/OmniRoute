@@ -159,9 +159,15 @@ export function providerSpecificSecretKeysIn(data: Record<string, unknown>): str
   return keys;
 }
 
+/** The proxies typed by hand for one account each: the password is the only secret inside. */
+const ACCOUNT_PROXIES_FIELD = "accountProxies";
+
+/** A typed password that starts like a stored envelope and is not one. It stays as typed. */
+const ONLY_STARTS_LIKE_ENVELOPE_RE = /^enc:v1:(?![0-9a-f]+:[0-9a-f]+:[0-9a-f]+$)/;
+
 type SecretTransform = (
   secret: string,
-  field: ProviderSpecificSecretField
+  field: ProviderSpecificSecretField | typeof ACCOUNT_PROXIES_FIELD
 ) => string | null | undefined;
 
 /**
@@ -193,6 +199,76 @@ function mapSecretValue(
   return changed ? next : value;
 }
 
+/**
+ * Apply `transform` to the password of each inline account proxy, as proxy_registry does for its
+ * own. An entry whose password cannot be read keeps its proxy, with an empty password: the account
+ * must not go out without the proxy.
+ */
+function mapAccountProxyPasswords(entries: unknown, transform: SecretTransform): unknown {
+  if (!Array.isArray(entries)) return entries;
+  let changed = false;
+  const next = entries.map((entry) => {
+    const password: unknown = entry?.proxy?.password;
+    if (typeof password !== "string" || !password) return entry;
+    if (ONLY_STARTS_LIKE_ENVELOPE_RE.test(password)) return entry;
+    const mapped = transform(password, ACCOUNT_PROXIES_FIELD);
+    if (mapped === password) return entry;
+    changed = true;
+    return { ...entry, proxy: { ...entry.proxy, password: mapped ?? "" } };
+  });
+  return changed ? next : entries;
+}
+
+type AccountProxyEntry = {
+  fingerprint?: unknown;
+  proxy?: { type?: unknown; host?: unknown; port?: unknown; password?: unknown };
+} | null;
+
+function accountProxiesOf(data: unknown): AccountProxyEntry[] {
+  const entries = (data as Record<string, unknown> | null | undefined)?.[ACCOUNT_PROXIES_FIELD];
+  return Array.isArray(entries) ? entries : [];
+}
+
+/** The account and the proxy address of an entry. */
+function accountProxyKey(entry: AccountProxyEntry): string {
+  const proxy = entry?.proxy;
+  return JSON.stringify([entry?.fingerprint, proxy?.type, proxy?.host, proxy?.port]);
+}
+
+/**
+ * The stored password of the account and address in `entries[index]`. An account listed twice with
+ * one address: the entries keep their order, counted from the last.
+ */
+function storedPasswordOf(entries: AccountProxyEntry[], index: number, stored: unknown): unknown {
+  const key = accountProxyKey(entries[index]);
+  const isSame = (item: AccountProxyEntry) => accountProxyKey(item) === key;
+  const later = entries.slice(index + 1).filter(isSame).length;
+  return accountProxiesOf(stored)
+    .filter(isSame)
+    .at(-1 - later)?.proxy?.password;
+}
+
+/**
+ * A password that cannot be read comes back empty. When a save repeats that empty value for the
+ * same account and proxy address, the stored password stays: the right key reads it again later.
+ */
+export function keepUnreadableAccountProxyPasswords(
+  data: unknown,
+  stored: unknown,
+  isUnreadable: (secret: string) => boolean
+): unknown {
+  let changed = false;
+  const next = accountProxiesOf(data).map((entry, index, entries) => {
+    if (entry?.proxy?.password !== "") return entry;
+    const password = storedPasswordOf(entries, index, stored);
+    if (typeof password !== "string" || ONLY_STARTS_LIKE_ENVELOPE_RE.test(password)) return entry;
+    if (!isUnreadable(password)) return entry;
+    changed = true;
+    return { ...entry, proxy: { ...entry.proxy, password } };
+  });
+  return changed ? { ...(data as object), [ACCOUNT_PROXIES_FIELD]: next } : data;
+}
+
 /** Return a fresh object only if a recognized secret field actually changes. */
 export function mapProviderSpecificDataSecrets(data: unknown, transform: SecretTransform): unknown {
   if (!data || typeof data !== "object" || Array.isArray(data)) return data;
@@ -205,6 +281,10 @@ export function mapProviderSpecificDataSecrets(data: unknown, transform: SecretT
       updated ??= { ...original };
       updated[field] = value;
     }
+  }
+  const accountProxies = mapAccountProxyPasswords(original[ACCOUNT_PROXIES_FIELD], transform);
+  if (accountProxies !== original[ACCOUNT_PROXIES_FIELD]) {
+    updated = { ...(updated ?? original), [ACCOUNT_PROXIES_FIELD]: accountProxies };
   }
   return updated ?? data;
 }

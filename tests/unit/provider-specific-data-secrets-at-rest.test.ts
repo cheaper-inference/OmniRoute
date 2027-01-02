@@ -295,6 +295,171 @@ test("web-session cookie dedup still matches the stored (now encrypted) credenti
   assert.equal(providers.getProviderConnectionsCount({ provider: "grok-web" }), 1);
 });
 
+const ACCOUNT_PROXIES = [
+  { fingerprint: "pool", proxyId: "proxy-1" },
+  {
+    fingerprint: "typed",
+    proxy: { type: "http", host: "10.0.0.9", port: 8080, username: "someone", password: "a pass" },
+  },
+  { fingerprint: "open", proxy: { type: "http", host: "10.0.0.9", port: 8081 } },
+];
+type StoredAccountProxy = { proxy?: { password?: string } };
+
+function assertStoredAccountProxies(stored: unknown) {
+  const [pool, typed, open] = stored as StoredAccountProxy[];
+  assert.deepEqual([pool, open], [ACCOUNT_PROXIES[0], ACCOUNT_PROXIES[2]]);
+  assert.ok(looksEncrypted(typed.proxy?.password));
+  const shown = { ...typed, proxy: { ...typed.proxy, password: "a pass" } };
+  assert.deepEqual(shown, ACCOUNT_PROXIES[1], "only the password changes form");
+}
+
+test("the password of an account proxy is stored like the one of a pool proxy", async () => {
+  const created = await createPool("account-proxies", { accountProxies: ACCOUNT_PROXIES });
+  const stored = rawPsd(created.id).accountProxies;
+  assertStoredAccountProxies(stored);
+  const read = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  assert.deepEqual(read, ACCOUNT_PROXIES, "the dispatcher reads the password back");
+
+  // A write that only changes the name, and a list sent back as it was read.
+  await providers.updateProviderConnection(created.id, { name: "renamed" });
+  await providers.updateProviderConnection(created.id, {
+    providerSpecificData: { accountProxies: read },
+  });
+  assertStoredAccountProxies(rawPsd(created.id).accountProxies);
+  const again = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  assert.deepEqual(again, ACCOUNT_PROXIES);
+});
+
+test("the first-use sweep rewrites the account proxies of an older row", async () => {
+  resetDb();
+  insertLegacyPlaintextRow("legacy-account-proxies", { accountProxies: ACCOUNT_PROXIES });
+  const db = core.getDbInstance() as unknown as Parameters<
+    typeof ensureProviderSpecificDataSecretsEncrypted
+  >[0];
+  assert.equal(ensureProviderSpecificDataSecretsEncrypted(db), 1);
+  assertStoredAccountProxies(rawPsd("legacy-account-proxies").accountProxies);
+});
+
+test("the sweep keeps what another process saved after the sweep read the row", () => {
+  resetDb();
+  const id = "saved-meanwhile";
+  insertLegacyPlaintextRow(id, { accountProxies: ACCOUNT_PROXIES });
+  const db = core.getDbInstance();
+  const saved = JSON.stringify({ accountProxies: [], tags: ["saved by the other process"] });
+  const meanwhile = {
+    prepare: (sql: string) => db.prepare(sql),
+    transaction: (work: () => void) => {
+      db.prepare("UPDATE provider_connections SET provider_specific_data = ? WHERE id = ?").run(
+        saved,
+        id
+      );
+      return db.transaction(work);
+    },
+  } as unknown as Parameters<typeof ensureProviderSpecificDataSecretsEncrypted>[0];
+  assert.equal(ensureProviderSpecificDataSecretsEncrypted(meanwhile), 0);
+  assert.equal(rawRow(id).provider_specific_data, saved);
+});
+
+test("an account proxy whose password cannot be read keeps its address", async () => {
+  const created = await createPool("unreadable-proxy", { accountProxies: ACCOUNT_PROXIES });
+  const psd = rawPsd(created.id);
+  const typed = (psd.accountProxies as StoredAccountProxy[])[1];
+  if (typed.proxy) typed.proxy.password = ENC_PREFIX + "00:00:00";
+  core
+    .getDbInstance()
+    .prepare("UPDATE provider_connections SET provider_specific_data = ? WHERE id = ?")
+    .run(JSON.stringify(psd), created.id);
+  invalidateDbCache("connections");
+  const read = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  assert.deepEqual((read as StoredAccountProxy[])[1], {
+    ...ACCOUNT_PROXIES[1],
+    proxy: { ...ACCOUNT_PROXIES[1].proxy, password: "" },
+  });
+});
+
+test("saving an account keeps the stored password of a proxy that could not be read", async () => {
+  const created = await createPool("unreadable-kept", { accountProxies: ACCOUNT_PROXIES });
+  const unreadable = ENC_PREFIX + "00:00:00";
+  const psd = rawPsd(created.id);
+  const storedPassword = () =>
+    (rawPsd(created.id).accountProxies as StoredAccountProxy[])[1].proxy?.password;
+  const makeUnreadable = () => {
+    const typed = (psd.accountProxies as StoredAccountProxy[])[1];
+    if (typed.proxy) typed.proxy.password = unreadable;
+    core
+      .getDbInstance()
+      .prepare("UPDATE provider_connections SET provider_specific_data = ? WHERE id = ?")
+      .run(JSON.stringify(psd), created.id);
+    invalidateDbCache("connections");
+  };
+  const read = async () => psdOf(await providers.getProviderConnectionById(created.id));
+
+  // The three writes that replace the metadata with what was read: an edit, a runtime patch and
+  // adding the same key again.
+  makeUnreadable();
+  await providers.updateProviderConnection(created.id, {
+    providerSpecificData: { ...(await read()), tags: ["edited"] },
+  });
+  assert.equal(storedPassword(), unreadable);
+  await providers.mergeConnectionProviderSpecificData(created.id, { ...(await read()) });
+  assert.equal(storedPassword(), unreadable);
+  const again = await createPool("unreadable-kept", { ...(await read()) });
+  assert.equal(again.id, created.id);
+  assert.equal(storedPassword(), unreadable);
+
+  // Another address never receives it, and a password typed again replaces it.
+  const typed = ACCOUNT_PROXIES[1];
+  const save = async (proxy: Record<string, unknown>) =>
+    providers.updateProviderConnection(created.id, {
+      providerSpecificData: {
+        accountProxies: [ACCOUNT_PROXIES[0], { ...typed, proxy }, ACCOUNT_PROXIES[2]],
+      },
+    });
+  await save({ ...typed.proxy, host: "10.0.0.10", password: "" });
+  assert.equal(storedPassword(), "");
+  makeUnreadable();
+  await save({ ...typed.proxy });
+  assert.deepEqual((await read()).accountProxies, ACCOUNT_PROXIES);
+
+  // A readable password can still be removed with an empty value.
+  await save({ ...typed.proxy, password: "" });
+  assert.equal(storedPassword(), "");
+});
+
+test("an account listed twice with one address keeps each password that could not be read", async () => {
+  const unreadable = [ENC_PREFIX + "00:00:01", ENC_PREFIX + "00:00:02"];
+  const entry = (password: string) => ({
+    ...ACCOUNT_PROXIES[1],
+    proxy: { ...ACCOUNT_PROXIES[1].proxy, password },
+  });
+  const created = await createPool("unreadable-twice", {
+    accountProxies: [ACCOUNT_PROXIES[0], ...unreadable.map(entry)],
+  });
+  const read = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  // The first account leaves the list, so the two entries change places.
+  await providers.updateProviderConnection(created.id, {
+    providerSpecificData: { accountProxies: (read as unknown[]).slice(1) },
+  });
+  assert.deepEqual(rawPsd(created.id).accountProxies, unreadable.map(entry));
+});
+
+test("a proxy password that only starts like a stored envelope keeps working", async () => {
+  for (const password of [ENC_PREFIX, ENC_PREFIX + "my pass", ENC_PREFIX + "aa:bb"]) {
+    const typed = { ...ACCOUNT_PROXIES[1], proxy: { ...ACCOUNT_PROXIES[1].proxy, password } };
+    const created = await createPool("prefix-" + password.length, { accountProxies: [typed] });
+    const read = async () =>
+      psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+    assert.deepEqual(await read(), [typed]);
+    const save = async (accountProxies: unknown) =>
+      providers.updateProviderConnection(created.id, { providerSpecificData: { accountProxies } });
+    await save(await read());
+    assert.deepEqual(await read(), [typed]);
+    const cleared = { ...typed, proxy: { ...typed.proxy, password: "" } };
+    await save([cleared]);
+    assert.deepEqual(await read(), [cleared]);
+  }
+});
+
 test("without STORAGE_ENCRYPTION_KEY the column stays plaintext, like api_key", async () => {
   const saved = process.env.STORAGE_ENCRYPTION_KEY;
   delete process.env.STORAGE_ENCRYPTION_KEY;
