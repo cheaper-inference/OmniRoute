@@ -3,13 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b51",
+    "batchId": "b52",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b51-b17bfbfcca1d",
-    "candidateSha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
-    "baseSha": "12deb3c8784e6c6e72dada872cb7123fbbcb62b8",
-    "treeSha": "9f5091d04b8b7d895c2f2e07cd25f529dd3326e8",
+    "candidateRef": "omni-queue/release-v3.8.58/b52-531a2f5daefd",
+    "candidateSha": "531a2f5daefd7981523fba6dd16e1e2e532ee018",
+    "baseSha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
+    "treeSha": "6f56c74e52f3b69ee00a3a9c7a9a81967d7f63d7",
     "prs": [
+      {
+        "n": 25595,
+        "head": "f6c7e0dfe0925d6595cacf176f5493851fbba0d0",
+        "title": "fix(proxy): show a proxy the way the proxy list does",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T10:31:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T10:54:42.062Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "33d543515f776ee29960bf1b932ced3fad5abe05",
+    "chainPrs": [
+      {
+        "n": 25684,
+        "head": "b268e5c92402739eba242e068f08015c38035015",
+        "title": "fix(i18n): keep product names and identifiers out of the translator",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T10:23:33Z"
+      },
       {
         "n": 25547,
         "head": "be4ce7c23273cc8730e9d705a313c14fc17fb8de",
@@ -24,24 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T10:31:04Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T10:31:58.978Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "33d543515f776ee29960bf1b932ced3fad5abe05",
-    "chainPrs": [
-      {
-        "n": 25684,
-        "head": "b268e5c92402739eba242e068f08015c38035015",
-        "title": "fix(i18n): keep product names and identifiers out of the translator",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T10:23:33Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
+      "ref": "omni-queue/release-v3.8.58/b51-b17bfbfcca1d",
+      "status": "green",
+      "startedAt": "2027-01-02T10:31:58.978Z",
+      "signatures": []
+    },
     {
       "baseSha": "12deb3c8784e6c6e72dada872cb7123fbbcb62b8",
       "ref": "omni-queue/release-v3.8.58/b50-12deb3c8784e",
@@ -104,13 +117,6 @@
       "status": "green",
       "startedAt": "2027-01-02T04:21:45.971Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8acf41c37db0b184eebaf222c9329d958d82a912",
-      "ref": "omni-queue/release-v3.8.58/b41-8acf41c37db0",
-      "status": "green",
-      "startedAt": "2027-01-02T03:57:48.474Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,8 +125,8 @@
   "counters": {
     "batchSeq": 52,
     "ciRuns": 52,
-    "landedPrs": 97,
-    "landedBatches": 46,
+    "landedPrs": 99,
+    "landedBatches": 47,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2779,57 +2785,32 @@
       ],
       "sha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53288067710"
-    }
-  ],
-  "updatedAt": "2027-01-02T11:01:49.631Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T10:54:06.430Z",
-  "stack": [
+    },
     {
-      "batchId": "b52",
-      "candidateRef": "omni-queue/release-v3.8.58/b52-531a2f5daefd",
-      "candidateSha": "531a2f5daefd7981523fba6dd16e1e2e532ee018",
-      "baseSha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
-      "compareSha": "33d543515f776ee29960bf1b932ced3fad5abe05",
-      "treeSha": "6f56c74e52f3b69ee00a3a9c7a9a81967d7f63d7",
+      "at": "2027-01-02T11:01:51.617Z",
+      "type": "land-blessed",
+      "batchId": "b51",
       "prs": [
-        {
-          "n": 25595,
-          "head": "f6c7e0dfe0925d6595cacf176f5493851fbba0d0",
-          "title": "fix(proxy): show a proxy the way the proxy list does",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T10:31:38Z"
-        }
+        25547,
+        25648
       ],
-      "chainPrs": [
-        {
-          "n": 25684,
-          "head": "b268e5c92402739eba242e068f08015c38035015",
-          "title": "fix(i18n): keep product names and identifiers out of the translator",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T10:23:33Z"
-        },
-        {
-          "n": 25547,
-          "head": "be4ce7c23273cc8730e9d705a313c14fc17fb8de",
-          "title": "fix(authz): make the origin of a request explicit at the server entry",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T10:30:51Z"
-        },
-        {
-          "n": 25648,
-          "head": "997cebb34df60bb213848c9f154ec938f9b14484",
-          "title": "fix(obsidian): copying through the WebDAV server keeps the original",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T10:31:04Z"
-        }
+      "sha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53288067710"
+    },
+    {
+      "at": "2027-01-02T11:01:55.033Z",
+      "type": "landed",
+      "batchId": "b51",
+      "prs": [
+        25547,
+        25648
       ],
-      "startedAt": "2027-01-02T10:54:42.062Z",
-      "status": "testing"
+      "sha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53288067710"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T11:01:49.631Z"
-  }
+  "updatedAt": "2027-01-02T11:02:05.959Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T11:02:01.220Z"
 }
