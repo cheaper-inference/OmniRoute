@@ -1,6 +1,6 @@
 /**
  * cheapaimodel API-key catalog entry. Kept out of gateways.ts so that frozen file
- * does not grow past its ceiling, the same wiring as ainetcafe (#13862).
+ * does not grow past its ceiling.
  */
 export const cheapaimodelGateway = {
   cheapaimodel: {
