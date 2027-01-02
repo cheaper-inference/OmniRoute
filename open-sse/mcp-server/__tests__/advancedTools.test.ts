@@ -143,6 +143,8 @@ describe("MCP Advanced Tools", () => {
       const data = z
         .object({ provider: z.string(), requests: z.number(), avgLatencyMs: z.number() })
         .parse(await response.json());
+      expect(data.provider).toBe("anthropic");
+      expect(data.requests).toBe(100);
       expect(data.avgLatencyMs).toBeGreaterThan(0);
     });
   });
@@ -177,6 +179,8 @@ describe("MCP Advanced Tools", () => {
       const data = z
         .object({ sessionStart: z.string(), requestCount: z.number(), totalCost: z.number() })
         .parse(await response.json());
+      expect(data.sessionStart).toBe("2026-03-03T17:00:00Z");
+      expect(data.requestCount).toBe(42);
       expect(data.totalCost).toBeGreaterThanOrEqual(0);
     });
   });
