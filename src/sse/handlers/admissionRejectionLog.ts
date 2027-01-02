@@ -13,6 +13,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { isNoLog } from "@/lib/compliance/noLog";
 import { cloneLogPayload } from "@/lib/logPayloads";
+import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
 import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
 import { isNoLogRequested } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import * as log from "../utils/logger";
@@ -61,7 +62,11 @@ async function omitsBody({ request, apiKeyId }: AdmissionRejectionLogEntry): Pro
 async function bodyForLog(entry: AdmissionRejectionLogEntry): Promise<unknown> {
   const { requestBody } = entry;
   if (requestBody == null || (await omitsBody(entry))) return null;
-  return cloneLogPayload(await maskRequestForLog(requestBody)) ?? null;
+  // Scan with the request credential policy first: a failed scan returns null and the body is
+  // omitted. A kept body still goes through maskRequestForLog (video, masker, exact values, PII).
+  const scanned = await protectLoggedCredentialBody(requestBody);
+  if (scanned == null) return null;
+  return cloneLogPayload(await maskRequestForLog(scanned)) ?? null;
 }
 
 export async function logAdmissionRejection(

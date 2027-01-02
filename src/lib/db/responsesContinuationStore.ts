@@ -127,10 +127,24 @@ function extractContinuationState(
   // system/user message, rejected by the upstream provider). effectiveInput
   // is captured AFTER reconstruction runs (chat.ts) and is what this function
   // must chain off so a multi-hop continuation stays accurate.
+  // A stored artifact that carries effectiveInput without an array lost it to a failed scan
+  // (or a non-array capture), so chaining off body.input would drop earlier turns. Only artifacts
+  // without the key may use body.input, and a cut string input is never the real text (fail closed).
+  const rawEffective = isPlainRecord(clientRawRequest)
+    ? clientRawRequest.effectiveInput
+    : undefined;
   const rawInput = isPlainRecord(clientRawRequest?.body) ? clientRawRequest.body.input : undefined;
-  // A string input that the log cut is not the client's real text: fail closed, so it is resent.
-  if (typeof rawInput === "string" && isCutLogText(rawInput)) return null;
-  const input = storedContinuationInput(clientRawRequest);
+  if (
+    (typeof rawEffective === "string" && isCutLogText(rawEffective)) ||
+    (typeof rawInput === "string" && isCutLogText(rawInput))
+  ) {
+    return null;
+  }
+  const omittedEffectiveInput =
+    isPlainRecord(clientRawRequest) &&
+    "effectiveInput" in clientRawRequest &&
+    !Array.isArray(clientRawRequest.effectiveInput);
+  const input = omittedEffectiveInput ? undefined : storedContinuationInput(clientRawRequest);
   // A streaming clientResponse is clientPayloadCollector.build()'s output, which
   // always nests the caller's summary under `.summary` (see
   // createStructuredSSECollector in streamPayloadCollector.ts) -- a non-streaming

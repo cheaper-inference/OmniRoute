@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import {
+  protectLoggedCredentialBody,
+  runWithCredentialProtection,
+} from "@/lib/guardrails/credentialProtectionScope";
 import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
 import { bookResponsesWsTurn } from "./turnLimits";
 
@@ -75,7 +79,8 @@ function getRequestPath(body: JsonRecord): string {
   }
 }
 
-function getServiceTier(requestBody: JsonRecord): string | null {
+export function getServiceTier(requestBody: JsonRecord | null): string | null {
+  if (!requestBody) return null;
   return (
     toMaskedStringOrNull(requestBody.service_tier) || toMaskedStringOrNull(requestBody.serviceTier)
   );
@@ -86,6 +91,11 @@ function getSentServiceTier(body: JsonRecord): string | null {
   return getServiceTier(
     isRecord(body.providerRequest) ? body.providerRequest : getResponseCreateBody(body)
   );
+}
+
+/** Model read off a request body that a failed scan may have omitted. Null reads as no model. */
+export function modelFromRequestBody(requestBody: JsonRecord | null): string | null {
+  return toStringOrNull(requestBody?.model);
 }
 
 function getAuthRequest(body: JsonRecord): Request {
@@ -106,7 +116,8 @@ async function getApiKeyMetadataFromBody(body: JsonRecord) {
 
 type ResponsesWsHistoryContext = {
   metadata: ApiKeyMetadata | null;
-  requestBody: JsonRecord;
+  requestBody: JsonRecord | null;
+  providerRequest: JsonRecord | null;
   terminalMessage: JsonRecord | null;
   responseBody: JsonRecord | null;
   usage: JsonRecord;
@@ -120,6 +131,7 @@ type ResponsesWsHistoryContext = {
   firstOutputMs: number | null;
   provider: string;
   model: string;
+  /** Read from raw bodies so a failed scan does not clear it. */
   serviceTier: string | null;
   requestedModel: string | null;
   connectionId: string | null;
@@ -156,19 +168,53 @@ function resolveOutcome(
   return { status, success, errorCode, errorMessage };
 }
 
-async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
+/**
+ * Scan each body this history row persists. The WebSocket path has no request scope, so
+ * the scan runs here. A scan that fails returns null: the row is kept and that body is omitted.
+ */
+export async function scanPersistedBodies(
+  body: JsonRecord,
+  scan: typeof protectLoggedCredentialBody = protectLoggedCredentialBody
+): Promise<{
+  requestBody: JsonRecord | null;
+  providerRequest: JsonRecord | null;
+  terminalMessage: JsonRecord | null;
+  responseBody: JsonRecord | null;
+}> {
+  return runWithCredentialProtection(async () => {
+    const requestBody = (await scan(getResponseCreateBody(body))) as JsonRecord | null;
+    return {
+      requestBody,
+      providerRequest: isRecord(body.providerRequest)
+        ? ((await scan(body.providerRequest)) as JsonRecord | null)
+        : requestBody,
+      terminalMessage: (await scan(getTerminalMessage(body))) as JsonRecord | null,
+      responseBody: (await scan(getTerminalResponseBody(body))) as JsonRecord | null,
+    };
+  });
+}
+
+/** Exported so a test can inject a failing scan and check what the row still records. */
+export async function buildHistoryContext(
+  body: JsonRecord,
+  scan: typeof protectLoggedCredentialBody = protectLoggedCredentialBody
+): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
-  const originalRequestBody = getResponseCreateBody(body);
-  // These three bodies are persisted; mask credential shapes before they leave the request.
-  const requestBody = redactCredentialsForLog(originalRequestBody);
-  const terminalMessage = redactCredentialsForLog(getTerminalMessage(body));
-  const originalResponseBody = getTerminalResponseBody(body);
-  const responseBody = redactCredentialsForLog(originalResponseBody);
-  // Accounting reads usage, model and service tier from the originals: the log copies are cut
-  // at the redaction budget, and a field after a long input or output would be lost.
-  const usage = isRecord(originalResponseBody?.usage)
-    ? redactCredentialsForLog(originalResponseBody.usage)
-    : {};
+  // Two layers: the structured policy-gated scan above decides whether this PR's scanner runs;
+  // redactCredentialsForLog is the always-on lightweight log floor merged in #23569, so an OFF
+  // structured switch never writes raw credentials to stored history.
+  const rawRequestBody = getResponseCreateBody(body);
+  const rawResponseBody = getTerminalResponseBody(body);
+  const scanned = await scanPersistedBodies(body, scan);
+  const requestBody = scanned.requestBody ? redactCredentialsForLog(scanned.requestBody) : null;
+  const providerRequest = scanned.providerRequest
+    ? redactCredentialsForLog(scanned.providerRequest)
+    : null;
+  const terminalMessage = scanned.terminalMessage
+    ? redactCredentialsForLog(scanned.terminalMessage)
+    : null;
+  const responseBody = scanned.responseBody ? redactCredentialsForLog(scanned.responseBody) : null;
+  const usage = numericUsage(rawResponseBody?.usage);
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
   const durationMs = Math.max(0, Math.round(toFiniteNumber(body.durationMs, 0)));
@@ -180,18 +226,19 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
       ? Math.max(0, Math.round(rawFirstOutputMs))
       : null;
   const provider = toStringOrNull(body.provider) || "codex";
-  const requestModel = toMaskedStringOrNull(originalRequestBody.model);
+  const requestModel = toMaskedStringOrNull(rawRequestBody.model);
   const model =
-    toStringOrNull(body.model) ||
-    toMaskedStringOrNull(originalResponseBody?.model) ||
+    toMaskedStringOrNull(body.model) ||
+    toMaskedStringOrNull(rawResponseBody?.model) ||
     requestModel ||
     "-";
-  const requestedModel = toStringOrNull(body.requestedModel) || requestModel;
+  const requestedModel = toMaskedStringOrNull(body.requestedModel) || requestModel;
   const connectionId = toStringOrNull(body.connectionId);
   const path = getRequestPath(body);
   return {
     metadata,
     requestBody,
+    providerRequest,
     terminalMessage,
     responseBody,
     usage,
@@ -240,13 +287,29 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
     pipelinePayloads: {
       ...(isRecord(body.reasoningRouting) ? { routeDecision: body.reasoningRouting } : {}),
       clientRequest: context.requestBody,
-      providerRequest: isRecord(body.providerRequest)
-        ? redactCredentialsForLog(body.providerRequest)
-        : context.requestBody,
+      providerRequest: context.providerRequest,
       providerResponse: context.responseBody,
       clientResponse: context.terminalMessage,
     },
   };
+}
+
+/**
+ * The counts alone, at every depth: `input_tokens_details.cached_tokens` is where cache reads live.
+ * The same object also appears, masked, inside the logged response body, so keeping only finite
+ * numbers here means the accounting copy cannot carry a string a provider put in it.
+ */
+function numericUsage(value: unknown, depth = 0): JsonRecord {
+  if (!isRecord(value) || depth > 4) return {};
+  const counts: JsonRecord = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry === "number" && Number.isFinite(entry)) counts[key] = entry;
+    else if (isRecord(entry)) {
+      const nested = numericUsage(entry, depth + 1);
+      if (Object.keys(nested).length > 0) counts[key] = nested;
+    }
+  }
+  return counts;
 }
 
 function buildUsageEntry(context: ResponsesWsHistoryContext): JsonRecord {

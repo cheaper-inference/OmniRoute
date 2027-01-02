@@ -102,3 +102,34 @@ test("the service tier and model names are stored masked", async () => {
   assert.match(detail?.requestedModel ?? "", /^requested /);
   assert.ok(!JSON.stringify([row, detail]).toLowerCase().includes(fixture));
 });
+
+test("top-level model, requested and tier scalars are masked", async () => {
+  const fixture = "sk-mnpqrstuvwxyz0123456789abcdef";
+  const sessionId = "fixture-ws-scalar-branch-session";
+  const body = {
+    sessionId,
+    provider: "codex",
+    model: "top " + fixture,
+    requestedModel: "req " + fixture,
+    providerRequest: { service_tier: "tier " + fixture },
+    clientRequest: { model: "client " + fixture, input: "hello" },
+    responseBody: { usage: { input_tokens: 2, output_tokens: 3 } },
+    status: 200,
+  };
+  const mod = await import("../../src/app/api/internal/codex-responses-ws/" + "history.ts");
+  const ctx = await mod.buildHistoryContext(body);
+  assert.ok(ctx.model.startsWith("top ") && !ctx.model.includes(fixture));
+  assert.ok(ctx.requestedModel && ctx.requestedModel.startsWith("req "));
+  assert.ok(!ctx.requestedModel.includes(fixture));
+  assert.ok(ctx.serviceTier && ctx.serviceTier.startsWith("tier "));
+  assert.ok(!ctx.serviceTier.includes(fixture));
+
+  await persistResponsesWsCallHistory(body);
+  const q = "SELECT model FROM usage_history ORDER BY id DESC LIMIT 1";
+  const row = core.getDbInstance().prepare(q).get() as { model: string } | undefined;
+  assert.ok(row && row.model.startsWith("top "));
+  const detail = await callLogs.getCallLogById(sessionId, true);
+  assert.ok(detail?.model?.startsWith("top "));
+  assert.ok(detail?.requestedModel?.startsWith("req "));
+  assert.equal(JSON.stringify([row, detail]).includes(fixture), false);
+});

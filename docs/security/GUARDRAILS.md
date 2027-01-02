@@ -16,8 +16,10 @@ upstream responses (`postCall`).
 The system is **fail-open**: if a guardrail throws while executing, the registry
 records the error and continues with the next guardrail rather than failing the
 request. Blocking is an explicit decision (`block: true`), never an accident.
-The one exception is an aborted request: when the caller's `signal` is aborted,
-a throwing guardrail rejects the hook run instead of being skipped.
+Two throws are not recorded and do not continue the chain. When the caller's
+`signal` is aborted, a throwing guardrail rejects the hook run instead of being
+skipped. While credential protection is on, `CredentialProtectionFailure` becomes
+the fixed `503` (`credential_redaction_failed`) instead of forwarding the request.
 
 The hooks do **not** run on every route or every response. Read
 [Coverage and limits](#coverage-and-limits) before relying on a guardrail as a
@@ -34,9 +36,9 @@ The registry auto-loads these guardrails in priority order on import
 | `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
 | `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `9`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Lower priority numbers run **first**.
 
@@ -638,8 +640,8 @@ content — adversarial or ordinary, including bodies containing `]` such as
 `[inaudible]`/`[music]` — can survive). The persisted call-log request body swaps
 each video-derived text part for that redacted shadow, matched by content
 equality; the `fullText` anchor is re-read from the finished pre-call guardrail
-payload, so the match still succeeds after later chain guardrails (the PII and
-credential maskers, priorities 10/95) rewrite the description text in place and
+payload, so the match still succeeds after later chain guardrails (the credential and
+PII maskers, priorities 9/10) rewrite the description text in place and
 after system-prompt/handoff/memory injection reshapes the message array. The
 body sent upstream to the model is unchanged. An observed request also populates
 no durable Memory (both request- and response-derived extraction are skipped),
@@ -1047,7 +1049,7 @@ Regression guard: `tests/unit/injection-semantic-classifier.test.ts`.
 
 ### Credential Masker (`credentialMasker.ts`)
 
-Runs on **both** stages, last in the default chain (priority `95`). Redacts
+Runs on **both** stages after the media bridges and before PII (priority `9`). Redacts
 well-known API-key / secret-token patterns from the outbound payload (message
 content, tool-call arguments, tool results) **and** the provider response, so a
 credential pasted into a prompt (or echoed back by a tool result) is not leaked
@@ -1073,11 +1075,14 @@ to the upstream provider or back to the client.
 - A value behind a label is masked even when it has no provider prefix:
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
-  `api_key`, `access_token`, `refresh_token`, `auth_token`, with any prefix such
-  as `DB_`). The label and separator stay and the value becomes
-  `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
-  `password: required` stays readable; a value that starts with `$` or `%` (a
-  variable reference) is left alone.
+  `api_key`, `access_token`, `refresh_token`, `auth_token`, with
+  any prefix such as `DB_`). The label and separator stay and the value becomes
+  `[REDACTED:secret]`. The generic free-text label lane needs 12 or more
+  characters, so prose such as `password: required` stays readable; assignment
+  keys (`NAME=value`, when not a source expression or a `preserved` variable
+  reference) mask their value without that 12-character floor. A value that
+  starts with `$` or `%` (a variable reference) is preserved. `private_key` is not a generic prose label.
+  The chat scanner handles assignments to that field, and PEM blocks have a separate rule.
 - **Exact values (opt-in, off by default).** Secrets with no recognisable shape (a passphrase, an
   internal token) can be listed in the `credentialExactValues` setting, one per line, 10 to 200
   characters each, at most 50. Each exact, case-sensitive occurrence becomes
@@ -1088,9 +1093,30 @@ to the upstream provider or back to the client.
   settings, is never returned by `GET`/`PATCH /api/settings`, and its audit
   diff entry is redacted. It does nothing while the list is empty or credential redaction is off.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
-  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
-  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
-  forwarded unmasked.
+  (`meta.credentialsRedacted`, `meta.count`). When credential redaction is
+  enabled, the guardrail rejects excessive nesting: more than 64 levels
+  cannot be walked for credentials, so a pre-call request is refused (HTTP `400`
+  on chat) and a non-streaming post-call response is refused after upstream
+  dispatch (also HTTP `400`). Under that same setting
+  (`settings.credentialRedactionEnabled === true` or
+  `CREDENTIAL_REDACTION_ENABLED=true`), optional pre-dispatch credential
+  protection scans chat request bodies before upstream dispatch and may return a
+  fixed `503` (`credential_redaction_failed`) if protection itself fails, rather
+  than forwarding an unchecked request. If the settings store cannot be read and
+  `CREDENTIAL_REDACTION_ENABLED=true` is not set, the policy resolves to
+  disabled and requests pass unchecked. The server logs a warning in that case.
+  With protection on, the scanner masks quoted assignments without removing
+  trailing code. For a truncated JSON credential it masks the remaining text.
+  It scans `reasoning_content` and `thinking` content fields. On a message
+  object, bare `reasoning` and `summary` fields are left untouched; on an item
+  inside a content array those same keys are scanned with the other text.
+  Encrypted reasoning (`encrypted_content`, `reasoning_encrypted_content`) and
+  the opaque `data` of redacted thinking blocks are left untouched. After a
+  template expansion, only changed messages
+  need another scan. Codex WebSocket history gates the structured scan on this
+  setting (so off runs no rescan and never turns a stored code body into
+  `null`), and layers the always-on lightweight `redactCredentialsForLog` log
+  redaction and masked model/service-tier fields on the stored copies.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -1352,7 +1378,8 @@ to the registry, which skips matching guardrails (`skipped: true` in `results`).
 In `block` mode the operator's choice wins: `prompt-injection` is dropped from
 channels 2 to 5, the ones a request can fill. As nothing stores channel 1 today, there
 is no exception per API key: a server that needs one uses `warn` or `log` mode. In those
-modes, and for every other guardrail, the channels work as described above.
+modes the channels work as described above. While credential protection is on,
+`credential-masker` stays enabled even when a channel names it.
 
 The disable list only affects the **registry**. Prompt-injection `block` mode is
 a mandatory boundary: the injection-guard middleware
@@ -1396,7 +1423,9 @@ For each request flowing through `src/sse/handlers/chat.ts` and
    model-generated PII, never a restored original.
 
 Guardrails that throw are recorded with `error: <message>` and logged via
-`logger.warn`, but the chain continues — fail-open by design.
+`logger.warn`, but the chain continues — fail-open by design. An aborted
+request and `CredentialProtectionFailure` leave the chain instead of being
+recorded.
 
 ## Coverage and limits
 

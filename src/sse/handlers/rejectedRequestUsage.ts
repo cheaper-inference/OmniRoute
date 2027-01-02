@@ -18,6 +18,7 @@
  * never turn into a second failure on the response path.
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
+import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
 import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
 import { readComboNoLogFlag } from "@omniroute/open-sse/handlers/chatCore/comboNoLog.ts";
 import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
@@ -55,6 +56,12 @@ export interface RejectedRequestUsageInput {
   noLog?: boolean;
   /** Writes only the call_logs row: there is no key whose usage the refusal counts against. */
   logOnly?: boolean;
+}
+
+async function rejectedBodyForLog(noLog: boolean, requestBody: unknown): Promise<unknown> {
+  if (noLog || requestBody == null) return null;
+  const scanned = await protectLoggedCredentialBody(requestBody);
+  return scanned == null ? null : maskRequestForLog(scanned);
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -96,8 +103,8 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     tokens: {},
     error: error || null,
     // This is what the client sent, before any guardrail: video transcripts (#12150 P2 item 7),
-    // personal data and credentials are masked here.
-    requestBody: noLog || requestBody == null ? null : await maskRequestForLog(requestBody),
+    // personal data and credentials are masked here. When a scan fails, the body is omitted.
+    requestBody: await rejectedBodyForLog(noLog, requestBody),
     noLog,
     comboName,
     comboStepId,

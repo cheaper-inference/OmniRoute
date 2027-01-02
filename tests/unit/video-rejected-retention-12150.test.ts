@@ -73,6 +73,57 @@ test("pre-dispatch rejection logs redact video cues without mutating live input"
       }
     );
   }
+  await t.test("a rejection log redacts a credential inside message content", async () => {
+    const secret = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+    const correlationId = randomUUID();
+    const response = Response.json({ error: { message: "no" } }, { status: 400 });
+    const { runWithCredentialPolicy } =
+      await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+    await runWithCredentialPolicy({ enabled: true, source: "saved" }, () =>
+      logAdmissionRejection(response, {
+        request: { url: "http://localhost/v1/chat/completions" },
+        model: "openai/gpt-4.1-mini",
+        requestBody: { messages: [{ role: "user", content: "key " + secret }] },
+        apiKeyId: null,
+        apiKeyName: null,
+        correlationId,
+      })
+    );
+    await logs.waitForCallLogSaves(30_000);
+    const rows = await logs.getCallLogs({ correlationId, limit: 1 });
+    assert.equal(rows.length, 1);
+    const stored = JSON.stringify(await logs.getCallLogById(rows[0].id));
+    assert.equal(stored.includes(secret), false);
+    assert.equal(stored.includes("[REDACTED:openai_compatible]"), true);
+  });
+
+  await t.test("a rejection log with noLog keeps the body out", async () => {
+    const secret = "sk-" + "Q".repeat(48);
+    const correlationId = randomUUID();
+    const response = Response.json({ error: { message: "no" } }, { status: 400 });
+    const { runWithCredentialPolicy } =
+      await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+    await runWithCredentialPolicy({ enabled: true, source: "saved" }, () =>
+      logAdmissionRejection(response, {
+        request: {
+          url: "http://localhost/v1/chat/completions",
+          headers: new Headers({ "x-omniroute-no-log": "true" }),
+        },
+        model: "openai/gpt-4.1-mini",
+        requestBody: { messages: [{ role: "user", content: "key " + secret }] },
+        apiKeyId: null,
+        apiKeyName: null,
+        correlationId,
+      })
+    );
+    await logs.waitForCallLogSaves(30_000);
+    const rows = await logs.getCallLogs({ correlationId, limit: 1 });
+    assert.equal(rows.length, 1);
+    const detail = (await logs.getCallLogById(rows[0].id)) as { requestBody?: unknown } | null;
+    assert.equal(detail?.requestBody ?? null, null);
+    assert.equal(JSON.stringify(detail).includes(secret), false);
+  });
+
   await t.test("handler wrapper returns the original rejection object", () => {
     const response = Response.json({ error: { message: "no" } }, { status: 400 });
     assert.equal(

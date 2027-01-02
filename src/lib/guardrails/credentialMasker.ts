@@ -1,5 +1,6 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { getSettings } from "@/lib/db/settings";
+import { getCredentialPolicy } from "./credentialProtectionScope";
 import { exactValueRanges, setCredentialExactValues } from "@/shared/utils/credentialExactValues";
 import { exactAndCatalogSpans, maskSpans, mergeSpans } from "../credentialSpans";
 import { withoutLogprobs } from "@/lib/responseLogprobs";
@@ -24,8 +25,31 @@ export interface CredentialRedactionResult {
   modified: boolean;
 }
 
-/** Credential redaction switch shared by the pre/post-call hooks and stored session turns. */
+/**
+ * Credential redaction switch shared by the pre/post-call hooks and stored session turns.
+ *
+ * Inside a request scope the policy that request resolved decides, so a setting changed while
+ * the request awaited the provider cannot turn its own post-call mask off. Callers with no scope
+ * (scripts, stored turns, tests) read the setting.
+ */
+/**
+ * Load the exact-value list for a request whose switch came from the credential protection scope.
+ * The scope pins the on/off switch once per request; exact values are data and still come from
+ * settings so they mask inside a scoped request the same way an unscoped one masks them.
+ */
+export async function syncCredentialExactValues(): Promise<void> {
+  try {
+    const settings = await getSettings();
+    setCredentialExactValues(settings.credentialExactValues);
+  } catch {}
+}
+
 export async function isCredentialRedactionEnabled(): Promise<boolean> {
+  const scoped = getCredentialPolicy();
+  if (scoped) {
+    if (scoped.enabled) await syncCredentialExactValues();
+    return scoped.enabled;
+  }
   const settings = await getSettings();
   const enabled =
     settings.credentialRedactionEnabled === true ||

@@ -265,3 +265,53 @@ test("the settings API never returns the stored list, and the audit diff redacts
   assert.ok(!audit.includes("battery"), "the audit diff must not carry the value");
   assert.equal((await settingsDb.getSettings()).credentialExactValues, SECRET);
 });
+
+test("inside a credential protection scope the exact list still masks and the scope still decides the switch", async () => {
+  const { runWithCredentialPolicy } =
+    await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const { resolveCredentialGate } = await import("../../src/lib/streamingCredentialTransform.ts");
+  const guardrail = new CredentialMaskerGuardrail();
+  const payload = { messages: [{ role: "user", content: `secret ${SECRET}` }] };
+
+  await settingsDb.updateSettings({
+    credentialExactValues: SECRET,
+    credentialRedactionEnabled: false,
+  });
+  const onInScope = await runWithCredentialPolicy({ enabled: true, source: "saved" }, async () => {
+    const res = (await guardrail.preCall(payload, {} as never)) as {
+      modifiedPayload?: { messages: Array<{ content: string }> };
+    };
+    const gate = await resolveCredentialGate({
+      getSettings: () => Promise.resolve({ credentialRedactionEnabled: false }),
+      resolveDisabledGuardrails: () => ["credential-masker"],
+    });
+    return { content: res.modifiedPayload?.messages[0].content, gate };
+  });
+  assert.equal(onInScope.content, "secret [REDACTED:exact_value]");
+  assert.equal(onInScope.gate.credentialRedactionEnabled, true);
+  assert.equal(onInScope.gate.credentialDisabledGuardrails.includes("credential-masker"), false);
+
+  await settingsDb.updateSettings({
+    credentialExactValues: SECRET,
+    credentialRedactionEnabled: true,
+  });
+  setCredentialExactValues(SECRET);
+  const offInScope = await runWithCredentialPolicy(
+    { enabled: false, source: "saved" },
+    async () => {
+      const res = (await guardrail.preCall(payload, {} as never)) as {
+        modifiedPayload?: unknown;
+      };
+      const gate = await resolveCredentialGate({
+        resolveDisabledGuardrails: () => ["credential-masker"],
+      });
+      return { modified: res.modifiedPayload, gate };
+    }
+  );
+  assert.equal(offInScope.modified, undefined);
+  assert.equal(offInScope.gate.credentialRedactionEnabled, false);
+  assert.equal(offInScope.gate.credentialDisabledGuardrails.includes("credential-masker"), true);
+
+  await settingsDb.updateSettings({ credentialExactValues: "", credentialRedactionEnabled: false });
+  setCredentialExactValues("");
+});
