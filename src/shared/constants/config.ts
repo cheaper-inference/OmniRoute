@@ -177,7 +177,6 @@ export const PROVIDER_ENDPOINTS = {
   sumopod: "https://ai.sumopod.com/v1/chat/completions",
   x5lab: "https://api.x5lab.dev/v1/chat/completions",
   kenari: "https://kenari.id/v1/chat/completions",
-  chenzk: "https://chenzk.top/v1/chat/completions",
   tokenmarket: "https://api.tokensmarket.ai/v1/chat/completions",
   aigrow: "https://aigrow.gg/v1/chat/completions",
   demonroute: "https://api.demonroute.com/v1/chat/completions",

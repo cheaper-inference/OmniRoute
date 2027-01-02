@@ -29,6 +29,7 @@ import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { createQuotaCache } from "./quotaFetcherCache.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 // Bailian quota hosts (international / china fallback)
 const BAILIAN_QUOTA_HOSTS = {
@@ -212,6 +213,8 @@ export async function fetchBailianQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("bailian-coding-plan", connection)) return null;
+
   // Check cache first
   const cached = quotaCache.get(connectionId);
   if (cached) return cached;

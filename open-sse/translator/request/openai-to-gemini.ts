@@ -23,6 +23,7 @@ import {
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import {
   gemini38ThinkingConfig,
+  isGemini4PlusModel,
   isGeminiThinkingLevelModel,
   resolveNativeGeminiThinking,
 } from "../../services/thinkingBudget.ts";
@@ -216,10 +217,10 @@ const GEMINI_SIGNING_MODEL = /(?:^|\/)gemini-(?:2\.5|[3-9]|[1-9]\d+)(?:$|[-.])/i
 const TIERED_GEMINI_FLASH_MODEL = /(?:^|\/)gemini-3\.[678]-flash(?:-(?:tiered|low|medium|high))?$/i;
 
 function floorGeminiFlashThinkingLevel(model: string, level: string): string {
-  // These Flash families accept low, medium and high as thinking levels.
+  // These Flash families and Gemini 4+ accept low, medium and high as thinking levels.
   return typeof level === "string" &&
     level.toLowerCase() === "minimal" &&
-    TIERED_GEMINI_FLASH_MODEL.test(model)
+    (TIERED_GEMINI_FLASH_MODEL.test(model) || isGemini4PlusModel(model))
     ? "low"
     : level;
 }

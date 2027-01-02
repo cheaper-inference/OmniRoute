@@ -40,6 +40,7 @@ import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchQuotaJson } from "./quotaJsonRequest.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 const LYCEUM_CONFIG = {
   creditsUrl: "https://api.lyceum.technology/api/v2/external/billing/credits",
@@ -166,6 +167,8 @@ export async function fetchLyceumQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("lyceum", connection)) return null;
+
   const cached = quotaCache.get(connectionId);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached.quota;

@@ -322,13 +322,14 @@ function effortBaseTargetFormat(alias: string, bareModelId: string): string | nu
 /**
  * Providers whose executors only speak the Responses wire, for passthrough ids that
  * post-date the seed catalog.
+ * - xai / xao: API key and OAuth both use the native xAI Responses endpoint.
  * - gc: Grok Build — GrokCliExecutor always POSTs to /v1/responses and live discovery
  *   drops non-`responses` backends (grok-4.7 before a sync otherwise ships a
  *   chat-completions body, which Grok Build rejects with 400).
  * - mc / muse-code: Muse Code — the registry base URL is /responses (a new Muse id before
  *   a sync otherwise gets 400 "unknown parameter `messages`").
  */
-const RESPONSES_ONLY_PROVIDER_ALIASES = new Set(["gc", "mc", "muse-code"]);
+const RESPONSES_ONLY_PROVIDER_ALIASES = new Set(["gc", "mc", "muse-code", "xai", "xao"]);
 
 // The live /v1/models catalog has no protocol metadata. Use the model IDs whose
 // usage notes require Responses for all requests or for function calling.

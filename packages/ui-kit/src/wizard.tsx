@@ -109,6 +109,12 @@ export interface WizardProps {
   fill?: boolean;
   /** On narrow (up to 760px) or coarse-touch screens, use the host document scroll with an in-flow footer. The host must also permit document scrolling. Desktop and the default layout are unchanged. */
   mobileLayout?: "default" | "document";
+  /** Opt into the illustrated title, compact choice rows and touch-sized actions
+   * for document onboarding. Hosts can supply --ci-wizard-artwork (CSS image)
+   * and --ci-wizard-title-font (font stack). Desktop retains its usual layout. */
+  mobilePresentation?: "default" | "editorial";
+  /** Highlight this exact trailing phrase of the title in editorial mode. */
+  mobileTitleAccent?: string;
   /** Hide section links and step badges on phones; retain footer navigation. */
   mobileProgressDetail?: "full" | "minimal";
   /** Reserve 6rem plus the device safe area below footer or inline body actions on small/touch screens for browser overlays. Desktop and the default safe-area spacing are unchanged. */
@@ -160,6 +166,8 @@ export function Wizard({
   fill = false,
   mobileLayout = "default",
   mobileProgressDetail = "full",
+  mobilePresentation = "default",
+  mobileTitleAccent,
   mobileBottomClearance = "safe-area",
   layout = "stacked",
   completedSteps = [],
@@ -170,6 +178,10 @@ export function Wizard({
   className,
 }: WizardProps) {
   const labels = resolveWizardLabels(labelOverrides);
+  const editorial = variant === "onboarding" && mobileLayout === "document" && mobilePresentation === "editorial";
+  const headingText = editorial && mobileTitleAccent && title.endsWith(mobileTitleAccent)
+    ? <>{title.slice(0, -mobileTitleAccent.length)}<span className="ci-wizard__accent">{mobileTitleAccent}</span></>
+    : title;
   const hasFooterActions = footerActions != null && typeof footerActions !== "boolean";
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -240,7 +252,7 @@ export function Wizard({
     }
   }, [activeStep, activeSubstep, fill, loading, mobileBottomClearance, mobileLayout]);
   return (
-    <Card className={cn("ci-wizard", className)} data-footer-position={footerPosition === "sticky" ? "sticky" : undefined} data-mobile-progress-detail={mobileProgressDetail} data-variant={variant} data-layout={layout} data-fill={fill || undefined} data-mobile-layout={mobileLayout === "document" ? "document" : undefined} data-mobile-bottom-clearance={mobileBottomClearance === "browser" ? "browser" : undefined}>
+    <Card className={cn("ci-wizard", className)} data-mobile-presentation={editorial ? "editorial" : undefined} data-footer-position={footerPosition === "sticky" ? "sticky" : undefined} data-mobile-progress-detail={mobileProgressDetail} data-variant={variant} data-layout={layout} data-fill={fill || undefined} data-mobile-layout={mobileLayout === "document" ? "document" : undefined} data-mobile-bottom-clearance={mobileBottomClearance === "browser" ? "browser" : undefined}>
       <CardContent className="ci-wizard__content">
         <div className="ci-wizard__top">
           <span>
@@ -281,7 +293,7 @@ export function Wizard({
         <div ref={viewport} className="ci-wizard__viewport" data-loading={loading || undefined}>
         <div ref={scrollArea} className="ci-wizard__scroll" {...inertProps(loading)} aria-hidden={loading || undefined}>
         <h1 ref={heading} tabIndex={-1} id={id} className="ci-wizard__title" data-has-badge={titleBadge != null || undefined}>
-          {titleBadge != null ? <><span>{title}</span><span className="ci-wizard__title-badge">{titleBadge}</span></> : title}
+          {titleBadge != null ? <><span>{headingText}</span><span className="ci-wizard__title-badge">{titleBadge}</span></> : headingText}
         </h1>
         {description && <p className="ci-wizard__description">{description}</p>}
         <section
@@ -300,7 +312,7 @@ export function Wizard({
           {error && (
             <Alert role="alert" dismissible={false} variant="warning" title={labels.errorTitle} description={error} />
           )}
-          {(showNext || allowBack || (allowSkip && onSkip) || hasFooterActions) && <div className="ci-wizard__actions" data-footer-actions={hasFooterActions || undefined}>
+          {(showNext || allowBack || (allowSkip && onSkip) || hasFooterActions) && <div className="ci-wizard__actions" data-footer-actions={hasFooterActions || undefined} data-skip={allowSkip && !!onSkip || undefined}>
             {allowBack && <Button
               variant="outline"
               onClick={onBack}

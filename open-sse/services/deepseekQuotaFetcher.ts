@@ -31,6 +31,7 @@ import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { createQuotaCache } from "./quotaFetcherCache.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 // DeepSeek API config
 const DEEPSEEK_CONFIG = {
@@ -153,6 +154,8 @@ export async function fetchDeepseekQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("deepseek", connection)) return null;
+
   // Check cache first
   const cached = quotaCache.get(connectionId);
   if (cached) return cached;

@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
+import { runningServerPorts } from "./utils/serverPorts.mjs";
 import { noticeOnce, typedConnection } from "./connection.mjs";
 import { t } from "./i18n.mjs";
 import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
@@ -163,17 +164,18 @@ export async function isServerRunning(opts = {}) {
 
 /**
  * True when the command targets the server of this machine. Only then may it continue on this
- * machine's database. A loopback address on any other port can be a tunnel to another server, so
- * it is not local.
+ * machine's database, or sign in with the machine token. A loopback address on any other port can
+ * be a tunnel to another server, so it is not local.
  */
 export function isLocalServer(opts = {}) {
   const baseUrl = getBaseUrl(opts);
   if (!isLoopbackUrl(baseUrl)) return false;
   const { port, protocol } = new URL(baseUrl);
-  return localServerPorts().includes(port || (protocol === "https:" ? "443" : "80"));
+  const target = port || (protocol === "https:" ? "443" : "80");
+  return localServerPorts().includes(target) || runningServerPorts().includes(target);
 }
 
-/** The machine-derived token is valid only for the local loopback server. */
+/** An address of this machine. isLocalServer tells if the server of this machine is there. */
 export function isLoopbackUrl(value) {
   try {
     const hostname = new URL(value).hostname.replace(/^\[|\]$/g, "").toLowerCase();
@@ -257,16 +259,17 @@ export async function buildHeaders(opts) {
   if (auth && !headers.has("authorization")) {
     setCredential(headers, "authorization", `Bearer ${auth}`, "the API key");
   }
-  // Inject the machine-derived credential only for an explicit local loopback
-  // destination. Remote contexts and absolute remote URLs use scoped access
-  // tokens and must never receive this machine-bound local credential.
+  // Inject the machine-derived credential only for the server of this machine. Remote contexts
+  // and absolute remote URLs use scoped access tokens and must never receive this machine-bound
+  // local credential. A token that somebody sets goes to any address of this machine.
   if (!isLoopbackUrl(destinationUrl)) {
     headers.delete(CLI_TOKEN_HEADER);
-  } else {
-    const cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN ?? (await getCliToken());
-    if (cliToken && !headers.has(CLI_TOKEN_HEADER)) {
-      setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
+  } else if (!headers.has(CLI_TOKEN_HEADER)) {
+    let cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN;
+    if (cliToken == null && isLocalServer({ baseUrl: destinationUrl })) {
+      cliToken = await getCliToken();
     }
+    if (cliToken) setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
   }
   if (opts.idempotencyKey && !headers.has("idempotency-key")) {
     headers.set("idempotency-key", opts.idempotencyKey);

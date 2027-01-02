@@ -51,8 +51,12 @@ test("xAI grok-4.20 reasoning: Responses reasoning.effort is dropped and the sum
   );
 });
 
-test("xAI models that take an effort keep it", () => {
+test("xAI models preserve supported efforts and respect the catalog ceiling", () => {
+  assert.equal(chat("xai", "grok-4.3", "medium").reasoning_effort, "medium");
   assert.equal(chat("xai", "grok-4.3", "high").reasoning_effort, "high");
+  assert.equal(chat("xai", "grok-4.3", "xhigh").reasoning_effort, "xhigh");
+  assert.equal(chat("xai", "grok-4.5", "xhigh").reasoning_effort, "high");
+  assert.equal(chat("xai", "grok-4.7", "xhigh").reasoning_effort, "xhigh");
   assert.equal(chat("xai", "grok-4.20-multi-agent-0309", "high").reasoning_effort, "high");
   assert.equal(chat("xai", "grok-4.6", "xhigh").reasoning_effort, "xhigh");
 });

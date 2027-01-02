@@ -951,6 +951,17 @@ function runImmediateTransaction<T>(db: SqliteAdapter, fn: () => T): T {
 }
 
 /**
+ * Whether opening this database would migrate it. Read-only, so an up-to-date database is
+ * opened without waiting for anyone.
+ */
+export function hasPendingMigrations(db: SqliteAdapter): boolean {
+  if (!hasPhysicalTable(db, "_omniroute_migrations")) return true;
+  const files = filterSupersededDuplicateMigrations(getMigrationFiles());
+  const applied = getAppliedVersions(db);
+  return files.some((file) => !applied.has(file.version)) || hasLedgerRepairCandidates(db, files);
+}
+
+/**
  * Run all pending migrations in order.
  * Returns the number of migrations applied.
  *

@@ -401,8 +401,9 @@ function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
     isCompleteToolCallArguments(toolCall.function?.arguments)
   );
   if (finalToolCalls.length > 0) {
-    if (!acc.sawFinishReason || !isIncompleteFinishReason(finishReason))
-      finishReason = "tool_calls"; // T18 normalization
+    // "error" stays: the caller decides whether the turn failed.
+    const keepsReason = isIncompleteFinishReason(finishReason) || finishReason === "error";
+    if (!acc.sawFinishReason || !keepsReason) finishReason = "tool_calls"; // T18 normalization
     message.tool_calls = finalToolCalls;
   }
   return { choice: { index, message, finish_reason: finishReason }, streamCut };

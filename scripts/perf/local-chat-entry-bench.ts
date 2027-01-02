@@ -1,9 +1,9 @@
 /**
  * Local chat-entry benchmark for ordinary non-streaming requests.
  *
- * Drives fixed small synthetic tool-conversation fixtures (reusing
- * `scripts/perf/agentPayloadCorpus.ts`) through real production code against a
- * loopback-only HTTP upstream stand-in, on two selectable layers:
+ * Drives fixed small synthetic fixtures (plus an opt-in ~0.5 MiB ordinary
+ * long-context fixture from `scripts/perf/agentPayloadCorpus.ts`) through real
+ * production code against a loopback-only HTTP upstream stand-in, on two layers:
  *   - `handler`: direct `handleChat(request)` (`src/sse/handlers/chat.ts`)
  *   - `http-route`: real client `fetch` over loopback TCP to a local `node:http`
  *     server that calls the exported `POST` handler of
@@ -36,6 +36,7 @@ const MAX_WARMUP = 20;
 const LOOPBACK_HOST = ["127", "0", "0", "1"].join(".");
 const COMBO_NAME = "bench-chat-local-combo";
 const SINGLE_MODEL = "openai/gpt-4o-mini";
+const LONG_CONTEXT_MODEL = "openai/gpt-4.1";
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 const CLOSE_SERVER_TIMEOUT_MS = 5_000;
 
@@ -44,6 +45,7 @@ export type Options = {
   warmup: number;
   layers: Layer[];
   out: string | null;
+  includeLongContext?: boolean;
 };
 
 export type UpstreamCallRecord = { sha256: string; bytes: number };
@@ -65,6 +67,7 @@ export function parseArgs(argv: string[]): Options {
     warmup: DEFAULT_WARMUP,
     layers: [...LAYERS],
     out: null,
+    includeLongContext: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
@@ -89,6 +92,8 @@ export function parseArgs(argv: string[]): Options {
       const target = argv[++i];
       if (!target) throw new Error("--out requires a path");
       out.out = target;
+    } else if (flag === "--include-long-context") {
+      out.includeLongContext = true;
     } else {
       throw new Error(`unknown argument: ${flag}`);
     }
@@ -107,6 +112,22 @@ export function buildFixtures(): Record<string, Record<string, unknown>> {
     "combo-small": {
       ...buildAgentPayload(4, 4, 12),
       model: COMBO_NAME,
+      stream: false,
+    },
+  };
+}
+
+// gpt-4.1's large context window keeps the ~0.5 MiB fixture an ordinary non-compression request.
+export function selectFixtures(
+  includeLongContext: boolean
+): Record<string, Record<string, unknown>> {
+  const base = buildFixtures();
+  if (!includeLongContext) return base;
+  return {
+    ...base,
+    "single-long-context": {
+      ...buildAgentPayload(200, 30, 300),
+      model: LONG_CONTEXT_MODEL,
       stream: false,
     },
   };
@@ -887,7 +908,7 @@ export async function runBench(options: Options) {
       maxQueueDepth: 0,
     });
 
-    const fixtures = buildFixtures();
+    const fixtures = selectFixtures(options.includeLongContext === true);
     const fixtureSummary = Object.entries(fixtures).map(([k, b]) => fixtureMeta(k, b));
 
     process.env.ENABLE_REQUEST_LOGS = "false";
@@ -1254,6 +1275,7 @@ export async function runBench(options: Options) {
       runs: options.runs,
       warmup: options.warmup,
       layers: options.layers,
+      includeLongContext: options.includeLongContext === true,
       concurrency: 1,
       schedule: "round-robin interleaved across scenarios; warmup rounds also interleaved",
       stream: false,

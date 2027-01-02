@@ -503,6 +503,8 @@ export function hasValuableContent(chunk: Record<string, unknown>, format: strin
     // Generated images arrive on their own chunk with nothing else in the delta
     // (gemini-to-openai inlineData branch) — without this they were all dropped.
     if (Array.isArray(delta.images) && delta.images.length > 0) return true;
+    // The sources of a web-grounded answer also arrive alone; the sanitizer keeps only `url_citation`.
+    if (Array.isArray(delta.annotations) && delta.annotations.length > 0) return true;
     if (firstChoice.finish_reason) return true;
     if (typeof delta.role === "string" && delta.role.length > 0) return true;
     return false;

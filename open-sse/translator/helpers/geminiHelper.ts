@@ -1,7 +1,7 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
-import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
+import { inferFileMimeTypeFromUrl, inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
 import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
@@ -359,6 +359,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           imageObj?.url ||
           fileUrl?.url ||
           fileObj?.url ||
+          // Chat Completions file part: { type: "file", file: { file_url } }.
+          fileObj?.file_url ||
           docObj?.url;
         // Gemini 3 supports per-media-part resolution up to ULTRA_HIGH. OpenAI
         // Chat Completions has no standard equivalent, so OmniRoute accepts the
@@ -392,8 +394,15 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // `fileData.mimeType` is an IANA media type, so infer a concrete one from
           // the URL path (no HEAD request: this helper is synchronous). A literal
           // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
+          // `file.file_url` is a document: with no known extension it is a PDF, not an image.
+          const fallback = fileData === fileObj.file_url ? "application/pdf" : undefined;
+          const isImage = Boolean(rec.image_url || rec.image);
+          const inferType = isImage ? inferMediaMimeTypeFromUrl : inferFileMimeTypeFromUrl;
           parts.push({
-            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
+            fileData: {
+              fileUri: fileData,
+              mimeType: inferType(fileData, fallback),
+            },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
@@ -401,7 +410,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
     }
   }
 
-  return parts;
+  // Gemini rejects inlineData with no data (a data URI with nothing after the comma).
+  return parts.filter((part) => toRecord(part.inlineData).data !== "");
 }
 
 // Extract text content from OpenAI content

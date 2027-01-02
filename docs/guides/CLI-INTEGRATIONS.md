@@ -234,6 +234,16 @@ that a client drops.
 
 ---
 
+## OpenCode 2.x: Gemini models and the `google` provider
+
+OmniRoute serves the Gemini generate API under `/v1beta/models/<model>:generateContent` and `:streamGenerateContent`. It has no `/v1beta/interactions` route: a request there answers `404` with the code `unknown_route`.
+
+In OpenCode 2.x, the `google` provider can use either of these two APIs. OpenCode picks one from its model catalog, and a `baseURL` that you set does not change that choice. For a model that the catalog marks for the Interactions API, a `google` provider with `settings.baseURL` set to OmniRoute calls the missing route and fails with `404`.
+
+To use such a model, do not set the `baseURL` of the `google` provider. Add an OpenAI-compatible provider instead, in the same shape as `omniroute-compat` in the section above: package `@opencode/ai/providers/openai-compatible` and `baseURL` `http://localhost:20128/v1`. Use a model id from `/v1/models` and select it with `opencode -m omniroute-compat/<model id>`. `omniroute setup-opencode` already writes an OpenAI-compatible provider, so it does not have this problem.
+
+---
+
 ## Local usage
 
 With OmniRoute running on `localhost:20128`, just run the setup command for your

@@ -40,7 +40,9 @@ test("xai-oauth Test Connection is no longer unsupported", async () => {
 
 test("xao alias Test Connection uses the same probe", async () => {
   let calledUrl = "";
-  globalThis.fetch = async (url) => {
+  let body: Record<string, unknown> = {};
+  globalThis.fetch = async (url, init) => {
+    body = JSON.parse(String(init?.body));
     calledUrl = String(url);
     return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
   };
@@ -52,5 +54,28 @@ test("xao alias Test Connection uses the same probe", async () => {
   });
 
   assert.equal(result.valid, true);
-  assert.equal(calledUrl, "https://api.x.ai/v1/chat/completions");
+  assert.equal(calledUrl, "https://api.x.ai/v1/responses");
+  assert.ok(body.input);
+  assert.equal(body.messages, undefined);
+  assert.equal(body.store, false);
+  assert.equal(body.stream, false);
+});
+
+test("xAI API key validation falls back from model discovery to a Responses probe", async () => {
+  const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
+  const urls: string[] = [];
+  let sent: Record<string, unknown> = {};
+  globalThis.fetch = async (url, init) => {
+    urls.push(String(url));
+    if (urls.length === 1) return new Response("not found", { status: 404 });
+    sent = JSON.parse(String(init?.body));
+    return Response.json({ id: "resp_probe" });
+  };
+  const result = await validateProviderApiKey({ provider: "xai", apiKey: "test-key" });
+  assert.equal(result.valid, true);
+  assert.deepEqual(urls, ["https://api.x.ai/v1/models", "https://api.x.ai/v1/responses"]);
+  assert.ok(sent.input);
+  assert.equal(sent.messages, undefined);
+  assert.equal(sent.store, false);
+  assert.equal(sent.max_output_tokens, 1);
 });

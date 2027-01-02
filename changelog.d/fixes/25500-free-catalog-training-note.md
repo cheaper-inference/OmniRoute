@@ -1,0 +1,1 @@
+- **fix(providers):** the free Gemini rows (2.5 Flash, 2.5 Flash-Lite, 3 Flash Preview, 3.1 Flash-Lite) and the six free Cohere rows now carry the training notice, as the newer Gemini rows already do. Both providers state that free-tier prompts can be used to improve their models.

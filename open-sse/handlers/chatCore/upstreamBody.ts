@@ -38,7 +38,6 @@ import {
   liftTranslatedSystemPrompt,
   restoreTranslatedSystemPrompt,
 } from "../../utils/responsesInstructionsAsDeveloper.ts";
-import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
@@ -401,6 +400,8 @@ type PrepareUpstreamBodyOptions = {
   targetFormat: string;
   credentials: CredentialsLike;
   originModel?: string | null;
+  /** The body already carries the level that the route took off a Claude model id. */
+  hasClaudeRouteEffort?: boolean;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
@@ -420,30 +421,82 @@ type PrepareUpstreamBodyOptions = {
   log?: LoggerLike;
 };
 
-function applyOpenAiGpt62Selector(body: Body, options: PrepareUpstreamBodyOptions): Body {
+/**
+ * Providers whose docs or model list confirm `reasoning.effort` on Responses for the levels in the
+ * registry. One that is missing here keeps its default level until a source confirms what it takes.
+ * The Codex executors read the suffix themselves.
+ */
+const RESPONSES_EFFORT_SUFFIX_PROVIDERS = new Set([
+  "openai",
+  "xai",
+  "xai-oauth",
+  "grok-cli",
+  "muse-code",
+  "perplexity-agent",
+  "opencode-zen",
+]);
+
+/**
+ * Translation drops an effort the model does not list, such as "none", so the request is read too:
+ * a choice the client or a reasoning rule made must not be replaced by the suffix.
+ */
+function requestChoosesEffort(rawBody: Body | undefined, provider: string): boolean {
+  if (!rawBody) return false;
+  return (
+    readBodyReasoningEffort(rawBody) !== null ||
+    requestsDisabledThinking(rawBody) ||
+    reasoningRuleOptOutMode(rawBody) !== null ||
+    expressesEffortOptOut(rawBody, provider)
+  );
+}
+
+/** True when the client chose the level of this request by model id (`gpt-6-astra-low`) alone. */
+export function usesModelIdEffort(
+  options: Pick<
+    PrepareUpstreamBodyOptions,
+    | "provider"
+    | "targetFormat"
+    | "modelToCall"
+    | "originModel"
+    | "resolvedThinkingEffort"
+    | "rawBody"
+    | "credentials"
+    | "modelServiceTier"
+  >
+): boolean {
   const { provider, targetFormat, modelToCall, originModel, resolvedThinkingEffort } = options;
-  if (
-    provider !== "openai" ||
-    targetFormat !== FORMATS.OPENAI_RESPONSES ||
-    modelToCall !== originModel ||
-    !isGpt62Model(modelToCall) ||
-    !resolvedThinkingEffort ||
-    readBodyReasoningEffort(body) !== null
-  ) {
-    return body;
-  }
+  return (
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    Boolean(resolvedThinkingEffort) &&
+    modelToCall === originModel &&
+    Boolean(provider) &&
+    RESPONSES_EFFORT_SUFFIX_PROVIDERS.has(provider) &&
+    !options.modelServiceTier?.effort &&
+    !getForcedReasoningEffort(options.credentials) &&
+    !requestChoosesEffort(options.rawBody, provider)
+  );
+}
+
+function applyModelIdEffort(body: Body, options: PrepareUpstreamBodyOptions): Body {
+  if (!usesModelIdEffort(options) || readBodyReasoningEffort(body) !== null) return body;
   const reasoning = body.reasoning && typeof body.reasoning === "object" ? body.reasoning : {};
-  return { ...body, reasoning: { ...reasoning, effort: resolvedThinkingEffort } };
+  return { ...body, reasoning: { ...reasoning, effort: options.resolvedThinkingEffort } };
+}
+
+/** True when the level of this request comes from the model id, on Responses or on Chat. */
+function hasEffortSuffix(opts: PrepareUpstreamBodyOptions): boolean {
+  return (
+    usesModelIdEffort(opts) ||
+    (opts.targetFormat === FORMATS.OPENAI &&
+      opts.modelToCall === opts.originModel &&
+      Boolean(opts.resolvedThinkingEffort))
+  );
 }
 
 function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: Body): Body {
   const { modelToCall, provider, targetFormat, rawBody, credentials, modelServiceTier } = opts;
   const defaults = opts.modelRequestDefaultsById?.get(modelToCall);
   if (!provider || !defaults) return body;
-  const hasChatEffortSuffix =
-    targetFormat === FORMATS.OPENAI &&
-    modelToCall === opts.originModel &&
-    opts.resolvedThinkingEffort;
   const withDefaults = applyModelRequestDefaults(body, {
     source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
     provider,
@@ -454,9 +507,10 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
     outputLimit: opts.modelRequestDefaultsOutputLimit,
     hasForcedReasoning: Boolean(
       getForcedReasoningEffort(credentials) ||
+      opts.hasClaudeRouteEffort ||
       rawBody?._omnirouteReasoningRule ||
       modelServiceTier?.effort ||
-      hasChatEffortSuffix
+      hasEffortSuffix(opts)
     ),
   });
   // A saved `maxTokens` default is written after the translation floored the value.
@@ -707,7 +761,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   );
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
-  bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);
+  bodyToSend = applyModelIdEffort(bodyToSend, opts);
   if (targetFormat === FORMATS.OPENAI && !hadExplicitReasoning) {
     const isOriginModel = modelToCall === opts.originModel;
     bodyToSend = applyDefaultReasoningEffort(
