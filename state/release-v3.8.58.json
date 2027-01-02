@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 38,
-    "ciRuns": 38,
+    "batchSeq": 39,
+    "ciRuns": 39,
     "landedPrs": 82,
     "landedBatches": 33,
     "redBatches": 2,
@@ -2111,9 +2111,64 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53238865873"
+    },
+    {
+      "at": "2027-01-02T03:13:53.767Z",
+      "type": "batch-started",
+      "batchId": "b39",
+      "prs": [
+        25660,
+        25635
+      ],
+      "sha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "detail": "2 PR(s) on 442ae82c7983; window 7; stacked on b38, compared with 30fa816f2f19",
+      "labeledAt": {
+        "25635": "2027-01-02T03:12:53Z",
+        "25660": "2027-01-02T03:12:38Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53240461123"
     }
   ],
-  "updatedAt": "2027-01-02T03:04:25.404Z",
+  "updatedAt": "2027-01-02T03:13:55.127Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T03:04:20.422Z"
+  "lastFullReadAt": "2027-01-02T03:13:06.419Z",
+  "stack": [
+    {
+      "batchId": "b39",
+      "candidateRef": "omni-queue/release-v3.8.58/b39-938cbb5e448b",
+      "candidateSha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
+      "compareSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
+      "treeSha": "28a5c15e48896f10b50263aee61e1b30c91b793f",
+      "prs": [
+        {
+          "n": 25660,
+          "head": "1612b25fc7462834125996bd66eb7fae21722e01",
+          "title": "fix(memory): remove a deleted memory that Qdrant saved late",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T03:12:38Z"
+        },
+        {
+          "n": 25635,
+          "head": "36df2198f56650e2b2f2e18203e903ced8bfc6d5",
+          "title": "fix(providers): retire ainetcafe",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T03:12:53Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25663,
+          "head": "972a5991c44557df14f7680cf7e71cabce37f0db",
+          "title": "test: compare whole hosts in two route tests",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T02:57:22Z"
+        }
+      ],
+      "startedAt": "2027-01-02T03:13:49.391Z",
+      "status": "testing"
+    }
+  ]
 }
