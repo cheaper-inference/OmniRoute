@@ -203,3 +203,13 @@ test("foldReasoningForOpenAIChat leaves other providers and Responses targets al
   assert.equal(foldReasoningForOpenAIChat(body, "openrouter", "openai"), body);
   assert.equal(foldReasoningForOpenAIChat(body, "openai", "openai-responses"), body);
 });
+
+test("mixed tool lists ignore non-records and still recognize a later function", () => {
+  const tools = [null, 1, "function", [{ type: "function" }], { type: "web_search" }];
+  const body = { reasoning_effort: "high", tools };
+  assert.equal(stripGpt5ReasoningWhenTools(body, "openai", "gpt-5.4-sol", "openai"), body);
+  const mixed = { ...body, tools: [...tools, { type: "function", function: { name: "lookup" } }] };
+  const result = stripGpt5ReasoningWhenTools(mixed, "openai", "gpt-5.4-sol", "openai");
+  assert.equal(result.reasoning_effort, undefined);
+  assert.equal(mixed.reasoning_effort, "high");
+});
