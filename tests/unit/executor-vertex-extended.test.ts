@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 
+import { z } from "zod";
+
 import { VertexExecutor } from "../../open-sse/executors/vertex.ts";
 
 const { privateKey } = generateKeyPairSync("rsa", {
@@ -9,6 +11,11 @@ const { privateKey } = generateKeyPairSync("rsa", {
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
+
+type BodyCall = { url: string; body: string };
+type HeaderCall = { url: string; headers: Record<string, string> };
+const headerFields = z.record(z.string(), z.string());
+const modelRequest = z.object({ model: z.string() });
 
 let saCounter = 0;
 
@@ -19,7 +26,12 @@ function createServiceAccountJson({
   includePrivateKey = true,
 } = {}) {
   saCounter += 1;
-  const payload = {
+  const payload: {
+    private_key_id: string;
+    project_id?: string;
+    client_email?: string;
+    private_key?: string;
+  } = {
     private_key_id: `kid-${saCounter}`,
   };
 
@@ -90,7 +102,7 @@ test("VertexExecutor.buildUrl rejects partner models for project-less Express cr
 test("VertexExecutor.execute canonicalizes an xAI resource id in URL and request body", async () => {
   const executor = new VertexExecutor();
   const originalFetch = globalThis.fetch;
-  const calls: Array<{ url: string; body: string }> = [];
+  const calls: BodyCall[] = [];
 
   globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url: String(url), body: String(init?.body || "") });
@@ -116,7 +128,7 @@ test("VertexExecutor.execute canonicalizes an xAI resource id in URL and request
       calls[0].url,
       "https://aiplatform.googleapis.com/v1/projects/proj-xai/locations/global/endpoints/openapi/chat/completions?key=k-authorization"
     );
-    assert.equal(JSON.parse(calls[0].body).model, "xai/grok-4.6");
+    assert.equal(modelRequest.parse(JSON.parse(calls[0].body)).model, "xai/grok-4.6");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -182,8 +194,8 @@ test("VertexExecutor.execute namespaces legacy bare open-MaaS model ids", async 
   const originalFetch = globalThis.fetch;
   let sentModel: string | undefined;
 
-  globalThis.fetch = async (_url, init) => {
-    sentModel = JSON.parse(String(init?.body)).model;
+  globalThis.fetch = async (_url: RequestInfo | URL, init?: RequestInit) => {
+    sentModel = modelRequest.parse(JSON.parse(String(init?.body))).model;
     return Response.json({ choices: [] });
   };
 
@@ -249,13 +261,13 @@ test("VertexExecutor.execute exchanges a JWT for an access token and then calls 
   const executor = new VertexExecutor();
   const saJson = createServiceAccountJson({ projectId: "proj-run" });
   const originalFetch = globalThis.fetch;
-  const calls = [];
+  const calls: (HeaderCall & BodyCall & { method?: string })[] = [];
 
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = async (url: RequestInfo | URL, options?: RequestInit) => {
     calls.push({
       url: String(url),
       method: options?.method,
-      headers: options?.headers,
+      headers: headerFields.parse(options?.headers),
       body: String(options?.body || ""),
     });
 
@@ -284,6 +296,7 @@ test("VertexExecutor.execute exchanges a JWT for an access token and then calls 
       },
     });
 
+    assert.ok("response" in result);
     assert.equal(result.response.status, 200);
     assert.equal(
       result.url,
@@ -304,10 +317,10 @@ test("VertexExecutor.execute exchanges a JWT for an access token and then calls 
 test("VertexExecutor.execute skips Service Account parsing when accessToken is already present", async () => {
   const executor = new VertexExecutor();
   const originalFetch = globalThis.fetch;
-  const calls = [];
+  const calls: HeaderCall[] = [];
 
-  globalThis.fetch = async (url, options) => {
-    calls.push({ url: String(url), headers: options?.headers });
+  globalThis.fetch = async (url: RequestInfo | URL, options?: RequestInit) => {
+    calls.push({ url: String(url), headers: headerFields.parse(options?.headers) });
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -326,6 +339,7 @@ test("VertexExecutor.execute skips Service Account parsing when accessToken is a
       },
     });
 
+    assert.ok("response" in result);
     assert.equal(result.response.status, 200);
     assert.equal(calls.length, 1);
     assert.match(calls[0].url, /projects\/unknown-project\/locations\/us-central1/);
@@ -359,9 +373,9 @@ test("VertexExecutor.execute rejects incomplete Service Account JSON clearly", a
 test("VertexExecutor.execute strips the client's model field and injects anthropic_version for Claude models", async () => {
   const executor = new VertexExecutor();
   const originalFetch = globalThis.fetch;
-  const calls = [];
+  const calls: BodyCall[] = [];
 
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = async (url: RequestInfo | URL, options?: RequestInit) => {
     calls.push({ url: String(url), body: String(options?.body || "") });
     return new Response(
       JSON.stringify({
@@ -392,7 +406,7 @@ test("VertexExecutor.execute strips the client's model field and injects anthrop
     });
 
     assert.equal(calls.length, 1);
-    const sentBody = JSON.parse(calls[0].body);
+    const sentBody = z.record(z.string(), z.unknown()).parse(JSON.parse(calls[0].body));
     assert.equal(sentBody.model, undefined);
     assert.equal(sentBody.anthropic_version, "vertex-2023-10-16");
     assert.deepEqual(sentBody.messages, [{ role: "user", content: "hi" }]);
@@ -404,15 +418,16 @@ test("VertexExecutor.execute strips the client's model field and injects anthrop
 test("VertexExecutor downgrades unsupported Claude 1h cache TTLs without changing supported or 5m TTLs", async () => {
   const executor = new VertexExecutor();
   const originalFetch = globalThis.fetch;
-  type CapturedBody = {
-    system: Array<{ cache_control?: Record<string, string> }>;
-    messages: Array<{ content: Array<{ cache_control?: Record<string, string> }> }>;
-    tools: Array<{ cache_control?: Record<string, string> }>;
-  };
-  const sentBodies: CapturedBody[] = [];
+  const block = z.object({ cache_control: z.record(z.string(), z.string()).optional() });
+  const capturedBody = z.object({
+    system: z.array(block),
+    messages: z.array(z.object({ content: z.array(block) })),
+    tools: z.array(block),
+  });
+  const sentBodies: z.infer<typeof capturedBody>[] = [];
 
-  globalThis.fetch = async (_url, options) => {
-    sentBodies.push(JSON.parse(String(options?.body || "{}")) as CapturedBody);
+  globalThis.fetch = async (_url: RequestInfo | URL, options?: RequestInit) => {
+    sentBodies.push(capturedBody.parse(JSON.parse(String(options?.body || "{}"))));
     return new Response(
       JSON.stringify({
         id: "msg_cache_ttl",
@@ -539,6 +554,7 @@ test("VertexExecutor.execute synthesizes a genuine Anthropic-format SSE stream w
       },
     });
 
+    assert.ok("response" in result);
     const response = result.response;
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), "text/event-stream");
@@ -548,10 +564,14 @@ test("VertexExecutor.execute synthesizes a genuine Anthropic-format SSE stream w
     assert.match(text, /"type":"content_block_delta".*"text":"hello"/);
     assert.match(text, /event: message_stop/);
 
+    const event = z.object({
+      type: z.string(),
+      message: z.object({ usage: z.unknown() }).optional(),
+    });
     const dataLines = text
       .split(/\r?\n/)
       .filter((line) => line.startsWith("data:"))
-      .map((line) => JSON.parse(line.slice(5).trim()));
+      .map((line) => event.parse(JSON.parse(line.slice(5).trim())));
     const types = dataLines.map((d) => d.type);
     assert.deepEqual(types, [
       "message_start",
@@ -561,7 +581,7 @@ test("VertexExecutor.execute synthesizes a genuine Anthropic-format SSE stream w
       "message_delta",
       "message_stop",
     ]);
-    assert.deepEqual(dataLines[0].message.usage, {
+    assert.deepEqual(dataLines[0].message?.usage, {
       input_tokens: 5,
       output_tokens: 0,
       cache_creation_input_tokens: 1_024,
