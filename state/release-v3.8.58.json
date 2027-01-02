@@ -3,23 +3,23 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b42",
+    "batchId": "b43",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b42-0489bada9a41",
-    "candidateSha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
-    "baseSha": "8acf41c37db0b184eebaf222c9329d958d82a912",
-    "treeSha": "7579ae3f801f5af3da2d56934ab14e5a3e2bf8e6",
+    "candidateRef": "omni-queue/release-v3.8.58/b43-7dcea8e60569",
+    "candidateSha": "7dcea8e60569260e766ba9f4a1c7247e7a49e325",
+    "baseSha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
+    "treeSha": "072656caff1c7519cea5df4dcafc2adce95b8791",
     "prs": [
       {
-        "n": 25685,
-        "head": "9b108ff88992e5fed9bab837cd230506b2bf8da0",
-        "title": "docs(release): require a publish rehearsal before every tag",
+        "n": 25688,
+        "head": "4f7d6f648faad4c7e65a01e63eb9f33417ff8116",
+        "title": "fix(dashboard): show what a $10 OpenRouter top-up adds",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T04:11:33Z"
+        "labeledAt": "2027-01-02T04:25:08Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T04:21:45.971Z",
+    "stage": "testing",
+    "startedAt": "2027-01-02T04:27:55.374Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "938cbb5e448bf9f8946a75b148298bba61627379",
@@ -37,11 +37,24 @@
         "title": "fix(db): keep an unreadable database and say how to restore it",
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T03:56:39Z"
+      },
+      {
+        "n": 25685,
+        "head": "9b108ff88992e5fed9bab837cd230506b2bf8da0",
+        "title": "docs(release): require a publish rehearsal before every tag",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T04:11:33Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
+      "ref": "omni-queue/release-v3.8.58/b42-0489bada9a41",
+      "status": "green",
+      "startedAt": "2027-01-02T04:21:45.971Z",
+      "signatures": []
+    },
     {
       "baseSha": "8acf41c37db0b184eebaf222c9329d958d82a912",
       "ref": "omni-queue/release-v3.8.58/b41-8acf41c37db0",
@@ -104,23 +117,16 @@
       "status": "green",
       "startedAt": "2027-01-02T00:20:25.923Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8ffbdd393beef5bae2f66898f137282751d48d63",
-      "ref": "omni-queue/release-v3.8.58/b32-8ffbdd393bee",
-      "status": "green",
-      "startedAt": "2027-01-01T23:53:04.471Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 43,
-    "ciRuns": 43,
-    "landedPrs": 87,
-    "landedBatches": 37,
+    "batchSeq": 44,
+    "ciRuns": 44,
+    "landedPrs": 88,
+    "landedBatches": 38,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2348,26 +2354,72 @@
       ],
       "sha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53250608122"
+    },
+    {
+      "at": "2027-01-02T04:52:55.442Z",
+      "type": "land-blessed",
+      "batchId": "b42",
+      "prs": [
+        25685
+      ],
+      "sha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53250608122"
+    },
+    {
+      "at": "2027-01-02T04:52:58.530Z",
+      "type": "landed",
+      "batchId": "b42",
+      "prs": [
+        25685
+      ],
+      "sha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53250608122"
+    },
+    {
+      "at": "2027-01-02T04:54:01.707Z",
+      "type": "batch-started",
+      "batchId": "b44",
+      "prs": [
+        25690,
+        25680
+      ],
+      "sha": "754e495ea2233b628bc50502dda3f004052740e8",
+      "detail": "2 PR(s) on 7dcea8e60569; window 7; stacked on b43, compared with 938cbb5e448b",
+      "labeledAt": {
+        "25680": "2027-01-02T04:52:16Z",
+        "25690": "2027-01-02T04:29:21Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53250608122"
     }
   ],
-  "updatedAt": "2027-01-02T04:52:53.417Z",
+  "updatedAt": "2027-01-02T04:54:02.974Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T04:27:18.093Z",
+  "lastFullReadAt": "2027-01-02T04:53:01.618Z",
   "stack": [
     {
-      "batchId": "b43",
-      "candidateRef": "omni-queue/release-v3.8.58/b43-7dcea8e60569",
-      "candidateSha": "7dcea8e60569260e766ba9f4a1c7247e7a49e325",
-      "baseSha": "0489bada9a41ced22185e12968b3e6b5e5d18462",
+      "batchId": "b44",
+      "candidateRef": "omni-queue/release-v3.8.58/b44-754e495ea223",
+      "candidateSha": "754e495ea2233b628bc50502dda3f004052740e8",
+      "baseSha": "7dcea8e60569260e766ba9f4a1c7247e7a49e325",
       "compareSha": "938cbb5e448bf9f8946a75b148298bba61627379",
-      "treeSha": "072656caff1c7519cea5df4dcafc2adce95b8791",
+      "treeSha": "091170188e914e5c7393f035c060034b2f2c6e6e",
       "prs": [
         {
-          "n": 25688,
-          "head": "4f7d6f648faad4c7e65a01e63eb9f33417ff8116",
-          "title": "fix(dashboard): show what a $10 OpenRouter top-up adds",
+          "n": 25690,
+          "head": "a70f1c8d0f0e43fb0ed1f575b728e86891dcba7f",
+          "title": "fix(release): credit authors named like a package scope, and list missing credits",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T04:25:08Z"
+          "labeledAt": "2027-01-02T04:29:21Z"
+        },
+        {
+          "n": 25680,
+          "head": "338b59463711f2eac700fd7689424847df3fed48",
+          "title": "fix(sse): log pre-filtered accounts when quota policy exhausts remaining pool",
+          "author": "b3nw",
+          "labeledAt": "2027-01-02T04:52:16Z"
         }
       ],
       "chainPrs": [
@@ -2391,14 +2443,17 @@
           "title": "docs(release): require a publish rehearsal before every tag",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-02T04:11:33Z"
+        },
+        {
+          "n": 25688,
+          "head": "4f7d6f648faad4c7e65a01e63eb9f33417ff8116",
+          "title": "fix(dashboard): show what a $10 OpenRouter top-up adds",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T04:25:08Z"
         }
       ],
-      "startedAt": "2027-01-02T04:27:55.374Z",
+      "startedAt": "2027-01-02T04:53:57.452Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T04:52:53.417Z"
-  }
+  ]
 }
