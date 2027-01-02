@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 40,
-    "ciRuns": 40,
+    "batchSeq": 41,
+    "ciRuns": 41,
     "landedPrs": 85,
     "landedBatches": 35,
     "redBatches": 2,
@@ -2210,8 +2210,55 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53244420984"
+    },
+    {
+      "at": "2027-01-02T03:57:51.955Z",
+      "type": "batch-started",
+      "batchId": "b41",
+      "prs": [
+        25550
+      ],
+      "sha": "8acf41c37db0b184eebaf222c9329d958d82a912",
+      "detail": "1 PR(s) on 2b4713ffb105; window 7; stacked on b40, compared with 938cbb5e448b",
+      "labeledAt": {
+        "25550": "2027-01-02T03:56:39Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53244995089"
     }
   ],
-  "updatedAt": "2027-01-02T03:51:42.414Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-02T03:57:53.515Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T03:57:11.460Z",
+  "stack": [
+    {
+      "batchId": "b41",
+      "candidateRef": "omni-queue/release-v3.8.58/b41-8acf41c37db0",
+      "candidateSha": "8acf41c37db0b184eebaf222c9329d958d82a912",
+      "baseSha": "2b4713ffb1051f50f61894ba3f31ce86d322e70c",
+      "compareSha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "treeSha": "beff900df192ee91fe0a4788b8d967aa6c648dff",
+      "prs": [
+        {
+          "n": 25550,
+          "head": "8576a0605dc9c4d7293310839be6952b11515c9b",
+          "title": "fix(db): keep an unreadable database and say how to restore it",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T03:56:39Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25235,
+          "head": "f00a591e9544feb22d592dff9ac1ae12387c827b",
+          "title": "fix(auth): apply the same password rules to every way of setting it",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T03:50:45Z"
+        }
+      ],
+      "startedAt": "2027-01-02T03:57:48.474Z",
+      "status": "testing"
+    }
+  ]
 }
