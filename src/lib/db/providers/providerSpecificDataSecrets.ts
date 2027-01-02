@@ -247,12 +247,15 @@ export function keepUnreadableAccountProxyPasswords(
   stored: unknown,
   isUnreadable: (secret: string) => boolean
 ): unknown {
-  const saved = accountProxiesOf(stored);
   let changed = false;
-  const next = accountProxiesOf(data).map((entry, index) => {
+  const next = accountProxiesOf(data).map((entry, index, entries) => {
     if (entry?.proxy?.password !== "") return entry;
-    const before = [...saved, saved[index]].findLast((item) => isSameAccountProxy(item, entry));
-    const password = before?.proxy?.password;
+    // An account listed twice with one address: the entries keep their order, counted from the last.
+    const isSame = (item: AccountProxyEntry) => isSameAccountProxy(item, entry);
+    const later = entries.slice(index + 1).filter(isSame).length;
+    const password = accountProxiesOf(stored)
+      .filter(isSame)
+      .at(-1 - later)?.proxy?.password;
     if (typeof password !== "string" || !isUnreadable(password)) return entry;
     changed = true;
     return { ...entry, proxy: { ...entry.proxy, password } };

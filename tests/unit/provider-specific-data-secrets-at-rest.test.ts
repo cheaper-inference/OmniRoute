@@ -426,6 +426,23 @@ test("saving an account keeps the stored password of a proxy that could not be r
   assert.equal(storedPassword(), "");
 });
 
+test("an account listed twice with one address keeps each password that could not be read", async () => {
+  const unreadable = [ENC_PREFIX + "00:00:01", ENC_PREFIX + "00:00:02"];
+  const entry = (password: string) => ({
+    ...ACCOUNT_PROXIES[1],
+    proxy: { ...ACCOUNT_PROXIES[1].proxy, password },
+  });
+  const created = await createPool("unreadable-twice", {
+    accountProxies: [ACCOUNT_PROXIES[0], ...unreadable.map(entry)],
+  });
+  const read = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  // The first account leaves the list, so the two entries change places.
+  await providers.updateProviderConnection(created.id, {
+    providerSpecificData: { accountProxies: (read as unknown[]).slice(1) },
+  });
+  assert.deepEqual(rawPsd(created.id).accountProxies, unreadable.map(entry));
+});
+
 test("a proxy password that only starts like a stored envelope keeps working", async () => {
   for (const password of [ENC_PREFIX, ENC_PREFIX + "my pass", ENC_PREFIX + "aa:bb"]) {
     const typed = { ...ACCOUNT_PROXIES[1], proxy: { ...ACCOUNT_PROXIES[1].proxy, password } };
