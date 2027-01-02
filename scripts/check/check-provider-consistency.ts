@@ -36,7 +36,6 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   laozhang: "Gateway OpenAI-compatible roteado via baseUrl de conexão.",
   thebai: "Gateway OpenAI-compatible roteado via baseUrl de conexão.",
   fenayai: "Gateway OpenAI-compatible roteado via baseUrl de conexão.",
-  empower: "Gateway OpenAI-compatible roteado via baseUrl de conexão.",
   "arcee-ai": "API-key provider roteado via baseUrl de conexão.",
   "azure-openai": "Azure OpenAI roteado via AzureOpenAIExecutor + baseUrl de conexão.",
   "azure-ai": "Azure AI Foundry roteado via AzureAiExecutor + baseUrl de conexão.",

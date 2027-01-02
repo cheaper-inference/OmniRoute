@@ -79,7 +79,6 @@ const LOCAL_PNG_IDS_WITHOUT_PROVENANCE = [
   "blackbox",
   "cliproxyapi",
   "dahl",
-  "empower",
   "gigachat",
   "inner-ai",
   "ironclaw",
@@ -337,11 +336,12 @@ function assertCleanAudit(findings) {
   );
 }
 
-test("provider bundle retires exactly the 76 unresolved assets and keeps the generic icon", () => {
+test("provider bundle retires exactly the 75 unresolved assets and keeps the generic icon", () => {
   // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78, and LlamaGate
   // (removed because its API domain is not registered anymore) was one of the 77.
-  assert.equal(retiredAssetNames.length, 76);
-  assert.equal(new Set(retiredAssetNames).size, 76);
+  // Empower (removed because its API address does not answer anymore) was one of the 76.
+  assert.equal(retiredAssetNames.length, 75);
+  assert.equal(new Set(retiredAssetNames).size, 75);
 
   for (const assetName of retiredAssetNames) {
     assert.equal(

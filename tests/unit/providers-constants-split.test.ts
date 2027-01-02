@@ -125,7 +125,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // MonsterAPI is retired: the service shut down on 2026-06-30 (421 → 420).
 // Chenzk API is retired: its domain expired after the announced shutdown (420 → 419).
 // ainetcafe is retired: its API address does not answer anymore (419 → 418).
-const APIKEY_PROVIDER_COUNT = 418;
+// Empower is retired: its API address does not answer anymore (418 → 417).
+const APIKEY_PROVIDER_COUNT = 417;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
