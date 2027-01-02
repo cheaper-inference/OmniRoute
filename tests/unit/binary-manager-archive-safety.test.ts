@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -28,6 +29,11 @@ function releaseResponse(version: string, assetName: string): Response {
   );
 }
 
+function checksumsResponse(assetName: string, body: string | Buffer): Response {
+  const sha = crypto.createHash("sha256").update(body).digest("hex");
+  return new Response(`${sha}  ${assetName}\n`, { status: 200 });
+}
+
 test("downloadRelease rejects a tar member escaping the version directory (#23705)", async () => {
   const root = makeTempDir("omni-binary-tar-slip-");
   const binDir = path.join(root, "bin");
@@ -45,7 +51,9 @@ test("downloadRelease rejects a tar member escaping the version directory (#2370
     if (url.includes("/releases/tags/")) {
       return releaseResponse(version, `CLIProxyAPI_${version}_linux_amd64.tar.gz`);
     }
-    if (url.endsWith("checksums.txt")) return new Response("", { status: 404 });
+    if (url.endsWith("checksums.txt")) {
+      return checksumsResponse(`CLIProxyAPI_${version}_linux_amd64.tar.gz`, archive);
+    }
     return new Response(archive, { status: 200 });
   }) as typeof fetch;
 
@@ -84,7 +92,9 @@ test("downloadRelease keeps an installed version and removes staging files when 
     if (url.includes("/releases/tags/")) {
       return releaseResponse(version, `CLIProxyAPI_${version}_linux_amd64.tar.gz`);
     }
-    if (url.endsWith("checksums.txt")) return new Response("", { status: 404 });
+    if (url.endsWith("checksums.txt")) {
+      return checksumsResponse(`CLIProxyAPI_${version}_linux_amd64.tar.gz`, archive);
+    }
     return new Response(archive, { status: 200 });
   }) as typeof fetch;
 
@@ -150,7 +160,9 @@ test(
       if (url.includes("/releases/tags/")) {
         return releaseResponse(version, `CLIProxyAPI_${version}_windows_amd64.zip`);
       }
-      if (url.endsWith("checksums.txt")) return new Response("", { status: 404 });
+      if (url.endsWith("checksums.txt")) {
+        return checksumsResponse(`CLIProxyAPI_${version}_windows_amd64.zip`, "zip");
+      }
       return new Response("zip", { status: 200 });
     }) as typeof fetch;
 

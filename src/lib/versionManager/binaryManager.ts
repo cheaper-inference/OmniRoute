@@ -234,14 +234,14 @@ export async function downloadRelease(
     await downloadFile(asset.url, archivePath, signal);
 
     const checksums = await getChecksums(version);
-    if (checksums.size > 0) {
-      const expected = checksums.get(assetName);
-      if (expected) {
-        const valid = await verifyChecksum(archivePath, expected);
-        if (!valid) {
-          throw new Error(`SHA256 checksum mismatch for ${assetName}`);
-        }
-      }
+    const expected = checksums.get(assetName);
+    // #23705: getChecksums() returns an empty map when checksums.txt is missing or
+    // unreachable. Never extract and run a binary that could not be verified.
+    if (!expected) {
+      throw new Error(`No SHA256 checksum available for ${assetName}`);
+    }
+    if (!(await verifyChecksum(archivePath, expected))) {
+      throw new Error(`SHA256 checksum mismatch for ${assetName}`);
     }
 
     if (platform === "windows") {

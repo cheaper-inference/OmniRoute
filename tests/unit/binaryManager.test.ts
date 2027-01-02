@@ -9,6 +9,10 @@ import { buildTarGz } from "../helpers/tarGzFixture.ts";
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-binmgr-test-"));
 const originalDataDir = process.env.DATA_DIR;
 
+function sha256(content: string | Buffer): string {
+  return crypto.createHash("sha256").update(content).digest("hex");
+}
+
 function fakePowerShellScript(logEnvVar: string): string {
   return `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -216,7 +220,9 @@ describe("binaryManager", () => {
             { status: 200, headers: { "content-type": "application/json" } }
           );
         }
-        if (url.endsWith("checksums.txt")) return new Response("", { status: 404 });
+        if (url.endsWith("checksums.txt")) {
+          return new Response(`${sha256("zip")}  CLIProxyAPI_1.0.0_windows_amd64.zip\n`);
+        }
         return new Response("zip", { status: 200 });
       };
 
@@ -321,7 +327,9 @@ describe("binaryManager", () => {
             { status: 200, headers: { "content-type": "application/json" } }
           );
         }
-        if (url.endsWith("checksums.txt")) return new Response("", { status: 404 });
+        if (url.endsWith("checksums.txt")) {
+          return new Response(`${sha256("zip")}  CLIProxyAPI_1.0.0_windows_amd64.zip\n`);
+        }
         return new Response("zip", { status: 200 });
       };
 
@@ -371,10 +379,7 @@ describe("binaryManager", () => {
       // shells out, so this fixture must be a valid archive even though the
       // fake `tar` below performs the extraction.
       const archiveBody = buildTarGz([{ name: "cli-proxy-api", content: "arm-binary" }]);
-      const sha = crypto
-        .createHash("sha256")
-        .update(checksumOf ?? archiveBody)
-        .digest("hex");
+      const sha = sha256(checksumOf ?? archiveBody);
 
       fs.mkdirSync(fakeTarDir, { recursive: true });
       fs.writeFileSync(
@@ -466,11 +471,35 @@ describe("binaryManager", () => {
       });
     });
 
+    it("refuses to install when the release checksums cannot be fetched (#23705)", async () => {
+      const aarch64 = "CLIProxyAPI_8.0.67_linux_aarch64.tar.gz";
+      await withFakeRelease("8.0.67", [aarch64], null, null, async (binDir, tarLog) => {
+        await assert.rejects(
+          mod.downloadRelease("8.0.67", binDir, undefined, { platform: "linux", arch: "arm64" }),
+          { message: `No SHA256 checksum available for ${aarch64}` }
+        );
+        assert.equal(fs.existsSync(tarLog), false, "an unverified archive must not be extracted");
+        assert.deepEqual(fs.readdirSync(binDir), [], "no staging files may be left behind");
+      });
+    });
+
+    it("refuses to install when checksums.txt does not list the asset (#23705)", async () => {
+      const aarch64 = "CLIProxyAPI_8.0.66_linux_aarch64.tar.gz";
+      const other = "CLIProxyAPI_8.0.66_linux_amd64.tar.gz";
+      await withFakeRelease("8.0.66", [aarch64, other], other, null, async (binDir, tarLog) => {
+        await assert.rejects(
+          mod.downloadRelease("8.0.66", binDir, undefined, { platform: "linux", arch: "arm64" }),
+          { message: `No SHA256 checksum available for ${aarch64}` }
+        );
+        assert.equal(fs.existsSync(tarLog), false, "an unverified archive must not be extracted");
+      });
+    });
+
     it("falls back to the legacy arm64 asset name for older releases", async () => {
       await withFakeRelease(
         "6.7.9",
         ["CLIProxyAPI_6.7.9_linux_amd64.tar.gz", "CLIProxyAPI_6.7.9_linux_arm64.tar.gz"],
-        null,
+        "CLIProxyAPI_6.7.9_linux_arm64.tar.gz",
         null,
         async (binDir, tarLog) => {
           const binary = await mod.downloadRelease("6.7.9", binDir, undefined, {
