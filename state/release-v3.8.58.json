@@ -3,38 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b48",
+    "batchId": "b49",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b48-0b81313dc0bf",
-    "candidateSha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
-    "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
-    "treeSha": "cb0ed70ab0e0a4744bbfad7aa6d3e705225d70b1",
+    "candidateRef": "omni-queue/release-v3.8.58/b49-33d543515f77",
+    "candidateSha": "33d543515f776ee29960bf1b932ced3fad5abe05",
+    "baseSha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+    "treeSha": "97089a1ccd06fc5cd87adb090b77870bf568eee6",
     "prs": [
       {
-        "n": 25326,
-        "head": "a4aa2a093a04ac5181729fab186153901e617932",
-        "title": "docs(docker): correct the shared SQLite and health check guidance",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2027-01-02T07:51:29Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T07:56:21.337Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "8559c4f8babeeeb64e27499cb81335a77298f49b",
-    "chainPrs": [
-      {
-        "n": 25683,
-        "head": "6dcc2845d71074c4244322fe19df0e63ec26a116",
-        "title": "test: keep temporary files out of tests/",
+        "n": 25698,
+        "head": "924b0ea7235efdd0bd937b452289b7becc1ea364",
+        "title": "fix(mcp): describe the answer format of omniroute_ccr_retrieve",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T07:31:06Z"
+        "labeledAt": "2027-01-02T08:19:55Z"
       }
     ],
-    "landAttempts": 1
+    "stage": "testing",
+    "startedAt": "2027-01-02T08:26:55.509Z",
+    "attempts": 0,
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+      "ref": "omni-queue/release-v3.8.58/b48-0b81313dc0bf",
+      "status": "green",
+      "startedAt": "2027-01-02T07:56:21.337Z",
+      "signatures": []
+    },
     {
       "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
       "ref": "omni-queue/release-v3.8.58/b47-f5eb2dedc8c6",
@@ -97,23 +93,16 @@
       "status": "green",
       "startedAt": "2027-01-02T03:13:49.391Z",
       "signatures": []
-    },
-    {
-      "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
-      "ref": "omni-queue/release-v3.8.58/b38-442ae82c7983",
-      "status": "green",
-      "startedAt": "2027-01-02T02:58:08.407Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 48,
-    "ciRuns": 48,
-    "landedPrs": 94,
-    "landedBatches": 43,
+    "batchSeq": 49,
+    "ciRuns": 49,
+    "landedPrs": 95,
+    "landedBatches": 44,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2612,13 +2601,45 @@
       ],
       "sha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53272031297"
+    },
+    {
+      "at": "2027-01-02T08:26:24.220Z",
+      "type": "land-blessed",
+      "batchId": "b48",
+      "prs": [
+        25326
+      ],
+      "sha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53272031297"
+    },
+    {
+      "at": "2027-01-02T08:26:27.544Z",
+      "type": "landed",
+      "batchId": "b48",
+      "prs": [
+        25326
+      ],
+      "sha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53272031297"
+    },
+    {
+      "at": "2027-01-02T08:26:59.445Z",
+      "type": "batch-started",
+      "batchId": "b49",
+      "prs": [
+        25698
+      ],
+      "sha": "33d543515f776ee29960bf1b932ced3fad5abe05",
+      "detail": "1 PR(s) on 0b81313dc0bf; window 7",
+      "labeledAt": {
+        "25698": "2027-01-02T08:19:55Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53272031297"
     }
   ],
-  "updatedAt": "2027-01-02T08:26:22.054Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T08:19:43.061Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T08:26:22.054Z"
-  }
+  "updatedAt": "2027-01-02T08:27:00.774Z",
+  "batchWindow": 7
 }
