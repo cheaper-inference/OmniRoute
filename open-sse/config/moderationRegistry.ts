@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { canonicalRegistryModels } from "./canonicalRegistryModels.ts";
 
 /**
  * Moderation Provider Registry
@@ -92,15 +93,5 @@ export function parseModerationModel(modelStr: string | null | undefined): Parse
  * Get all moderation models as a flat list.
  */
 export function getAllModerationModels(): Array<{ id: string; name: string; provider: string }> {
-  const models: Array<{ id: string; name: string; provider: string }> = [];
-  for (const [providerId, config] of Object.entries(MODERATION_PROVIDERS)) {
-    for (const model of config.models) {
-      models.push({
-        id: `${providerId}/${model.id}`,
-        name: model.name,
-        provider: providerId,
-      });
-    }
-  }
-  return models;
+  return canonicalRegistryModels(MODERATION_PROVIDERS);
 }
