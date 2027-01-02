@@ -16,6 +16,7 @@
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { errorResponse, readErrorBodyText, sanitizeErrorMessage } from "../utils/error.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import { bufferedToolCompletion } from "./bufferedToolCompletion.ts";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -477,25 +478,13 @@ export class T3ChatWebExecutor extends BaseExecutor {
         }
         // TSS or plain response — extract content and wrap in OpenAI format
         const content = extractTextFromTSS(json) ?? (json as any)?.message?.content ?? "";
-        const openaiResponse = {
-          id: `chatcmpl-t3-${Date.now()}`,
-          object: "chat.completion",
-          created: Math.floor(Date.now() / 1000),
-          model: model || "unknown",
-          choices: [
-            {
-              index: 0,
-              message: { role: "assistant", content: String(content) },
-              finish_reason: "stop",
-            },
-          ],
-          usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
-        };
         return {
-          response: new Response(JSON.stringify(openaiResponse), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
+          response: bufferedToolCompletion(
+            `chatcmpl-t3-${Date.now()}`,
+            Math.floor(Date.now() / 1000),
+            model || "unknown",
+            String(content)
+          ),
           url: completionUrl,
           headers,
           transformedBody: requestPayload,
@@ -528,73 +517,14 @@ export class T3ChatWebExecutor extends BaseExecutor {
       // Non-streaming: collect all content and return OpenAI JSON
       const rawContent = await collectStreamContent(resp.body);
 
-      if (hasTools) {
-        const { content, toolCalls, finishReason } = buildToolAwareResult(
-          rawContent,
-          requestedTools,
-          "t3"
-        );
-        if (toolCalls) {
-          return {
-            response: new Response(
-              JSON.stringify({
-                id: `chatcmpl-t3-${Date.now()}`,
-                object: "chat.completion",
-                created: Math.floor(Date.now() / 1000),
-                model: model || "unknown",
-                choices: [
-                  {
-                    index: 0,
-                    message: { role: "assistant", content: null, tool_calls: toolCalls },
-                    finish_reason: finishReason,
-                  },
-                ],
-              }),
-              { status: 200, headers: { "Content-Type": "application/json" } }
-            ),
-            url: completionUrl,
-            headers,
-            transformedBody: requestPayload,
-          };
-        }
-        const openaiResponse = {
-          id: `chatcmpl-t3-${Date.now()}`,
-          object: "chat.completion",
-          created: Math.floor(Date.now() / 1000),
-          model: model || "unknown",
-          choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
-          usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
-        };
-        return {
-          response: new Response(JSON.stringify(openaiResponse), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
-          url: completionUrl,
-          headers,
-          transformedBody: requestPayload,
-        };
-      }
-
-      const openaiResponse = {
-        id: `chatcmpl-t3-${Date.now()}`,
-        object: "chat.completion",
-        created: Math.floor(Date.now() / 1000),
-        model: model || "unknown",
-        choices: [
-          {
-            index: 0,
-            message: { role: "assistant", content: rawContent },
-            finish_reason: "stop",
-          },
-        ],
-        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
-      };
+      const result = hasTools ? buildToolAwareResult(rawContent, requestedTools, "t3") : rawContent;
       return {
-        response: new Response(JSON.stringify(openaiResponse), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+        response: bufferedToolCompletion(
+          `chatcmpl-t3-${Date.now()}`,
+          Math.floor(Date.now() / 1000),
+          model || "unknown",
+          result
+        ),
         url: completionUrl,
         headers,
         transformedBody: requestPayload,

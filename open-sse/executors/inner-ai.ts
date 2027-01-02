@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import { bufferedToolCompletion } from "./bufferedToolCompletion.ts";
 import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { parseInnerAiCredential } from "../utils/innerAiCredential.ts";
@@ -718,55 +719,13 @@ export class InnerAiExecutor extends BaseExecutor {
       };
     }
 
-    if (hasTools) {
-      const {
-        content: cleaned,
-        toolCalls,
-        finishReason,
-      } = buildToolAwareResult(content, requestedTools, "inner");
-      if (toolCalls) {
-        return {
-          response: new Response(
-            JSON.stringify({
-              id: completionId,
-              object: "chat.completion",
-              created: Math.floor(Date.now() / 1000),
-              model: resolvedModel,
-              choices: [
-                {
-                  index: 0,
-                  message: { role: "assistant", content: null, tool_calls: toolCalls },
-                  finish_reason: finishReason,
-                },
-              ],
-            }),
-            { status: 200, headers: { "Content-Type": "application/json" } }
-          ),
-          url: INNER_AI_CHAT_URL,
-          headers: reqHeaders,
-          transformedBody: innerAiBody,
-        };
-      }
-      content = cleaned;
-    }
-
+    const result = hasTools ? buildToolAwareResult(content, requestedTools, "inner") : content;
     return {
-      response: new Response(
-        JSON.stringify({
-          id: completionId,
-          object: "chat.completion",
-          created: Math.floor(Date.now() / 1000),
-          model: resolvedModel,
-          choices: [
-            {
-              index: 0,
-              message: { role: "assistant", content },
-              finish_reason: "stop",
-            },
-          ],
-          usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
-        }),
-        { headers: { "Content-Type": "application/json" } }
+      response: bufferedToolCompletion(
+        completionId,
+        Math.floor(Date.now() / 1000),
+        resolvedModel,
+        result
       ),
       url: INNER_AI_CHAT_URL,
       headers: reqHeaders,
