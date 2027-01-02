@@ -53,6 +53,10 @@ test(
       assert.ok(svg.includes(`~${fmt(t.firstMonthRealisticTokens)}`), "first-month figure");
     }
     assert.ok(svg.includes(`${t.uncappedProviders.length} permanently-free`), "uncapped count");
+    assert.ok(
+      svg.includes(`OpenRouter $10 → +${fmt(t.openrouterBoostTokens)}/mo`),
+      "the OpenRouter top-up prints its own gain"
+    );
     if (t.gatedRecurringTokens > 0) {
       assert.ok(svg.includes("behind regional identity verification"), "gated line");
     }
