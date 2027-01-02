@@ -78,9 +78,9 @@ describe("MemoryCards", () => {
       expect(screen.getAllByText("0").length).toBeGreaterThan(0);
     });
 
-    it("renders with null stats gracefully", () => {
-      const { container } = render(<MemoryCards stats={null} />);
-      expect(container).toBeInTheDocument();
+    it("defaults all four counters to zero when metrics are omitted", () => {
+      render(<MemoryCards />);
+      expect(screen.getAllByText("0")).toHaveLength(4);
     });
   });
 
