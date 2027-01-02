@@ -47,7 +47,6 @@ for (const line of set.lines) {
     process.stdout.write(`${line.id} not-run model\n`);
     continue;
   }
-  expected += line.spans.length;
   const got = [];
   for (const row of inferred.stdout.split("\n")) {
     if (!row || row === "spans: 0") continue;
@@ -62,6 +61,7 @@ for (const line of set.lines) {
   const tally = tallyLine(line.spans, got);
   matched += tally.matched;
   predicted += tally.predicted;
+  expected += tally.expected;
   const summary = got
     .map((span) => `${span.type}:${span.start}-${span.end}@${span.score.toFixed(3)}`)
     .join(",");
