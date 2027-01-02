@@ -89,6 +89,8 @@ export interface DsmlToolCall {
 
 export interface ParseDsmlResult {
   content: string;
+  /** `content` in order, with each block that `may` refused apart from the text around it. */
+  parts: { text: string; isRefused: boolean }[];
   toolCalls: DsmlToolCall[];
   /** Partial opening marker held back for the next chunk (streaming-safe). */
   holdback: string;
@@ -97,16 +99,25 @@ export interface ParseDsmlResult {
 /**
  * Parse a complete (non-streaming) DSML content string into OpenAI tool calls
  * + scrubbed content. Complete `<｜DSML｜:Tool>` blocks become tool calls;
- * stray closing markers are removed; everything else passes through.
+ * stray closing markers are removed; everything else passes through. A block whose
+ * tool `may` refuses stays in the content as it was written.
  */
-export function parseDsmlToolCalls(text: string): ParseDsmlResult {
+export function parseDsmlToolCalls(
+  text: string,
+  may: (name: string) => boolean = () => true
+): ParseDsmlResult {
   if (!text || typeof text !== "string") {
-    return { content: text || "", toolCalls: [], holdback: "" };
+    return { content: text || "", parts: [], toolCalls: [], holdback: "" };
   }
 
   let remaining = text;
   const toolCalls: DsmlToolCall[] = [];
+  const parts: ParseDsmlResult["parts"] = [];
   let cleaned = "";
+  const finish = (holdback: string): ParseDsmlResult => {
+    parts.push({ text: cleaned, isRefused: false });
+    return { content: parts.map((part) => part.text).join(""), parts, toolCalls, holdback };
+  };
 
   while (remaining.length > 0) {
     const openMatch = remaining.match(DSML_OPEN_RE);
@@ -121,7 +132,7 @@ export function parseDsmlToolCalls(text: string): ParseDsmlResult {
         holdback = partial[1];
       }
       cleaned += tail;
-      return { content: cleaned, toolCalls, holdback };
+      return finish(holdback);
     }
 
     // Emit any text before the opener (stray closers already removed).
@@ -135,21 +146,27 @@ export function parseDsmlToolCalls(text: string): ParseDsmlResult {
     if (!closeMatch) {
       // Opener without a closer — incomplete block. Treat the opener itself
       // as held-back (drop it from content) rather than leaking the marker.
-      return { content: cleaned, toolCalls, holdback: openMatch[0] + afterOpen };
+      return finish(openMatch[0] + afterOpen);
     }
 
     const inner = afterOpen.slice(0, closeMatch.index);
-    const args = parseDsmlArgs(inner);
-    toolCalls.push({
-      id: `call_dsml_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`,
-      type: "function",
-      function: { name: toolName, arguments: JSON.stringify(args) },
-    });
+    if (may(toolName)) {
+      const args = parseDsmlArgs(inner);
+      toolCalls.push({
+        id: `call_dsml_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`,
+        type: "function",
+        function: { name: toolName, arguments: JSON.stringify(args) },
+      });
+    } else {
+      const block = openMatch[0] + inner + closeMatch[0];
+      parts.push({ text: cleaned, isRefused: false }, { text: block, isRefused: true });
+      cleaned = "";
+    }
 
     remaining = afterOpen.slice(closeMatch.index + closeMatch[0].length);
   }
 
-  return { content: cleaned, toolCalls, holdback: "" };
+  return finish("");
 }
 
 /**

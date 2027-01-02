@@ -1,4 +1,4 @@
-import { extractPermittedToolCalls } from "../helpers/textualToolGate.ts";
+import { extractPermittedToolCalls, permittedToolNames } from "../helpers/textualToolGate.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
 import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
@@ -14,7 +14,10 @@ import {
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
-import { openAIFinishReasonToClaudeStopReason } from "../../utils/finishReason.ts";
+import {
+  normalizeOpenAICompatibleFinishReason,
+  openAIFinishReasonToClaudeStopReason,
+} from "../../utils/finishReason.ts";
 import {
   isInternalReasoningPlaceholder,
   stripInternalReasoningPlaceholder,
@@ -23,7 +26,11 @@ import { REVERSE_MAP } from "../../services/claudeCodeToolRemapper.ts";
 import { restoreDeclaredToolName } from "../../services/declaredToolCasing.ts";
 import { sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { splitMarkdownBoundary } from "../helpers/markdownBoundary.ts";
-import { hasDsmlToolCalls, parseDsmlToolCalls } from "../../utils/dsmlToolCalls.ts";
+import {
+  hasDsmlToolCalls,
+  parseDsmlToolCalls,
+  type ParseDsmlResult,
+} from "../../utils/dsmlToolCalls.ts";
 import { needsDotsParsing, parseDotsToolCalls } from "../../utils/dotsToolCalls.ts";
 import {
   createDirectivePreambleStripper,
@@ -466,7 +473,34 @@ function toClaudeClientUsage(usage) {
   return clientUsage;
 }
 
-type PendingToolCall = { id: string; name: string; args: Record<string, string> };
+type PendingToolCall = { id: string; name: string; args: Record<string, unknown> };
+
+/**
+ * Pull the DSML tool calls (DeepSeek-V4-Flash's full-width-pipe format) out of a text delta:
+ * complete <｜DSML｜:Tool> blocks become tool calls when the request permits that tool, and stray
+ * closing markers are stripped. An unfinished block is carried across chunks in
+ * `state._dsmlHoldback`, so the marker cannot leak as visible text mid-stream.
+ */
+function extractDsmlToolCalls(
+  state: { _dsmlHoldback?: string },
+  text: string
+): { parts: ParseDsmlResult["parts"]; toolCalls: PendingToolCall[] } {
+  const input = (state._dsmlHoldback ?? "") + text;
+  state._dsmlHoldback = undefined;
+  if (!hasDsmlToolCalls(input)) {
+    return { parts: [{ text: input, isRefused: false }], toolCalls: [] };
+  }
+  const result = parseDsmlToolCalls(input, permittedToolNames(state));
+  if (result.holdback) state._dsmlHoldback = result.holdback;
+  return {
+    parts: result.parts,
+    toolCalls: result.toolCalls.map((tc) => ({
+      id: tc.id,
+      name: tc.function.name,
+      args: JSON.parse(tc.function.arguments) as Record<string, unknown>,
+    })),
+  };
+}
 
 /**
  * Pull Dots Studio `<dots_function_call>` blocks out of a text delta, carrying an
@@ -482,6 +516,7 @@ function extractDotsToolCalls(
   if (!needsDotsParsing(input)) return { content: input, toolCalls: [] };
   const result = parseDotsToolCalls(input, {
     tools: Array.isArray(state.clientTools) ? state.clientTools : [],
+    may: permittedToolNames(state),
   });
   if (result.holdback) state._dotsHoldback = result.holdback;
   return {
@@ -489,9 +524,48 @@ function extractDotsToolCalls(
     toolCalls: result.toolCalls.map((tc) => ({
       id: tc.id,
       name: tc.function.name,
-      args: JSON.parse(tc.function.arguments) as Record<string, string>,
+      args: JSON.parse(tc.function.arguments) as Record<string, unknown>,
     })),
   };
+}
+
+/** The calls that a text delta writes as DSML, Dots or XML markup, and its text without them. */
+function extractTextToolCalls(
+  state: { _dsmlHoldback?: string; _dotsHoldback?: string; _xmlInvokeBuffer?: string },
+  text: string
+): { cleaned: string; toolCalls: PendingToolCall[] } {
+  const dsml = extractDsmlToolCalls(state, text);
+  const dotsToolCalls: PendingToolCall[] = [];
+  const xmlToolCalls: PendingToolCall[] = [];
+  let cleaned = "";
+  for (const part of dsml.parts) {
+    // A refused DSML block is text, whatever is written inside it. Within a call that another
+    // reader still holds open, it is part of that call.
+    if (part.isRefused && !state._dotsHoldback && !state._xmlInvokeBuffer) {
+      cleaned += part.text;
+      continue;
+    }
+    const dots = extractDotsToolCalls(state, part.text);
+    const xml = extractPermittedToolCalls(dots.content, state);
+    cleaned += xml.cleaned;
+    dotsToolCalls.push(...dots.toolCalls);
+    xmlToolCalls.push(...xml.toolCalls);
+  }
+  return { cleaned, toolCalls: [...xmlToolCalls, ...dsml.toolCalls, ...dotsToolCalls] };
+}
+
+/**
+ * `tool_calls` and the calls sent to the client go together. Some OpenAI-compatible upstreams send
+ * "stop" with tool calls, and the Claude client stops its agent loop unless stop_reason is
+ * "tool_use" (#18270). When the only call is text that the request refuses, the client would wait
+ * for a call that never comes.
+ */
+function settleFinishReason(state, reported: unknown, hasEmittedToolCalls: boolean): unknown {
+  if (hasEmittedToolCalls) {
+    return openAIFinishReasonToClaudeStopReason(reported) === "end_turn" ? "tool_calls" : reported;
+  }
+  const endsForTool = normalizeOpenAICompatibleFinishReason(reported) === "tool_calls";
+  return endsForTool && state._hasRefusedTextCall ? "stop" : reported;
 }
 
 // Convert OpenAI stream chunk to Claude format
@@ -681,48 +755,13 @@ export function openaiToClaudeResponse(chunk, state) {
       const bufferedPrefix = state._markdownBuffer || "";
       state._markdownBuffer = "";
 
-      // DSML tool calls (DeepSeek-V4-Flash's full-width-pipe format) can appear
-      // in content instead of the standard JSON tool_calls. Run the DSML
-      // parser/scrubber BEFORE extractXmlInvokeBlocks: complete <｜DSML｜:Tool>
-      // blocks become tool calls, stray closing markers are stripped, and the
-      // scrubbed remainder is handed to the XML-invoke path below. A partial
-      // opener at the chunk tail is held back in state for the next chunk so
-      // the marker cannot leak as visible text mid-stream.
-      let dsmlContent = scrubbedContent;
-      const dsmlPending = state._dsmlHoldback;
-      if (dsmlPending) {
-        dsmlContent = dsmlPending + dsmlContent;
-        state._dsmlHoldback = undefined;
-      }
-      let dsmlToolCalls: { id: string; name: string; args: Record<string, string> }[] = [];
-      if (hasDsmlToolCalls(dsmlContent)) {
-        const dsmlResult = parseDsmlToolCalls(dsmlContent);
-        dsmlContent = dsmlResult.content;
-        if (dsmlResult.holdback) {
-          state._dsmlHoldback = dsmlResult.holdback;
-        }
-        dsmlToolCalls = dsmlResult.toolCalls.map((tc) => ({
-          id: tc.id,
-          name: tc.function.name,
-          args: JSON.parse(tc.function.arguments) as Record<string, string>,
-        }));
-      }
-
-      // Dots Studio <dots_function_call> markup
-      const { content: dotsContent, toolCalls: dotsToolCalls } = extractDotsToolCalls(
-        state,
-        dsmlContent
-      );
-
-      // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractPermittedToolCalls(dotsContent, state);
-
-      // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
-      // invoke tool calls share the same pending queue and finish emission.
-      if (xmlToolCalls.length > 0 || dsmlToolCalls.length > 0 || dotsToolCalls.length > 0) {
+      // Tool calls that some models write in the text instead of JSON tool_calls. They are kept
+      // for emission at finish.
+      const { cleaned, toolCalls: textToolCalls } = extractTextToolCalls(state, scrubbedContent);
+      if (textToolCalls.length > 0) {
         // Close any ongoing text block before tool calls
         stopTextBlock(state, results);
-        state._pendingXmlToolCalls.push(...xmlToolCalls, ...dsmlToolCalls, ...dotsToolCalls);
+        state._pendingXmlToolCalls.push(...textToolCalls);
       }
 
       // Defer any trailing incomplete Markdown boundary token to the next chunk.
@@ -1015,26 +1054,18 @@ export function openaiToClaudeResponse(chunk, state) {
       });
     }
 
-    // Override finish_reason to tool_calls when tool calls were emitted but the
-    // upstream reported a clean stop (#18270): some OpenAI-compatible upstreams
-    // send finish_reason "stop" together with tool_calls, and the Claude client
-    // stops its agent loop unless stop_reason is "tool_use".
     const hasEmittedToolCalls =
       xmlToolCalls.length > 0 || (state.toolCalls instanceof Map && state.toolCalls.size > 0);
-    const overrideFinishReason =
-      hasEmittedToolCalls &&
-      openAIFinishReasonToClaudeStopReason(choice.finish_reason) === "end_turn"
-        ? "tool_calls"
-        : choice.finish_reason;
+    const finishReason = settleFinishReason(state, choice.finish_reason, hasEmittedToolCalls);
 
     // Mark finish for later usage injection in stream.js
-    state.finishReason = overrideFinishReason;
+    state.finishReason = finishReason;
 
     // Use tracked usage (will be estimated in stream.js if not valid)
     const finalUsage = toClaudeClientUsage(state.usage);
     results.push({
       type: "message_delta",
-      delta: { stop_reason: openAIFinishReasonToClaudeStopReason(overrideFinishReason) },
+      delta: { stop_reason: openAIFinishReasonToClaudeStopReason(finishReason) },
       usage: finalUsage,
     });
     results.push({ type: "message_stop" });
