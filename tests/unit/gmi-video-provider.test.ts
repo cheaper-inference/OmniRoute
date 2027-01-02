@@ -185,6 +185,9 @@ test("sends the input image of an image-to-video model as first_frame", async ()
       { image },
       { first_frame: image },
       { first_frame: image, image_url: "https://example.com/other.png" },
+      { first_frame: "   ", image_url: image },
+      { first_frame: [], image_url: image },
+      { first_frame: {}, image },
     ]) {
       const result = await generate([done], {
         model: `gmi-serving/${model}`,
@@ -202,7 +205,14 @@ test("sends the input image of an image-to-video model as first_frame", async ()
 
 test("rejects an image-to-video request without an image before submitting it", async () => {
   for (const model of ["kling-3.0-turbo-i2v", "happyhorse-1.1-i2v"]) {
-    for (const input of [{}, { first_frame: "" }, { images: ["https://example.com/a.png"] }]) {
+    for (const input of [
+      {},
+      { first_frame: "" },
+      { first_frame: "   " },
+      { first_frame: [] },
+      { first_frame: {} },
+      { images: ["https://example.com/a.png"] },
+    ]) {
       const result = await generate([{ status: "success" }], {
         model: `gmi-serving/${model}`,
         ...input,

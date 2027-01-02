@@ -507,7 +507,8 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
 const GMI_IMAGE_TO_VIDEO_MODELS = new Set(["kling-3.0-turbo-i2v", "happyhorse-1.1-i2v"]);
 
 function gmiFirstFrame(body: Record<string, unknown>) {
-  return body.first_frame || firstImage(body);
+  const explicit = typeof body.first_frame === "string" ? body.first_frame.trim() : "";
+  return explicit || firstImage(body);
 }
 
 function toGmiImageFields(model: string, extras: Record<string, unknown>) {
