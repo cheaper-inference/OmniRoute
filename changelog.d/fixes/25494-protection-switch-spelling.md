@@ -1,0 +1,1 @@
+- **Settings:** `PII_REDACTION_ENABLED`, `PII_RESPONSE_SANITIZATION` and `CREDENTIAL_REDACTION_ENABLED` are now respected in any letter case, and also accept `1`, `on` and `yes`. Before, `TRUE` or `on` switched nothing on. An unknown value keeps the default and the server now warns about it at start.

@@ -1,6 +1,7 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { getSettings } from "@/lib/db/settings";
 import { exactValueRanges, setCredentialExactValues } from "@/shared/utils/credentialExactValues";
+import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { exactAndCatalogSpans, maskSpans, mergeSpans } from "../credentialSpans";
 import { withoutLogprobs } from "@/lib/responseLogprobs";
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
@@ -29,7 +30,7 @@ export async function isCredentialRedactionEnabled(): Promise<boolean> {
   const settings = await getSettings();
   const enabled =
     settings.credentialRedactionEnabled === true ||
-    process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+    parseEnvBoolean(process.env.CREDENTIAL_REDACTION_ENABLED, false);
   if (enabled) setCredentialExactValues(settings.credentialExactValues);
   return enabled;
 }
