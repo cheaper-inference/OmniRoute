@@ -109,6 +109,21 @@ test("an account listed twice keeps the sign-in of each address", async () => {
   assert.deepEqual(await stored(), twice);
 });
 
+test("an account listed twice with one address keeps each sign-in", async () => {
+  const other = { ...proxyOf("one"), username: "another-user", password: "another-pass" };
+  const again = { fingerprint: "one", proxy: other };
+  const shownAgain = { fingerprint: "one", proxy: { ...other, ...HIDDEN } };
+  await save([...ACCOUNTS, again]);
+  await save([...SHOWN, shownAgain]);
+  assert.deepEqual(await stored(), [...ACCOUNTS, again]);
+  // Another account before them leaves the list, and then the first of the two.
+  await save([ACCOUNTS[1], ACCOUNTS[0], again]);
+  await save([SHOWN[0], shownAgain]);
+  assert.deepEqual(await stored(), [ACCOUNTS[0], again]);
+  await save([shownAgain]);
+  assert.deepEqual(await stored(), [again]);
+});
+
 test("a saved sign-in does not go to another address", async () => {
   for (const change of [{ host: "other.example" }, { port: 1081 }, { type: "http" }]) {
     const [one, ...rest] = SHOWN;

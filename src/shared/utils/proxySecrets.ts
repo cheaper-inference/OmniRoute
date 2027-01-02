@@ -23,7 +23,7 @@ export function redactProxyUrl(value: string): string {
   if (end < start) return value;
   const signIn = value
     .slice(start, end)
-    .split(":", 2)
+    .split(/:(.*)/s, 2)
     .map((part) => (part ? REDACTED_SECRET : ""))
     .join(":");
   return `${value.slice(0, start)}${signIn}${value.slice(end)}`;
@@ -49,7 +49,8 @@ export function redactAccountProxies(entries: unknown[]): unknown[] {
   });
 }
 
-function sameAddress(one: JsonRecord, other: JsonRecord): boolean {
+/** Whether two proxies have the same type, host and port, as the form or the database has them. */
+export function isSameProxyAddress(one: JsonRecord, other: JsonRecord): boolean {
   const text = (value: unknown) =>
     String(value ?? "")
       .trim()
@@ -60,19 +61,21 @@ function sameAddress(one: JsonRecord, other: JsonRecord): boolean {
 /**
  * The account proxies that a client sends back. A placeholder becomes the stored value of the same
  * account while the proxy address is the same. Otherwise it is dropped, so a stored password never
- * goes to another address.
+ * goes to another address. Entries with one account and one address are told apart by their order,
+ * counted from the last one, which is the one in use.
  */
 export function keepStoredAccountProxySecrets(incoming: unknown, stored: unknown): unknown {
   if (!Array.isArray(incoming)) return incoming;
-  const accounts = Array.isArray(stored) ? stored.map(asRecord) : [];
-  return incoming.map((entry) => {
+  const accounts = Array.isArray(stored) ? stored : [];
+  return incoming.map((entry, index) => {
     const account = asRecord(entry);
     const proxy = asRecord(account?.proxy);
     if (!account || !proxy) return entry;
-    const known = accounts
-      .filter((item) => item?.fingerprint === account.fingerprint)
-      .map((item) => asRecord(item?.proxy) ?? {})
-      .findLast((saved) => sameAddress(proxy, saved));
+    const isSameEntry = (item: unknown) =>
+      asRecord(item)?.fingerprint === account.fingerprint &&
+      isSameProxyAddress(proxy, asRecord(asRecord(item)?.proxy) ?? {});
+    const later = incoming.slice(index + 1).filter(isSameEntry).length;
+    const known = asRecord(asRecord(accounts.filter(isSameEntry).at(-1 - later))?.proxy);
     const kept: JsonRecord = { ...proxy };
     for (const field of PROXY_SECRET_FIELDS) {
       if (kept[field] !== REDACTED_SECRET) continue;

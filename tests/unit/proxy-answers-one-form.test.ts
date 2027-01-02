@@ -217,6 +217,7 @@ test("redactProxyUrl hides only the sign-in part of an address", () => {
     ["http://user:pass@host.example:8080", "http://***:***@host.example:8080"],
     ["socks5://user@host.example:1080", "socks5://***@host.example:1080"],
     ["http://:pass@host.example:8080", "http://:***@host.example:8080"],
+    ["http://user::pass@host.example:8080", "http://***:***@host.example:8080"],
     ["user:pass@host.example:8080", "***:***@host.example:8080"],
     ["http://us@er:p@ss/word@host.example:8080", "http://***:***@host.example:8080"],
     ["http://user:pass@2001:db8::1:8080", "http://***:***@2001:db8::1:8080"],

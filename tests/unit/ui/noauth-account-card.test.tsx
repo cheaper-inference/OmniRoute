@@ -261,11 +261,17 @@ describe("NoAuthAccountCard proxy pool dropdown (#5217 Gap 1)", () => {
     expect(fields().map((input) => input.value)).toEqual(["1.2.3.4", "8080", "***", "***"]);
 
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    await act(async () => {
-      setValue.call(fields()[0], "5.6.7.8");
-      fields()[0].dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    const typeHost = (host: string) =>
+      act(async () => {
+        setValue.call(fields()[0], host);
+        fields()[0].dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await typeHost("5.6.7.8");
     expect(fields().map((input) => input.value)).toEqual(["5.6.7.8", "8080", "", ""]);
+    // The saved address again, even with a space after it, still has its sign-in.
+    await typeHost("1.2.3.4 ");
+    expect(fields().map((input) => input.value)).toEqual(["1.2.3.4 ", "8080", "***", "***"]);
+    await typeHost("5.6.7.8");
 
     const saveBtn = [...document.body.querySelectorAll<HTMLElement>("[role=dialog] button")].find(
       (button) => button.textContent?.trim() === "Save"
