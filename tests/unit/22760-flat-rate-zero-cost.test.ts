@@ -13,7 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
+import { calculateCostDetailed, computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
 import { readReportedCost } from "../../src/lib/usage/creditMeteredProviders.ts";
 
 // $1/1M input, $2/1M output -> 1M+1M tokens = $3 at the metered rate.
@@ -72,4 +72,25 @@ test("compute path: a positive reported cost still wins over pricing", () => {
     computeCostFromPricing(PRICING, { ...TOKENS, cost_usd: 0.5 }, { provider: "opencode-go" }),
     0.5
   );
+});
+
+test("detailed path: a flat-rate $0 prices from tokens instead of short-circuiting", async () => {
+  const result = await calculateCostDetailed("opencode-go", "kimi-k3.1-pro", TOKENS);
+  assert.equal(result.costUsd, 12);
+  assert.equal(result.priced, true);
+});
+
+test("detailed path: a positive reported cost still wins on a flat-rate plan", async () => {
+  const result = await calculateCostDetailed("opencode-go", "kimi-k3.1-pro", {
+    ...TOKENS,
+    cost_usd: 0.5,
+  });
+  assert.equal(result.costUsd, 0.5);
+  assert.equal(result.priced, true);
+});
+
+test("detailed path: non-flat-rate providers keep a reported $0", async () => {
+  const result = await calculateCostDetailed("openai", "gpt-4o", TOKENS);
+  assert.equal(result.costUsd, 0);
+  assert.equal(result.priced, true);
 });
