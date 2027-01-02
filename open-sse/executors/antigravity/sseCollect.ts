@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { normalizeOpenAICompatibleFinishReasonString } from "../../utils/finishReason.ts";
 import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
+import { sentGeminiToolNames } from "../../translator/helpers/geminiToolsSanitizer.ts";
 import {
   buildGeminiThoughtSignatureKey,
   storeGeminiThoughtSignature,
@@ -75,8 +76,8 @@ type SentTool = {
 };
 
 /**
- * The tools that the sent request lets the model call, in the sent spelling and in the client's.
- * Null when the body carries no `request`.
+ * The tools that the sent request lets the model call, as the request spells them. Null when the
+ * body carries no `request`.
  */
 export function permittedAntigravityTools(
   sent: Record<string, unknown>
@@ -96,21 +97,24 @@ export function permittedAntigravityTools(
     .flatMap((tool) => tool?.functionDeclarations ?? tool?.function_declarations ?? [])
     .map((declaration) => declaration?.name)
     .filter((name): name is string => typeof name === "string");
-  const permitted =
+  return new Set(
     Array.isArray(allowed) && allowed.length > 0
       ? declared.filter((name) => allowed.includes(name))
-      : declared;
-  const clientNames = sent._toolNameMap instanceof Map ? sent._toolNameMap : new Map();
-  return new Set(permitted.flatMap((name) => [name, clientNames.get(name) ?? name]));
+      : declared
+  );
 }
 
-/** The model may write the name in another casing or after a prefix (`functions.read_file`). */
+/**
+ * The model may write the name as the request sent it or as the client declared it
+ * (`mcp__docs__read`, sent as `mcp_docs_read`), in another casing, and after a prefix
+ * (`functions.read_file`). The renaming is repeated here because the executor has no name map.
+ */
 function permitsTextualCall(permitted: ReadonlySet<string>, name: string): boolean {
-  const written = name.toLowerCase();
-  return [...permitted].some((tool) => {
-    const prefix = written.slice(0, written.length - tool.length);
-    return written === prefix + tool.toLowerCase() && /(^|[.:/])$/.test(prefix);
-  });
+  const sent = new Set([...permitted].map((tool) => tool.toLowerCase()));
+  const withoutPrefix = [name.replace(/^[^.:/]*[.:/]/, ""), name.replace(/^.*[.:/]/, "")];
+  return [name, ...withoutPrefix]
+    .flatMap((written) => [written, ...sentGeminiToolNames(written, { stripNamespace: true })])
+    .some((written) => sent.has(written.toLowerCase()));
 }
 
 export function addAntigravityTextualToolCall(

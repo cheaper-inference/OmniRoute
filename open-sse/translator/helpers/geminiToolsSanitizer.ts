@@ -196,6 +196,18 @@ export function sanitizeGeminiToolName(
   return sanitizedName;
 }
 
+/**
+ * The names `sanitizeGeminiToolName` can send for `name`: the clean one, and the one with a hash
+ * that a long or repeated name gets. For readers of the reply that no longer have the name map.
+ */
+export function sentGeminiToolNames(
+  name: string,
+  options: Pick<GeminiToolSanitizationOptions, "stripNamespace"> = {}
+): string[] {
+  const clean = normalizeGeminiToolName(name, options) || "tool";
+  return [clean, buildHashedGeminiToolName(clean, name, GEMINI_TOOL_HASH_LENGTH)];
+}
+
 function toGeminiGoogleSearchTool(tool: Record<string, unknown>): GeminiTool | null {
   if (isRecord(tool.googleSearch)) {
     return { googleSearch: tool.googleSearch };

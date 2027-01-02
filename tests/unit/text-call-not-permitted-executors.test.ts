@@ -22,6 +22,10 @@ const { __resetSyntxSessionsForTests } = await import("../../open-sse/services/s
 const { encodeBytes, encodeString } =
   await import("../../open-sse/utils/cursorAgentProtobuf/wire.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { openaiToAntigravityRequest } =
+  await import("../../open-sse/translator/request/openai-to-gemini.ts");
+const { extractRequestToolMetadata } =
+  await import("../../open-sse/handlers/chatCore/requestToolIdentity.ts");
 
 const realFetch = globalThis.fetch;
 test.afterEach(() => {
@@ -321,20 +325,57 @@ test("Antigravity, a declared name inside a longer one: the block stays text", a
   assert.deepEqual(answer, { text: written, calls: [], finish: "stop" });
 });
 
-test("Antigravity, a name the request had to rename: the client's spelling is a call too", async () => {
-  const request = { tools: [{ functionDeclarations: [{ name: "fs_read" }] }] };
-  const sent = { request, _toolNameMap: new Map([["fs_read", "fs/read"]]) };
-  const event = {
-    response: { candidates: [{ content: { parts: [{ text: TEXTUAL("fs/read") }] } }] },
+/** The request as the chat route gives it to the executor: tools renamed, without the name map. */
+function antigravityRequest(names: string[], forced?: string): Body {
+  const body = {
+    messages: ASK,
+    tools: names.map((name) => ({ ...TOOL, function: { ...TOOL.function, name } })),
+    ...(forced && { tool_choice: { type: "function", function: { name: forced } } }),
   };
-  const { response } = await new AntigravityExecutor().collectStreamToResponse(
-    new Response(`data: ${JSON.stringify(event)}\n\ndata: [DONE]\n\n`),
-    "gemini-3.7-flash-low",
-    "https://example.test/v1internal:streamGenerateContent",
-    {},
-    sent
-  );
-  assert.deepEqual(readJson((await response.json()) as Body).calls, ["fs/read"]);
+  const sent = openaiToAntigravityRequest("gemini-3.7-flash-low", body, false, {
+    projectId: "p-1",
+  }) as unknown as Body;
+  extractRequestToolMetadata(sent);
+  assert.equal("_toolNameMap" in sent, false);
+  return sent.request as Body;
+}
+
+const LONG_NAME = `mcp__files__${"read_one_".repeat(8)}file`;
+for (const [declared, written] of [
+  ["mcp__docs__read", "mcp__docs__read"],
+  ["mcp__docs__read", "mcp_docs_read"],
+  ["mcp__docs__read", "MCP__Docs__Read"],
+  ["mcp__docs__read", "functions.mcp__docs__read"],
+  ["mcp__docs__read", "default_api:mcp__docs__read"],
+  ["fs.read-file", "fs.read-file"],
+  ["fs.read-file", "functions.fs.read-file"],
+  ["docs:read", "docs:read"],
+  [LONG_NAME, LONG_NAME],
+]) {
+  test(`Antigravity, ${declared} renamed in the request and written as ${written}: a call`, async () => {
+    for (const forced of [undefined, declared]) {
+      const request = antigravityRequest([declared, "list_files"], forced);
+      const answer = await antigravity(request, TEXTUAL(written));
+      assert.deepEqual([answer.calls, answer.finish], [[written], "tool_calls"]);
+    }
+  });
+}
+
+test("Antigravity, a renamed tool and a name that is not declared: the block stays text", async () => {
+  const written = TEXTUAL("mcp__docs__write");
+  const answer = await antigravity(antigravityRequest(["mcp__docs__read"]), written);
+  assert.deepEqual(answer, { text: written, calls: [], finish: "stop" });
+});
+
+test("Antigravity, two tools that get the same name: each keeps its own permission", async () => {
+  const names = ["fs.read", "fs/read"];
+  for (const written of names) {
+    const declared = await antigravity(antigravityRequest(names), TEXTUAL(written));
+    assert.deepEqual(declared.calls, [written]);
+  }
+  const forced = antigravityRequest(names, "fs/read");
+  assert.deepEqual((await antigravity(forced, TEXTUAL("fs/read"))).calls, ["fs/read"]);
+  assert.deepEqual((await antigravity(forced, TEXTUAL("fs.read"))).calls, []);
 });
 
 // ─── DeepSeek web ───────────────────────────────────────────────────────────
