@@ -13,7 +13,7 @@ const enRaw = readFileSync(
 );
 // en.json is namespaced (keys live nested under a parent object), so scan the raw text by
 // the exact `"key": "value"` pair rather than a top-level lookup.
-const en = JSON.parse(enRaw);
+const en: unknown = JSON.parse(enRaw);
 assert.ok(en && typeof en === "object", "en.json must parse to an object");
 
 // ── A1: provider-add form i18n keys must carry real copy, not the auto-generated stub
