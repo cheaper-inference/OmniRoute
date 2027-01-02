@@ -29,6 +29,10 @@ export type JevAsk = (input: {
 
 type JevAnswerResolution = { answer: JevChoiceAnswer | null; missingApiKey: boolean };
 
+function hasAnswer(result: JevAskResult): result is Extract<JevAskResult, { ok: true }> {
+  return result.ok;
+}
+
 async function requestJevAnswer(
   candidates: readonly JevCandidate[],
   state: string,
@@ -43,9 +47,8 @@ async function requestJevAnswer(
     state.length > TYPESAFE_MAX_STATE_CHARS ? state.slice(0, TYPESAFE_MAX_STATE_CHARS) : state;
   try {
     const result = await ask({ state: boundedState, criteria: buildJevCriteria(candidates) });
-    if (result.ok) return { answer: result.answer, missingApiKey: false };
-    const unavailable = result as Extract<JevAskResult, { ok: false }>;
-    return { answer: null, missingApiKey: unavailable.reason === "missing_api_key" };
+    if (hasAnswer(result)) return { answer: result.answer, missingApiKey: false };
+    return { answer: null, missingApiKey: result.reason === "missing_api_key" };
   } catch {
     return { answer: null, missingApiKey: false };
   }
@@ -94,17 +97,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function toUserTextContent(content: unknown): string | null {
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return null;
+  if (!isUnknownArray(content)) return null;
   const text = content
     .filter(
-      (part) =>
+      (part): part is { text: string } =>
         isRecord(part) &&
         (part.type === "text" || part.type === "input_text") &&
         typeof part.text === "string"
     )
-    .map((part) => (part as Record<string, unknown>).text as string)
+    .map((part) => part.text)
     .filter((part) => part.length > 0)
     .join("\n");
   return text.length > 0 ? text : null;
@@ -127,7 +134,7 @@ export function extractPromptForJevState(body: Record<string, unknown> | null | 
 }
 
 function latestUserMessageText(messages: unknown): string | null {
-  if (!Array.isArray(messages)) return null;
+  if (!isUnknownArray(messages)) return null;
   for (const message of [...messages].reverse()) {
     if (!isRecord(message) || message.role !== "user") continue;
     const text = toUserTextContent(message.content);
@@ -137,10 +144,10 @@ function latestUserMessageText(messages: unknown): string | null {
 }
 
 function latestResponsesUserInput(input: unknown): string | null {
-  if (!Array.isArray(input)) return null;
+  if (!isUnknownArray(input)) return null;
   for (const item of [...input].reverse()) {
     if (!isRecord(item) || item.role !== "user") continue;
-    if (typeof item.content === "string" || Array.isArray(item.content)) {
+    if (typeof item.content === "string" || isUnknownArray(item.content)) {
       const text = toUserTextContent(item.content);
       if (text !== null) return text;
     }
