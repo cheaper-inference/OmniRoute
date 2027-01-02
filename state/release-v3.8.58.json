@@ -3,30 +3,23 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b44",
+    "batchId": "b45",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b44-754e495ea223",
-    "candidateSha": "754e495ea2233b628bc50502dda3f004052740e8",
-    "baseSha": "7dcea8e60569260e766ba9f4a1c7247e7a49e325",
-    "treeSha": "091170188e914e5c7393f035c060034b2f2c6e6e",
+    "candidateRef": "omni-queue/release-v3.8.58/b45-1ac4a657a9aa",
+    "candidateSha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
+    "baseSha": "754e495ea2233b628bc50502dda3f004052740e8",
+    "treeSha": "9d73500aa6e120bf4f6c5476f09f7c2e503c9171",
     "prs": [
       {
-        "n": 25690,
-        "head": "a70f1c8d0f0e43fb0ed1f575b728e86891dcba7f",
-        "title": "fix(release): credit authors named like a package scope, and list missing credits",
+        "n": 25693,
+        "head": "c0b198f0138eda41f020541bca89db5623ffce7f",
+        "title": "fix(providers): retire Empower",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T04:29:21Z"
-      },
-      {
-        "n": 25680,
-        "head": "338b59463711f2eac700fd7689424847df3fed48",
-        "title": "fix(sse): log pre-filtered accounts when quota policy exhausts remaining pool",
-        "author": "b3nw",
-        "labeledAt": "2027-01-02T04:52:16Z"
+        "labeledAt": "2027-01-02T04:57:41Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T04:53:57.452Z",
+    "stage": "testing",
+    "startedAt": "2027-01-02T05:04:27.103Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "938cbb5e448bf9f8946a75b148298bba61627379",
@@ -58,11 +51,31 @@
         "title": "fix(dashboard): show what a $10 OpenRouter top-up adds",
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T04:25:08Z"
+      },
+      {
+        "n": 25690,
+        "head": "a70f1c8d0f0e43fb0ed1f575b728e86891dcba7f",
+        "title": "fix(release): credit authors named like a package scope, and list missing credits",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T04:29:21Z"
+      },
+      {
+        "n": 25680,
+        "head": "338b59463711f2eac700fd7689424847df3fed48",
+        "title": "fix(sse): log pre-filtered accounts when quota policy exhausts remaining pool",
+        "author": "b3nw",
+        "labeledAt": "2027-01-02T04:52:16Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "754e495ea2233b628bc50502dda3f004052740e8",
+      "ref": "omni-queue/release-v3.8.58/b44-754e495ea223",
+      "status": "green",
+      "startedAt": "2027-01-02T04:53:57.452Z",
+      "signatures": []
+    },
     {
       "baseSha": "7dcea8e60569260e766ba9f4a1c7247e7a49e325",
       "ref": "omni-queue/release-v3.8.58/b43-7dcea8e60569",
@@ -125,13 +138,6 @@
       "status": "green",
       "startedAt": "2027-01-02T01:16:56.037Z",
       "signatures": []
-    },
-    {
-      "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
-      "ref": "omni-queue/release-v3.8.58/b34-954d30cb7a96",
-      "status": "green",
-      "startedAt": "2027-01-02T01:08:06.927Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -140,8 +146,8 @@
   "counters": {
     "batchSeq": 45,
     "ciRuns": 45,
-    "landedPrs": 89,
-    "landedBatches": 39,
+    "landedPrs": 91,
+    "landedBatches": 40,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2466,78 +2472,32 @@
       ],
       "sha": "754e495ea2233b628bc50502dda3f004052740e8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53253699488"
-    }
-  ],
-  "updatedAt": "2027-01-02T05:23:37.745Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T05:03:49.955Z",
-  "stack": [
+    },
     {
-      "batchId": "b45",
-      "candidateRef": "omni-queue/release-v3.8.58/b45-1ac4a657a9aa",
-      "candidateSha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
-      "baseSha": "754e495ea2233b628bc50502dda3f004052740e8",
-      "compareSha": "938cbb5e448bf9f8946a75b148298bba61627379",
-      "treeSha": "9d73500aa6e120bf4f6c5476f09f7c2e503c9171",
+      "at": "2027-01-02T05:23:39.677Z",
+      "type": "land-blessed",
+      "batchId": "b44",
       "prs": [
-        {
-          "n": 25693,
-          "head": "c0b198f0138eda41f020541bca89db5623ffce7f",
-          "title": "fix(providers): retire Empower",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T04:57:41Z"
-        }
+        25690,
+        25680
       ],
-      "chainPrs": [
-        {
-          "n": 25235,
-          "head": "f00a591e9544feb22d592dff9ac1ae12387c827b",
-          "title": "fix(auth): apply the same password rules to every way of setting it",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T03:50:45Z"
-        },
-        {
-          "n": 25550,
-          "head": "8576a0605dc9c4d7293310839be6952b11515c9b",
-          "title": "fix(db): keep an unreadable database and say how to restore it",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T03:56:39Z"
-        },
-        {
-          "n": 25685,
-          "head": "9b108ff88992e5fed9bab837cd230506b2bf8da0",
-          "title": "docs(release): require a publish rehearsal before every tag",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T04:11:33Z"
-        },
-        {
-          "n": 25688,
-          "head": "4f7d6f648faad4c7e65a01e63eb9f33417ff8116",
-          "title": "fix(dashboard): show what a $10 OpenRouter top-up adds",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T04:25:08Z"
-        },
-        {
-          "n": 25690,
-          "head": "a70f1c8d0f0e43fb0ed1f575b728e86891dcba7f",
-          "title": "fix(release): credit authors named like a package scope, and list missing credits",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T04:29:21Z"
-        },
-        {
-          "n": 25680,
-          "head": "338b59463711f2eac700fd7689424847df3fed48",
-          "title": "fix(sse): log pre-filtered accounts when quota policy exhausts remaining pool",
-          "author": "b3nw",
-          "labeledAt": "2027-01-02T04:52:16Z"
-        }
+      "sha": "754e495ea2233b628bc50502dda3f004052740e8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53253699488"
+    },
+    {
+      "at": "2027-01-02T05:23:42.860Z",
+      "type": "landed",
+      "batchId": "b44",
+      "prs": [
+        25690,
+        25680
       ],
-      "startedAt": "2027-01-02T05:04:27.103Z",
-      "status": "testing"
+      "sha": "754e495ea2233b628bc50502dda3f004052740e8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53253699488"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T05:23:37.745Z"
-  }
+  "updatedAt": "2027-01-02T05:23:52.869Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T05:23:48.231Z"
 }
