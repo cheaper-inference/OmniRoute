@@ -1,0 +1,1 @@
+- **fix(db):** the call log retention pass now deletes expired rows in batches of 500, as the start-up pass does. Each row can remove a body file, so a batch of 10,000 held the event loop for too long.

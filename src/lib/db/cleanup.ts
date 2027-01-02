@@ -130,14 +130,15 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    // Batched (10k rows per statement, yielding between batches): a single
-    // DELETE over a retention backlog holds the event loop for seconds.
+    // Batched (500 rows per statement, yielding between batches): a single
+    // DELETE over a retention backlog holds the event loop for seconds, and each
+    // row can also remove a body file. The boot pass uses the same size.
     // `result` doubles as the running total, so a failed batch still reports
     // the rows the earlier batches removed.
     await deleteFromTableBeforeInBatches(
       { table: "call_logs", column: "timestamp", cutoff: "iso" },
       cutoffISO,
-      { progress: result }
+      { progress: result, batchSize: 500 }
     );
     // A failed legacy offload keeps old bodies in call_logs_v1_legacy. Age them out too; a row that
     // has not expired stays for the next boot's retry. The helper skips a missing table.

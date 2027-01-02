@@ -21,7 +21,8 @@ const cleanup = await import("../../src/lib/db/cleanup.ts");
 const usagePurge = await import("../../src/lib/db/cleanup/usagePurge.ts");
 const { getUserDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 
-const BATCH = 10_000;
+// Each call_logs row can also remove a body file, so its retention batches are smaller.
+const CALL_LOG_BATCH = 500;
 const DAY_MS = 86_400_000;
 
 test.after(() => {
@@ -152,7 +153,7 @@ function dbFile() {
   return rows.find((row) => row.name === "main")!.file;
 }
 
-test("call_logs retention deletes a backlog in batches of at most 10,000 rows", async () => {
+test("call_logs retention deletes a backlog in batches of at most 500 rows", async () => {
   const days = getUserDatabaseSettings().retention.callLogs;
   seedCallLogs(25_000, daysAgo(days + 5), "old");
   seedCallLogs(50, daysAgo(0), "new");
@@ -166,13 +167,17 @@ test("call_logs retention deletes a backlog in batches of at most 10,000 rows", 
   const edgeMs = cutoffDayStart + Math.floor((cutoffMs - cutoffDayStart) / 2);
   seedCallLogs(1, new Date(edgeMs).toISOString(), "edge");
 
+  const before = count("call_logs");
+  assert.equal(before, 25_051);
+
   const { result, perStatement, ticks } = await observeDeletes("call_logs", () =>
     cleanup.cleanupCallLogs()
   );
 
   assert.deepEqual(result, { deleted: 25_001, errors: 0 });
   assert.equal(count("call_logs"), 50, "rows inside the retention window stay");
-  assert.deepEqual(perStatement, [BATCH, BATCH, 5_001]);
+  assert.equal(before - count("call_logs"), 25_001, "the same rows go as with larger batches");
+  assert.deepEqual(perStatement, [...Array(50).fill(CALL_LOG_BATCH), 1]);
   assert.ok(ticks >= perStatement.length - 1, `event loop ran ${ticks} times between batches`);
 });
 
@@ -287,8 +292,8 @@ test("a call_logs cleanup that fails part way reports the rows it already delete
   } finally {
     restore();
   }
-  assert.deepEqual(result, { deleted: 2 * BATCH, errors: 1 });
-  assert.equal(count("call_logs"), 25_001 - 2 * BATCH);
+  assert.deepEqual(result, { deleted: 50 * CALL_LOG_BATCH, errors: 1 });
+  assert.equal(count("call_logs"), 25_001 - 50 * CALL_LOG_BATCH);
 });
 
 test("a failed usage_history rollup aborts the delete", async () => {
