@@ -77,8 +77,10 @@ test("F1: cache route GET batches its four async reads (#11396)", () => {
   assert.ok(body, "expected an `await Promise.all([...])` batch in the cache route");
 
   assert.match(body, /getIdempotencyStats\(\)/);
-  assert.match(body, /getCacheMetrics\(\)/);
-  assert.match(body, /getCacheTrend\(trendHours\)/);
+  // #25700 routes promptCache and trend through shared off-thread readers
+  // (`readPromptCacheMetrics` / `readPromptCacheTrend`).
+  assert.match(body, /readPromptCacheMetrics\(\)/);
+  assert.match(body, /readPromptCacheTrend\(trendHours\)/);
   // settings-load failure must degrade to {} *inside* the batch, not reject
   // the whole Promise.all and 500 the stats endpoint
   assert.match(
@@ -88,8 +90,10 @@ test("F1: cache route GET batches its four async reads (#11396)", () => {
 
   // no serial waterfall remains for the same reads
   assert.doesNotMatch(src, /await getIdempotencyStats\(\)\s*;/);
-  assert.doesNotMatch(src, /await getCacheMetrics\(\)\s*;/);
-  assert.doesNotMatch(src, /await getCacheTrend\(trendHours\)\s*;/);
+  assert.doesNotMatch(src, /await readPromptCacheMetrics\(\)\s*;/);
+  assert.doesNotMatch(src, /await readPromptCacheTrend\(trendHours\)\s*;/);
+  assert.doesNotMatch(src, /await getCacheMetrics(?:OffThread)?\(\)\s*;/);
+  assert.doesNotMatch(src, /await getCacheTrend(?:OffThread)?\(trendHours\)\s*;/);
   assert.doesNotMatch(src, /const settings = await getCachedSettings\(\)/);
 });
 

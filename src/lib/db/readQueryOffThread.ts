@@ -10,7 +10,7 @@ import { Worker } from "node:worker_threads";
 import { DbRestoreInProgressError, getDbInstance } from "./core";
 import { trackDbFileUser } from "./dbFileUsers";
 import { executeReadQuery, type ReadQueryName, type ReadQueryParams } from "./readQueries";
-import type { ReadQueryReply, ReadQueryRequest } from "./readQueryWorker";
+import type { ReadQueryItem, ReadQueryReply, ReadQueryRequest } from "./readQueryWorker";
 
 const WORKER_FILE = "readQueryWorker";
 
@@ -38,27 +38,61 @@ function resolveReadQueryWorker(): string {
   return found;
 }
 
+function postToReadQueryWorker<T>(
+  request: ReadQueryRequest,
+  extract: (reply: ReadQueryReply) => { ok: true; value: T } | { ok: false; error: string }
+): Promise<T> {
+  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
+  // Reflect.construct keeps Next/Turbopack from tracing the runtime-selected worker path.
+  // Empty execArgv avoids inheriting parent loaders (e.g. tsx or test preloads) since
+  // readQueryWorker.ts only imports builtins, better-sqlite3, and leaf .ts modules.
+  const worker = Reflect.construct(Worker, [
+    pathToFileURL(resolveReadQueryWorker()),
+    { execArgv: [] },
+  ]) as Worker;
+  void trackDbFileUser(new Promise<void>((resolve) => worker.once("exit", () => resolve())));
+  return new Promise<T>((resolve, reject) => {
+    const fail = (reason: string) => reject(new Error(`Read query worker ${reason}`));
+    worker.once("message", (reply: ReadQueryReply) => {
+      const parsed = extract(reply);
+      if ("value" in parsed) resolve(parsed.value);
+      else fail(`failed: ${"error" in parsed ? parsed.error : "no reply"}`);
+    });
+    worker.once("error", (err) => fail(`failed: ${err instanceof Error ? err.name : "Error"}`));
+    worker.once("exit", () => fail("exited without a result"));
+    worker.postMessage(request);
+  }).finally(() => {
+    void worker.terminate().catch(() => {});
+  });
+}
+
+function extractWorkerError(reply: ReadQueryReply | undefined): string {
+  return reply && "error" in reply && typeof reply.error === "string" ? reply.error : "no reply";
+}
+
 /** One query in one short-lived worker. No time limit: SQLite cannot be interrupted. */
 export async function runReadQueryInWorker(
   filePath: string,
   name: ReadQueryName,
   params?: ReadQueryParams
 ): Promise<unknown[]> {
-  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
-  // Reflect.construct keeps Next/Turbopack from tracing the runtime-selected worker path.
-  const worker = Reflect.construct(Worker, [pathToFileURL(resolveReadQueryWorker())]) as Worker;
-  void trackDbFileUser(new Promise<void>((resolve) => worker.once("exit", () => resolve())));
-  return new Promise<unknown[]>((resolve, reject) => {
-    const fail = (reason: string) => reject(new Error(`Read query worker ${reason}`));
-    worker.once("message", (reply: ReadQueryReply) =>
-      reply?.ok === true ? resolve(reply.rows) : fail(`failed: ${reply?.error ?? "no reply"}`)
-    );
-    worker.once("error", (err) => fail(`failed: ${err instanceof Error ? err.name : "Error"}`));
-    worker.once("exit", () => fail("exited without a result"));
-    worker.postMessage({ filePath, name, params } satisfies ReadQueryRequest);
-  }).finally(() => {
-    void worker.terminate().catch(() => {});
-  });
+  return postToReadQueryWorker({ filePath, name, params }, (reply) =>
+    reply?.ok === true && "rows" in reply
+      ? { ok: true, value: reply.rows }
+      : { ok: false, error: extractWorkerError(reply) }
+  );
+}
+
+/** Multiple allowlisted queries in one short-lived worker sharing one read-only connection. */
+export async function runReadQueryBatchInWorker(
+  filePath: string,
+  queries: readonly ReadQueryItem[]
+): Promise<unknown[][]> {
+  return postToReadQueryWorker({ filePath, queries }, (reply) =>
+    reply?.ok === true && "results" in reply
+      ? { ok: true, value: reply.results }
+      : { ok: false, error: extractWorkerError(reply) }
+  );
 }
 
 /** The database file a worker can open, or null when only the main connection can answer. */
@@ -75,13 +109,17 @@ export function __setReadQueryRunnerForTests(next: typeof runReadQueryInWorker |
   runner = next ?? runReadQueryInWorker;
 }
 
+function getOffThreadFilePath(): string | null {
+  const flag = process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD?.trim().toLowerCase() ?? "";
+  return flag !== "false" && flag !== "0" ? getReadQueryWorkerTarget() : null;
+}
+
 /** Rows of a listed query, read off the event loop whenever a worker can answer. */
 export async function runReadQuery<Row>(
   name: ReadQueryName,
   params?: ReadQueryParams
 ): Promise<Row[]> {
-  const flag = process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD?.trim().toLowerCase() ?? "";
-  const filePath = flag !== "false" && flag !== "0" ? getReadQueryWorkerTarget() : null;
+  const filePath = getOffThreadFilePath();
   if (filePath) {
     try {
       return (await runner(filePath, name, params)) as Row[];
@@ -90,6 +128,31 @@ export async function runReadQuery<Row>(
     }
   }
   return executeReadQuery(getDbInstance(), name, params) as Row[];
+}
+
+/**
+ * Runs a batch of allowlisted queries sequentially on one read-only worker connection whenever
+ * a worker can answer, avoiding repeated worker startup and concurrent cold-disk thrashing.
+ */
+export async function runReadQueryBatch(queries: readonly ReadQueryItem[]): Promise<unknown[][]> {
+  const filePath = getOffThreadFilePath();
+  if (filePath) {
+    try {
+      if (runner !== runReadQueryInWorker) {
+        const results: unknown[][] = [];
+        for (const query of queries) {
+          results.push(await runner(filePath, query.name, query.params));
+        }
+        return results;
+      }
+      return await runReadQueryBatchInWorker(filePath, queries);
+    } catch (err) {
+      const names = queries.map((q) => q.name).join(",");
+      console.warn(`[DB] ${names} falls back to the event loop:`, (err as Error).message);
+    }
+  }
+  const db = getDbInstance();
+  return queries.map((query) => executeReadQuery(db, query.name, query.params));
 }
 
 /**

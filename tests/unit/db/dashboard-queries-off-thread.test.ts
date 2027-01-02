@@ -126,6 +126,10 @@ test("the worker returns the same rows as the main connection for every listed q
     providerMetrics: undefined,
     usageModelGroups: { sinceIso },
     limitedApiKeysUsingModels: { sinceIso, labels: JSON.stringify(["openai/off-thread-unpriced"]) },
+    cacheTotals: undefined,
+    cacheByProvider: undefined,
+    cacheByStrategy: undefined,
+    cacheTrend: { windowModifier: "-24 hours" },
   };
   for (const name of Object.keys(READ_QUERIES) as QueryName[]) {
     const expected = executeReadQuery(db, name, params[name]);

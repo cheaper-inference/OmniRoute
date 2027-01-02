@@ -1260,10 +1260,13 @@ export {
 } from "./settings/lkgp";
 
 export {
+  type CacheMetrics,
   type CacheTrendPoint,
   getCacheMetrics,
+  getCacheMetricsOffThread,
   updateCacheMetrics,
   getCacheTrend,
+  getCacheTrendOffThread,
   resetCacheMetrics,
 } from "./settings/cacheMetrics";
 // Cached settings reader lives in readCache.ts; register loaders here so

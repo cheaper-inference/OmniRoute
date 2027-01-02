@@ -7,12 +7,22 @@ import { parentPort } from "node:worker_threads";
 
 import { executeReadQuery, type ReadQueryName, type ReadQueryParams } from "./readQueries.ts";
 
-export type ReadQueryRequest = {
-  filePath: string;
+export type ReadQueryItem = {
   name: ReadQueryName;
   params?: ReadQueryParams;
 };
-export type ReadQueryReply = { ok: true; rows: unknown[] } | { ok: false; error: string };
+export type ReadQueryRequest =
+  | {
+      filePath: string;
+      name: ReadQueryName;
+      params?: ReadQueryParams;
+    }
+  | {
+      filePath: string;
+      queries: readonly ReadQueryItem[];
+    };
+export type ReadQueryReply =
+  { ok: true; rows: unknown[] } | { ok: true; results: unknown[][] } | { ok: false; error: string };
 
 type ReadOnlyDatabase = {
   prepare(sql: string): { all(...params: unknown[]): unknown[] };
@@ -27,6 +37,13 @@ function runOnce(request: ReadQueryRequest): ReadQueryReply {
       options: { readonly: boolean; fileMustExist: boolean; timeout: number }
     ) => ReadOnlyDatabase;
     db = new Database(request.filePath, { readonly: true, fileMustExist: true, timeout: 5_000 });
+    if ("queries" in request) {
+      const opened = db;
+      return {
+        ok: true,
+        results: request.queries.map((q) => executeReadQuery(opened, q.name, q.params)),
+      };
+    }
     return { ok: true, rows: executeReadQuery(db, request.name, request.params) };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.name : "Error" };
