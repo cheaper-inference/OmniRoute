@@ -9,6 +9,9 @@ import { GET as listProviders } from "../../src/app/api/providers/route.ts";
 import { GET as listForClient } from "../../src/app/api/providers/client/route.ts";
 import { GET as readProvider, PUT } from "../../src/app/api/providers/[id]/route.ts";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 type Proxy = Record<string, unknown>;
 type Account = { fingerprint: string; proxy?: Proxy | null; proxyId?: string };
@@ -27,10 +30,9 @@ const ACCOUNTS: Account[] = [
   { fingerprint: "three", proxyId: "pool-1" },
   { fingerprint: "four", proxy: null },
 ];
+const HIDDEN = { username: "***", password: "***" };
 const SHOWN = ACCOUNTS.map((account) =>
-  account.proxy
-    ? { ...account, proxy: { ...account.proxy, username: "***", password: "***" } }
-    : account
+  account.proxy ? { ...account, proxy: { ...account.proxy, ...HIDDEN } } : account
 );
 
 let id = "";
@@ -98,6 +100,13 @@ test("a list in another order, or with a port in text, keeps each sign-in with i
       ["one-user", "one-pass"],
     ]
   );
+});
+
+test("an account listed twice keeps the sign-in of each address", async () => {
+  const twice = [...ACCOUNTS, { fingerprint: "one", proxy: proxyOf("six") }];
+  await save(twice);
+  await save([...SHOWN, { fingerprint: "one", proxy: { ...proxyOf("six"), ...HIDDEN } }]);
+  assert.deepEqual(await stored(), twice);
 });
 
 test("a saved sign-in does not go to another address", async () => {

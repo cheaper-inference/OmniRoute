@@ -69,13 +69,14 @@ export function keepStoredAccountProxySecrets(incoming: unknown, stored: unknown
     const account = asRecord(entry);
     const proxy = asRecord(account?.proxy);
     if (!account || !proxy) return entry;
-    const match = accounts.find((item) => item?.fingerprint === account.fingerprint);
-    const saved = asRecord(match?.proxy);
-    const known: JsonRecord = saved && sameAddress(proxy, saved) ? saved : {};
+    const known = accounts
+      .filter((item) => item?.fingerprint === account.fingerprint)
+      .map((item) => asRecord(item?.proxy) ?? {})
+      .findLast((saved) => sameAddress(proxy, saved));
     const kept: JsonRecord = { ...proxy };
     for (const field of PROXY_SECRET_FIELDS) {
       if (kept[field] !== REDACTED_SECRET) continue;
-      if (known[field]) kept[field] = known[field];
+      if (known?.[field]) kept[field] = known[field];
       else delete kept[field];
     }
     return { ...account, proxy: kept };
