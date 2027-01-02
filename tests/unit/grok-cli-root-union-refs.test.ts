@@ -259,6 +259,15 @@ test("grok-cli expands shared $ref targets once instead of k^depth times (review
   assert.deepEqual((tool.parameters as JsonRecord).oneOf, [DEFS.__schema3]);
 });
 
+test("grok-cli preserves both root unions when the second exceeds the branch limit", () => {
+  const anyOf = [{ type: "null" }, { type: "object" }];
+  const parameters = { anyOf, oneOf: Array.from({ length: 65 }, () => ({ type: "object" })) };
+  const [tool] = transformTools([fnTool("wideSecond", parameters)]);
+
+  assert.equal(tool.parameters, parameters);
+  assert.deepEqual(parameters.anyOf, [{ type: "null" }, { type: "object" }]);
+});
+
 test("grok-cli leaves a union unchanged when it would exceed 64 root branches", () => {
   const defs: JsonRecord = {};
   const branches = Array.from({ length: 65 }, (_, i) => {
