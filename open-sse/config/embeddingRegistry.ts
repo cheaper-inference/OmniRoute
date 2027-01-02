@@ -112,6 +112,17 @@ export function buildDynamicEmbeddingProvider(node: EmbeddingProviderNodeRow): E
 }
 
 export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
+  hips: {
+    id: "hips",
+    baseUrl: "https://ai.hips.com/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "qwen3-embedding-0.6b", name: "Qwen3 Embedding 0.6B", dimensions: 1024 },
+      { id: "qwen3-embedding-8b", name: "Qwen3 Embedding 8B", dimensions: 4096 },
+    ],
+  },
+
   /**
    * Amazon Bedrock — reached through the model-specific `InvokeModel` REST API,
    * not an OpenAI-compatible endpoint, so it carries `nativeInvokeProtocol`.

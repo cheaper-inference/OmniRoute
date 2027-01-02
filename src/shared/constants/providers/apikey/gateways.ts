@@ -2000,4 +2000,18 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://sidehop.com/dashboard/keys/, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.sidehop.com/v1.",
   },
+  hips: {
+    id: "hips",
+    serviceKinds: ["llm", "embedding", "image", "tts", "stt"],
+    alias: "hips",
+    name: "HIPS",
+    icon: "hub",
+    color: "#111111",
+    textIcon: "HI",
+    passthroughModels: true,
+    website: "https://hips.com",
+    apiKeyUrl: "https://console.hips.com",
+    apiHint:
+      "Create an API key at https://console.hips.com. OpenAI-compatible base URL: https://ai.hips.com/v1.",
+  },
 };

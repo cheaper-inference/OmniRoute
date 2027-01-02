@@ -1263,6 +1263,15 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: parseSidehopChatModels,
   },
+  // HIPS lists every model type on /v1/models; `hips.task` says which rows are chat models.
+  hips: {
+    url: "https://ai.hips.com/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: (data) => (data.data || []).filter((m) => m.hips?.task === "chat"),
+  },
   cohere: {
     url: "https://api.cohere.com/v2/models",
     method: "GET",

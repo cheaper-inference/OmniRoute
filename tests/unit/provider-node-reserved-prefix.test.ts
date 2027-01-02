@@ -328,7 +328,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // CrowLLM, Scenepond, Sidehop, Ainestra Cloud, PopNow, SparkRay, OpenKodo and NodeHelix register
   // id == alias; Voight reserves its id and the alias "vgt" (623 → 633).
   // DropRouter uses the same provider ID and alias (633 → 634).
-  assert.equal(RESERVED_PREFIX_COUNT, 634);
+  assert.equal(RESERVED_PREFIX_COUNT, 635);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("droprouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("popnow"), true);

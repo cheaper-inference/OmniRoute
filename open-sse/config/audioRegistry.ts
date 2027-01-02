@@ -63,6 +63,24 @@ export interface AudioProvider {
 }
 
 export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
+  hips: {
+    id: "hips",
+    baseUrl: "https://ai.hips.com/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "nemotron-3.5-asr-streaming-0.6b", name: "Nemotron 3.5 ASR Streaming 0.6B" },
+      { id: "nvidia-nemotron-3.5-transcribe-30b-a4b", name: "Nemotron 3.5 Transcribe 30B A4B" },
+      { id: "qwen3-asr-0.6b", name: "Qwen3 ASR 0.6B" },
+      { id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B" },
+      { id: "voxtral-mini-3b-2507", name: "Voxtral Mini 3B" },
+      { id: "voxtral-small-24b-2507", name: "Voxtral Small 24B" },
+      { id: "whisper-large-v3", name: "OpenAI Whisper Large v3" },
+      { id: "whisper-large-v3-turbo", name: "OpenAI Whisper Large v3 Turbo" },
+    ],
+  },
+
   "grok-cli": {
     id: "grok-cli",
     baseUrl: "https://api.x.ai/v1/stt",
@@ -539,6 +557,18 @@ export const AUDIO_TRANSLATION_PROVIDERS: Record<string, AudioProvider> = {
 };
 
 export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
+  hips: {
+    id: "hips",
+    baseUrl: "https://ai.hips.com/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // The speech proxy always sends `voice` and `speed`; Kokoro is the HIPS voice model that takes both.
+    defaultVoice: "af_bella",
+    supportedFormats: ["mp3", "wav", "flac"],
+    models: [{ id: "kokoro-82m", name: "Kokoro 82M" }],
+  },
+
   "azure-speech": {
     id: "azure-speech",
     baseUrl: "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1",
