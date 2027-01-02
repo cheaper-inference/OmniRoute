@@ -3,13 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b38",
+    "batchId": "b39",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b38-442ae82c7983",
-    "candidateSha": "442ae82c7983916be583b899a421536f8132ff4e",
-    "baseSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
-    "treeSha": "aef7e12757c94698ba08de528dafb29a7d54b3d6",
+    "candidateRef": "omni-queue/release-v3.8.58/b39-938cbb5e448b",
+    "candidateSha": "938cbb5e448bf9f8946a75b148298bba61627379",
+    "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
+    "treeSha": "28a5c15e48896f10b50263aee61e1b30c91b793f",
     "prs": [
+      {
+        "n": 25660,
+        "head": "1612b25fc7462834125996bd66eb7fae21722e01",
+        "title": "fix(memory): remove a deleted memory that Qdrant saved late",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T03:12:38Z"
+      },
+      {
+        "n": 25635,
+        "head": "36df2198f56650e2b2f2e18203e903ced8bfc6d5",
+        "title": "fix(providers): retire ainetcafe",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T03:12:53Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T03:13:49.391Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
+    "chainPrs": [
       {
         "n": 25663,
         "head": "972a5991c44557df14f7680cf7e71cabce37f0db",
@@ -17,14 +38,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T02:57:22Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T02:58:08.407Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
+      "ref": "omni-queue/release-v3.8.58/b38-442ae82c7983",
+      "status": "green",
+      "startedAt": "2027-01-02T02:58:08.407Z",
+      "signatures": []
+    },
     {
       "baseSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
       "ref": "omni-queue/release-v3.8.58/b37-30fa816f2f19",
@@ -87,13 +110,6 @@
       "status": "green",
       "startedAt": "2027-01-01T23:11:35.014Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
-      "ref": "omni-queue/release-v3.8.58/b28-2e363b45ec12",
-      "status": "green",
-      "startedAt": "2027-01-01T22:45:49.614Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,8 +118,8 @@
   "counters": {
     "batchSeq": 39,
     "ciRuns": 39,
-    "landedPrs": 82,
-    "landedBatches": 33,
+    "landedPrs": 83,
+    "landedBatches": 34,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2140,50 +2156,30 @@
       ],
       "sha": "442ae82c7983916be583b899a421536f8132ff4e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53242036933"
-    }
-  ],
-  "updatedAt": "2027-01-02T03:28:15.671Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T03:13:06.419Z",
-  "stack": [
+    },
     {
-      "batchId": "b39",
-      "candidateRef": "omni-queue/release-v3.8.58/b39-938cbb5e448b",
-      "candidateSha": "938cbb5e448bf9f8946a75b148298bba61627379",
-      "baseSha": "442ae82c7983916be583b899a421536f8132ff4e",
-      "compareSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
-      "treeSha": "28a5c15e48896f10b50263aee61e1b30c91b793f",
+      "at": "2027-01-02T03:28:17.808Z",
+      "type": "land-blessed",
+      "batchId": "b38",
       "prs": [
-        {
-          "n": 25660,
-          "head": "1612b25fc7462834125996bd66eb7fae21722e01",
-          "title": "fix(memory): remove a deleted memory that Qdrant saved late",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T03:12:38Z"
-        },
-        {
-          "n": 25635,
-          "head": "36df2198f56650e2b2f2e18203e903ced8bfc6d5",
-          "title": "fix(providers): retire ainetcafe",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T03:12:53Z"
-        }
+        25663
       ],
-      "chainPrs": [
-        {
-          "n": 25663,
-          "head": "972a5991c44557df14f7680cf7e71cabce37f0db",
-          "title": "test: compare whole hosts in two route tests",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T02:57:22Z"
-        }
+      "sha": "442ae82c7983916be583b899a421536f8132ff4e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53242036933"
+    },
+    {
+      "at": "2027-01-02T03:28:21.619Z",
+      "type": "landed",
+      "batchId": "b38",
+      "prs": [
+        25663
       ],
-      "startedAt": "2027-01-02T03:13:49.391Z",
-      "status": "testing"
+      "sha": "442ae82c7983916be583b899a421536f8132ff4e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53242036933"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T03:28:15.671Z"
-  }
+  "updatedAt": "2027-01-02T03:28:30.390Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T03:28:25.483Z"
 }
