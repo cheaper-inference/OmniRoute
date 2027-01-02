@@ -220,7 +220,8 @@ test("intentional deltas from the old implementation: __proto__ key measured, to
   // rebuild assigned them onto a plain object, where the setter swallowed the
   // key and undercounted. The fused walk measures them like any other key,
   // matching JSON.stringify (the basis jsonLength is property-tested against).
-  const withProtoString = JSON.parse('{"__proto__":"x","b":2}');
+  const withProtoString: unknown = JSON.parse('{"__proto__":"x","b":2}');
+  assert.deepEqual(withProtoString, { ["__proto__"]: "x", b: 2 });
   assert.equal(
     estimateTokens(withProtoString),
     Math.ceil(JSON.stringify(withProtoString).length / 4)
@@ -274,7 +275,7 @@ test("pruneOlderInlineImages matches the oracle across keepLatest and boundary t
   const rnd = lcg(0xc0ffee);
   for (let i = 0; i < 300; i++) {
     const history = genHistory(rnd, 2 + Math.floor(rnd() * 6));
-    const snapshot = JSON.parse(JSON.stringify(history));
+    const snapshot = structuredClone(history);
     for (const keepLatest of [0, 1, 2, undefined]) {
       for (const targetTokens of boundaryTargets(history)) {
         const live = pruneOlderInlineImages(history, { keepLatest, targetTokens });
