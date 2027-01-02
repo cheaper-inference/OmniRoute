@@ -1,1 +1,0 @@
-- **fix(dashboard):** the audit page now names every action it lists. Teams, webhooks, passkeys, two-factor sign-in, budget rules, key templates and CLI connections used to show their internal code, such as `team.key.unassign`. The code is still there when you hover over the name.

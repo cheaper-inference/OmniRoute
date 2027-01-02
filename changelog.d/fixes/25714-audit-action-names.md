@@ -1,0 +1,1 @@
+- **fix(dashboard):** the audit page now names every action it lists. Teams, webhooks, passkeys, two-factor sign-in, budget rules, key templates and CLI connections used to show their internal code, such as `team.key.unassign`. The code is still there when you hover over the name. ([#25714](https://github.com/cheaper-inference/OmniRoute/pull/25714))
