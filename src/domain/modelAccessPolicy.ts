@@ -1,5 +1,9 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
-import { hasClaudeCodeWildcardPermission, modelPatternMatches } from "./modelPermissions";
+import {
+  bareReplacementForms,
+  hasClaudeCodeWildcardPermission,
+  modelPatternMatches,
+} from "./modelPermissions";
 
 export interface ModelAccessPolicy {
   id?: string;
@@ -42,10 +46,10 @@ export interface ModelAccessLookups {
    */
   getProviderNodePrefix?(providerId: string): string | null;
   /**
-   * The names of a custom provider's model, `<node-id>/<model>` and `<prefix>/<model>`, from
-   * either of them; empty for any other model. A deny rule on one name also covers the other.
+   * The other names a deny rule is read against: `<node-id>/<model>` and `<prefix>/<model>` for a
+   * custom provider's model, and the model that answers a retired id. Empty for any other model.
    */
-  getCustomProviderForms?(modelId: string): string[];
+  getDenyRuleForms?(modelId: string): string[];
   isDeniedUnderCanonicalProvider(
     keyId: string,
     provider: string | undefined,
@@ -88,18 +92,28 @@ async function isBlocked(
   lookups: ModelAccessLookups
 ): Promise<boolean> {
   if (!blockedModels?.length) return false;
-  const names = modelIds.flatMap((id) => [id, ...(lookups.getCustomProviderForms?.(id) ?? [])]);
+  const names = modelIds.flatMap((id) => [id, ...(lookups.getDenyRuleForms?.(id) ?? [])]);
   const candidates = await Promise.all([...new Set(names)].map((id) => lookups.getCandidates(id)));
   return blockedModels.some((pattern) => modelPatternMatches(pattern, candidates.flat()));
 }
 
-/** Whether a group denies the model under one of the names of its custom provider. */
-function isDeniedAsCustomProvider(
+/** The names without a provider that the request answers to once its model is replaced. */
+function bareNamesOf(
+  { modelId, resolvedModelId }: ModelAccessTarget,
+  lookups: ModelAccessLookups
+): string[] {
+  if (!resolvedModelId) return [];
+  const otherNames = lookups.getDenyRuleForms?.(resolvedModelId) ?? [];
+  return bareReplacementForms(modelId, resolvedModelId, otherNames);
+}
+
+/** Whether a group denies the model under one of its other names. */
+function isDeniedUnderOtherName(
   keyId: string,
   modelId: string,
   lookups: ModelAccessLookups
 ): boolean {
-  return (lookups.getCustomProviderForms?.(modelId) ?? []).some((form) => {
+  return (lookups.getDenyRuleForms?.(modelId) ?? []).some((form) => {
     const slash = form.indexOf("/");
     const provider = form.slice(0, slash);
     return (
@@ -128,7 +142,8 @@ export async function evaluateModelAccess(
   );
 
   const targets = [modelId, ...(resolvedModelId ? [resolvedModelId] : [])];
-  if (await isBlocked(blockedModels, targets, lookups)) {
+  const bareForms = bareNamesOf({ modelId, resolvedModelId }, lookups);
+  if (await isBlocked(blockedModels, [...targets, ...bareForms], lookups)) {
     return { allowed: false, reason: "blocked" };
   }
 
@@ -198,7 +213,7 @@ export async function evaluateModelAccess(
         );
       }
       if (!groupFormsAllow(provider, forms)) allowed = false;
-      if (allowed && isDeniedAsCustomProvider(policy.id, groupModelId, lookups)) allowed = false;
+      if (allowed && isDeniedUnderOtherName(policy.id, groupModelId, lookups)) allowed = false;
 
       if (allowed && (await lookups.isDeniedUnderCanonicalProvider(policy.id, provider, target))) {
         allowed = false;

@@ -205,6 +205,20 @@ export function resolveModelAlias(modelId: string, provider?: string | null): st
 }
 
 /**
+ * The model that answers a request for `<provider>/<model>` when `<model>` is a retired or renamed
+ * id, in the same form, or null when the request keeps its model. A bare id has no answer here: it
+ * depends on the provider. A combo is not replaced, whatever its name.
+ */
+export function replacementTarget(target: string): string | null {
+  const slash = target.indexOf("/");
+  const provider = target.slice(0, Math.max(slash, 0));
+  if (!provider || provider === "combo") return null;
+  const model = target.slice(slash + 1);
+  const replacement = resolveModelAlias(model, provider);
+  return replacement === model ? null : `${provider}/${replacement}`;
+}
+
+/**
  * Get a deprecation notice if the model is deprecated.
  *
  * @param {string} modelId - The model ID to check

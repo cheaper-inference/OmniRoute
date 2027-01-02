@@ -1,6 +1,7 @@
 import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { getHiddenChatModels } from "@/lib/hiddenChatModels";
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
+import { replacementTarget } from "@omniroute/open-sse/services/modelDeprecation.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 
 type ModelGate = (targets: Iterable<string>) => Promise<Response | null>;
@@ -35,7 +36,9 @@ export function withHiddenModelGate(authorize: ModelGate, requestedModelStr?: st
     const denied = await authorize(resolvedTargets);
     if (denied) return denied;
     isHidden ??= createHiddenModelLookup(await getHiddenChatModels());
-    for (const target of resolvedTargets) {
+    // A retired id is answered by its replacement, so hiding the replacement hides both.
+    const replacements = resolvedTargets.map(replacementTarget).filter((target) => target !== null);
+    for (const target of [...resolvedTargets, ...replacements]) {
       const separator = target.indexOf("/");
       const rawProvider = target.slice(0, separator);
       const provider =
