@@ -112,6 +112,10 @@ test("getCacheMetrics on an empty table returns zero counts and null token total
     // COUNT(x) = COUNT(*) holds on zero rows, so an empty table reads as complete.
     totalCachedTokensComplete: true,
     totalCacheCreationTokensComplete: true,
+    cacheReadKnownRequests: 0,
+    cacheReadKnownInputTokens: 0,
+    cacheActivityKnownRequests: 0,
+    cacheActivityKnownCachedRequests: 0,
     savingsComplete: true,
     tokensSaved: null,
     estimatedCostSaved: null,
@@ -185,6 +189,10 @@ test("getCacheMetrics totals, per-provider and per-strategy groups", async () =>
     cacheCreationTokens: 200,
     cachedTokensComplete: true,
     cacheCreationTokensComplete: true,
+    cacheReadKnownRequests: 3,
+    cacheReadKnownInputTokens: 1500,
+    cacheActivityKnownRequests: 3,
+    cacheActivityKnownCachedRequests: 2,
   });
   assert.deepEqual(metrics.byProvider.openai, {
     requests: 0,
@@ -196,6 +204,10 @@ test("getCacheMetrics totals, per-provider and per-strategy groups", async () =>
     cacheCreationTokens: 0,
     cachedTokensComplete: false,
     cacheCreationTokensComplete: true,
+    cacheReadKnownRequests: 0,
+    cacheReadKnownInputTokens: 0,
+    cacheActivityKnownRequests: 0,
+    cacheActivityKnownCachedRequests: 0,
   });
 
   // A NULL strategy and an explicit 'direct' share one key.
@@ -250,6 +262,10 @@ test("getCacheMetrics returns the empty result and logs when the query fails", a
     totalCacheCreationTokens: null,
     totalCachedTokensComplete: false,
     totalCacheCreationTokensComplete: false,
+    cacheReadKnownRequests: 0,
+    cacheReadKnownInputTokens: 0,
+    cacheActivityKnownRequests: 0,
+    cacheActivityKnownCachedRequests: 0,
     savingsComplete: false,
     tokensSaved: null,
     estimatedCostSaved: null,
@@ -337,6 +353,8 @@ test("getCacheTrend buckets rows by UTC hour inside the window, oldest first", a
     cacheCreationTokens: 7,
     cachedTokensComplete: true,
     cacheCreationTokensComplete: true,
+    cacheActivityKnownRequests: 1,
+    cacheActivityKnownCachedRequests: 1,
   });
   assert.deepEqual(trend[1], {
     estimated: false,
@@ -348,6 +366,9 @@ test("getCacheTrend buckets rows by UTC hour inside the window, oldest first", a
     cacheCreationTokens: 0,
     cachedTokensComplete: true,
     cacheCreationTokensComplete: false,
+    // The read of 10 came without a write count, so that row is left out of the rate.
+    cacheActivityKnownRequests: 1,
+    cacheActivityKnownCachedRequests: 0,
   });
 
   // The default window is 24 hours; a wider window picks up the old row.

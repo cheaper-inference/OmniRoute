@@ -110,6 +110,10 @@ test("getCacheUsageSnapshot keeps null counters and boolean flags", async () => 
       estimated: false,
       totalCachedTokensComplete: true,
       totalCacheCreationTokensComplete: true,
+      cacheReadKnownRequests: 0,
+      cacheReadKnownInputTokens: null,
+      cacheActivityKnownRequests: 0,
+      cacheActivityKnownCachedRequests: 0,
     },
     allRequests: 0,
     byProvider: [],
@@ -128,6 +132,10 @@ test("getCacheUsageSnapshot keeps null counters and boolean flags", async () => 
     estimated: false,
     totalCachedTokensComplete: false,
     totalCacheCreationTokensComplete: true,
+    cacheReadKnownRequests: 1,
+    cacheReadKnownInputTokens: 5,
+    cacheActivityKnownRequests: 1,
+    cacheActivityKnownCachedRequests: 1,
   });
   assert.equal(snapshot.allRequests, 2);
   assert.deepEqual(snapshot.byProvider, [
@@ -141,6 +149,10 @@ test("getCacheUsageSnapshot keeps null counters and boolean flags", async () => 
       estimated: false,
       cachedTokensComplete: false,
       cacheCreationTokensComplete: true,
+      cacheReadKnownRequests: 0,
+      cacheReadKnownInputTokens: null,
+      cacheActivityKnownRequests: 0,
+      cacheActivityKnownCachedRequests: 0,
     },
   ]);
   assert.deepEqual(snapshot.byStrategy, [
