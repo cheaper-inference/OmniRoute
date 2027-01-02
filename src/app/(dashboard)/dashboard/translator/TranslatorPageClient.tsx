@@ -22,6 +22,11 @@ import { useTranslateDeepLink } from "./hooks/useTranslateDeepLink";
 import { useTranslateSession } from "./hooks/useTranslateSession";
 import type { AdvancedSlug, RawJsonSeed, TranslatorTab } from "./types";
 
+function pipelineStatus(done: boolean, active: boolean): PipelineStep["status"] {
+  if (done) return "done";
+  return active ? "active" : "pending";
+}
+
 export default function TranslatorPageClient() {
   return (
     <Suspense fallback={<TranslatorLoading />}>
@@ -110,7 +115,7 @@ function TranslatorPageClientInner() {
       content: r.detected
         ? JSON.stringify({ detectedFormat: r.detected, confidence: "high" }, null, 2)
         : "",
-      status: r.detected ? "done" : r.status === "translating" ? "active" : "pending",
+      status: pipelineStatus(Boolean(r.detected), r.status === "translating"),
     });
 
     // Step 3 — OpenAI Intermediate (only when hub-and-spoke)
@@ -121,7 +126,7 @@ function TranslatorPageClientInner() {
         description: tr("pipelineStepOpenAIIntermediateDesc", "Translated to OpenAI hub format"),
         format: "openai",
         content: r.intermediateJson ?? "",
-        status: r.intermediateJson ? "done" : r.status === "translating" ? "active" : "pending",
+        status: pipelineStatus(Boolean(r.intermediateJson), r.status === "translating"),
       });
     }
 
@@ -132,7 +137,7 @@ function TranslatorPageClientInner() {
       description: tr("pipelineStepProviderFormatDesc", "Translated to provider target format"),
       format: r.target,
       content: r.translatedJson ?? "",
-      status: r.translatedJson ? "done" : r.status === "translating" ? "active" : "pending",
+      status: pipelineStatus(Boolean(r.translatedJson), r.status === "translating"),
     });
 
     // Step 5 — Provider Response (only when mode=send and response present)
@@ -143,7 +148,7 @@ function TranslatorPageClientInner() {
         description: tr("pipelineStepProviderResponseDesc", "Streaming response from provider"),
         format: "openai",
         content: r.responsePreview,
-        status: r.status === "ok" ? "done" : r.status === "sending" ? "active" : "pending",
+        status: pipelineStatus(r.status === "ok", r.status === "sending"),
       });
     }
 
