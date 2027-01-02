@@ -69,6 +69,22 @@ export const SkillsShVersionSchema = z
   .regex(/^\d+\.\d+\.\d+$/, "version must be semver (e.g. 1.0.0)")
   .default("1.0.0");
 
+async function fetchWithDeadline<T>(
+  url: string,
+  read: (response: Response) => Promise<T>
+): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    // Keep the timeout active until the body has been consumed.
+    return await read(res);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /**
  * Search the skills.sh public directory.
  * No authentication required.
@@ -78,20 +94,14 @@ export async function searchSkillsSh(
   limit: number = DEFAULT_SEARCH_LIMIT
 ): Promise<SkillsShSearchResponse> {
   const url = `${SKILLSSH_BASE_URL}/search?q=${encodeURIComponent(query)}&limit=${limit}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    const res = await fetch(url, { signal: controller.signal });
+  return fetchWithDeadline(url, async (res) => {
     if (!res.ok) {
       const body = await res.text();
       throw new Error(`skills.sh API error: ${res.status} ${body}`);
     }
     const data = await res.json();
     return SkillsShSearchResponseSchema.parse(data);
-  } finally {
-    clearTimeout(timeout);
-  }
+  });
 }
 
 /**
@@ -111,16 +121,10 @@ export async function fetchSkillMd(source: string, skillId: string): Promise<str
     throw new Error("Invalid skills.sh skill id: expected letters, digits, '_' or '-'");
   }
   const url = `${GITHUB_RAW_BASE}/${source}/main/skills/${skillId}/SKILL.md`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    const res = await fetch(url, { signal: controller.signal });
+  return fetchWithDeadline(url, async (res) => {
     if (!res.ok) {
       throw new Error(`Failed to fetch SKILL.md: ${res.status} (${url})`);
     }
-    return await res.text();
-  } finally {
-    clearTimeout(timeout);
-  }
+    return res.text();
+  });
 }
