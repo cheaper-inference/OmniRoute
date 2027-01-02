@@ -37,3 +37,19 @@ test("Firefly edit references prefer multiple images and retain primary-image fa
   ]);
   assert.deepEqual(buildAdobeFireflyEditDataUrls([], null, null), []);
 });
+
+test("image responses expose the requested format while keeping provider metadata internal", () => {
+  const items = [{ b64_json: "image" }];
+  const usage = { output_tokens: 7 };
+  const upstream = { created: 123, usage, request_id: "provider-job" };
+
+  assert.deepEqual(buildImageEndpointSuccess(upstream, items, "webp"), {
+    success: true,
+    data: { created: 123, data: items, output_format: "webp" },
+    usage,
+  });
+  assert.deepEqual(buildImageEndpointSuccess(upstream, items, "").data, {
+    created: 123,
+    data: items,
+  });
+});
