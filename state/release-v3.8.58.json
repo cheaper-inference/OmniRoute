@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 34,
-    "ciRuns": 34,
+    "batchSeq": 35,
+    "ciRuns": 35,
     "landedPrs": 77,
     "landedBatches": 29,
     "redBatches": 1,
@@ -1877,8 +1877,64 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53227050809"
+    },
+    {
+      "at": "2027-01-02T01:17:00.572Z",
+      "type": "batch-started",
+      "batchId": "b35",
+      "prs": [
+        25539,
+        25554
+      ],
+      "sha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "detail": "2 PR(s) on 954d30cb7a96; window 7; stacked on b34, compared with 43f6e3ea8196",
+      "labeledAt": {
+        "25539": "2027-01-02T01:05:19Z",
+        "25554": "2027-01-02T01:05:42Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53228109118"
     }
   ],
-  "updatedAt": "2027-01-02T01:08:10.992Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-02T01:17:02.146Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T01:16:21.649Z",
+  "stack": [
+    {
+      "batchId": "b35",
+      "candidateRef": "omni-queue/release-v3.8.58/b35-913ce25487ae",
+      "candidateSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+      "compareSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "treeSha": "c8431fb8a97f2cc9a4687824e999aef989bbbe90",
+      "prs": [
+        {
+          "n": 25539,
+          "head": "c8db4f9d722bf1ff02a5c141bba4435d32afd306",
+          "title": "test(codex): answer the client version lookup in memory",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T01:05:19Z"
+        },
+        {
+          "n": 25554,
+          "head": "26a62be18555e94ee8a2a98552f1756dce4bf233",
+          "title": "test(db): isolate the migration lock tests and stop their processes",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T01:05:42Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25549,
+          "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
+          "title": "fix(providers): fail the connection test when the sign-in renewal is refused",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T01:05:03Z"
+        }
+      ],
+      "startedAt": "2027-01-02T01:16:56.037Z",
+      "status": "testing"
+    }
+  ]
 }
