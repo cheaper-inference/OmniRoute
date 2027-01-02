@@ -92,3 +92,34 @@ test("Claude discovery requires credentials without making an anonymous request"
     /credentials/
   );
 });
+
+test("Claude discovery replaces metadata across pages without moving duplicate IDs", async () => {
+  const cursors: Array<string | null> = [];
+  const models = await fetchClaudeDiscoveryModels({
+    ...auth,
+    fetchImpl: async (url) => {
+      cursors.push(new URL(url).searchParams.get("after_id"));
+      if (cursors.length === 1) {
+        return Response.json({
+          data: [{ id: "claude-a", max_tokens: 100 }, { id: "claude-b" }],
+          has_more: true,
+          last_id: "claude-b",
+        });
+      }
+      return Response.json({
+        data: [
+          { id: "claude-a", display_name: "Updated", max_input_tokens: 200, max_tokens: null },
+          { id: "claude-b", max_tokens: 0 },
+          { id: "claude-c", max_tokens: 50 },
+        ],
+        has_more: false,
+      });
+    },
+  });
+  assert.deepEqual(cursors, [null, "claude-b"]);
+  assert.deepEqual(models, [
+    { id: "claude-a", name: "Updated", owned_by: "claude", inputTokenLimit: 200 },
+    { id: "claude-b", name: "claude-b", owned_by: "claude" },
+    { id: "claude-c", name: "claude-c", owned_by: "claude", outputTokenLimit: 50 },
+  ]);
+});
