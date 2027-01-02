@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -152,6 +152,29 @@ test("an overlapping hit still masks the part it covers", () => {
   );
   assert.equal(out.text.includes("Ada"), false);
   assert.equal(out.text.includes("Bob"), false);
+});
+
+test("the default scoring files exist and the README names them", () => {
+  const dir = "scripts/dev";
+  const readme = readFileSync("scripts/dev/redaction-preview/README.md", "utf8");
+  const setName = "redaction-eval-v3-literals.json";
+  const truthName = "redaction-eval-v3-truth.json";
+  assert.equal(existsSync(`${dir}/${setName}`), true);
+  assert.equal(existsSync(`${dir}/${truthName}`), true);
+  assert.equal(readme.includes(setName), true);
+  assert.equal(readme.includes(truthName), true);
+  const set = JSON.parse(readFileSync(`${dir}/${setName}`, "utf8"));
+  const truth = JSON.parse(readFileSync(`${dir}/${truthName}`, "utf8"));
+  assert.equal(set.lines.length, truth.lines.length);
+  assert.equal(
+    set.lines.every((line: { text?: string }) => typeof line.text === "string"),
+    true
+  );
+  const spans = truth.lines.reduce(
+    (sum: number, line: { spans: unknown[] }) => sum + line.spans.length,
+    0
+  );
+  assert.equal(spans, 39);
 });
 
 test("a line that matches counts once and a miss counts as predicted only", () => {

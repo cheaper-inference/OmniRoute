@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const modelDir = process.argv[2];
-const setName = process.argv[3] ?? "../redaction-eval-set.json";
-const truthName = process.argv[4] ?? "../redaction-eval-truth-v2.json";
+const setName = process.argv[3] ?? "../redaction-eval-v3-literals.json";
+const truthName = process.argv[4] ?? "../redaction-eval-v3-truth.json";
 const set = JSON.parse(readFileSync(join(here, setName), "utf8"));
 const truth = JSON.parse(readFileSync(join(here, truthName), "utf8"));
 const truthById = Object.fromEntries(truth.lines.map((line) => [line.id, line.spans]));
