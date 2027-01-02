@@ -458,6 +458,111 @@ function WhyThisTargetCard({ replay }: { replay: DecisionReplay | undefined }) {
   );
 }
 
+function RouteDecisionSummary({
+  t,
+  explanation,
+  selectedLog,
+}: {
+  t: AnalyticsTranslator;
+  explanation: RouteExplainabilityResponse;
+  selectedLog: CallLogOption | null;
+}) {
+  return (
+    <Card
+      title={t("routeDecisionSummary")}
+      subtitle={selectedLog?.id || explanation.requestId}
+      icon="alt_route"
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={explanation.routeType === "combo" ? "primary" : "default"}>
+            {explanation.routeType}
+          </Badge>
+          <Badge variant={getStatusVariant(explanation.selectedTarget.status)}>
+            HTTP {explanation.selectedTarget.status}
+          </Badge>
+          <Badge
+            variant={
+              explanation.confidence === "high"
+                ? "success"
+                : explanation.confidence === "medium"
+                  ? "warning"
+                  : "default"
+            }
+          >
+            {t("routeConfidence", { confidence: explanation.confidence })}
+          </Badge>
+        </div>
+        <p className="text-sm text-text-muted">{explanation.summary}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <RouteMetric
+            icon="analytics"
+            label={t("routeScore")}
+            value={`${Math.round(explanation.score * 100)}%`}
+          />
+          <RouteMetric
+            icon="timer"
+            label={t("latency")}
+            value={formatDuration(explanation.latencyActual)}
+          />
+          <RouteMetric
+            icon="task_alt"
+            label={t("routeRecentSuccess")}
+            value={`${explanation.targetStats.successRate}%`}
+          />
+          <RouteMetric
+            icon="bolt"
+            label={t("routeAvgTargetLatency")}
+            value={formatDuration(explanation.targetStats.avgLatencyMs)}
+          />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function SelectedTargetCard({
+  t,
+  explanation,
+  nodeMap,
+}: {
+  t: AnalyticsTranslator;
+  explanation: RouteExplainabilityResponse;
+  nodeMap: ReturnType<typeof useProviderNodeMap>;
+}) {
+  return (
+    <Card title={t("routeSelectedTarget")} icon="my_location">
+      <div className="grid gap-3 text-sm">
+        {[
+          [t("provider"), resolveProviderName(explanation.selectedTarget.provider, nodeMap)],
+          [t("model"), explanation.selectedTarget.model || t("notAvailable")],
+          [t("account"), explanation.selectedTarget.account || t("notAvailable")],
+          [t("connection"), explanation.selectedTarget.connectionId || t("notAvailable")],
+          [t("combo"), explanation.comboUsed || t("direct")],
+          [t("routeStep"), explanation.selectedTarget.comboStepId || t("notAvailable")],
+          [
+            t("tokens"),
+            t("routeTokenCounts", {
+              input: explanation.selectedTarget.tokensIn.toLocaleString(),
+              output: explanation.selectedTarget.tokensOut.toLocaleString(),
+            }),
+          ],
+        ].map(([label, value]) => (
+          <div
+            key={label}
+            className="flex items-start justify-between gap-4 border-b border-border pb-2 last:border-b-0 last:pb-0"
+          >
+            <span className="text-text-muted">{label}</span>
+            <span className="max-w-[65%] truncate text-right font-medium text-text-main">
+              {value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 export default function RouteExplainabilityTab({
   initialRequestId = "",
 }: {
@@ -561,6 +666,8 @@ export default function RouteExplainabilityTab({
     [logs, selectedId]
   );
 
+  const loading = logsLoading || explanationLoading;
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
@@ -594,9 +701,9 @@ export default function RouteExplainabilityTab({
         </div>
       </div>
 
-      {logsLoading || explanationLoading ? <ExplainabilitySkeleton /> : null}
+      {loading ? <ExplainabilitySkeleton /> : null}
 
-      {!logsLoading && !explanationLoading && error ? (
+      {!loading && error ? (
         <Card className="p-8">
           <div className="flex flex-col items-center justify-center gap-3 text-center">
             <Icon name="route_off" size={40} className="text-error" />
@@ -609,7 +716,7 @@ export default function RouteExplainabilityTab({
         </Card>
       ) : null}
 
-      {!logsLoading && !explanationLoading && !error && logs.length === 0 ? (
+      {!loading && !error && logs.length === 0 ? (
         <Card className="p-10">
           <div className="flex flex-col items-center justify-center gap-4 text-center">
             <Icon name="route" size={40} className="text-text-muted/70" />
@@ -621,92 +728,11 @@ export default function RouteExplainabilityTab({
         </Card>
       ) : null}
 
-      {!logsLoading && !explanationLoading && explanation ? (
+      {!loading && explanation ? (
         <div className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
           <div className="flex flex-col gap-6">
-            <Card
-              title={t("routeDecisionSummary")}
-              subtitle={selectedLog?.id || explanation.requestId}
-              icon="alt_route"
-            >
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={explanation.routeType === "combo" ? "primary" : "default"}>
-                    {explanation.routeType}
-                  </Badge>
-                  <Badge variant={getStatusVariant(explanation.selectedTarget.status)}>
-                    HTTP {explanation.selectedTarget.status}
-                  </Badge>
-                  <Badge
-                    variant={
-                      explanation.confidence === "high"
-                        ? "success"
-                        : explanation.confidence === "medium"
-                          ? "warning"
-                          : "default"
-                    }
-                  >
-                    {t("routeConfidence", { confidence: explanation.confidence })}
-                  </Badge>
-                </div>
-                <p className="text-sm text-text-muted">{explanation.summary}</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <RouteMetric
-                    icon="analytics"
-                    label={t("routeScore")}
-                    value={`${Math.round(explanation.score * 100)}%`}
-                  />
-                  <RouteMetric
-                    icon="timer"
-                    label={t("latency")}
-                    value={formatDuration(explanation.latencyActual)}
-                  />
-                  <RouteMetric
-                    icon="task_alt"
-                    label={t("routeRecentSuccess")}
-                    value={`${explanation.targetStats.successRate}%`}
-                  />
-                  <RouteMetric
-                    icon="bolt"
-                    label={t("routeAvgTargetLatency")}
-                    value={formatDuration(explanation.targetStats.avgLatencyMs)}
-                  />
-                </div>
-              </div>
-            </Card>
-
-            <Card title={t("routeSelectedTarget")} icon="my_location">
-              <div className="grid gap-3 text-sm">
-                {[
-                  [
-                    t("provider"),
-                    resolveProviderName(explanation.selectedTarget.provider, nodeMap),
-                  ],
-                  [t("model"), explanation.selectedTarget.model || t("notAvailable")],
-                  [t("account"), explanation.selectedTarget.account || t("notAvailable")],
-                  [t("connection"), explanation.selectedTarget.connectionId || t("notAvailable")],
-                  [t("combo"), explanation.comboUsed || t("direct")],
-                  [t("routeStep"), explanation.selectedTarget.comboStepId || t("notAvailable")],
-                  [
-                    t("tokens"),
-                    t("routeTokenCounts", {
-                      input: explanation.selectedTarget.tokensIn.toLocaleString(),
-                      output: explanation.selectedTarget.tokensOut.toLocaleString(),
-                    }),
-                  ],
-                ].map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="flex items-start justify-between gap-4 border-b border-border pb-2 last:border-b-0 last:pb-0"
-                  >
-                    <span className="text-text-muted">{label}</span>
-                    <span className="max-w-[65%] truncate text-right font-medium text-text-main">
-                      {value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            <RouteDecisionSummary t={t} explanation={explanation} selectedLog={selectedLog} />
+            <SelectedTargetCard t={t} explanation={explanation} nodeMap={nodeMap} />
 
             <WhyThisTargetCard replay={explanation.decisionReplay} />
 
