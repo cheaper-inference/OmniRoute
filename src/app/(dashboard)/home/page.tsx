@@ -12,6 +12,7 @@ import FirstRunReadinessCard from "../dashboard/FirstRunReadinessCard";
 import HomePageHeader from "./HomePageHeader";
 import ApiKeyBanBanner from "./ApiKeyBanBanner";
 import HomeSystemMetricsCards from "./HomeSystemMetricsCards";
+import { LazyHomeUsageWidgets, LazyProviderQuotaWidget } from "./LazyHomeWidgets";
 import UnpricedUsageBanner from "../dashboard/UnpricedUsageBanner";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,17 @@ export default async function HomePage() {
       <div className="mb-4">
         <HomeSystemMetricsCards />
       </div>
-      <HomePageClient machineId={machineId} />
+      <HomePageClient machineId={machineId}>
+        <LazyHomeUsageWidgets
+          showStats={settings.showUsageStatsOnHome !== false}
+          showHeatmap={settings.showActivityHeatmapOnHome !== false}
+          aside={
+            settings.pinProviderQuotaToHome !== false ? (
+              <LazyProviderQuotaWidget showAllQuotas fillHeight />
+            ) : undefined
+          }
+        />
+      </HomePageClient>
     </>
   );
 }

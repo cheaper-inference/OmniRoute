@@ -2,7 +2,15 @@
 
 import { useTranslations } from "next-intl";
 
-import { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SectionHeader } from "@omniroute/ui-kit/page-header";
@@ -46,6 +54,7 @@ type VersionInfo = {
 
 type HomePageClientProps = {
   machineId?: string;
+  children?: ReactNode;
 };
 
 type ProviderSummaryItem = {
@@ -122,7 +131,7 @@ function emptySubscribe() {
   return () => {};
 }
 
-export default function HomePageClient({ machineId }: HomePageClientProps) {
+export default function HomePageClient({ machineId, children }: HomePageClientProps) {
   const router = useRouter();
   const isElectron = useIsElectron();
   const { openExternal } = useOpenExternal();
@@ -1088,6 +1097,8 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
           />
         </section>
       )}
+
+      {children}
 
       {showProviderTopologyOnHome && (
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3">

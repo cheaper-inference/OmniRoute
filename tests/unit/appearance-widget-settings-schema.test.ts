@@ -17,6 +17,27 @@ test("appearance widget visibility settings are accepted by the settings PATCH s
   assert.equal(validation.data.showProviderTopologyOnHome, true);
 });
 
+test("fork home widget visibility settings are accepted and default to undefined", () => {
+  const set = updateSettingsSchema.safeParse({
+    showUsageStatsOnHome: false,
+    showActivityHeatmapOnHome: false,
+  });
+  assert.equal(set.success, true);
+  if (set.success) {
+    assert.equal(set.data.showUsageStatsOnHome, false);
+    assert.equal(set.data.showActivityHeatmapOnHome, false);
+  }
+
+  const empty = updateSettingsSchema.safeParse({});
+  assert.equal(empty.success, true);
+  if (empty.success) {
+    assert.equal(empty.data.showUsageStatsOnHome, undefined);
+    assert.equal(empty.data.showActivityHeatmapOnHome, undefined);
+  }
+
+  assert.equal(updateSettingsSchema.safeParse({ showUsageStatsOnHome: "no" }).success, false);
+});
+
 test("appearance widget visibility settings default to undefined when not provided", () => {
   const validation = updateSettingsSchema.safeParse({});
 
