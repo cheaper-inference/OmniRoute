@@ -5,6 +5,7 @@
  */
 
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { isMistralProvider } from "@omniroute/open-sse/config/mistralProvider.ts";
 import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
 import { resolveProviderModelAlias } from "@omniroute/open-sse/services/modelCanonicalization.ts";
@@ -1352,7 +1353,7 @@ export function getModelNormalizeToolCallId(
   const fromOverride = readExplicitNormalizeToolCallId(co, protocol);
   if (fromOverride !== undefined) return fromOverride;
 
-  return providerId === "mistral";
+  return isMistralProvider(providerId);
 }
 
 /**

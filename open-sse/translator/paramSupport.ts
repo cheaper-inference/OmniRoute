@@ -24,6 +24,8 @@
 // can chain it without extra guards.
 
 import { hasOpenRouterRoutingConstraint } from "../config/openRouterRouting.ts";
+import { isMistralProvider, mistralReasoningEffort } from "../config/mistralProvider.ts";
+import { stripMessageFields } from "../config/providerFieldStrips.ts";
 import { getParamFilterConfig, ModelParamFilter, ProviderParamFilter } from "@/lib/db/paramFilters";
 import { getProviderModel } from "../config/providerModels.ts";
 
@@ -376,22 +378,55 @@ function renameIfAbsent(body: Record<string, unknown>, from: string, to: string)
 // Spec ChatCompletionRequest: temperature is 0–1.5 (OpenAI allows up to 2).
 const MISTRAL_MAX_TEMPERATURE = 1.5;
 
-function applyMistralChatNormalization(body: Record<string, unknown>): void {
+function foldMistralReasoning(body: Record<string, unknown>, model: string): void {
+  if (Object.hasOwn(body, "reasoning")) {
+    const r =
+      body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
+        ? (body.reasoning as Record<string, unknown>)
+        : null;
+    if (body.reasoning_effort == null && r?.enabled !== false && typeof r?.effort === "string") {
+      body.reasoning_effort = r.effort;
+    }
+    delete body.reasoning;
+  }
+  if (body.reasoning_effort !== undefined) {
+    body.reasoning_effort = mistralReasoningEffort(model, body.reasoning_effort);
+  }
+}
+
+function normalizeMistralServiceTier(body: Record<string, unknown>): void {
+  if (body.service_tier === undefined) return;
+  const tier = typeof body.service_tier === "string" ? body.service_tier.toLowerCase() : "";
+  const mapped = Object.hasOwn(MISTRAL_SERVICE_TIER_MAP, tier)
+    ? MISTRAL_SERVICE_TIER_MAP[tier]
+    : undefined;
+  if (mapped) body.service_tier = mapped;
+  else delete body.service_tier;
+}
+
+/** True when the parameter filters saved in the dashboard block `field` for this model. */
+function isBlockedByConfig(provider: string, model: string, field: string): boolean {
+  const config = getParamFilterConfig(provider);
+  return Boolean(config?.block.includes(field) || config?.models?.[model]?.block?.includes(field));
+}
+
+function applyMistralChatNormalization(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string
+): void {
   if (!Array.isArray(body.messages)) return;
   renameIfAbsent(body, "seed", "random_seed");
   renameIfAbsent(body, "max_completion_tokens", "max_tokens");
+  // Before the fold, or the blocked effort would go out under the other name.
+  if (isBlockedByConfig(provider, model, "reasoning")) delete body.reasoning;
+  foldMistralReasoning(body, model);
   for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
   if (typeof body.temperature === "number" && body.temperature > MISTRAL_MAX_TEMPERATURE) {
     body.temperature = MISTRAL_MAX_TEMPERATURE;
   }
-  if (body.service_tier !== undefined) {
-    const tier = typeof body.service_tier === "string" ? body.service_tier.toLowerCase() : "";
-    const mapped = Object.hasOwn(MISTRAL_SERVICE_TIER_MAP, tier)
-      ? MISTRAL_SERVICE_TIER_MAP[tier]
-      : undefined;
-    if (mapped) body.service_tier = mapped;
-    else delete body.service_tier;
-  }
+  normalizeMistralServiceTier(body);
+  body.messages = stripMessageFields(body.messages, ["extra_content"]);
 }
 
 /**
@@ -425,7 +460,7 @@ export function stripUnsupportedParams<T>(
     applyMessageFieldRenames(rule, rec);
   }
 
-  if (provider === "mistral") applyMistralChatNormalization(rec);
+  if (isMistralProvider(provider)) applyMistralChatNormalization(rec, provider, model);
 
   // Phase 2: Config-driven rules from DB
   applyConfigFilters(provider, model, rec, snapshot);

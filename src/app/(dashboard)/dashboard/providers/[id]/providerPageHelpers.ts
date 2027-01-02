@@ -704,7 +704,7 @@ export function isModelHiddenFn(
 }
 
 /** Providers whose runtime normalizes tool call ids when no flag is set (mirrors getModelNormalizeToolCallId). */
-const NORMALIZE_TOOL_CALL_ID_DEFAULT_PROVIDERS = new Set(["mistral"]);
+const NORMALIZE_TOOL_CALL_ID_DEFAULT_PROVIDERS = new Set(["mistral", "mistral-vibe"]);
 
 export function effectiveNormalizeForProtocol(
   modelId: string,

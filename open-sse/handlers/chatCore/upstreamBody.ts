@@ -4,6 +4,7 @@
  * run afterward. The mutable recovery transcript never receives derived defaults.
  */
 
+import { isMistralProvider } from "../../config/mistralProvider.ts";
 import {
   applyConfiguredPayloadRules,
   resolvePayloadRuleProtocols,
@@ -343,7 +344,7 @@ function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content:
 // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
 // Opt-in (RESPONSES_PROMPT_CACHE_KEY): the public OpenAI Responses API gets the derived key too.
 function responsesTakesPromptCacheKey(provider: string | null | undefined): boolean {
-  if (provider === "mistral" || provider === "xai") return true;
+  if (isMistralProvider(provider) || provider === "xai") return true;
   return provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY");
 }
 

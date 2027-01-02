@@ -90,6 +90,7 @@ import {
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { applyMistralAffinity } from "./default/mistralAffinity.ts";
+import { isMistralProvider } from "../config/mistralProvider.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -195,6 +196,7 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
 /** Per-message reasoning fields a provider's endpoint rejects with a 4xx (see transformRequest). */
 const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
   mistral: ["reasoning_content"],
+  "mistral-vibe": ["reasoning_content"],
   cerebras: ["reasoning_content"],
   fireworks: ["reasoning"],
   // #23258: Meldport answers 400 "Unsupported Chat Completions parameter" to replayed assistant
@@ -268,6 +270,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "ainestra":
       case "digitalocean":
       case "mistral":
+      case "mistral-vibe":
       case "openai": {
         // Mistral opts in per model; a custom model arrives as the marker, see
         // resolveExecutionCredentials.
@@ -683,7 +686,7 @@ export class DefaultExecutor extends BaseExecutor {
     }
 
     headers["Accept"] = stream ? "text/event-stream" : "application/json";
-    if (this.provider === "mistral") {
+    if (isMistralProvider(this.provider)) {
       applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
     }
 
@@ -820,7 +823,12 @@ export class DefaultExecutor extends BaseExecutor {
     stream: boolean,
     credentials: ProviderCredentials
   ): T {
-    if (this.provider !== "mistral" || !body || typeof body !== "object" || Array.isArray(body)) {
+    if (
+      !isMistralProvider(this.provider) ||
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
       return body;
     }
     const record = body as Record<string, unknown>;
@@ -894,7 +902,9 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults &&
       typeof withDefaults === "object" &&
       !Array.isArray(withDefaults) &&
-      (this.provider === "cerebras" || this.provider === "mistral" || this.provider === "nvidia") &&
+      (this.provider === "cerebras" ||
+        isMistralProvider(this.provider) ||
+        this.provider === "nvidia") &&
       Object.prototype.hasOwnProperty.call(withDefaults, "client_metadata")
     ) {
       const withoutClientMetadata = { ...(withDefaults as Record<string, unknown>) };

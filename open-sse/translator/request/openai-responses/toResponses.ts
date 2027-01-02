@@ -4,6 +4,7 @@
  * Extracted verbatim from openai-responses.ts. Registration stays in the host.
  */
 import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
+import { isMistralProvider } from "../../../config/mistralProvider.ts";
 import {
   isInternalReasoningPlaceholder,
   requiresReasoningContentPresence,
@@ -755,7 +756,7 @@ export function openaiToOpenAIResponsesRequest(
         // Responses clients never carry this marker, so they keep their
         // encrypted-reasoning continuity.
         result[REASONING_SUMMARY_OPT_OUT_MARKER] = true;
-      } else if (credentialRecord._provider === "mistral") {
+      } else if (isMistralProvider(credentialRecord._provider)) {
         // Effort is all the chat client asked for, and the defaults below are
         // OpenAI extras that nothing shows Mistral's preview endpoint accepts.
         result.reasoning = { effort };

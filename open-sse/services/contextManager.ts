@@ -9,6 +9,7 @@ import type { ModelCapabilityResolutionSnapshot } from "../../src/lib/modelCapab
 import { parseModel } from "./model.ts";
 import { claudeModelRejectsAssistantPrefill } from "./assistantPrefillError.ts";
 import { resolveTokenLimit } from "./tokenLimit.ts";
+import { isMistralProvider } from "../config/mistralProvider.ts";
 import { encodedStringLength, jsonLength } from "../utils/jsonSize.ts";
 import { isReasoningOnlyTurn } from "../utils/reasoningOnlyTurn.ts";
 
@@ -1325,6 +1326,8 @@ export function stripTrailingAssistantOrphanToolUse(
  * on claude/claude-opus-5).
  */
 const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
+const requiresUserLastMessage = (provider: string): boolean =>
+  isMistralProvider(provider) || PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider);
 // Vertex AI and Bedrock serve Claude too. They get the same strip, but only for the Claude ids
 // that reject prefill; their other models keep a trailing assistant turn.
 const HOSTS_OF_PREFILL_REJECTING_CLAUDE = new Set(["vertex", "bedrock"]);
@@ -1342,7 +1345,7 @@ export function stripTrailingAssistantForProvider(
   model?: string | null
 ): Record<string, unknown>[] {
   if (
-    !PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) &&
+    !requiresUserLastMessage(provider) &&
     !(HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider) && claudeModelRejectsAssistantPrefill(model))
   ) {
     return messages;
@@ -1370,7 +1373,7 @@ export function stripTrailingAssistantForProvider(
  * trailing assistant message is dropped, with the reasoning items of that turn.
  */
 export function stripTrailingAssistantInputForProvider<T>(input: T, provider: string): T {
-  if (!PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) || !Array.isArray(input)) return input;
+  if (!requiresUserLastMessage(provider) || !Array.isArray(input)) return input;
 
   const items = input as Record<string, unknown>[];
   const last = items[items.length - 1];
