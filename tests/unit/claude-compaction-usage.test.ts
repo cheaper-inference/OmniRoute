@@ -147,45 +147,44 @@ test("the native wire repair leaves the provider's top-level output alone", () =
   assert.equal(deltaEvent.usage.output_tokens, 10);
 });
 
-test("folded cache writes keep the reported tiers consistent with the aggregate", () => {
+test("compaction cache writes are left out so reported tiers stay consistent", () => {
   const usage = {
     input_tokens: 10,
     output_tokens: 5,
     cache_creation_input_tokens: 100,
     cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 100 },
-    iterations: [{ type: "compaction", input_tokens: 0, cache_creation_input_tokens: 50 }],
+    iterations: [{ type: "compaction", input_tokens: 40, cache_creation_input_tokens: 50 }],
   };
   const folded = foldClaudeCompactionUsage(usage);
-  assert.equal(folded.cache_creation_input_tokens, 150);
-  assert.deepEqual(folded.cache_creation, {
-    ephemeral_5m_input_tokens: 50,
-    ephemeral_1h_input_tokens: 100,
-  });
+  assert.equal(folded.input_tokens, 50);
+  assert.equal(folded.cache_creation_input_tokens, 100);
+  assert.deepEqual(folded.cache_creation, usage.cache_creation);
   assert.equal(readCacheWriteUsage(folded).status, "reported");
 
-  const tiered = foldClaudeCompactionUsage({
-    ...usage,
-    iterations: [
-      {
-        type: "compaction",
-        cache_creation_input_tokens: 50,
-        cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 50 },
+  // A stream whose message_start carries the tiers and whose delta carries only the aggregate.
+  const tracker = createNativeClaudeUsageTracker(null);
+  tracker.observe({
+    type: "message_start",
+    message: {
+      usage: {
+        input_tokens: 10,
+        cache_creation_input_tokens: 100,
+        cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 100 },
       },
-    ],
+    },
   });
-  assert.deepEqual(tiered.cache_creation, {
-    ephemeral_5m_input_tokens: 0,
-    ephemeral_1h_input_tokens: 150,
+  tracker.observe({
+    type: "message_delta",
+    usage: {
+      input_tokens: 10,
+      output_tokens: 5,
+      cache_creation_input_tokens: 100,
+      iterations: [{ type: "compaction", input_tokens: 40, cache_creation_input_tokens: 50 }],
+    },
   });
-  assert.equal(readCacheWriteUsage(tiered).status, "reported");
-
-  // A tier the provider did not report stays unreported instead of becoming a count.
-  const partial = foldClaudeCompactionUsage({
-    ...usage,
-    cache_creation: { ephemeral_1h_input_tokens: 100 },
-  });
-  assert.deepEqual(partial.cache_creation, { ephemeral_1h_input_tokens: 100 });
-  assert.equal(readCacheWriteUsage(partial).status, "partial");
+  const receipt = tracker.getUsage();
+  assert.equal(receipt?.cache_creation_input_tokens, 100);
+  assert.notEqual(readCacheWriteUsage(receipt).status, "inconsistent");
 });
 
 test("a compaction input the sanitizer rejects is not added to the estimate", () => {
