@@ -41,6 +41,7 @@ import { resolveMaxaiDocList, type MaxaiDocListEntry } from "./maxai/documents.t
 import { estimateMaxaiTokens, isMaxaiTextFrame, ThinkSplitter } from "./maxai/stream.ts";
 import { prepareToolMessages, parseToolCallsFromText } from "../translator/webTools.ts";
 import { buildToolModeResponse } from "./chatgptWebTools.ts";
+import { buildWebChatCompletion } from "./webChatCompletion.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const SSE_HEADERS = {
@@ -335,31 +336,15 @@ export class MaxAiExecutor extends BaseExecutor {
       }
 
       const completionTokens = estimateMaxaiTokens(reasoning + answer);
-      const buffered = new Response(
-        JSON.stringify({
-          id,
-          object: "chat.completion",
-          created,
-          model: input.model,
-          choices: [
-            {
-              index: 0,
-              message: {
-                role: "assistant",
-                content: answer,
-                ...(reasoning ? { reasoning_content: reasoning } : {}),
-              },
-              finish_reason: "stop",
-            },
-          ],
-          usage: {
-            prompt_tokens: promptTokens,
-            completion_tokens: completionTokens,
-            total_tokens: promptTokens + completionTokens,
-          },
-        }),
-        { status: 200, headers: JSON_HEADERS }
-      );
+      const buffered = buildWebChatCompletion({
+        id,
+        created,
+        model: input.model,
+        answer,
+        reasoning,
+        promptTokens,
+        completionTokens,
+      });
       const response = await buildToolModeResponse(buffered, requestedTools, input.stream, {
         cid: id,
         created,
@@ -381,33 +366,16 @@ export class MaxAiExecutor extends BaseExecutor {
     const raw = await upstream.text();
     const { reasoning, answer } = collectNonStream(raw);
     const completionTokens = estimateMaxaiTokens(reasoning + answer);
-    const response = {
+    const response = buildWebChatCompletion({
       id,
-      object: "chat.completion",
       created,
       model: input.model,
-      choices: [
-        {
-          index: 0,
-          message: {
-            role: "assistant",
-            content: answer,
-            ...(reasoning ? { reasoning_content: reasoning } : {}),
-          },
-          finish_reason: "stop",
-        },
-      ],
-      usage: {
-        prompt_tokens: promptTokens,
-        completion_tokens: completionTokens,
-        total_tokens: promptTokens + completionTokens,
-      },
-    };
-    return wrap(
-      new Response(JSON.stringify(response), { status: 200, headers: JSON_HEADERS }),
-      url,
-      { headers, transformedBody: chatBody }
-    );
+      answer,
+      reasoning,
+      promptTokens,
+      completionTokens,
+    });
+    return wrap(response, url, { headers, transformedBody: chatBody });
   }
 
   /**

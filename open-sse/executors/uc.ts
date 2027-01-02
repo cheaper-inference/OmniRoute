@@ -34,6 +34,7 @@ import { PROVIDERS } from "../config/constants.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { prepareToolMessages, parseToolCallsFromText } from "../translator/webTools.ts";
 import { buildToolModeResponse } from "./chatgptWebTools.ts";
+import { buildWebChatCompletion } from "./webChatCompletion.ts";
 import { UC_BASE_URL } from "./uc/constants.ts";
 import { resolveUcCredential, type UcCredential } from "./uc/credentials.ts";
 import { mintUcSessionToken, ucTokenCache, type UcSessionToken } from "./uc/clerkAuth.ts";
@@ -318,31 +319,15 @@ export class UcExecutor extends BaseExecutor {
       answer = injectExtraDialectCalls(answer, requestedTools, input.model);
 
       const completionTokens = estimateUcTokens(reasoning + answer);
-      const buffered = new Response(
-        JSON.stringify({
-          id,
-          object: "chat.completion",
-          created,
-          model: input.model,
-          choices: [
-            {
-              index: 0,
-              message: {
-                role: "assistant",
-                content: answer,
-                ...(reasoning ? { reasoning_content: reasoning } : {}),
-              },
-              finish_reason: "stop",
-            },
-          ],
-          usage: {
-            prompt_tokens: promptTokens,
-            completion_tokens: completionTokens,
-            total_tokens: promptTokens + completionTokens,
-          },
-        }),
-        { status: 200, headers: JSON_HEADERS }
-      );
+      const buffered = buildWebChatCompletion({
+        id,
+        created,
+        model: input.model,
+        answer,
+        reasoning,
+        promptTokens,
+        completionTokens,
+      });
       const response = await buildToolModeResponse(buffered, requestedTools, input.stream, {
         cid: id,
         created,
@@ -373,33 +358,16 @@ export class UcExecutor extends BaseExecutor {
     const answer = turn.content;
     const reasoning = turn.reasoning;
     const completionTokens = estimateUcTokens(reasoning + answer);
-    const response = {
+    const response = buildWebChatCompletion({
       id,
-      object: "chat.completion",
       created,
       model: input.model,
-      choices: [
-        {
-          index: 0,
-          message: {
-            role: "assistant",
-            content: answer,
-            ...(reasoning ? { reasoning_content: reasoning } : {}),
-          },
-          finish_reason: "stop",
-        },
-      ],
-      usage: {
-        prompt_tokens: promptTokens,
-        completion_tokens: completionTokens,
-        total_tokens: promptTokens + completionTokens,
-      },
-    };
-    return wrap(
-      new Response(JSON.stringify(response), { status: 200, headers: JSON_HEADERS }),
-      url,
-      capture
-    );
+      answer,
+      reasoning,
+      promptTokens,
+      completionTokens,
+    });
+    return wrap(response, url, capture);
   }
 
   /**
