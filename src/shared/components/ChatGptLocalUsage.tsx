@@ -1,8 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ConnectionLocalUsage } from "@/shared/types/connectionLocalUsage";
-import { ChatGptUsageSummary } from "./ChatGptPlanUi";
+import { ChatGptUsageSummary, type LocalUsageCounters } from "./ChatGptPlanUi";
+
+function isCounter(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isLocalUsage(value: unknown): value is LocalUsageCounters {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "source" in value &&
+    value.source === "retained_local_history" &&
+    "requests" in value &&
+    isCounter(value.requests) &&
+    "tokens" in value &&
+    isCounter(value.tokens) &&
+    "activeDays" in value &&
+    isCounter(value.activeDays)
+  );
+}
 
 export default function ChatGptLocalUsage({
   connectionId,
@@ -14,7 +32,7 @@ export default function ChatGptLocalUsage({
   const [result, setResult] = useState<{
     connectionId: string;
     revision: number;
-    usage?: ConnectionLocalUsage;
+    usage?: LocalUsageCounters;
     error?: boolean;
   } | null>(null);
   const [revision, setRevision] = useState(0);
@@ -31,14 +49,8 @@ export default function ChatGptLocalUsage({
           }
         );
         if (!response.ok) throw new Error("Local usage unavailable");
-        const usage = await response.json();
-        if (
-          usage.source !== "retained_local_history" ||
-          ![usage.requests, usage.tokens, usage.activeDays].every(
-            (value) => typeof value === "number" && Number.isFinite(value) && value >= 0
-          )
-        )
-          throw new Error("Invalid local usage");
+        const usage: unknown = await response.json();
+        if (!isLocalUsage(usage)) throw new Error("Invalid local usage");
         if (current) setResult({ connectionId, revision, usage });
       } catch {
         if (current) setResult({ connectionId, revision, error: true });
