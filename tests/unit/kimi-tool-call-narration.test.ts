@@ -16,6 +16,7 @@ import {
   createNarrationStreamScrubber,
   scrubKimiNarrationText,
   applyKimiToolCallRecovery,
+  finalizeKimiTurn,
 } from "../../open-sse/utils/kimiToolCallNarration.ts";
 
 const DELIM =
@@ -106,6 +107,10 @@ test("preserves residual non-delimiter tail content after the tool call", () => 
   assert.ok(r);
   assert.equal(r.toolCalls.length, 1);
   assert.ok(r.content.includes("Some trailing prose."));
+  assert.equal(
+    recoverKimiToolCallNarration("Before.\n\n" + text)?.content,
+    "Before.\nSome trailing prose."
+  );
   assert.ok(!r.content.includes("<|close|>"));
 });
 
@@ -351,4 +356,98 @@ test("streaming: narration head text without marker survives EOF mid-line", () =
   let out = s.feed("Assistant called tool xyz");
   out += s.finish();
   assert.equal(out, "Assistant called tool xyz");
+});
+
+test("finalization flushes held prose once and discards a partial tool-result tag", () => {
+  for (const [tail, expected] of [
+    ["User:  ", "User:  "],
+    ["User: <tool_res", "User:"],
+  ]) {
+    const narrationScrubber = createNarrationStreamScrubber();
+    const ctx = { totalText: "Intro\n", toolCalls: [], narrationScrubber };
+    const chunks: unknown[] = [];
+    assert.equal(narrationScrubber.feed(tail), "");
+    assert.equal(
+      finalizeKimiTurn(ctx, (chunk) => chunks.push(chunk)),
+      false
+    );
+    assert.deepEqual(chunks, [{ content: expected }]);
+    assert.equal(ctx.totalText, "Intro\n" + expected);
+    assert.equal(narrationScrubber.finish(), "");
+  }
+});
+
+test("finalization emits a recovered call at the next stream index only once", () => {
+  const ctx = {
+    totalText: 'Assistant called tool lookup (call_7) with arguments: {"page":2}' + DELIM,
+    toolCalls: [],
+    emittedToolCallIndex: 3,
+  };
+  const chunks: unknown[] = [];
+  const emit = (chunk: unknown) => chunks.push(chunk);
+  assert.equal(finalizeKimiTurn(ctx, emit), true);
+  assert.equal(finalizeKimiTurn(ctx, emit), false);
+  assert.equal(ctx.emittedToolCallIndex, 4);
+  assert.deepEqual(ctx.toolCalls, [{ id: "call_7", name: "lookup", argumentsJson: '{"page":2}' }]);
+  assert.deepEqual(chunks, [
+    {
+      tool_calls: [
+        {
+          index: 3,
+          id: "call_7",
+          type: "function",
+          function: { name: "lookup", arguments: '{"page":2}' },
+        },
+      ],
+    },
+  ]);
+});
+
+test("streaming rejects balanced but invalid arguments and resumes prose", () => {
+  const scrubber = createNarrationStreamScrubber(() => assert.fail("invalid call emitted"));
+  const text = scrubber.feed(
+    "Assistant called tool lookup (call_bad) with arguments: {bad}" + DELIM
+  );
+  assert.equal(text + scrubber.feed("Done.") + scrubber.finish(), "Done.");
+});
+
+test("a standalone tool result split across chunks leaves surrounding prose intact", () => {
+  const scrubber = createNarrationStreamScrubber();
+  const chunks = ["Before<tool_", "result>internal", "", "</tool_res", "ult>\nAfter"];
+  const output = chunks.map((chunk) => scrubber.feed(chunk)).join("");
+  assert.equal(output + scrubber.finish(), "BeforeAfter");
+});
+
+test("recovery requires an argument object and keeps trailing prose without a preamble", () => {
+  const head = "Assistant called tool lookup (call_8) with arguments: ";
+  assert.equal(recoverKimiToolCallNarration(head + "[]"), null);
+  const ctx = { totalText: head + "{}" + DELIM + "Done.", toolCalls: [] };
+  const chunks: unknown[] = [];
+  assert.equal(
+    finalizeKimiTurn(ctx, (chunk) => chunks.push(chunk)),
+    true
+  );
+  assert.equal(ctx.totalText, "Done.");
+  assert.deepEqual(chunks, [
+    {
+      tool_calls: [
+        { index: 0, id: "call_8", type: "function", function: { name: "lookup", arguments: "{}" } },
+      ],
+    },
+  ]);
+});
+
+test("streaming ignores a missing tool name but assigns an ID to a named call with a placeholder", () => {
+  const calls: string[] = [];
+  const scrubber = createNarrationStreamScrubber((call) => {
+    assert.equal(call.function.name, "lookup");
+    calls.push(call.id);
+  });
+  scrubber.feed("Assistant called tool with arguments: {}" + DELIM);
+  assert.deepEqual(calls, []);
+  scrubber.feed("Assistant called tool lookup (unknown) with arguments: {}" + DELIM);
+  scrubber.finish();
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0]);
+  assert.notEqual(calls[0], "unknown");
 });
