@@ -124,9 +124,30 @@ export function resolveQuotaDisplayOrder(providerId: string | undefined, quotas:
   return sortQuotasByRemaining(quotas);
 }
 
-/** Pure helper — slices the sorted quotas down to the visible window. */
-export function getVisibleQuotas(sortedQuotas: any[], expanded: boolean): any[] {
-  return expanded ? sortedQuotas : sortedQuotas.slice(0, DEFAULT_VISIBLE_ROWS);
+/**
+ * Pure helper — slices the sorted quotas down to the visible window.
+ * For Kilo Code, the compact USD Balance row (`isCredits`) stays visible
+ * alongside the 3 quota-bar slots so a 3-window Coding Plan (5h/1w/1mo) +
+ * Balance card does not hide either a window or the wallet balance behind
+ * "Show 1 more". All other providers keep the fixed 3-row cutoff.
+ */
+export function getVisibleQuotas(
+  sortedQuotas: any[],
+  expanded: boolean,
+  providerId?: string
+): any[] {
+  if (expanded) return sortedQuotas;
+  if (String(providerId || "").toLowerCase() !== "kilocode") {
+    return sortedQuotas.slice(0, DEFAULT_VISIBLE_ROWS);
+  }
+  const hasNonCredit = sortedQuotas.some((q) => !q?.isCredits);
+  if (!hasNonCredit) return sortedQuotas.slice(0, DEFAULT_VISIBLE_ROWS);
+  let nonCreditSeen = 0;
+  return sortedQuotas.filter((q) => {
+    if (q?.isCredits) return true;
+    nonCreditSeen += 1;
+    return nonCreditSeen <= DEFAULT_VISIBLE_ROWS;
+  });
 }
 
 /**
@@ -470,10 +491,12 @@ export default function QuotaCardExpanded({
     () => resolveQuotaDisplayOrder(providerId, quotas),
     [quotas, providerId]
   );
-  const visibleQuotas = useMemo(
-    () => getVisibleQuotas(sortedQuotas, expanded),
-    [sortedQuotas, expanded]
+  const collapsedQuotas = useMemo(
+    () => getVisibleQuotas(sortedQuotas, false, providerId),
+    [sortedQuotas, providerId]
   );
+  const visibleQuotas = expanded ? sortedQuotas : collapsedQuotas;
+  const canToggleExpand = collapsedQuotas.length < sortedQuotas.length;
   const hiddenCount = sortedQuotas.length - visibleQuotas.length;
 
   // Only Kilo Code cards host the dedicated Kilo Pass meter; the collapsed display row carries
@@ -580,7 +603,7 @@ export default function QuotaCardExpanded({
         </div>
       )}
 
-      {!error && sortedQuotas.length > DEFAULT_VISIBLE_ROWS && (
+      {!error && canToggleExpand && (
         <Button
           variant="outline"
           size="sm"

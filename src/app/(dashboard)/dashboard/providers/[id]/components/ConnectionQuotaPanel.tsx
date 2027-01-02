@@ -82,9 +82,16 @@ function modelChipLabel(name: string): string {
 function shortWindowLabel(name: string, monthlyLabel: string, sparkLabel: string): string {
   const key = name.trim().toLowerCase();
   const spark = /spark/.test(key) ? `${sparkLabel} ` : "";
+  const suffix = key.match(/\((\d+)\s*(h|w|mo)\)\s*$/);
+  if (suffix) {
+    const [, count, unit] = suffix;
+    if (unit === "mo") return count === "1" ? monthlyLabel : `${spark}${count}mo`;
+    if (unit === "w") return count === "1" ? `${spark}7d` : `${spark}${count}w`;
+    return `${spark}${count}h`;
+  }
   if (/month/.test(key)) return monthlyLabel;
   if (/week|7\s*d\b|_7d\b|seven[_\s-]?day/.test(key)) return `${spark}7d`;
-  if (/session|hour|\b5\s*h\b|_5h\b/.test(key)) return `${spark}5h`;
+  if (/session|hour|\b5\s*h\b|_5h\b|short[_\s-]?term/.test(key)) return `${spark}5h`;
   return name;
 }
 
@@ -133,11 +140,13 @@ export default function ConnectionQuotaPanel({
   // beside real quota rows, where hiding it makes local counters look live).
   const messageText = messageRow?.message ?? (cache?.message ? cache.message : null);
   const creditRows = rows.filter((r) => r.isCredits || r.isResetCredits);
+  const hasWindowRank = (r: QuotaRowLike) =>
+    (quotaWindowRank(r.name) ?? quotaWindowRank(r.displayName)) !== null;
   const windowRows = rows.filter(
-    (r) => !r.isCredits && !r.isResetCredits && quotaWindowRank(r.name) !== null && !r.message
+    (r) => !r.isCredits && !r.isResetCredits && hasWindowRank(r) && !r.message
   );
   const otherRows = rows.filter(
-    (r) => !r.isCredits && !r.isResetCredits && quotaWindowRank(r.name) === null && r !== messageRow
+    (r) => !r.isCredits && !r.isResetCredits && !hasWindowRank(r) && r !== messageRow
   );
   // Providers like antigravity/agy report ONLY per-model buckets — no 5h/7d
   // keys at all — so ranked windows can be empty. Surface the most-consumed

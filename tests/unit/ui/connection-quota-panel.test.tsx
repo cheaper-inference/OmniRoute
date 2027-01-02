@@ -340,6 +340,65 @@ describe("ConnectionQuotaPanel", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it("renders kilocode coding-plan 5h/1w/1mo windows in order before balance", () => {
+    const el = mount(
+      <ConnectionQuotaPanel
+        {...panelProps({
+          providerId: "kilocode",
+          connection: {
+            id: "c-kilo",
+            provider: "kilocode",
+            name: "Kilo account",
+          } as ConnectionRowConnection,
+          cache: {
+            quotas: {
+              balance: {
+                remaining: 305.5,
+                remainingPercentage: 100,
+                currency: "USD",
+                displayName: "Balance (USD)",
+                unlimited: true,
+              },
+              codingPlan_byteplus_sub_1_short_term: {
+                used: 11,
+                total: 100,
+                remainingPercentage: 89,
+                resetAt: futureReset(2),
+                displayName: "Monthly Plan (24h)",
+              },
+              codingPlan_byteplus_sub_1_weekly: {
+                used: 31,
+                total: 100,
+                remainingPercentage: 69,
+                resetAt: futureReset(24),
+                displayName: "Monthly Plan (2w)",
+              },
+              codingPlan_byteplus_sub_1_monthly: {
+                used: 31,
+                total: 100,
+                remainingPercentage: 69,
+                resetAt: futureReset(240),
+                displayName: "Monthly Plan (1mo)",
+              },
+            },
+            plan: "Kilo Code",
+            message: null,
+            fetchedAt: new Date().toISOString(),
+          },
+        })}
+      />
+    );
+    const text = el.textContent ?? "";
+    const i24h = text.indexOf("24h 89% left");
+    const i2w = text.indexOf("2w 69% left");
+    const iMo = text.indexOf("Monthly 69% left");
+    const iBal = text.indexOf("$305.50");
+    expect(i24h).toBeGreaterThan(-1);
+    expect(i2w).toBeGreaterThan(i24h);
+    expect(iMo).toBeGreaterThan(i2w);
+    expect(iBal).toBeGreaterThan(iMo);
+  });
+
   it("formats USD wallet balance rows as currency instead of generic credits", () => {
     const mountUmans = (id: string, remaining: number) =>
       mount(
