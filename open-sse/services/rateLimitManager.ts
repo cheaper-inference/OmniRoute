@@ -1170,7 +1170,8 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
       `⚠️ [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — near capacity, slowing down`
     );
     updateLimiterSettings(limiter, {
-      minTime: 200, // Add 200ms between requests
+      // Add 200ms between requests, never closer than the operator floor.
+      minTime: capMinTimeWithFloor(connectionId, 200),
     });
     return;
   }
@@ -1179,26 +1180,36 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
   if (!isNaN(limit) && limit > 0) {
     const resetMs = parseResetTime(resetStr) || 60000;
 
-    // Calculate optimal minTime from RPM limit
-    const minTime = Math.max(0, Math.floor(60000 / limit) - 10); // Small buffer
+    // Calculate optimal minTime from RPM limit. Header-learned pacing follows
+    // the body-cap rule: it never undercuts the operator minTime floor, and
+    // an explicit rpm override keeps its reservoir (see updateFromResponseBody).
+    const minTime = capMinTimeWithFloor(
+      connectionId,
+      Math.max(0, Math.floor(60000 / limit) - 10) // Small buffer
+    );
 
     const updates: LimiterUpdateSettings = { minTime };
 
     // If remaining is low (< 10% of limit), set reservoir to throttle immediately
     if (!isNaN(remaining)) {
       if (remaining < limit * 0.1) {
-        updates.reservoir = remaining;
-        updates.reservoirRefreshAmount = limit;
-        updates.reservoirRefreshInterval = resetMs;
-        logRateLimit(
-          `⚠️ [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — ${remaining}/${limit} remaining, throttling`
-        );
+        if (!hasRpmOverride(connectionId)) {
+          updates.reservoir = remaining;
+          updates.reservoirRefreshAmount = limit;
+          updates.reservoirRefreshInterval = resetMs;
+          logRateLimit(
+            `⚠️ [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — ${remaining}/${limit} remaining, throttling`
+          );
+        }
       } else if (remaining > limit * 0.5) {
-        // Plenty of headroom — relax the limiter
-        updates.minTime = resolveMinTime(currentRequestQueueSettings.minTimeBetweenRequestsMs);
-        updates.reservoir = null;
-        updates.reservoirRefreshAmount = null;
-        updates.reservoirRefreshInterval = null;
+        // Plenty of headroom — relax the limiter, but only to the operator
+        // floor, and leave an rpm override's reservoir in place.
+        updates.minTime = capMinTimeWithFloor(connectionId, 0);
+        if (!hasRpmOverride(connectionId)) {
+          updates.reservoir = null;
+          updates.reservoirRefreshAmount = null;
+          updates.reservoirRefreshInterval = null;
+        }
       }
     }
 
