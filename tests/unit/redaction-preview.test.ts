@@ -161,13 +161,21 @@ test("the default scoring files exist and the README names them", () => {
   const truthName = "redaction-eval-v3-truth.json";
   assert.equal(existsSync(`${dir}/${setName}`), true);
   assert.equal(existsSync(`${dir}/${truthName}`), true);
-  assert.equal(readme.includes(setName), true);
-  assert.equal(readme.includes(truthName), true);
+  const scorer = readFileSync("scripts/dev/redaction-preview/redaction-eval.mjs", "utf8");
+  assert.equal(scorer.includes(`"../${setName}"`), true);
+  assert.equal(scorer.includes(`"../${truthName}"`), true);
+  assert.equal(readme.includes(`../${setName}`), true);
+  assert.equal(readme.includes(`../${truthName}`), true);
   const set = JSON.parse(readFileSync(`${dir}/${setName}`, "utf8"));
   const truth = JSON.parse(readFileSync(`${dir}/${truthName}`, "utf8"));
-  assert.equal(set.lines.length, truth.lines.length);
+  assert.deepEqual(
+    set.lines.map((line: { id: string }) => line.id),
+    truth.lines.map((line: { id: string }) => line.id)
+  );
   assert.equal(
-    set.lines.every((line: { text?: string }) => typeof line.text === "string"),
+    set.lines.every(
+      (line: { text?: string }) => typeof line.text === "string" && line.text.trim() !== ""
+    ),
     true
   );
   const spans = truth.lines.reduce(
